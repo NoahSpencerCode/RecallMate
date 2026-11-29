@@ -72,7 +72,7 @@ export default function ProfessionPage() {
     lastDue.current = due;
   }, [due, enrolled]);
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/learn'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/professions'));
 
   function begin() {
     start.mutate(
@@ -107,7 +107,7 @@ export default function ProfessionPage() {
           <LoadError title="Couldn’t load this profession" onRetry={() => void overview.refetch()} retrying={overview.isFetching} />
         ) : (
           <EmptyState icon="school-outline" color={palette.pink} title="Profession not found" message="It may not be available yet.">
-            <Button title="Back to Learn" variant="secondary" onPress={() => router.replace('/learn')} />
+            <Button title="Back to Professions" variant="secondary" onPress={() => router.replace('/professions')} />
           </EmptyState>
         )}
       </View>

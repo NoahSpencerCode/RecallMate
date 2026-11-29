@@ -72,8 +72,12 @@ export function NavButton({
               <Icon name={icon} size={22} color={tint} />
             </Animated.View>
           </View>
+          {/* "Professions" is the longest label: 10.5px keeps it on one line on 360px-wide phones. */}
           <Text
-            style={{ fontFamily: isFocused ? fonts.extrabold : fonts.semibold, fontSize: 11 }}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
+            style={{ fontFamily: isFocused ? fonts.extrabold : fonts.semibold, fontSize: 10.5 }}
             color={isFocused ? colors.primary : colors.textSubtle}>
             {label}
           </Text>
@@ -165,9 +169,9 @@ export function Sidebar({ children, style: _style, ...rest }: TabListProps & { c
         <View style={styles.sideFooter}>
           <StreakPill days={progress?.current_streak ?? 0} />
           <PressableScale
-            onPress={() => router.navigate('/progress')}
+            onPress={() => router.navigate({ pathname: '/', params: { section: 'account' } })}
             accessibilityRole="button"
-            accessibilityLabel="Account and progress"
+            accessibilityLabel="Account"
             style={[styles.account, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
               <Text style={{ fontFamily: fonts.extrabold, fontSize: 14 }} color="#FFFFFF">

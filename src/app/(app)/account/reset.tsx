@@ -32,7 +32,7 @@ const KEPT: Item[] = [
 
 /**
  * Reset account: erases every card and all learning history but keeps the
- * account, for a fresh start. Deliberately tucked away (Progress › Account ›
+ * account, for a fresh start. Deliberately tucked away (Today › Account ›
  * Reset account) and guarded by typing a confirmation word.
  */
 export default function ResetAccountScreen() {
@@ -45,7 +45,7 @@ export default function ResetAccountScreen() {
   const [resetting, setResetting] = useState(false);
   const confirmed = typed.trim().toUpperCase() === CONFIRM_WORD;
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/progress'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   async function reset() {
     if (!confirmed || resetting) return;

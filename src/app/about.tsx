@@ -223,7 +223,7 @@ export default function About() {
               <View style={styles.ctaButtons}>
                 {session ? (
                   <>
-                    <Button title="Explore Learn" variant="light" icon="school-outline" onPress={() => router.navigate('/learn')} />
+                    <Button title="Explore Learn" variant="light" icon="layers-triple-outline" onPress={() => router.navigate('/learn')} />
                     <Button title="Write a card" variant="light" icon="plus" onPress={() => router.push('/memory/new')} />
                   </>
                 ) : (

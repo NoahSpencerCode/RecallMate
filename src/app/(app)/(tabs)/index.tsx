@@ -1,12 +1,12 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { AnimatedNumber } from '@/components/AnimatedNumber';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { ForecastBars } from '@/components/ForecastBars';
 import { Icon } from '@/components/Icon';
 import { BrainGlyph } from '@/components/Logo';
 import { ProgressRing } from '@/components/ProgressRing';
@@ -14,9 +14,9 @@ import { Screen } from '@/components/Screen';
 import { SectionHeader } from '@/components/SectionHeader';
 import { LoadError } from '@/components/LoadError';
 import { Skeleton } from '@/components/Skeleton';
-import { StatTile } from '@/components/StatTile';
 import { StreakPill } from '@/components/StreakFlame';
 import { Text } from '@/components/Text';
+import { AccountCard } from '@/features/auth/AccountCard';
 import { displayName, useAuth } from '@/features/auth/AuthProvider';
 import { useMemories } from '@/features/memories/hooks';
 import { MemoryRow } from '@/features/memories/MemoryRow';
@@ -24,10 +24,11 @@ import { useCatalog, usePackIndex, usePackProgress } from '@/features/packs/hook
 import { PackCard } from '@/features/packs/PackCard';
 import { useProfessions } from '@/features/professions/hooks';
 import { ProfessionTodayRow } from '@/features/professions/ProfessionTodayRow';
-import { allCards, useProgress } from '@/features/progress/hooks';
+import { useProgress } from '@/features/progress/hooks';
+import { ProgressSection } from '@/features/progress/ProgressSection';
 import { addDays, formatDay } from '@/lib/dates';
 import { useToday } from '@/lib/useToday';
-import { enterItem, gradients, palette, radii, spacing, useIsWide, useTheme } from '@/theme';
+import { enterItem, gradients, radii, spacing, useIsWide, useTheme } from '@/theme';
 
 function greeting(hour: number) {
   if (hour < 5) return 'Up late';
@@ -71,9 +72,24 @@ export default function Today() {
   // A failed first load mustn't look like an empty account.
   const loadFailed = memoriesQuery.isError && !memoriesQuery.data;
 
+  // The sidebar's account button opens Today at ?section=account. Once everything above the
+  // Account card (the last one) has loaded, scroll down to it.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  const settled = !loading && !progressQuery.isPending && !professionsQuery.isPending && !catalog.isPending;
+  useEffect(() => {
+    if (section !== 'account' || !settled) return;
+    const timer = setTimeout(() => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+      router.setParams({ section: undefined });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [section, settled]);
+
   return (
     <Screen
       tabBar
+      scrollRef={scrollRef}
       refreshControl={
         <RefreshControl
           refreshing={memoriesQuery.isRefetching}
@@ -140,7 +156,22 @@ export default function Today() {
                   <Text variant="small" color="rgba(255,255,255,0.88)">
                     Start a profession, add a study pack or write your first card.
                   </Text>
-                  <Button title="Explore Learn" variant="light" size="md" icon="school-outline" onPress={() => router.navigate('/learn')} />
+                  <View style={styles.heroButtons}>
+                    <Button
+                      title="Professions"
+                      variant="light"
+                      size="md"
+                      icon="school-outline"
+                      onPress={() => router.navigate('/professions')}
+                    />
+                    <Button
+                      title="Study packs"
+                      variant="light"
+                      size="md"
+                      icon="layers-triple-outline"
+                      onPress={() => router.navigate('/learn')}
+                    />
+                  </View>
                 </>
               ) : memories.length === 0 ? (
                 <>
@@ -202,12 +233,6 @@ export default function Today() {
         </View>
       ) : null}
 
-      <View style={[styles.stats, loadFailed && styles.hidden]}>
-        <StatTile index={0} icon="fire" color={palette.orange} value={progress?.current_streak ?? 0} label="Day streak" />
-        <StatTile index={1} icon="check-circle-outline" color={colors.success} value={reviewedToday} label="Done today" />
-        <StatTile index={2} icon="trophy-outline" color={palette.yellow} value={progress ? allCards(progress).mastered : 0} label="Mastered" />
-      </View>
-
       {due.length > 0 ? (
         <View style={styles.section}>
           <SectionHeader
@@ -226,16 +251,8 @@ export default function Today() {
         </View>
       ) : null}
 
-      {progress && (memories.length > 0 || started.length > 0) ? (
-        <Card>
-          <View style={styles.cardHeader}>
-            <Text variant="subheading">Next 7 days</Text>
-            <Text variant="caption" tone="subtle">
-              {progress.forecast.reduce((sum, f) => sum + f.count, 0)} reviews
-            </Text>
-          </View>
-          <ForecastBars forecast={progress.forecast} />
-        </Card>
+      {!loadFailed ? (
+        <ProgressSection query={progressQuery} today={today} hasCards={memories.length > 0 || started.length > 0} />
       ) : null}
 
       {suggestions.length > 0 ? (
@@ -253,6 +270,23 @@ export default function Today() {
           </ScrollView>
         </View>
       ) : null}
+
+      <Card onPress={() => router.push('/about')} accessibilityLabel="How RecallMate works">
+        <View style={styles.aboutRow}>
+          <View style={[styles.aboutIcon, { backgroundColor: colors.primarySoft }]}>
+            <Icon name="lightbulb-question-outline" size={24} color={colors.primary} />
+          </View>
+          <View style={styles.aboutText}>
+            <Text variant="subheading">How RecallMate works</Text>
+            <Text variant="small" tone="muted">
+              The science behind the Fibonacci schedule, and how to ace your finals with it.
+            </Text>
+          </View>
+          <Icon name="chevron-right" size={24} color={colors.textSubtle} />
+        </View>
+      </Card>
+
+      <AccountCard />
     </Screen>
   );
 }
@@ -269,9 +303,10 @@ const styles = StyleSheet.create({
     borderRadius: radii.xl,
   },
   heroCopy: { flex: 1, minWidth: 190, gap: spacing.sm, alignItems: 'flex-start' },
-  stats: { flexDirection: 'row', gap: spacing.md, flexWrap: 'wrap' },
-  hidden: { display: 'none' },
+  heroButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   section: { gap: spacing.md },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: spacing.lg },
   suggestions: { gap: spacing.md, paddingVertical: spacing.xs, paddingRight: spacing.xl },
+  aboutRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  aboutIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  aboutText: { flex: 1, gap: 2 },
 });
