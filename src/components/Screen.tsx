@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -6,6 +6,7 @@ import {
   StyleSheet,
   View,
   type RefreshControlProps,
+  type ScrollViewInstance,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -28,6 +29,8 @@ type ScreenProps = {
   refreshControl?: React.ReactElement<RefreshControlProps>;
   /** Pinned under the content, e.g. a save button. */
   footer?: ReactNode;
+  /** The scroll view, e.g. to scroll to a section. */
+  scrollRef?: Ref<ScrollViewInstance>;
 };
 
 export function Screen({
@@ -39,6 +42,7 @@ export function Screen({
   contentStyle,
   refreshControl,
   footer,
+  scrollRef,
 }: ScreenProps) {
   const background = useScreenBackground();
   const insets = useSafeAreaInsets();
@@ -65,6 +69,7 @@ export function Screen({
         keyboardVerticalOffset={0}>
         {scroll ? (
           <ScrollView
+            ref={scrollRef}
             contentContainerStyle={content}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}

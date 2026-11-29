@@ -17,7 +17,7 @@ Runs on iOS, Android and the web from one Expo codebase. Web: https://recallmate
 - **59 study packs of 100 cards (5,900 in all)** written for college courses across 16 subjects: Calculus, Trigonometry, Linear Algebra, Differential Equations, Biology, Anatomy & Physiology, Microbiology, Engineering, Software, Machine Learning, Discrete Math, Chemistry, Organic Chemistry, Biochemistry, Physics and Statistics. Math and chemistry are typeset like a textbook (KaTeX) and code is set in a monospace font. Adding a pack drip-feeds new cards (5 or 10 a day, or all at once) so reviews never pile up.
 - **Professions**: whole fields as one long path of cards, from zero to PhD-level knowledge, starting with Mathematics and Embedded AI Engineering. Learners open cards one at a time into their stack (as many as they like, once nothing is due), follow a 0 → PhD progress bar with milestones, can place out of tiers they already know with a short self-check, and can report a card that's wrong.
 - **Library** with instant search and filters by status (due, new, learning, mastered) and source. Every card is editable.
-- **Progress**: daily streaks, 30-day accuracy, a 12-week activity heatmap, a 7-day forecast and your card mix.
+- **Progress**, on Today: daily streaks, 30-day accuracy, a 12-week activity heatmap, a 7-day forecast and your card mix.
 - **Bold, animated UI**: chunky tactile buttons, 3D card flips, confetti, springy layout transitions, light and dark themes, and a desktop sidebar layout. Respects the system's reduce-motion setting.
 - **Accounts** with persistent sessions, password reset by email, and in-app account deletion.
 
@@ -70,7 +70,7 @@ To test on a physical phone, replace `127.0.0.1` in `.env.local` with your compu
 src/
   app/                 Expo Router screens
     (auth)/            welcome, sign-in, sign-up, forgot-password
-    (app)/(tabs)/      Today, Library, Learn (professions and packs), Progress
+    (app)/(tabs)/      Today (with progress and account), Library, Learn (study packs), Professions
     (app)/review.tsx   review session
     (app)/memory/      create / edit cards
     (app)/pack/[id]    pack detail

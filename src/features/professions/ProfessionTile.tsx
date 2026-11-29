@@ -14,7 +14,7 @@ import { useProfessionDetail } from './hooks';
 import { professionLook } from './looks';
 import { barSegments, barTotals, formatPercent, tiersFromDetail } from './progress';
 
-/** A profession on the Learn tab: its look, pitch and, once started, a small 0 → PhD bar. */
+/** A profession on the Professions tab: its look, pitch and, once started, a small 0 → PhD bar. */
 export function ProfessionTile({ profession }: { profession: ProfessionSummary }) {
   const { colors } = useTheme();
   const today = useToday();
@@ -59,7 +59,9 @@ export function ProfessionTile({ profession }: { profession: ProfessionSummary }
         ) : null}
         <View style={styles.footer}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 13 }} tone={started ? 'default' : 'subtle'} numberOfLines={1}>
-            {started ? `${percent} to PhD · ${profession.opened.toLocaleString()} cards opened` : status}
+            {started
+              ? `${percent} to PhD · ${profession.opened.toLocaleString()} ${profession.opened === 1 ? 'card' : 'cards'} opened`
+              : status}
           </Text>
           {started ? (
             <View
