@@ -1,0 +1,755 @@
+{
+  "profession": "embedded-ai",
+  "module": "embedded-linux-edge-socs",
+  "tier": 2,
+  "cards": [
+    {
+      "id": "elinux-embedded-linux-definition",
+      "unit": "mcu-vs-linux-soc",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **embedded Linux**?",
+      "body": "Linux as the operating system of a dedicated device: the Linux kernel plus a product-specific user space (libraries, tools, your application), usually built into one custom image for the device's application processor.\n\nIt is usually not installed like a desktop distribution. A build tool picks only the packages the product needs, and the result is flashed to the board's storage. A product image is often a few MiB to a few hundred MiB, versus several GiB for a desktop install. (Prototypes often run the board's stock general-purpose distribution instead; a later card weighs the two.)\n\nKey idea: it is ordinary Linux, with the same kernel, system calls and driver model, so most software written for a Linux PC or server builds and runs on the device once it is compiled for the board's CPU.\n\nWatch out: \"embedded Linux\" is not a different kernel. What makes it embedded is the trimmed, purpose-built image and the fixed hardware it runs on.",
+      "searchQuery": "what is embedded Linux custom image application processor",
+      "refs": [
+        "Simmonds & Vasquez, Mastering Embedded Linux Programming 3e, ch. 1"
+      ]
+    },
+    {
+      "id": "elinux-cortex-a-definition",
+      "unit": "mcu-vs-linux-soc",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **Cortex-A** core, and how does it differ from a Cortex-M core?",
+      "body": "An Arm core from the application-processor line, with an MMU, caches and clocks from hundreds of MHz to GHz, built to run an operating system such as Linux from external DRAM; a Cortex-M is a microcontroller core with no MMU that typically runs from on-chip flash and SRAM.\n\nCortex-M cores target microcontrollers: no MMU (at most an MPU), small on-chip SRAM and flash, and quick, predictable interrupt response.\n\nExample: the Raspberry Pi 5 uses four Cortex-A76 cores. A typical Cortex-M4 microcontroller has no MMU, no DRAM and no cache hierarchy, so it cannot run a normal Linux system.\n\nWatch out: the letter says what the core is built for, not how fast it is. Some Cortex-A cores are tiny and slow, but all of them have an MMU. (Linux also has a rarely used no-MMU mode that runs on a few large Cortex-M parts with external memory, but it gives up process isolation.)",
+      "searchQuery": "Arm Cortex-A application processor MMU Linux versus Cortex-M",
+      "refs": [
+        "Arm, Cortex-A processor family overview: https://www.arm.com/products/silicon-ip-cpu"
+      ]
+    },
+    {
+      "id": "elinux-mmu-os-adds",
+      "unit": "mcu-vs-linux-soc",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What does running on an **MMU**-based operating system such as Linux add that a bare-metal or RTOS firmware image lacks?",
+      "body": "Isolated processes with their own virtual address spaces, plus a far larger ready-made stack of drivers, file systems, networking and high-level language runtimes.\n\nBecause the MMU maps each process's virtual addresses to physical memory, a crashing program cannot overwrite another program or the kernel. The OS also brings a large, ready-made software stack:\n- file systems on SD card or eMMC\n- a full TCP/IP stack, TLS, SSH, web servers\n- drivers for USB cameras, Wi-Fi and displays\n- Python, Go and Java runtimes, and package managers\n\nAn RTOS such as Zephyr has smaller versions of some of these (a TCP/IP stack, simple file systems), but not process isolation or the breadth of Linux drivers and libraries.\n\nWhy it matters: an edge AI product can pull in off-the-shelf libraries such as OpenCV and an inference runtime instead of porting them.\n\nWatch out: the services cost RAM (tens to hundreds of MiB), boot time and scheduling jitter. You pay for them even if the application is small.",
+      "searchQuery": "MMU operating system processes drivers file systems networking Linux versus RTOS",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 1"
+      ]
+    },
+    {
+      "id": "elinux-misconception-faster-mcu",
+      "unit": "mcu-vs-linux-soc",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is this belief false: \"A Linux board is just a faster microcontroller, so it can do everything an MCU can do\"?",
+      "body": "A Linux system trades away fast boot, low idle power and tight timing predictability for OS services, so it is not a drop-in replacement for an MCU.\n\nThree things usually get worse:\n- **boot time**: an MCU reaches your code in milliseconds, while a Linux system typically takes several seconds (tuning can bring it well under a second, but rarely close to an MCU)\n- **idle and sleep power**: an application processor with DRAM typically idles at hundreds of milliwatts or more, and even when suspended it must keep its DRAM refreshed, while a low-power MCU can sleep on microamps\n- **timing**: a stock Linux kernel can delay a task for milliseconds under load, because kernel code and other tasks can block it (**PREEMPT_RT**, a kernel option that makes almost all kernel code preemptible, narrows this; it is covered later in this module)\n\nExample: a door sensor that must wake within microseconds of a pin edge and run a year on a coin cell belongs on an MCU, however slow its clock.\n\nTip: ask what the product's hardest requirement is (battery life, deadline, or software features) and choose the platform that satisfies that one first.",
+      "searchQuery": "Linux board versus microcontroller boot time power real-time myth",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 1"
+      ]
+    },
+    {
+      "id": "elinux-tradeoff-wakeword-sensor",
+      "unit": "mcu-vs-linux-soc",
+      "kind": "trade-off",
+      "difficulty": 3,
+      "title": "Trade-off: a battery-powered wake-word sensor must listen continuously for months on a small battery. MCU running an RTOS, or Linux on an application processor?",
+      "body": "An MCU (a Cortex-M with DSP or ML extensions), because continuous listening needs milliwatt-level power that an application processor with DRAM cannot reach.\n\nA keyword detector is a small neural network, often under a few hundred KiB, processing short audio frames. It fits in an MCU's SRAM and flash, and the MCU can sleep between frames.\n\nThe other side: Linux brings Wi-Fi stacks, file systems and big models. Those matter after the wake word fires, not while listening. A common design lets the MCU listen and wake the Linux system only when needed.\n\nWatch out: battery life is set by average current, not by peak speed. A part that finishes quickly but idles at a high current still loses to one that sleeps deeply.",
+      "searchQuery": "wake word sensor battery microcontroller versus Linux choice",
+      "refs": [
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 2 (System Paradigms)"
+      ]
+    },
+    {
+      "id": "elinux-tradeoff-smart-camera",
+      "unit": "mcu-vs-linux-soc",
+      "kind": "trade-off",
+      "difficulty": 3,
+      "title": "Trade-off: a mains-powered smart camera must capture 1080p video, run an object detector on every frame and stream video and results over the network. MCU or Linux on an application processor?",
+      "body": "Linux on an application processor (ideally one with a hardware video encoder and a neural-network accelerator), because the job needs external DRAM for whole frames, camera and video-encoder drivers and a full network stack.\n\nA single 1080p frame in 8-bit RGB is $1920 \\times 1080 \\times 3 = 6{,}220{,}800\\,\\mathrm{B}$, about 6.2 MB. That is more than the entire SRAM of a typical MCU, so frames must sit in external DRAM.\n\nThe other side: Linux adds boot time and some scheduling jitter, and the board costs more and draws watts rather than milliwatts. None of these rules it out for a camera on wall power that does not need microsecond deadlines.\n\nKey idea: when the data is large (images, video) and the software ecosystem matters (OpenCV, GStreamer, an inference runtime), the MMU, DRAM and drivers of Linux decide the choice.",
+      "searchQuery": "smart camera video object detection Linux versus microcontroller",
+      "refs": [
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 2 (System Paradigms)"
+      ]
+    },
+    {
+      "id": "elinux-tradeoff-robot-hybrid",
+      "unit": "mcu-vs-linux-soc",
+      "kind": "trade-off",
+      "difficulty": 3,
+      "title": "Trade-off: a mobile robot runs camera-based navigation and also closes a motor-control loop every $1\\,\\mathrm{ms}$. One Linux board, one MCU, or both?",
+      "body": "Both: a Linux application core for perception and planning, and a real-time MCU core for the motor loop, usually on one **heterogeneous SoC** or on two connected chips.\n\nA **heterogeneous SoC** puts different kinds of processor cores on one chip. A **real-time co-processor** is a small core (typically a Cortex-M) that runs its own bare-metal or RTOS firmware beside the Linux cores. Linux does not schedule it, so Linux's scheduling and drivers cannot delay its code, and it talks to Linux through shared memory and interrupts.\n\nExample: the STM32MP15 line pairs one or two Cortex-A7 cores running Linux with a Cortex-M4 core running bare-metal or RTOS code (the cheaper STM32MP13 line drops the Cortex-M4).\n\nThe other side: a single Linux board is simpler and cheaper, and with a tuned PREEMPT_RT kernel it can often hold a $1\\,\\mathrm{ms}$ loop, as measurement must confirm. The hybrid wins when the deadline is hard (a missed deadline is dangerous) or when the Linux side can stall for unpredictable time, such as during a camera driver burst.\n\nWatch out: a two-processor design adds two toolchains, a message protocol and two firmware update paths.",
+      "searchQuery": "hybrid design Linux application core real-time MCU co-processor heterogeneous SoC",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 1",
+        "STM32MP1 series, STMicroelectronics: https://www.st.com/en/microcontrollers-microprocessors/stm32mp1-series.html"
+      ]
+    },
+    {
+      "id": "boot-rom-definition",
+      "unit": "boot-process",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **boot ROM** of an application processor?",
+      "body": "Code permanently built into the SoC at manufacture that runs first after reset, using only on-chip SRAM, and loads the next boot stage from a boot device such as an SD card, eMMC, SPI flash or USB.\n\nIt cannot be changed by the board maker. Boot-mode pins or one-time fuses select which device, or which ordered list of devices, it tries.\n\nWhy: external DRAM is usually not usable yet. Its timing settings depend on the exact memory chips on the board, which the ROM cannot know by itself, so the ROM stays small and loads a board-specific program. (Some ROMs, such as on NXP i.MX6 chips, can instead set up DRAM from a table stored in the boot image.)\n\nWatch out: this order differs on some SoCs. On Raspberry Pi boards the first code runs on the graphics processor (GPU) side of the chip, which loads firmware before the Arm cores start.",
+      "searchQuery": "boot ROM SoC first code after reset loads bootloader SRAM",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 3 (All about Bootloaders)"
+      ]
+    },
+    {
+      "id": "boot-spl-definition",
+      "unit": "boot-process",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What does the **first-stage bootloader** (SPL, secondary program loader) do?",
+      "body": "A small program that fits in on-chip SRAM, sets up clocks and initializes the DRAM controller, then copies the full bootloader into DRAM and jumps to it.\n\nThe boot ROM loads it first because it is small enough for SRAM. Once DRAM works, there is room for the large U-Boot proper, which has drivers for storage, networking and a command shell.\n\nExample: in U-Boot, the build produces an SPL image plus the main `u-boot` image. The ROM loads SPL, and SPL loads the main image.\n\nKey idea: each stage exists to make a bigger resource usable for the next one: SRAM, then DRAM, then the whole system.",
+      "searchQuery": "SPL first-stage bootloader initialize DRAM U-Boot secondary program loader",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 3 (All about Bootloaders)"
+      ]
+    },
+    {
+      "id": "boot-u-boot-definition",
+      "unit": "boot-process",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **U-Boot** and what are its main jobs?",
+      "body": "The most common open-source bootloader for embedded Linux: it initializes the hardware, loads the kernel image and device tree blob into DRAM, sets the kernel command line, and jumps to the kernel.\n\nThe **device tree blob** is the compiled description of the board's hardware, and the **kernel command line** is a string of boot options for the kernel. The next card shows where both fit in the boot chain.\n\nIt also offers a command shell on the serial console, with commands to inspect memory, read files from storage or the network, and edit its environment variables.\n\nThe jobs, in order:\n1. finish board setup (if SPL did not)\n2. find and load the kernel image and the device tree blob\n3. build the kernel command line from the `bootargs` variable\n4. start the kernel, passing it the address of the device tree\n\nWatch out: U-Boot is not the operating system and is gone once the kernel runs. Only what it passed along (command line, device tree) survives.",
+      "searchQuery": "U-Boot bootloader jobs load kernel device tree command line",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 3 (All about Bootloaders)",
+        "Das U-Boot documentation: https://docs.u-boot.org/"
+      ]
+    },
+    {
+      "id": "boot-chain-concept",
+      "unit": "boot-process",
+      "kind": "concept",
+      "difficulty": 3,
+      "checkpoint": true,
+      "title": "In order, what runs between power-on and your application on a typical embedded Linux board that boots with U-Boot?",
+      "body": "Boot ROM, first-stage bootloader (SPL), U-Boot, then the kernel (with its device tree), which mounts the root file system and starts the init process, which starts your application.\n\nWhat each step hands over:\n- **kernel image**: the compiled Linux kernel file that U-Boot loads into DRAM\n- **device tree blob (DTB)**: the compiled hardware description that U-Boot hands to the kernel\n- **kernel command line**: a text string of options such as `root=/dev/mmcblk0p2` (partition 2 of the SD card or eMMC)\n- **root file system**: the directory tree mounted as `/`, holding libraries, tools and your program\n- **init process**: the first user-space program (process ID 1), which starts all other services\n\nWhy it matters: when a board will not boot, the last message on the serial console tells you which link broke. No U-Boot banner at all points to the early stages; a panic about mounting root points to the command line or storage.\n\nWatch out: the kernel usually finds the root file system through the `root=` option on its command line, so a wrong `root=` stops boot near the end of the chain. Some boards differ: many 64-bit Arm chips add secure-firmware stages, and Raspberry Pi boards use their own firmware instead of SPL and U-Boot.",
+      "searchQuery": "embedded Linux boot sequence boot ROM SPL U-Boot kernel root file system init",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 3 and ch. 4",
+        "Simmonds & Vasquez, MELP 3e, ch. 13 (Starting Up – The init Program)"
+      ]
+    },
+    {
+      "id": "boot-uboot-manual-boot-example",
+      "unit": "boot-process",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "A 32-bit Arm board stops at the U-Boot prompt. What does each line of this manual boot do?\n\n```sh\n=> setenv bootargs console=ttyS0,115200 root=/dev/mmcblk0p2 rootwait\n=> load mmc 0:1 ${kernel_addr_r} zImage\n=> load mmc 0:1 ${fdt_addr_r} board.dtb\n=> bootz ${kernel_addr_r} - ${fdt_addr_r}\n```",
+      "body": "It sets the kernel command line, loads the kernel and device tree from partition 1 of the SD/eMMC device into DRAM, then starts the kernel.\n\nLine by line:\n1. `setenv bootargs ...` stores the command line U-Boot will give the kernel. `root=` names the root file system's partition, and `rootwait` makes the kernel wait for that device to appear.\n2. `load mmc 0:1 <addr> zImage` reads a file from device 0, partition 1 into DRAM at the address held in `kernel_addr_r`.\n3. The same for the device tree blob, at `fdt_addr_r`.\n4. `bootz` boots a compressed Arm `zImage`. The `-` means \"no initramfs\" (a small root file system image loaded into RAM, which a board can use to boot first and then switch to the real one). The last argument is the device tree address.\n\nWatch out: `kernel_addr_r` and `fdt_addr_r` are standard names, but only exist if the board's U-Boot configuration defines them. On 64-bit Arm, the kernel file is usually `Image` and the command is `booti`. To make settings survive a reboot, run `saveenv`.",
+      "searchQuery": "U-Boot manual boot setenv bootargs load bootz kernel device tree",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 3 (All about Bootloaders)",
+        "Das U-Boot documentation: https://docs.u-boot.org/"
+      ]
+    },
+    {
+      "id": "boot-cmdline-parse-code",
+      "unit": "boot-process",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this Python program print? (`cmdline` is a kernel command line like the one in `/proc/cmdline`.)\n\n```python\ncmdline = \"console=ttyS0,115200 root=/dev/mmcblk0p2 rootwait quiet init=/bin/sh\"\nparams = dict(p.partition(\"=\")[::2] for p in cmdline.split())\nprint(params[\"root\"], params[\"init\"], params[\"rootwait\"] == \"\")\n```",
+      "body": "`/dev/mmcblk0p2 /bin/sh True`\n\n`str.partition(\"=\")` splits at the first `=` into a (head, separator, tail) tuple, and `[::2]` keeps head and tail. A word with no `=` such as `rootwait` becomes the key with an empty string as its value, hence `True`.\n\nWhat the three options mean to the kernel:\n- `root=` is the device holding the root file system\n- `rootwait` waits for that device (slow SD cards and USB disks appear late)\n- `init=/bin/sh` replaces the default init program, so the kernel starts a shell instead of the normal system\n\nTip: on a running board, `cat /proc/cmdline` shows what the kernel received. `init=/bin/sh` is also a classic recovery trick, since it gives a shell without starting any services.",
+      "searchQuery": "Linux kernel command line root rootwait init parameters /proc/cmdline",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 4 (Configuring and Building the Kernel)",
+        "Linux kernel documentation: The kernel's command-line parameters"
+      ]
+    },
+    {
+      "id": "boot-systemd-analyze-code",
+      "unit": "boot-process",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A board shows this after boot. Where is most of the time going, and name two ways to shorten the boot.\n\n```sh\n$ systemd-analyze\nStartup finished in 2.101s (kernel) + 6.420s (userspace) = 8.521s\n$ systemd-analyze blame | head -3\n4.812s systemd-networkd-wait-online.service\n...\n```\n(Illustrative output.)",
+      "body": "Mostly in user space ($6.42\\,\\mathrm{s}$ of $8.52\\,\\mathrm{s}$), led by a service that waits for the network; shorten it by removing or delaying services that nothing needs at start and by not blocking on the network.\n\nOn a board whose init process is **systemd** (the service manager most distributions use; see the next card), `systemd-analyze` splits the time since the kernel started into kernel and user space. `blame` lists units by how long each took to start, slowest first, and `systemd-analyze critical-chain` shows the chain of units that delayed the final target (a target is a named group of units that marks a stage of boot).\n\nMore ways to cut boot time:\n- add `quiet` to the kernel command line (console output is slow on a serial port)\n- set U-Boot's `bootdelay` to 0\n- build the kernel without drivers the board does not have\n- use faster storage and a lighter-weight compression for the kernel\n- start the application early, without waiting for `network-online.target` (reached once the network is up) if it does not need it\n\nWatch out: this only covers the time after the kernel starts. Time spent in the boot ROM and U-Boot is not in this output, and the timestamps in `dmesg` (the kernel's message log) also start at kernel start.",
+      "searchQuery": "systemd-analyze blame boot time embedded Linux reduce",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 13 (Starting Up – The init Program)",
+        "systemd-analyze man page: https://www.freedesktop.org/software/systemd/man/latest/systemd-analyze.html"
+      ]
+    },
+    {
+      "id": "boot-init-systemd-vs-busybox-tradeoff",
+      "unit": "boot-process",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Trade-off: for the **init process** of a small embedded product, **systemd** or BusyBox init with shell scripts?",
+      "body": "systemd when the product runs several services with dependencies, needs restarts on failure, logging and a watchdog; BusyBox init when the system is tiny and has a handful of fixed start-up steps.\n\n**systemd** is the init system and service manager used by most Linux distributions. It starts services in parallel from unit files, restarts crashed ones, and offers journal logging, timers and a watchdog. It needs several MiB more storage than BusyBox init, plus more RAM.\n\n**BusyBox** is a single small program that provides the common Unix commands and a simple init. BusyBox init reads `/etc/inittab` and runs scripts in order. It is small and easy to read, and it starts from a minimal image in a very short time.\n\nThe other side: if your application is one program in a minimal image, scripts can boot faster and use less flash. But once there are dependencies, restarts and logs to manage, hand-written scripts get fragile.\n\nTip: systemd can itself be trimmed (disable unused units), so its boot time is mostly set by what you enable.",
+      "searchQuery": "systemd versus BusyBox init embedded Linux trade-off",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 13 (Starting Up – The init Program)"
+      ]
+    },
+    {
+      "id": "dt-linux-device-tree-definition",
+      "unit": "linux-device-tree-drivers",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **Linux device tree**, and why does the kernel need it?",
+      "body": "A data structure, written as a text `.dts` file and compiled to a binary `.dtb`, that describes the board's hardware (devices, register addresses, interrupts, connections) so one kernel binary can run on many boards.\n\nOn a PC, buses such as PCIe and USB let the kernel discover devices by asking them. Most SoC peripherals (an I2C controller at a fixed address, a GPIO block, an on-board sensor) cannot be discovered, so the board must be described. The bootloader loads the `.dtb` and hands it to the kernel at boot.\n\nWhy it matters: without a device tree, each board would need its own kernel build with board-specific code compiled in.\n\nTip: this is the same idea and nearly the same syntax as the Zephyr devicetree from the RTOS module. The difference is that Zephyr resolves it at build time, while Linux reads the `.dtb` at boot.",
+      "searchQuery": "Linux device tree dts dtb describes hardware non-discoverable",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 3 (All about Bootloaders: device trees)",
+        "Linux kernel documentation: Linux and the Devicetree: https://docs.kernel.org/devicetree/usage-model.html"
+      ]
+    },
+    {
+      "id": "dt-compatible-string-definition",
+      "unit": "linux-device-tree-drivers",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **compatible string** in a device tree node?",
+      "body": "A property listing one or more `\"vendor,model\"` names, most specific first, that the kernel compares against each driver's list of supported names to choose the driver for that node.\n\nExample: `compatible = \"bosch,bme280\";` names a Bosch BME280 sensor. A driver that lists `\"bosch,bme280\"` in its match table gets bound to this node.\n\nA node can list fallbacks: `compatible = \"vendor,new-chip\", \"vendor,old-chip\";` means \"I am the new chip, but the old chip's driver also works\". The kernel tries the entries in order.\n\nWatch out: a typo in the string causes no error. No driver matches, so no driver is bound and the device is never set up. Nothing warns you: the program that expects the device simply does not find it.",
+      "searchQuery": "device tree compatible string vendor model driver matching",
+      "refs": [
+        "Linux kernel documentation: Linux and the Devicetree: https://docs.kernel.org/devicetree/usage-model.html"
+      ]
+    },
+    {
+      "id": "dt-kernel-module-definition",
+      "unit": "linux-device-tree-drivers",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a Linux **kernel module**, and what do `modprobe` and `lsmod` do?",
+      "body": "A piece of kernel code (a `.ko` file, often a driver) that can be loaded into or removed from the running kernel; `modprobe` loads a module with its dependencies and `lsmod` lists the modules currently loaded.\n\nModules let a kernel ship support for many devices without having all of it in memory. Related commands:\n- `modprobe name` loads a module and the modules it depends on\n- `insmod file.ko` loads one file only, with no dependency handling\n- `rmmod name` unloads it\n- `modinfo name` shows its description, parameters and supported device names\n\nWatch out: module names treat `-` and `_` as the same. The file is `i2c-dev.ko`, and `lsmod` prints `i2c_dev`.\n\nTip: a driver compiled into the kernel image (\"built in\") does not show up in `lsmod`, even though it works.",
+      "searchQuery": "Linux kernel module modprobe lsmod insmod rmmod driver",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 11 (Interfacing with Device Drivers)"
+      ]
+    },
+    {
+      "id": "dt-driver-binding-concept",
+      "unit": "linux-device-tree-drivers",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "How does the kernel connect a device tree node to a driver, using a **platform driver**?",
+      "body": "The kernel creates a platform device for each node that sits directly on the SoC, then binds the platform driver whose match table lists that node's compatible string and calls the driver's `probe()` function.\n\nA **platform driver** is a driver for devices that are always present at fixed addresses and cannot be discovered. It registers a table of the compatible strings it handles. When a node matches, `probe()` maps the registers described in the node's `reg` property and sets the device up.\n\nDevices on an I2C or SPI bus are one step removed: the controller's own driver is a platform driver, and it creates child devices for the nodes under it. Those children are matched the same way, by I2C or SPI drivers.\n\nAfter binding, the driver usually exposes the device to user space through a **character device** file under `/dev` (a file whose reads and writes go to the driver rather than to storage), through attribute files in **sysfs** (the `/sys` directory the kernel fills with its devices and their settings), or both.\n\nTip: `dmesg` (the kernel's message log) shows what drivers report, which often includes the reason a probe failed.",
+      "searchQuery": "platform driver probe device tree match compatible Linux",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 11 (Interfacing with Device Drivers)",
+        "Linux kernel documentation: Linux and the Devicetree: https://docs.kernel.org/devicetree/usage-model.html"
+      ]
+    },
+    {
+      "id": "dt-dts-reg-code",
+      "unit": "linux-device-tree-drivers",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "In this device tree fragment, what I2C address will the kernel use for the sensor, and what ties the node to a driver?\n\n```dts\n&i2c1 {\n    status = \"okay\";\n    bme280@76 {\n        compatible = \"bosch,bme280\";\n        reg = <0x76>;\n    };\n};\n```",
+      "body": "The 7-bit I2C address `0x76` (from `reg`), and the `compatible` string `\"bosch,bme280\"`, which the kernel matches against driver tables.\n\nFor a node on an I2C bus, `reg` holds the device's I2C address. The `@76` in the node name is the unit address and should agree with `reg`; the device tree compiler warns when they differ.\n\n`&i2c1` refers by label to the I2C controller node defined in the SoC's own file, and `status = \"okay\"` turns that controller on. Nodes are disabled by default in many SoC files, so a missing `status = \"okay\"` is a common reason for a bus that never appears.\n\nWatch out: the kernel takes the address from `reg` alone. If the sensor's address pin is wired for `0x77` but `reg` says `0x76`, probing fails.",
+      "searchQuery": "device tree I2C node reg address compatible bme280 status okay",
+      "refs": [
+        "Linux kernel documentation: Linux and the Devicetree: https://docs.kernel.org/devicetree/usage-model.html"
+      ]
+    },
+    {
+      "id": "dt-modprobe-i2c-dev-code",
+      "unit": "linux-device-tree-drivers",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What does each command do, and what should appear after them?\n\n```sh\n$ sudo modprobe i2c-dev\n$ lsmod | grep i2c_dev\n$ ls /dev/i2c-*\n```",
+      "body": "They load the `i2c-dev` module, confirm it is loaded, and list the character device files, such as `/dev/i2c-1`, one per I2C bus, which user programs open to talk to I2C devices.\n\n`i2c-dev` is a kernel module that exposes every I2C controller as a character device. It does not know your sensor: it only lets user space send raw I2C transfers on the bus.\n\nThe grep uses `i2c_dev` because `lsmod` prints underscores. If `i2c-dev` is built into the kernel instead, `lsmod` shows nothing but the device files still appear. If `ls` finds nothing, either the module is not loaded or the I2C controller itself is disabled in the device tree (on Raspberry Pi OS you enable it with `raspi-config` or an `i2c_arm` setting in the boot configuration).\n\nTip: when a bus or sensor misbehaves, run `dmesg | grep -i i2c` to read what the drivers reported at boot.",
+      "searchQuery": "modprobe i2c-dev lsmod /dev/i2c-1 user space I2C",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 11 (Interfacing with Device Drivers)",
+        "Linux kernel documentation: i2c-dev (dev-interface): https://docs.kernel.org/i2c/dev-interface.html"
+      ]
+    },
+    {
+      "id": "dt-smbus2-read-chip-id-code",
+      "unit": "linux-device-tree-drivers",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A BME280 sensor is wired to the board's I2C bus 1 at address `0x76`, and no kernel driver is bound to it. What does this Python program print, and what happens if the sensor is unplugged?\n\n```python\nfrom smbus2 import SMBus\n\nwith SMBus(1) as bus:                         # opens /dev/i2c-1\n    chip_id = bus.read_byte_data(0x76, 0xD0)  # read register 0xD0\nprint(hex(chip_id))\n```",
+      "body": "`0x60`, the BME280's fixed chip ID; with the sensor unplugged, the read raises an `OSError` (on a Raspberry Pi, errno 121, Remote I/O error).\n\nRegister `0xD0` of the BME280 holds a constant ID, `0x60` for the BME280 (its sibling the BMP280 reads `0x58`). Reading it is the standard \"is the device there and wired right\" test, like the WHO_AM_I register from the peripherals module.\n\n`read_byte_data(addr, reg)` writes the register number, then reads one byte, in a single I2C transaction using a repeated start. Nobody acknowledges the address when the sensor is absent, which the kernel reports as an error. The error number comes from the I2C controller's driver: the Raspberry Pi's reports 121 (`EREMOTEIO`), while others, such as NXP i.MX, report 6 (`ENXIO`).\n\nWatch out: opening `/dev/i2c-1` needs permission. Your user must be in the group that owns the device file (often `i2c`) or the open raises `PermissionError`. And if a kernel driver is already bound to `0x76` (as with the device tree node earlier), the access fails with errno 16, Device or resource busy.",
+      "searchQuery": "smbus2 read_byte_data BME280 chip id 0xD0 0x60 Python I2C",
+      "refs": [
+        "Bosch Sensortec BME280 datasheet, register 0xD0 (id)",
+        "smbus2 documentation: https://smbus2.readthedocs.io/"
+      ]
+    },
+    {
+      "id": "dt-libgpiod-output-code",
+      "unit": "linux-device-tree-drivers",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this Python program do (libgpiod version 2 Python bindings), and why is it preferred over writing to `/sys/class/gpio`?\n\n```python\nimport gpiod\nfrom gpiod.line import Direction, Value\n\nsettings = gpiod.LineSettings(direction=Direction.OUTPUT)\nwith gpiod.request_lines(\"/dev/gpiochip0\", consumer=\"demo\",\n                         config={17: settings}) as req:\n    req.set_value(17, Value.ACTIVE)\n```",
+      "body": "It requests line 17 of `gpiochip0` as an output and drives it to its active level (high, since lines are active-high unless configured otherwise), through the kernel's GPIO character device; this replaces the deprecated sysfs GPIO files.\n\n**libgpiod** is the user-space library and tool set for the GPIO character device (`/dev/gpiochipN`). It works with lines by chip and offset, lets a program claim lines (with a consumer name) so two programs cannot fight over a pin, and releases them automatically when the request closes. The old `/sys/class/gpio` interface is deprecated, has no ownership, and leaves pins exported when a program crashes.\n\nWatch out: the number 17 is the line offset on that chip, not a header pin number. The chip's name differs by board and kernel (on a Raspberry Pi 5 the header lines are on a different chip than on older boards), so run `gpioinfo` to find the right chip and offset.\n\nWatch out: when the `with` block ends the request is released, and the kernel does not promise the pin keeps its level afterward.",
+      "searchQuery": "libgpiod Python request_lines output gpiochip character device sysfs deprecated",
+      "refs": [
+        "libgpiod documentation: https://libgpiod.readthedocs.io/",
+        "Linux kernel documentation: GPIO character device userspace API: https://docs.kernel.org/userspace-api/gpio/index.html"
+      ]
+    },
+    {
+      "id": "dt-userspace-vs-kernel-driver-tradeoff",
+      "unit": "linux-device-tree-drivers",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Trade-off: to read a temperature sensor on an I2C bus, do you use user-space access through `/dev/i2c-N`, or a kernel driver bound through the device tree?",
+      "body": "User-space access for prototypes and slow, simple polling; a kernel driver when several programs share the sensor, you need interrupts or precise timing, or you want a standard interface.\n\nUser-space access (`i2c-dev`, its SPI counterpart `spidev`, and libgpiod) takes minutes to set up: write a Python or C program, no kernel build, and a bug cannot crash the kernel. But the program must know the device's registers, nothing stops two programs from interleaving their register accesses, and it can only watch the sensor's interrupt pin as a GPIO edge event through libgpiod, with more delay than a kernel interrupt handler.\n\nA kernel driver bound by `compatible` gives a standard interface (for sensors, files under sysfs) that any program can read. It handles the interrupt in the kernel, owns the device so programs cannot disturb each other's accesses, and works the same on every board. The cost is kernel-space code: harder to write and debug, and a bug there can take down the whole system.\n\nTip: before writing a driver, check whether the kernel already has one for your chip. Many common sensors do (the BME280 does), and then you only add a device tree node.",
+      "searchQuery": "user space I2C versus kernel driver Linux sensor trade-off",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 11 (Interfacing with Device Drivers)"
+      ]
+    },
+    {
+      "id": "build-embedded-build-system-definition",
+      "unit": "buildroot-yocto",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What does an embedded Linux **build system** produce?",
+      "body": "From source code it produces a cross-compiling toolchain, a bootloader, a kernel, a **root file system image** and, optionally, an SDK for application developers.\n\nA **build system** automates what you would otherwise do by hand: download each package's source, configure it, cross-compile it for the target, and assemble the results. The outputs:\n- **toolchain**: the cross-compiler and C library that build everything else\n- **bootloader** (U-Boot) and **kernel** with device tree blobs\n- **root file system image**: a single file (such as an ext4 or squashfs image) holding the finished `/` directory tree, ready to write to the board's storage\n- **SDK**: the toolchain plus libraries and headers, for building applications outside the build system\n\nWhy it matters: the same configuration rebuilds the same image, so a product build is repeatable. Yocto (covered shortly) also tracks what each change affects and rebuilds only that, while Buildroot (next card) leaves that judgment to you.\n\nWatch out: a build system does not install onto the board for you. You still flash the images to storage, or boot them in QEMU, a program that emulates a whole board on your PC.",
+      "searchQuery": "embedded Linux build system outputs toolchain bootloader kernel root file system image SDK",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 5 and ch. 6 (Selecting a Build System)"
+      ]
+    },
+    {
+      "id": "build-buildroot-defconfig-definition",
+      "unit": "buildroot-yocto",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **Buildroot**, and what is a **defconfig**?",
+      "body": "Buildroot is a make-based embedded Linux build system configured through a menu (`make menuconfig`); a defconfig is a saved minimal configuration for a board, which `make <name>_defconfig` loads as the starting point.\n\nBuildroot reads its configuration from a `.config` file in the same menu format as the Linux kernel's. The board's defconfig lists only the choices that differ from defaults, and the files live in the `configs/` directory. Results appear in `output/` (the images in `output/images/`).\n\nExample: `make qemu_aarch64_virt_defconfig` then `make` builds a bootable image for an emulated 64-bit Arm machine.\n\nTip: after tuning with `make menuconfig`, run `make savedefconfig` to write the minimal form back, so you can keep it in version control.",
+      "searchQuery": "Buildroot defconfig menuconfig make savedefconfig output images",
+      "refs": [
+        "Buildroot user manual, Part I: Getting started (Buildroot quick start): https://buildroot.org/downloads/manual/manual.html"
+      ]
+    },
+    {
+      "id": "build-yocto-structure-concept",
+      "unit": "buildroot-yocto",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How is the **Yocto Project** organized: what are **BitBake**, a **recipe**, a **layer**, **MACHINE** and a **BSP layer**?",
+      "body": "BitBake is the engine that executes recipes (build instructions for one package each), grouped into layers; MACHINE names the target board, whose support comes from a BSP layer.\n\n- **recipe**: a `.bb` file telling BitBake where a package's source is, how to configure, compile and install it, and what it depends on\n- **layer**: a directory of related recipes and settings, conventionally named `meta-something`; layers are stacked, and a higher layer can modify a lower one's recipes\n- **MACHINE**: a variable, usually set in `conf/local.conf`, selecting the hardware to build for, such as `qemuarm64`\n- **BSP layer** (board support package): the layer that supplies the bootloader, kernel configuration and device trees for a board, from the chip or board vendor or from the community, such as `meta-raspberrypi`\n\nYocto itself is the umbrella project (the reference distribution Poky, BitBake, the layers). You pick a MACHINE and an image recipe, such as `core-image-minimal`, then run `bitbake core-image-minimal`.\n\nWatch out: a layer only takes effect once it is listed in `conf/bblayers.conf`.",
+      "searchQuery": "Yocto Project BitBake recipe layer MACHINE BSP layer explained",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 7 (Developing with Yocto)",
+        "Yocto Project Quick Build: https://docs.yoctoproject.org/brief-yoctoprojectqs/index.html"
+      ]
+    },
+    {
+      "id": "build-buildroot-quickstart-code",
+      "unit": "buildroot-yocto",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does each step of this Buildroot session do, and where does the result end up?\n\n```sh\n$ make qemu_aarch64_virt_defconfig\n$ make menuconfig\n$ make\n$ output/images/start-qemu.sh\n```",
+      "body": "It loads the board's defconfig into `.config`, lets you edit it, builds everything into `output/`, and starts the result in QEMU; the images are in `output/images/`.\n\n1. `make qemu_aarch64_virt_defconfig` writes the board's saved settings to `.config`.\n2. `make menuconfig` is a text menu for changing it, for example adding a package.\n3. `make` downloads, cross-compiles and assembles the toolchain, kernel and root file system. The first run takes a while, since it builds the toolchain too.\n4. `start-qemu.sh` (generated for the QEMU boards; check your Buildroot version) boots the kernel and root file system image in QEMU.\n\nWatch out: Buildroot does not work out what a configuration change affects. After changing the architecture or toolchain options you need a full rebuild: `make clean`, then `make`.",
+      "searchQuery": "Buildroot quick start qemu defconfig make menuconfig output images",
+      "refs": [
+        "Buildroot user manual, Part I: Getting started: https://buildroot.org/downloads/manual/manual.html"
+      ]
+    },
+    {
+      "id": "build-yocto-quickbuild-code",
+      "unit": "buildroot-yocto",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this Yocto session do, and what must you set before the build to target a different board?\n\n```sh\n$ source poky/oe-init-build-env\n$ bitbake core-image-minimal\n$ runqemu qemuarm64\n```\n(Assume `conf/local.conf` contains `MACHINE = \"qemuarm64\"`.)",
+      "body": "It sets up the build environment, builds a minimal image for the emulated 64-bit Arm machine, and boots it in QEMU; to target another board, change `MACHINE` and add its BSP layer.\n\n1. `source poky/oe-init-build-env` creates a `build/` directory with `conf/local.conf` and `conf/bblayers.conf`, changes into it, and puts BitBake on your path. It must be sourced (not executed) in each new shell.\n2. `bitbake core-image-minimal` builds the image recipe and everything it depends on. Results land in `build/tmp/deploy/images/<MACHINE>/`.\n3. `runqemu qemuarm64` finds those images and boots them.\n\nWatch out: the first build compiles everything from source, including the toolchain, and can take an hour or more (several hours on a modest machine); later builds reuse cached results. The quick-build documentation of newer Yocto releases uses a different setup tool in place of `oe-init-build-env`, so follow the guide for your release.",
+      "searchQuery": "Yocto quick build oe-init-build-env bitbake core-image-minimal runqemu MACHINE",
+      "refs": [
+        "Yocto Project Quick Build: https://docs.yoctoproject.org/brief-yoctoprojectqs/index.html",
+        "Simmonds & Vasquez, MELP 3e, ch. 7 (Developing with Yocto)"
+      ]
+    },
+    {
+      "id": "build-buildroot-custom-package-code",
+      "unit": "buildroot-yocto",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This file `package/hello/hello.mk` in a Buildroot external tree adds your application `hello` to the image. What does it do, and what else must exist for `hello` to appear in `make menuconfig`?\n\n```make\nHELLO_VERSION = 1.0\nHELLO_SITE = $(BR2_EXTERNAL_MYAPP_PATH)/package/hello/src\nHELLO_SITE_METHOD = local\n\ndefine HELLO_BUILD_CMDS\n\t$(MAKE) CC=\"$(TARGET_CC)\" -C $(@D)\nendef\n\ndefine HELLO_INSTALL_TARGET_CMDS\n\t$(INSTALL) -D -m 0755 $(@D)/hello $(TARGET_DIR)/usr/bin/hello\nendef\n\n$(eval $(generic-package))\n```",
+      "body": "It builds the program from local source with the target cross-compiler and installs it as `/usr/bin/hello` in the image; a `Config.in` entry (a `BR2_PACKAGE_HELLO` option) must also exist and be sourced by the external tree.\n\n- `HELLO_SITE_METHOD = local` copies the source from a directory on your machine instead of downloading it\n- `HELLO_BUILD_CMDS` runs `make` with `CC` set to `$(TARGET_CC)`, the cross-compiler, in the build directory `$(@D)`\n- `HELLO_INSTALL_TARGET_CMDS` copies the binary into the image's root file system (`$(TARGET_DIR)`)\n- `generic-package` is Buildroot's template for packages that build with plain commands\n\nThe menu entry comes from `package/hello/Config.in` (`config BR2_PACKAGE_HELLO`, `bool \"hello\"`). The external tree's top-level `Config.in` must `source` it and its `external.mk` must include the `.mk` files, and `external.desc` names the tree (`MYAPP` here).\n\nTip: in Yocto the equivalent is a recipe (`hello_1.0.bb`) in your own layer, then adding the package to the image.",
+      "searchQuery": "Buildroot custom package hello.mk generic-package Config.in external tree",
+      "refs": [
+        "Buildroot user manual, Adding new packages to Buildroot: https://buildroot.org/downloads/manual/manual.html",
+        "Simmonds & Vasquez, MELP 3e, ch. 6 (Selecting a Build System)"
+      ]
+    },
+    {
+      "id": "build-buildroot-vs-yocto-tradeoff",
+      "unit": "buildroot-yocto",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Trade-off: a small team is building one product on one board with a few dozen packages. **Buildroot** or **Yocto**?",
+      "body": "Buildroot, because it is simpler to learn, quick to build and easy to understand; choose Yocto when you support many boards or product variants, need a package manager on the device, or must use a vendor's Yocto BSP.\n\nBuildroot is a single make-driven tree: a full build of a small system typically takes tens of minutes to an hour on a workstation, and the output is a whole root file system image with no package manager on the device. It is easiest when one image fits one product.\n\nYocto has a steeper learning curve (layers, recipes, variables), but it is far more flexible. Its layers let you reuse vendor BSPs and share one code base across many MACHINEs. It can generate binary packages and package feeds, and its caching makes incremental rebuilds fast. A first full build commonly takes one to several hours.\n\nWatch out: both give the same kind of result. The question is how many products you will maintain and who supplies the board support.",
+      "searchQuery": "Buildroot versus Yocto comparison learning curve flexibility build time",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 6 (Selecting a Build System)"
+      ]
+    },
+    {
+      "id": "build-vendor-image-vs-custom-tradeoff",
+      "unit": "buildroot-yocto",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Trade-off: ship the board vendor's stock OS image (such as Raspberry Pi OS, or NVIDIA's JetPack for its Jetson boards) with your app installed on it, or a custom Buildroot or Yocto image?",
+      "body": "Use the stock image for prototypes and when you depend on the vendor's accelerator stack; use a custom image for a fleet product that must be small, reproducible, secure and fast to boot.\n\nA stock image is a general-purpose distribution: several GiB, hundreds of packages, a package manager and often a desktop. Setup takes an afternoon, and on a board like an NVIDIA Jetson it comes with the GPU libraries already working.\n\nA custom image contains only what the product needs. That gives a smaller attack surface, a much smaller footprint, a faster boot, and a known list of every package and version. The costs are build engineering and the work of getting vendor drivers into it.\n\nTip: many teams prototype on the stock image, then move to a custom image once the dependency list is stable.",
+      "searchQuery": "stock vendor OS image versus custom Buildroot Yocto image product",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 6 (Selecting a Build System)"
+      ]
+    },
+    {
+      "id": "xdev-sdk-sysroot-definition",
+      "unit": "cross-dev-workflow",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is an **SDK** in embedded Linux, and what is its **sysroot**?",
+      "body": "An SDK is an installable bundle containing a cross-compiler for the target plus the headers and libraries of the exact image, with a script that sets up the environment; its sysroot is the directory holding those target libraries and headers.\n\n**Cross-compilation** means building on a host machine (an x86 laptop) a program that runs on a different target (an Arm board). The cross-compiler needs the target's C library and the libraries your program links to, not the host's. The **sysroot** is a directory that looks like the target's `/` (with `usr/include`, `usr/lib`...) and the compiler is told to search it with `--sysroot`.\n\nWhy it matters: your program must be built against the same library versions as the image on the board. Built against other versions (say, a generic toolchain whose C library is newer than the board's), it can refuse to start on the target with missing-symbol or version errors.\n\nTip: build systems can produce one: `bitbake -c populate_sdk <image>` in Yocto, and `make sdk` in Buildroot.",
+      "searchQuery": "embedded Linux SDK sysroot cross-compilation toolchain target libraries",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 7 (Developing with Yocto: the SDK)"
+      ]
+    },
+    {
+      "id": "xdev-sdk-compile-scp-code",
+      "unit": "cross-dev-workflow",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "You installed a Yocto SDK for a 64-bit Arm board. What does each command do, and what does `file hello` report?\n\n```sh\n$ source /opt/poky/<version>/environment-setup-cortexa57-poky-linux\n$ $CC hello.c -o hello\n$ file hello\n$ scp hello root@192.168.7.2:/usr/bin/\n```",
+      "body": "They load the cross-compile environment, build `hello` for the board, show that it is a 64-bit Arm executable (not an x86 one), and copy it to the board over SSH.\n\n1. The `environment-setup-*` script sets `CC`, `CFLAGS`, `GDB` and related variables so they point at the cross toolchain and its sysroot.\n2. `$CC hello.c -o hello` runs the cross-compiler, with the sysroot flags already inside `CC`.\n3. `file hello` reports an ELF 64-bit executable for ARM aarch64. If it said x86-64, the environment was not loaded.\n4. **SSH** is a secure remote login and `scp` copies a file over the same connection. The board needs an SSH server (Dropbear or OpenSSH) in its image.\n\nWatch out: typing plain `gcc hello.c` instead builds for your host. Copying that to the board gives `Exec format error`.",
+      "searchQuery": "Yocto SDK environment-setup cross compile scp file aarch64 ELF",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 7 (Developing with Yocto: the SDK)",
+        "Yocto Project Application Development and the Extensible SDK manual: https://docs.yoctoproject.org/sdk-manual/"
+      ]
+    },
+    {
+      "id": "xdev-gdbserver-code",
+      "unit": "cross-dev-workflow",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Both commands below debug a program that runs on an embedded board from your laptop. Which machine runs which, and why must the laptop have its own copy of `hello`?\n\n```sh\n# on the board\n$ gdbserver :1234 ./hello\n\n# on the host, after sourcing the SDK environment\n$ $GDB hello\n(gdb) target remote 192.168.7.2:1234\n```",
+      "body": "`gdbserver` runs on the board and controls the program; the cross-debugger `$GDB` runs on the laptop, connects over TCP and reads symbols from the laptop's copy of the binary.\n\n**Remote debugging** splits the debugger in two. The small `gdbserver` on the target starts the program, stops it at breakpoints and reads memory and registers. The full gdb on the host does the work that needs resources: symbols, source files, the command interface. The two talk over a TCP connection (here, port 1234).\n\nWhy the host needs its own copy: the symbol and debug information is large, so the board copy is usually stripped. Build with `-g` and keep the unstripped binary on the host.\n\nWatch out: use the SDK's cross gdb (`$GDB`), not the host's native `gdb`: it must understand the target's instruction set.",
+      "searchQuery": "gdbserver remote debugging target remote embedded Linux cross gdb",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 19 (Debugging with GDB)",
+        "GDB manual, Debugging remote programs: https://sourceware.org/gdb/current/onlinedocs/gdb.html/Remote-Debugging.html"
+      ]
+    },
+    {
+      "id": "xdev-systemd-unit-code",
+      "unit": "cross-dev-workflow",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This unit file is meant to start `/usr/bin/infer` at boot after the network is up. What does `WantedBy` do, and what is wrong with the network ordering?\n\n```ini\n[Unit]\nDescription=Camera inference service\nAfter=network-online.target\n\n[Service]\nExecStart=/usr/bin/infer\nRestart=on-failure\n\n[Install]\nWantedBy=multi-user.target\n```",
+      "body": "`WantedBy=multi-user.target` makes `systemctl enable` add the service to the normal boot target, but `After=` only sets order: it does not start the network target, so add `Wants=network-online.target`.\n\nA **systemd unit** is a configuration file describing one thing systemd manages, such as a service. The `[Install]` section is read only by `systemctl enable infer.service`, which creates a symlink so the service starts whenever the system reaches multi-user mode. `systemctl enable --now` also starts it immediately.\n\n`After=` orders the start relative to another unit if both are being started. Without `Wants=network-online.target`, nothing pulls that target in, so the service may start before the network is up.\n\n`Restart=on-failure` restarts the program if it exits with a non-zero code, crashes, or is killed by a signal other than the four that count as a clean stop (`SIGHUP`, `SIGINT`, `SIGTERM`, `SIGPIPE`).\n\nTip: put the file in `/etc/systemd/system/` and run `systemctl daemon-reload` after editing.",
+      "searchQuery": "systemd unit file service WantedBy After Wants network-online.target enable",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 13 (Starting Up – The init Program)",
+        "systemd.unit and systemd.service man pages: https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html"
+      ]
+    },
+    {
+      "id": "xdev-readonly-rootfs-fstab-code",
+      "unit": "cross-dev-workflow",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What is the purpose of this `/etc/fstab`, and what happens to a file written under `/var/log` after a reboot?\n\n```text\n/dev/mmcblk0p2  /         ext4   ro,noatime  0  1\n/dev/mmcblk0p3  /data     ext4   rw,noatime  0  2\ntmpfs           /var/log  tmpfs  size=16m    0  0\n```",
+      "body": "It mounts the root file system read-only so a power cut cannot corrupt it, keeps changing data on a separate `/data` partition, and puts logs in RAM; files in `/var/log` are gone after a reboot.\n\nA **read-only root file system** is common in products: the system image is mounted read-only, so a sudden power loss cannot leave it half-written, and it always boots to the known image. Anything that must persist goes on a separate writable partition (`/data`), and temporary data goes to `tmpfs`, which lives in RAM.\n\nWatch out: a program that tries to write to `/etc` or `/var` on the read-only root fails with \"Read-only file system\", so settings must be redirected to `/data`.\n\nTip: for flash storage, fewer writes also means longer life: `noatime` stops the kernel writing a last-access time whenever a file is read, and logs in `tmpfs` avoid wearing out the SD card or eMMC.",
+      "searchQuery": "read-only root file system fstab tmpfs data partition embedded Linux power loss",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, ch. 5 (Building a Root Filesystem)"
+      ]
+    },
+    {
+      "id": "xdev-ab-update-tradeoff",
+      "unit": "cross-dev-workflow",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Trade-off: for over-the-air updates of a field-deployed Linux board, use an **A/B update** layout (two root file system slots) or a single slot with a small recovery system?",
+      "body": "A/B when a failed update must never leave the device unusable and you can afford double the system storage; single slot plus recovery when flash is tight.\n\nIn an **A/B update** the board has two copies of the root file system. The running slot (A) stays untouched while the update is written to the idle slot (B). The bootloader is then switched to B on the next reboot and switches back to A if B fails to boot. The device is never left without a working system.\n\nThe other side: A/B needs two full system partitions (a 500 MB image occupies 1 GB), while a recovery design keeps one slot plus a small recovery image that boots, downloads and rewrites the main slot. It uses less flash, but a power cut mid-update leaves the device in recovery mode until the download finishes.\n\nTip: whichever you choose, verify the new image's signature before switching, and have the bootloader count failed boots so it can fall back: to the old slot in an A/B layout, or to the recovery system in a single-slot one.",
+      "searchQuery": "A/B update dual root file system OTA rollback versus recovery partition",
+      "refs": [
+        "Simmonds & Vasquez, MELP 3e, Updating Software in the Field chapter"
+      ]
+    },
+    {
+      "id": "soc-heterogeneous-soc-definition",
+      "unit": "edge-soc-anatomy",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **heterogeneous** edge **SoC**, and what blocks does it combine?",
+      "body": "A system-on-chip that puts different kinds of processors on one die, each suited to a different job, sharing one external DRAM and some caches: CPU clusters, a GPU, a DSP, an NPU, an image signal processor (ISP) and video codecs.\n\n**Heterogeneous computing** means giving each kind of work to the unit that does it most efficiently:\n- **CPU cluster**: general code and the operating system. **big.LITTLE** pairs fast \"big\" cores with slower, power-saving \"LITTLE\" cores, so light work runs on the efficient ones\n- **GPU**: many small cores for parallel work such as graphics and tensor math\n- **DSP**: a processor tuned for signal processing such as audio and sensor filtering\n- **NPU** (next card): fixed hardware for neural-network math\n- **ISP and video codecs**: fixed-function blocks that turn camera sensor data into images and compress or decompress video\n\nWhy it matters: the same inference might run on the CPU, GPU or NPU, with very different speed and power. Choosing is part of the engineer's job.\n\nWatch out: not every SoC uses big.LITTLE. The Raspberry Pi 5 has four identical Cortex-A76 cores.",
+      "searchQuery": "heterogeneous SoC CPU GPU DSP NPU ISP big.LITTLE shared DRAM",
+      "refs": [
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 11 (Hardware Acceleration)",
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 2 (System Paradigms)"
+      ]
+    },
+    {
+      "id": "soc-npu-definition",
+      "unit": "edge-soc-anatomy",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **neural processing unit** (NPU)?",
+      "body": "A processor block built to run neural-network inference efficiently, using arrays of multiply-accumulate units, mostly on int8 data, and on-chip memory close to them.\n\nIt is far less flexible than a CPU or GPU: it supports a fixed list of operations (convolution, matrix multiply and a set of other common neural-network layers) and runs a model compiled for it in advance. In return it can do the same inference using a fraction of the energy.\n\nExample: the Hailo-8 or Hailo-8L chip on the Raspberry Pi AI HAT+ is an NPU-style accelerator. NVIDIA calls the units inside its Jetson GPU \"Tensor Cores\", which are matrix-multiply units, not a separate NPU block.\n\nWatch out: if a model contains an operation the NPU does not support, that part falls back to the CPU or GPU, and the tensors must move between units. Fallbacks can erase the NPU's advantage.",
+      "searchQuery": "neural processing unit NPU definition MAC array int8 inference accelerator",
+      "refs": [
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 11 (Hardware Acceleration)"
+      ]
+    },
+    {
+      "id": "soc-tops-definition",
+      "unit": "edge-soc-anatomy",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What do **TOPS** and **TOPS per watt** measure, and why does peak TOPS alone mislead when comparing accelerators?",
+      "body": "TOPS is tera ($10^{12}$) operations per second, counting one MAC as two operations, and TOPS per watt is that rate divided by power; peak TOPS misleads because it ignores memory bandwidth, utilization and the precision and sparsity assumed.\n\nA chip with $N$ MAC units at clock $f$ has a peak of $2Nf$ operations per second. For example, 4,096 MACs at $1\\,\\mathrm{GHz}$ give $2 \\times 4096 \\times 10^9 \\approx 8.2$ TOPS.\n\nPeak TOPS is a ceiling, and real models fall short of it for these reasons:\n- the model may be **memory bandwidth**-bound (memory bandwidth is the bytes per second the DRAM can deliver), so the MACs sit idle waiting for data\n- the figure is often for int8 only, and sometimes counts \"sparse\" operations that need a specially pruned model (a sparse figure can be twice the dense one)\n- layer shapes may not fill the MAC array, and unsupported layers run elsewhere\n\nTip: compare accelerators on measured inferences per second and inferences per joule on your model.",
+      "searchQuery": "TOPS TOPS per watt peak misleading memory bandwidth utilization sparse int8",
+      "refs": [
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 11 (Hardware Acceleration)"
+      ]
+    },
+    {
+      "id": "soc-npu-efficiency-concept",
+      "unit": "edge-soc-anatomy",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why is an NPU so much more energy-efficient than a CPU at int8 tensor math?",
+      "body": "It spends its energy on arithmetic instead of on moving data: a dense MAC array reuses each value many times from small local SRAM, and int8 operands are small and cheap.\n\nThree reasons:\n- **data reuse**: in a convolution or matrix multiply each weight and input is used in many MACs, so the NPU holds values close to the MACs and, ideally, reads each from DRAM only once\n- **local SRAM**: reading a small on-chip SRAM costs far less energy than going to DRAM, so intermediate results stay on chip\n- **int8 and no overhead**: an 8-bit multiply-accumulate needs much less circuitry than a 32-bit float one, and a fixed-function unit has no instruction fetch or decode for each operation\n\nKey idea: in inference the arithmetic is cheap, and getting data to it is what costs energy. NPU design is mostly about reducing data movement.\n\nWatch out: the full efficiency holds only while the working data fits the local SRAM and the model uses supported operations. Spilling to DRAM or falling back to the CPU erodes it.",
+      "searchQuery": "why NPU energy efficient int8 MAC array local SRAM data movement",
+      "refs": [
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 11 (Hardware Acceleration)"
+      ]
+    },
+    {
+      "id": "soc-horowitz-dram-vs-mac-numbers",
+      "unit": "edge-soc-anatomy",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "Using Horowitz's 45 nm energy figures (per 32-bit operation), roughly how much more energy does one DRAM read cost than an integer multiply, and than an integer add?",
+      "body": "About 200 times a 32-bit integer multiply ($640\\,\\mathrm{pJ}$ versus $3.1\\,\\mathrm{pJ}$) and about 6,400 times a 32-bit integer add ($640\\,\\mathrm{pJ}$ versus $0.1\\,\\mathrm{pJ}$).\n\nThe figures (Horowitz, ISSCC 2014, 45 nm process, per 32-bit operation): integer add $0.1\\,\\mathrm{pJ}$, integer multiply $3.1\\,\\mathrm{pJ}$, SRAM read about $5\\,\\mathrm{pJ}$ from an 8 KB array and about $10\\,\\mathrm{pJ}$ from 32 KB, DRAM read about $640\\,\\mathrm{pJ}$.\n\nExample: $640 / 3.1 \\approx 206$, and $640 / 0.1 = 6{,}400$.\n\nWhy it matters: it is the quantitative reason accelerators keep data in local SRAM and quantize to int8. Absolute energies are lower on newer processes, but the gap between DRAM access and arithmetic remains very large.",
+      "searchQuery": "Horowitz energy per operation DRAM read 640 pJ integer multiply 3.1 pJ",
+      "refs": [
+        "Horowitz, Computing's energy problem (and what we can do about it), ISSCC 2014: https://ieeexplore.ieee.org/document/6757323"
+      ]
+    },
+    {
+      "id": "soc-peak-tops-bandwidth-problem",
+      "unit": "edge-soc-anatomy",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "An NPU is rated at 20 TOPS (int8, dense). A model needs $4 \\times 10^9$ MACs per inference and has $25\\,\\mathrm{MB}$ of int8 weights, which must all be read from DRAM once per inference. The DRAM delivers $10\\,\\mathrm{GB/s}$ to the NPU, and activations stay in local SRAM. What is the highest inference rate the NPU can reach, and what fraction of its compute ceiling is that?",
+      "body": "At most 400 inferences/s, set by memory bandwidth, which is 16% of the 2,500 inferences/s compute ceiling.\n\n1. Operations per inference: $4 \\times 10^9$ MACs $\\times 2 = 8 \\times 10^9$ ops.\n2. Compute ceiling: $20 \\times 10^{12} / (8 \\times 10^9) = 2{,}500$ inferences/s.\n3. Weight traffic per inference: $25 \\times 10^6\\,\\mathrm{B}$. At $10 \\times 10^9\\,\\mathrm{B/s}$ that takes $2.5\\,\\mathrm{ms}$, so the memory ceiling is $1 / 2.5\\,\\mathrm{ms} = 400$ inferences/s.\n4. The rate is limited by the smaller ceiling: 400 inferences/s. That is $400 / 2500 = 16\\%$ of what the peak TOPS number promises.\n\nKey idea: this model does only $160$ MACs for each weight byte it fetches ($(4 \\times 10^9) / (25 \\times 10^6)$). Keeping a 20 TOPS array ($10^{13}$ MACs/s) busy at $10\\,\\mathrm{GB/s}$ would take $10^{13} / 10^{10} = 1{,}000$ MACs per byte.\n\nWatch out: the real rate will be lower still, since this ignores the time to read inputs and write outputs, and assumes perfect overlap of compute and loads.",
+      "searchQuery": "NPU peak TOPS memory bandwidth limit inference rate calculation weights",
+      "refs": [
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 11 (Hardware Acceleration)"
+      ]
+    },
+    {
+      "id": "soc-unified-vs-dedicated-memory-tradeoff",
+      "unit": "edge-soc-anatomy",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Trade-off: an edge vision pipeline passes each camera frame from the CPU to an accelerator and back. **Unified memory** (CPU and accelerator share one DRAM) or dedicated accelerator memory (separate memory reached over a bus)?",
+      "body": "Unified memory, for most edge pipelines that hand large tensors between processors every frame, because no copy is needed; dedicated memory wins when the accelerator needs far more bandwidth than the shared DRAM can supply.\n\nWith **unified memory**, the CPU, GPU and NPU read and write the same DRAM, so passing a tensor is just passing a pointer. A 1080p RGB frame is $1920 \\times 1080 \\times 3 = 6{,}220{,}800\\,\\mathrm{B}$; copying it at 30 frames per second moves about $187\\,\\mathrm{MB/s}$ each way, and each copy costs time and energy and adds latency.\n\nThe costs of sharing: all processors compete for the same memory bandwidth, so a busy CPU can slow the NPU, and the total memory is one pool.\n\nWith dedicated memory (a discrete accelerator with its own RAM, such as a PCIe card), the accelerator gets high private bandwidth, but every tensor must be copied over the bus in and out.\n\nTip: even with unified memory, a buffer may need to be allocated in a special way (contiguous, cache-coherent) for the accelerator's driver, so check how your runtime shares buffers.",
+      "searchQuery": "unified memory versus dedicated accelerator memory copy cost edge SoC",
+      "refs": [
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 11 (Hardware Acceleration)"
+      ]
+    },
+    {
+      "id": "soc-npu-vs-gpu-tradeoff",
+      "unit": "edge-soc-anatomy",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Trade-off: you must run a fixed int8 convolutional neural network (CNN) detector at 30 frames per second within a tight power budget, on an SoC that has both a GPU and an NPU. Use the NPU or the GPU?",
+      "body": "The NPU, if every layer of the model is supported, because it usually delivers the most inferences per joule; the GPU is better when the model has unsupported or custom layers, or changes often.\n\nAn NPU is fixed-function and tuned for common CNN layers at int8, so it uses less energy per inference and leaves the GPU and CPU free for other work.\n\nThe GPU is programmable: it can run new layer types, higher-precision math (FP16) and large models, and its tooling is mature. It costs more power for the same inference.\n\nThe trap is partial support: if the compiler cannot map a few layers to the NPU, they run on the CPU, and the tensors cross between units at each boundary. A model that is 90% NPU-friendly can end up slower than running it entirely on the GPU.\n\nTip: check the vendor's list of supported operations before choosing a model architecture, and measure the whole pipeline instead of one layer.",
+      "searchQuery": "NPU versus GPU edge inference unsupported layers fallback power trade-off",
+      "refs": [
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 11 (Hardware Acceleration)"
+      ]
+    },
+    {
+      "id": "rpij-raspberry-pi-5-definition",
+      "unit": "raspberry-pi-jetson",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **Raspberry Pi** 5, and what runs on it (**Raspberry Pi OS**)?",
+      "body": "A low-cost single-board computer with a Broadcom BCM2712 SoC (four Cortex-A76 cores at up to 2.4 GHz, a VideoCore VII GPU) whose official operating system is Raspberry Pi OS, a Debian-based Linux distribution.\n\nIt has no NPU and no CUDA. Its GPU is meant for graphics and video, not for the CUDA programs used on NVIDIA hardware. For faster inference, you add an accelerator over PCIe, such as the Raspberry Pi AI HAT+ with a Hailo chip, or run on the CPU.\n\nRaspberry Pi OS installs software with `apt`, includes tools for the camera and GPIO, and is the reference stack for the board.\n\nWatch out: the Pi 5 needs more power than earlier models. Raspberry Pi recommends its 27 W USB-C supply (5.1 V at up to 5 A). On a 5 V, 3 A supply the board limits its USB ports to 600 mA in total (instead of 1.6 A) and disables USB boot by default.",
+      "searchQuery": "Raspberry Pi 5 BCM2712 Cortex-A76 VideoCore VII Raspberry Pi OS Debian",
+      "refs": [
+        "Raspberry Pi documentation, Computers: https://www.raspberrypi.com/documentation/computers/raspberry-pi.html",
+        "Raspberry Pi 5 product page: https://www.raspberrypi.com/products/raspberry-pi-5/"
+      ]
+    },
+    {
+      "id": "rpij-jetson-jetpack-definition",
+      "unit": "raspberry-pi-jetson",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is an **NVIDIA Jetson**, and what are **JetPack**, **CUDA** and **Tensor Cores** on it?",
+      "body": "Jetson is NVIDIA's line of Arm modules with an integrated NVIDIA GPU; JetPack is its software stack (Linux plus CUDA and inference libraries), CUDA is NVIDIA's GPU programming platform, and Tensor Cores are the GPU's matrix-multiply units.\n\n- **JetPack**: the NVIDIA SDK for Jetson, bundling Jetson Linux (bootloader, kernel, Ubuntu-based root file system), CUDA and libraries such as cuDNN and TensorRT\n- **CUDA**: a platform for writing programs that run on NVIDIA GPUs, and the layer under almost every AI framework's NVIDIA GPU support\n- **Tensor Cores**: units inside the GPU that multiply small matrix tiles at low precision (such as FP16 and int8) far faster than ordinary GPU cores\n\nThe Jetson Orin Nano pairs an Arm Cortex-A78AE CPU cluster with an Ampere-generation GPU that has CUDA cores (its ordinary arithmetic cores) and Tensor Cores, all sharing one LPDDR5 memory.\n\nWhy it matters: because the accelerator is a full CUDA GPU, models trained with standard frameworks usually run with little change, unlike on a fixed-function NPU.",
+      "searchQuery": "NVIDIA Jetson JetPack CUDA Tensor Cores Orin Nano Ampere GPU",
+      "refs": [
+        "NVIDIA JetPack SDK: https://developer.nvidia.com/embedded/jetpack",
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 2 (System Paradigms)"
+      ]
+    },
+    {
+      "id": "rpij-two-stacks-example",
+      "unit": "raspberry-pi-jetson",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "The same camera object detector must run on a Raspberry Pi 5 with an AI HAT+ and on a Jetson Orin Nano. How does the deployment path differ?",
+      "body": "On the Pi, you compile the model for the Hailo chip and run it through the Hailo runtime on the PCIe accelerator; on the Jetson, you convert it to a TensorRT engine that runs on the GPU through CUDA.\n\nRaspberry Pi 5 with AI HAT+:\n1. export the trained model (for example as ONNX, a standard file format for trained models)\n2. compile it with Hailo's toolchain, which also quantizes it (mostly to int8) using sample inputs, into a file the Hailo chip loads\n3. run it with Hailo's runtime library, while the Pi's CPU handles the camera, pre- and post-processing\n\nJetson Orin Nano:\n1. export the model (for example as ONNX)\n2. build a TensorRT engine on the device (TensorRT is NVIDIA's inference optimizer and runtime), which picks GPU kernels, using Tensor Cores where possible\n3. run it with TensorRT, with CUDA moving data and handling pre-processing on the GPU\n\nThe lesson: both start from a standard exported model, but on the Pi every layer you want on the accelerator must be supported by the Hailo compiler (the rest runs on the Pi's CPU), while the Jetson path accepts a much wider range, including custom layers through plugins.\n\nWatch out: engines and compiled model files are tied to the chip and software version. Rebuild them when you change hardware or toolkit versions.",
+      "searchQuery": "Raspberry Pi AI HAT+ Hailo compile model versus Jetson TensorRT deployment",
+      "refs": [
+        "Raspberry Pi documentation, AI HAT+: https://www.raspberrypi.com/documentation/accessories/ai-hat-plus.html",
+        "NVIDIA TensorRT documentation: https://docs.nvidia.com/deeplearning/tensorrt/"
+      ]
+    },
+    {
+      "id": "rpij-nvpmodel-code",
+      "unit": "raspberry-pi-jetson",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does each command do on a Jetson, and why can't you assume that mode `1` is the same power level on every Jetson?\n\n```sh\n$ sudo nvpmodel -q\n$ sudo nvpmodel -m 1\n$ sudo jetson_clocks\n```",
+      "body": "They show the current power mode, switch to the mode with ID 1, and lock the clocks at the maximum the current mode allows; mode IDs are defined per module in `/etc/nvpmodel.conf`, so they differ.\n\nA **power mode** is a preset that limits how many CPU cores are online, their maximum clock speeds, the GPU clock and the module's power budget, such as 15 W or 25 W. `nvpmodel -q` prints the active mode's name and ID, and `-m <ID>` switches.\n\n`jetson_clocks` stops the automatic frequency scaling and pins clocks at the top of what the current mode allows. It does not exceed the mode's limits.\n\nWatch out: the numbers and names of modes depend on the module and the JetPack version, so read the list in `/etc/nvpmodel.conf` instead of guessing. Set the mode before running `jetson_clocks`: NVIDIA's guide says the mode cannot be changed after it without a reboot. The highest modes also need good cooling.",
+      "searchQuery": "nvpmodel power mode Jetson jetson_clocks nvpmodel.conf",
+      "refs": [
+        "NVIDIA Jetson Linux Developer Guide, Power Management for Jetson Orin: https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/SD/PlatformPowerAndPerformance.html"
+      ]
+    },
+    {
+      "id": "rpij-tegrastats-parse-code",
+      "unit": "raspberry-pi-jetson",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "`tegrastats` prints one status line per interval on a Jetson. Given the illustrative line below, what does this program print?\n\n```python\nimport re\nline = \"RAM 2448/7620MB GR3D_FREQ 45% VDD_IN 5200mW/5100mW\"\ngpu = int(re.search(r\"GR3D_FREQ (\\d+)%\", line).group(1))\nnow, avg = map(int, re.search(r\"VDD_IN (\\d+)mW/(\\d+)mW\", line).groups())\nprint(gpu, now / 1000, avg / 1000)\n```",
+      "body": "`45 5.2 5.1`: GPU load of 45%, input power of 5.2 W now and 5.1 W on average.\n\n**tegrastats** is NVIDIA's command-line monitor for Jetson: each line reports memory use, per-core CPU load and frequency, GPU load (`GR3D_FREQ`), temperatures and power rails. `VDD_IN` is the module's total input power, shown as the current reading and the running average.\n\nThe program divides the milliwatt readings by 1000 to get watts. `now / 1000` is true division, so `5200 / 1000` is `5.2`.\n\nWatch out: the exact set of fields and their names vary with module and JetPack version. Parse by field name, as here, and never by position. Run `tegrastats` while your model runs to see whether the GPU is saturated or the power mode is the limit.",
+      "searchQuery": "tegrastats Jetson GR3D_FREQ VDD_IN GPU load power monitor parse",
+      "refs": [
+        "NVIDIA Jetson Linux Developer Guide, tegrastats utility: https://docs.nvidia.com/jetson/archives/r36.4/DeveloperGuide/AT/JetsonLinuxDevelopmentTools/TegrastatsUtility.html"
+      ]
+    },
+    {
+      "id": "rpij-orin-nano-super-numbers",
+      "unit": "raspberry-pi-jetson",
+      "kind": "numbers",
+      "difficulty": 4,
+      "asOf": "2026-11-28",
+      "title": "What peak AI performance does NVIDIA quote for the Jetson Orin Nano 8GB in Super mode, and what catch affects comparing it with other boards?",
+      "body": "$67$ TOPS int8 sparse ($33$ TOPS dense); the catch is that the larger number assumes a sparse model, which most models are not.\n\nNVIDIA's table for the Orin Nano 8GB with JetPack 6.2 Super mode: $67/33$ TOPS (sparse/dense, int8), a GPU with 1,024 CUDA cores and 32 Tensor Cores, six Cortex-A78AE cores at $1.7\\,\\mathrm{GHz}$ and $102\\,\\mathrm{GB/s}$ of DRAM bandwidth. Reference power modes run up to $25\\,\\mathrm{W}$, plus an uncapped MAXN SUPER mode.\n\nFor a fair comparison with another board's dense int8 figure, use $33$ TOPS. A Raspberry Pi AI HAT+ offers $13$ TOPS (Hailo-8L) or $26$ TOPS (Hailo-8), as quoted by Raspberry Pi.\n\nWatch out: this is a vendor datasheet figure for a peak, not a measured result. Real rates depend on memory bandwidth and the model.",
+      "searchQuery": "Jetson Orin Nano Super 67 TOPS sparse 33 dense 102 GB/s 1024 CUDA cores",
+      "refs": [
+        "NVIDIA, JetPack 6.2 brings Super Mode to Jetson Orin Nano and Orin NX modules: https://developer.nvidia.com/blog/nvidia-jetpack-6-2-brings-super-mode-to-nvidia-jetson-orin-nano-and-jetson-orin-nx-modules",
+        "Raspberry Pi AI HAT+: https://www.raspberrypi.com/products/ai-hat/"
+      ]
+    },
+    {
+      "id": "rpij-power-budget-problem",
+      "unit": "raspberry-pi-jetson",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A camera project has a $10\\,\\mathrm{W}$ power budget for the compute board and must sustain at least 30 inferences/s. Two hypothetical boards (made-up numbers): Board A runs $120$ inferences/s in its $15\\,\\mathrm{W}$ mode and $45$ inferences/s in its $7\\,\\mathrm{W}$ mode. Board B runs $40$ inferences/s at $8\\,\\mathrm{W}$. Assume each configuration draws exactly its rated power. Which configurations are allowed, and which one uses the least energy per inference?",
+      "body": "Only Board A's 7 W mode and Board B are allowed, and Board A at 7 W uses the least energy: about $156\\,\\mathrm{mJ}$ per inference versus $200\\,\\mathrm{mJ}$ for Board B.\n\n1. Budget filter ($\\le 10\\,\\mathrm{W}$ and $\\ge 30$ inferences/s): A at $15\\,\\mathrm{W}$ fails the power budget. A at $7\\,\\mathrm{W}$ passes ($7\\,\\mathrm{W}$, $45$/s). B passes ($8\\,\\mathrm{W}$, $40$/s).\n2. Energy per inference is power divided by rate: A at $7\\,\\mathrm{W}$: $7/45 \\approx 0.156\\,\\mathrm{J}$. B: $8/40 = 0.200\\,\\mathrm{J}$.\n3. A at $15\\,\\mathrm{W}$ would give $15/120 = 0.125\\,\\mathrm{J}$, the most efficient of all, but it breaks the power cap.\n\nKey idea: a constraint such as a power cap is a filter, and efficiency only ranks what passes it. The most efficient mode is not always allowed.\n\nTip: a Jetson-style power mode lets one board play both roles of Board A: pick the mode, then measure rate and power with `tegrastats`.",
+      "searchQuery": "edge board selection power budget inferences per second energy per inference calculation",
+      "refs": [
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 2 (System Paradigms)"
+      ]
+    },
+    {
+      "id": "rpij-pi-vs-jetson-tradeoff",
+      "unit": "raspberry-pi-jetson",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Trade-off: a camera product must run a standard int8 object detector at about 30 frames per second under roughly $10\\,\\mathrm{W}$ and low cost. Raspberry Pi 5 with an AI HAT+, or a Jetson Orin Nano?",
+      "body": "Raspberry Pi 5 with an AI HAT+ when the detector is a standard CNN that the Hailo compiler fully supports and cost and power matter most; a Jetson when the model will change, uses custom layers, or needs several streams or CUDA software.\n\nThe Pi route is cheap, well documented and uses a familiar Debian system. The accelerator (13 or 26 TOPS) is efficient on supported CNNs, but it runs only models compiled for it, and anything unsupported runs on the Pi's CPU.\n\nThe Jetson costs more and draws more power at its higher modes, but its GPU runs almost anything CUDA runs: newer model types, multi-camera pipelines and preprocessing on the GPU.\n\nWatch out: judge on your own model's measured frames per second and watts, not on TOPS, and check which layers the accelerator's compiler actually supports before committing.",
+      "searchQuery": "Raspberry Pi 5 AI HAT+ versus Jetson Orin Nano camera inference choice",
+      "refs": [
+        "mlsysbook.ai, Machine Learning Systems Vol. I, ch. 2 (System Paradigms)"
+      ]
+    },
+    {
+      "id": "rt-preempt-rt-definition",
+      "unit": "linux-realtime-and-perf",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **PREEMPT_RT**, and why does a stock Linux kernel show latency spikes without it?",
+      "body": "PREEMPT_RT is a set of kernel changes (in mainline Linux since version 6.12 for x86, 64-bit Arm and RISC-V; other architectures followed later) that make almost all kernel code preemptible, so a high-priority task can run within a bounded, much shorter delay.\n\nOn a stock kernel, some kernel code runs with preemption disabled (holding spinlocks or in interrupt handlers), so a task that just became ready can wait until that code finishes. That wait is the latency spike, and it can be milliseconds under heavy load.\n\nPREEMPT_RT mainly:\n- turns most spinlocks into sleeping locks that a higher-priority task can preempt, with priority inheritance\n- runs interrupt handlers in kernel threads that the scheduler can prioritize\n\nWatch out: PREEMPT_RT bounds latency in practice, but it is a large, complex kernel. It cannot match the guarantees you can analyze on a small RTOS or bare-metal MCU, and a badly behaved driver can still ruin latency.\n\nTip: `uname -v` reports `PREEMPT_RT` on a kernel built with it.",
+      "searchQuery": "PREEMPT_RT real-time Linux kernel preemption latency mainline 6.12",
+      "refs": [
+        "Linux kernel documentation, Real-time preemption: https://docs.kernel.org/core-api/real-time/index.html"
+      ]
+    },
+    {
+      "id": "rt-sched-fifo-definition",
+      "unit": "linux-realtime-and-perf",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **SCHED_FIFO** policy, and what is a **real-time priority**?",
+      "body": "SCHED_FIFO is a Linux real-time scheduling policy in which a task with a real-time priority from 1 to 99 runs until it blocks, yields or is preempted by a higher-priority real-time task, and it preempts any normal task.\n\nOrdinary programs use the default time-sharing policy and have no real-time priority. A task given `SCHED_FIFO` priority 80 preempts every normal task and every real-time task of priority 79 or lower. Among tasks of the same priority, there is no time slicing: the one already running keeps the CPU until it blocks or yields.\n\nExample: `chrt -f 80 ./control_loop` starts a program under SCHED_FIFO at priority 80 (`-f` selects FIFO).\n\nWatch out: a SCHED_FIFO task that never blocks can starve everything else on its CPU, including the shell you would use to stop it. As a safety net, Linux by default still gives normal tasks about 5% of each second (50 ms) when real-time tasks would otherwise starve them.\n\nWatch out: a normal user is not allowed to set it. The call fails with `EPERM` unless the process has `CAP_SYS_NICE` or a nonzero real-time priority limit (`RLIMIT_RTPRIO`).",
+      "searchQuery": "SCHED_FIFO real-time priority Linux scheduler chrt starvation",
+      "refs": [
+        "Linux man page sched(7): https://man7.org/linux/man-pages/man7/sched.7.html"
+      ]
+    },
+    {
+      "id": "rt-cyclictest-code",
+      "unit": "linux-realtime-and-perf",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "You run the command below on a loaded Linux board and it ends with the illustrative line shown. Which number decides whether the system meets, say, a $200\\,\\mathrm{\\mu s}$ deadline, and what do the options do?\n\n```sh\n$ sudo cyclictest -m -p 90 -t 1 -i 1000 -l 100000 -q\nT: 0 ( 1234) P:90 I:1000 C: 100000 Min: 8 Act: 12 Avg: 14 Max: 112\n```",
+      "body": "The `Max` of $112\\,\\mu\\mathrm{s}$: for deadlines, the worst case matters, not the average.\n\n**cyclictest** measures scheduling latency: a high-priority thread repeatedly sleeps until a set time, and the tool records how late it actually woke up. Values are in microseconds.\n\nThe options: `-m` locks memory, `-p 90` runs the thread at real-time priority 90, `-t 1` uses one thread, `-i 1000` wakes it every $1000\\,\\mu\\mathrm{s}$, `-l 100000` runs 100,000 loops (about 100 s here) and `-q` prints only the summary.\n\nHere `Avg` is $14\\,\\mu\\mathrm{s}$ but at least one wake-up was late by $112\\,\\mu\\mathrm{s}$. That is still under $200\\,\\mu\\mathrm{s}$, but only for this run, and the task's own work after waking must fit in what is left: here at most $200 - 112 = 88\\,\\mu\\mathrm{s}$.\n\nWatch out: a short, idle test proves little. Run cyclictest for hours while the system is under realistic load (CPU, memory, I/O and network traffic) to catch rare spikes, and compare kernels with the same test.",
+      "searchQuery": "cyclictest scheduling latency max microseconds PREEMPT_RT measure",
+      "refs": [
+        "Real-Time Linux wiki, cyclictest: https://wiki.linuxfoundation.org/realtime/documentation/howto/tools/cyclictest/start",
+        "cyclictest man page"
+      ]
+    },
+    {
+      "id": "rt-cpu-governor-code",
+      "unit": "linux-realtime-and-perf",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What do these commands do, and why can the setting change the latency of a real-time task?\n\n```sh\n$ cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor\n$ echo performance | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor\n```",
+      "body": "They read CPU 0's frequency governor and then set every CPU's governor to `performance`, which holds the clock at its maximum, so a task that wakes after a quiet period does not run slowly while the clock ramps up.\n\nA **CPU frequency governor** is the kernel policy that picks the clock speed of each core, or of each cluster of cores that share a clock. `powersave` holds the minimum clock, and load-following governors such as `ondemand` and `schedutil` raise the clock when load rises. After a quiet period the core runs slowly, so work that suddenly arrives runs slowly until the clock ramps up, which adds delay and run-to-run variation. (`schedutil` jumps to the maximum as soon as a real-time task runs, but the switch itself still takes time.)\n\nWhy it matters: for a latency-sensitive or benchmarked workload, a fixed high clock gives repeatable timing, at the cost of power and heat.\n\nWatch out: the setting is lost at reboot, and the available governors depend on the board's cpufreq driver. On a thermally limited board, the chip may still throttle itself when hot, regardless of governor.",
+      "searchQuery": "CPU frequency governor scaling_governor performance powersave schedutil Linux",
+      "refs": [
+        "Linux kernel documentation, CPU frequency scaling governors: https://docs.kernel.org/admin-guide/pm/cpufreq.html"
+      ]
+    },
+    {
+      "id": "rt-perf-record-code",
+      "unit": "linux-realtime-and-perf",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What do these commands do, and how do you act on a report line such as `62.31%  detector  conv2d_int8`?\n\n```sh\n$ perf record -F 99 -g -- ./detector\n$ perf report --stdio | head -20\n```",
+      "body": "`perf record` samples the program's call stack 99 times per second, and `perf report` ranks functions by their share of samples; 62.31% in `conv2d_int8` means that function is where most CPU time goes, so optimize it first.\n\n**perf** is Linux's profiler. `-F 99` sets the sampling frequency in samples per second, `-g` records call chains so you can see who called a hot function, and `--` separates perf's options from the command being profiled.\n\nFor the same speed-up factor, optimizing the function with the largest share gives the biggest gain, as Amdahl's law says: if it takes 62% of the time and you make it twice as fast, the whole program takes $0.38 + 0.31 = 0.69$ of the original time.\n\nTip: `top` (or `top -H` for threads) is the first look: it tells you which process is using CPU, and perf then tells you where inside it.\n\nWatch out: with `-g`, `perf report` shows two percentages per function, Self (time in the function itself) and Children (also counting the functions it calls), so check which one you are reading. Call chains also need frame pointers or debug information, or they can be wrong: compile with `-fno-omit-frame-pointer`, or build with `-g` and record with `--call-graph dwarf`.",
+      "searchQuery": "perf record perf report profile CPU hot function Linux sampling",
+      "refs": [
+        "perf wiki, Tutorial: https://perf.wiki.kernel.org/index.php/Tutorial",
+        "MIT Missing Semester 2026, Debugging and Profiling"
+      ]
+    },
+    {
+      "id": "rt-linux-vs-mcu-coprocessor-tradeoff",
+      "unit": "linux-realtime-and-perf",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "checkpoint": true,
+      "title": "Trade-off: a control loop must meet a $50\\,\\mu\\mathrm{s}$ deadline every cycle without ever missing it, on a board that runs Linux for everything else. PREEMPT_RT with **CPU isolation**, or an MCU co-processor?",
+      "body": "The MCU co-processor for a hard $50\\,\\mu\\mathrm{s}$ deadline; PREEMPT_RT with an isolated core is the better choice when the deadline is milliseconds or soft, and the loop needs Linux libraries.\n\n**CPU isolation** reserves cores for real-time work: the kernel command-line option `isolcpus=3` keeps the scheduler from putting ordinary tasks on core 3, `taskset -c 3` pins your task there, and interrupt-affinity settings steer interrupts to other cores. It removes interference from other tasks but not from the kernel's own work, shared caches and memory.\n\nPREEMPT_RT with isolation can reach worst-case latencies in the tens to low hundreds of microseconds on good hardware, but only measurement (cyclictest under load, for hours) tells you your system's number, and no test proves that it will never be exceeded.\n\nAn MCU core runs bare-metal or under an RTOS from its own memory, so Linux scheduling and shared-DRAM contention do not reach it, and its timing can be analyzed (worst-case execution time, schedulability from the RTOS module). The cost is a second firmware and a communication channel with Linux.\n\nTip: split the work. Keep the tight loop on the MCU; Linux sends it setpoints, collects its results, and handles planning, logging and networking.",
+      "searchQuery": "hard real-time Linux PREEMPT_RT isolcpus versus MCU co-processor decision",
+      "refs": [
+        "Linux kernel documentation, Real-time preemption: https://docs.kernel.org/core-api/real-time/index.html",
+        "Simmonds & Vasquez, MELP 3e, Real-Time Programming chapter"
+      ]
+    }
+  ]
+}

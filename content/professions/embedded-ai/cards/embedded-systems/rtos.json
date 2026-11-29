@@ -1,0 +1,1430 @@
+{
+  "profession": "embedded-ai",
+  "module": "rtos",
+  "tier": 2,
+  "cards": [
+    {
+      "id": "rtos-real-time-system-deadline",
+      "unit": "why-rtos",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **real-time system**, and what is its **deadline**?",
+      "body": "A system whose correctness depends on producing the right result in time; the deadline is the latest moment by which a response must be finished.\n\nBoth parts count: a correct answer that arrives after the deadline is a failure, or at best worth less (the next card separates the two cases). The deadline is measured from a trigger, such as an edge on a pin or a timer expiring, to the finished response, such as a motor driver update.\n\nExample: a motor controller reads its current sensor every $100\\,\\mu\\mathrm{s}$ and must update the output before the next reading. The deadline is $100\\,\\mu\\mathrm{s}$ after the trigger.\n\nWatch out: \"real-time\" says nothing about how short the deadline is. A pill dispenser with a deadline of $2\\,\\mathrm{s}$ is just as real-time as a motor loop with $100\\,\\mu\\mathrm{s}$.",
+      "searchQuery": "real-time system definition deadline embedded",
+      "refs": [
+        "FreeRTOS Kernel Book, §1.1 Multitasking in Small Embedded Systems",
+        "Valvano, Vol. 3, ch. 5 (Real-Time Systems)"
+      ]
+    },
+    {
+      "id": "rtos-hard-vs-soft-real-time",
+      "unit": "why-rtos",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the difference between **hard real-time** and **soft real-time**?",
+      "body": "Hard real-time: missing a deadline is a system failure. Soft real-time: a late result still has some value, so misses only lower quality.\n\nUse the consequence of one miss to classify a task, not its speed. An airbag trigger or a motor-phase update is hard: one late response can hurt people or hardware. Audio streaming, a display refresh or sensor logging is usually soft: a late result causes a glitch, not a disaster.\n\nWhy it matters: hard deadlines must be proven to hold in the worst case (the schedulability analysis later in this module). Soft deadlines are usually checked by testing and by measuring how often and by how much they are missed.\n\nWatch out: one system mixes both kinds. The same board can have a hard control loop and a soft logging task, and the design must make sure the soft work can never delay the hard work.",
+      "searchQuery": "hard real-time vs soft real-time deadline miss consequence",
+      "refs": [
+        "FreeRTOS Kernel Book, §1.1 Multitasking in Small Embedded Systems",
+        "Valvano, Vol. 3, ch. 5 (Real-Time Systems)"
+      ]
+    },
+    {
+      "id": "rtos-determinism",
+      "unit": "why-rtos",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What does **determinism** mean for a real-time system?",
+      "body": "Its timing is predictable: the time to respond to an event has a known upper bound, the same every time under the same conditions.\n\nWhat matters is the worst case, not the average. A handler that usually reacts in $50\\,\\mu\\mathrm{s}$ but now and then takes $20\\,\\mathrm{ms}$, for reasons nobody has bounded, is fast on average but not deterministic.\n\nThings that make the worst case hard to bound:\n- unbounded loops or a heap search whose time depends on how fragmented the heap is\n- interrupts or higher-priority work that can arrive at any moment\n- cache misses, and flash wait states that the prefetch buffer hides on some runs but not others\n\nKey idea: a hard deadline can only be guaranteed if you can bound the worst-case time, so firmware designers trade a little average speed for a predictable worst case.",
+      "searchQuery": "determinism real-time bounded worst-case response time",
+      "refs": [
+        "FreeRTOS Kernel Book, §1.1 Multitasking in Small Embedded Systems",
+        "Valvano, Vol. 3, ch. 5 (Real-Time Systems)"
+      ]
+    },
+    {
+      "id": "rtos-kernel-provides-and-costs",
+      "unit": "why-rtos",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What does an **RTOS kernel** provide, and what does it cost?",
+      "body": "It provides tasks, a priority scheduler and tools to communicate and synchronize (queues, semaphores, timers); it costs RAM per task, some flash, switching time and new concurrency bugs.\n\nAn **RTOS kernel** is a small library linked into your firmware (a few kilobytes of flash). It decides which task runs, and offers:\n- **tasks**, each with its own stack and priority\n- a **scheduler** that always picks the most urgent ready task\n- queues and semaphores to pass data and signals between tasks and from interrupts\n- software timers and time delays that let a task sleep instead of spinning\n\nCosts:\n- RAM: a task control block of roughly $100\\,\\mathrm{B}$ plus a stack of hundreds of bytes for every task\n- time: each context switch and each tick interrupt uses CPU cycles\n- complexity: race conditions, deadlocks and priority problems that a single loop never had\n\nKey idea: the kernel does not make code faster. It makes timing easier to reason about by separating urgent work from slow work.",
+      "searchQuery": "RTOS kernel provides tasks scheduler queues semaphores cost RAM",
+      "refs": [
+        "FreeRTOS Kernel Book, §1.1 Multitasking in Small Embedded Systems (§1.1.4 Why Use an RTOS?)",
+        "Arm Education, Get Practical with Hardware (Introductory Real-Time Operating Systems)"
+      ]
+    },
+    {
+      "id": "rtos-real-time-not-fast",
+      "unit": "why-rtos",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is \"a real-time operating system is just a faster operating system\" false?",
+      "body": "Real-time means bounded, predictable response time, not high throughput; an RTOS often does less total work per second in exchange for a guaranteed worst case.\n\nThroughput is how much work is done per second. Real-time behavior is about how late a response can possibly be. A general-purpose system can finish more work overall and still occasionally stall a task for tens of milliseconds.\n\nAn RTOS keeps its own operations short and bounded (for example, one ready list per priority level, so picking the next task takes bounded time, and no unbounded loops inside the kernel's critical sections), and lets you give urgent work a higher priority.\n\nExample: a task that must react within $1\\,\\mathrm{ms}$ is better served by a $48\\,\\mathrm{MHz}$ microcontroller with a bounded worst-case response than by a much faster processor whose worst-case response is unknown.\n\nWatch out: using an RTOS does not guarantee deadlines. It only gives you the tools; you still have to check that the task set fits.",
+      "searchQuery": "real-time operating system not faster predictable latency throughput",
+      "refs": [
+        "FreeRTOS Kernel Book, §1.1 Multitasking in Small Embedded Systems",
+        "Valvano, Vol. 3, ch. 5 (Real-Time Systems)"
+      ]
+    },
+    {
+      "id": "rtos-superloop-vs-preemptive-latency",
+      "unit": "why-rtos",
+      "kind": "trade-off",
+      "difficulty": 3,
+      "title": "An event must be handled within $2\\,\\mathrm{ms}$, but the same firmware also runs a $40\\,\\mathrm{ms}$ display-refresh routine. **Super-loop** or **preemptive RTOS** for responsiveness?",
+      "body": "Preemptive RTOS: a high-priority task can interrupt the slow routine, while a super-loop's worst-case reaction time is at least its longest step ($40\\,\\mathrm{ms}$ here).\n\nIn a super-loop each activity runs to completion before the next gets a turn, so the event waits for everything ahead of it in the loop. Under a preemptive kernel the event's task becomes ready, and the scheduler stops the refresh routine and runs the urgent task within microseconds.\n\nThe other side: a super-loop is the simplest design, with one stack, no kernel code and no locking problems. It remains fine if every step is short, or if the urgent part can be done in an interrupt handler.\n\nWatch out: an interrupt handler can fix this too, but only when the reaction is tiny. Anything long belongs in a task, not in an ISR.\n\nTip: compare the deadline with the longest uninterruptible step. If the step is longer than the deadline, the super-loop cannot meet it.",
+      "searchQuery": "super-loop vs preemptive RTOS responsiveness worst-case latency",
+      "refs": [
+        "FreeRTOS Kernel Book, §1.1 Multitasking in Small Embedded Systems (§1.1.4 Why Use an RTOS?)",
+        "Valvano, Vol. 3, ch. 5 (Real-Time Systems)"
+      ]
+    },
+    {
+      "id": "rtos-cooperative-vs-preemptive",
+      "unit": "why-rtos",
+      "kind": "trade-off",
+      "difficulty": 3,
+      "title": "Should a **cooperative** or a **preemptive** scheduler run tasks that have tight deadlines?",
+      "body": "Preemptive, when deadlines are tight: an urgent task runs as soon as it becomes ready, whereas under cooperative scheduling it waits until the running task yields.\n\nWith **cooperative scheduling**, a task keeps the CPU until it gives it up (by blocking, delaying or yielding). With **preemptive scheduling**, the kernel can take the CPU from a running task at any moment, as soon as a more urgent task becomes ready.\n\nThe cooperative side: because switches only happen at known points, tasks rarely need locks to protect shared data, and the design is easier to reason about. The price is that one task that forgets to yield freezes the others.\n\nExample: a cooperative task that loops for $30\\,\\mathrm{ms}$ delays a $5\\,\\mathrm{ms}$ deadline task by up to $30\\,\\mathrm{ms}$. A preemptive kernel would have switched to the urgent task right away.\n\nKey idea: preemption buys responsiveness at the cost of needing to protect shared data.",
+      "searchQuery": "cooperative vs preemptive scheduling RTOS trade-off",
+      "refs": [
+        "FreeRTOS Kernel Book, §4.12 Scheduling Algorithms (§4.12.5 Cooperative Scheduling)",
+        "Valvano, Vol. 3, ch. 5"
+      ]
+    },
+    {
+      "id": "rtos-bare-metal-vs-rtos-thermostat",
+      "unit": "why-rtos",
+      "kind": "trade-off",
+      "difficulty": 3,
+      "title": "A thermostat reads a temperature sensor once per second, refreshes a small display and handles one button. **Bare-metal** or **RTOS**?",
+      "body": "Bare metal: a super-loop plus a timer interrupt is enough, because there are few activities and the deadlines are loose (tens of milliseconds).\n\nAn RTOS adds flash and RAM (a task stack for every activity), and a new class of bugs. For three simple activities that fit in one loop, that cost buys little.\n\nMove to an RTOS when:\n- several independent activities have different timing needs\n- a software stack blocks while waiting (a network stack, USB, a file system)\n- a hard deadline must hold while slow work runs alongside\n- more developers will add features, so isolating activities in tasks keeps changes from interfering\n\nWatch out: do not pick an RTOS \"to be professional\". Do pick one when you notice the loop growing flags, timers and state machines just to fake multitasking.",
+      "searchQuery": "bare-metal vs RTOS when to use RTOS small project",
+      "refs": [
+        "FreeRTOS Kernel Book, §1.1 Multitasking in Small Embedded Systems (§1.1.4 Why Use an RTOS?)",
+        "Arm Education, Get Practical with Hardware (Introductory Real-Time Operating Systems)"
+      ]
+    },
+    {
+      "id": "rtos-task-definition",
+      "unit": "tasks-and-states",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **task** (or **thread**) in an RTOS, and what does each one own?",
+      "body": "A task is an independent function with an endless loop that the kernel schedules as if it had the CPU to itself; each task owns a stack and a priority.\n\nUnder FreeRTOS, a task is an ordinary C function that takes a `void *` and never returns:\n\n```c\nvoid vBlink(void *pvParameters)\n{\n    for (;;) {\n        toggle_led();\n        vTaskDelay(pdMS_TO_TICKS(500));\n    }\n}\n```\n\nZephyr calls the same idea a thread; the two words mean the same thing in this module. Each task has its own **task stack** (for local variables and saved registers) and a **task priority**: in FreeRTOS a larger number is more urgent, and 0 is the lowest (the idle task's priority, which application tasks may share).\n\nKey idea: because the task blocks in `vTaskDelay`, the CPU is free to run other tasks during the wait.",
+      "searchQuery": "RTOS task definition thread stack priority endless loop",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 4 Task Management (§4.2 Task Functions)",
+        "Zephyr docs: Kernel Services > Threads"
+      ],
+      "tags": [
+        "rtos-tasks"
+      ]
+    },
+    {
+      "id": "rtos-tcb-definition",
+      "unit": "tasks-and-states",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **task control block (TCB)**?",
+      "body": "The kernel's record for one task: it holds the task's saved stack pointer, priority, name and the list links that record its state.\n\nFreeRTOS keeps no separate state field: a task's state is the kernel list (ready, delayed, waiting on an object, suspended) that its TCB is linked into.\n\nWhen the scheduler stops a task, the CPU registers are pushed onto that task's stack, and the resulting stack pointer is saved in its TCB. To resume the task, the kernel loads the stack pointer back from the TCB and pops the registers.\n\nIn FreeRTOS, `xTaskCreate` allocates both the TCB and the stack from the kernel's heap. The TCB itself is on the order of 100 bytes on a 32-bit Cortex-M; the stack is usually much larger.\n\nWhy it matters: every task costs a TCB plus a stack of RAM, so the number of tasks on a small chip is limited by RAM, not by the scheduler.\n\nWatch out: the TCB is kernel data. Application code reaches it only through a task handle and API calls, never by pointer arithmetic.",
+      "searchQuery": "task control block TCB RTOS saved stack pointer",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 4 Task Management (§4.4 Task Creation)",
+        "Zephyr docs: Kernel Services > Threads"
+      ],
+      "tags": [
+        "rtos-tasks"
+      ]
+    },
+    {
+      "id": "rtos-idle-task",
+      "unit": "tasks-and-states",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **idle task**, and when does it run?",
+      "body": "A task the kernel creates itself when the scheduler starts, at the lowest priority (0); it runs only when no higher-priority task is Ready.\n\nThe CPU always needs something to execute, so the idle task fills the gaps. Application tasks may also be given priority 0, and then they share the CPU with it. Besides spinning, the FreeRTOS idle task also frees the memory of tasks that deleted themselves, and it can call an optional idle hook that applications use to put the CPU to sleep or to count spare time.\n\nExample: if the idle task runs $90\\%$ of the time, the application tasks use only $10\\%$ of the CPU, which is a quick estimate of spare capacity.\n\nWatch out: the idle hook runs inside the idle task, so it must never block or delay. If it did, nothing would be left to run when all other tasks are Blocked.",
+      "searchQuery": "FreeRTOS idle task lowest priority runs when no task ready",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 4 Task Management (§4.8 The Idle Task and the Idle Task Hook)",
+        "Zephyr docs: Kernel Services > Threads"
+      ],
+      "tags": [
+        "rtos-tasks"
+      ]
+    },
+    {
+      "id": "rtos-task-states",
+      "unit": "tasks-and-states",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What are the four task states in FreeRTOS, and what does each one mean?",
+      "body": "Running (on the CPU), Ready (could run, waiting for the CPU), Blocked (waiting for a delay or an event), Suspended (excluded until resumed).\n\nTypical moves:\n- Ready to Running: the scheduler picks the most urgent Ready task\n- Running to Ready: a more urgent task became Ready and preempted it, or a time slice ended and an equal-priority task took its turn\n- Running to Blocked: the task called `vTaskDelay` or a blocking queue or semaphore call\n- Blocked to Ready: the delay expired, the event arrived or the timeout ran out\n- any state to Suspended: `vTaskSuspend`; Suspended to Ready: `vTaskResume`\n\nOn a single core exactly one task is Running. A Blocked task uses no CPU at all.\n\nWatch out: a task that busy-waits with `while (!flag) {}` never blocks. It stays Ready (or Running) and starves every less urgent task, which is why RTOS code waits with a blocking call instead.",
+      "searchQuery": "FreeRTOS task states running ready blocked suspended transitions",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 4 Task Management (§4.3 Top Level Task States; §4.7 Expanding the Not Running State)",
+        "Zephyr docs: Kernel Services > Threads"
+      ],
+      "tags": [
+        "rtos-tasks"
+      ]
+    },
+    {
+      "id": "rtos-stack-depth-words",
+      "unit": "tasks-and-states",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "On a 32-bit Cortex-M FreeRTOS port (`StackType_t` is `uint32_t`), how many bytes of stack does this task get?\n\n```c\nvoid vBlink(void *pvParameters);\n\nvoid app_init(void)\n{\n    xTaskCreate(vBlink, \"blink\", 256, NULL, 2, NULL);\n}\n```",
+      "body": "$1024\\,\\mathrm{B}$: the stack depth argument counts words, not bytes, so 256 words of 4 bytes each.\n\nThe arguments are the task function, a text name for debugging, the stack depth, a parameter passed to the function, the priority and an optional place to store the task handle.\n\nWatch out: Zephyr measures differently. In `K_THREAD_DEFINE(name, stack_size, entry, p1, p2, p3, prio, options, delay)` the stack size is in bytes, and a numerically lower priority is more urgent. Moving a task between the two systems without converting stack size and priority is a classic bug.\n\nTip: the mix-up bites in both directions. A byte count entered as a FreeRTOS depth wastes four times the RAM and can make `xTaskCreate` fail for lack of heap; a FreeRTOS word count copied into Zephyr gives a stack a quarter of the intended size, which overflows.",
+      "searchQuery": "xTaskCreate stack depth words not bytes StackType_t",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 4 Task Management (§4.4 Task Creation)",
+        "Zephyr docs: Kernel Services > Threads"
+      ],
+      "tags": [
+        "rtos-tasks"
+      ]
+    },
+    {
+      "id": "rtos-vtaskdelay-drift",
+      "unit": "tasks-and-states",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "With a $1\\,\\mathrm{kHz}$ tick and no other task running, about how long is it between successive starts of `read_sensor()`?\n\n```c\nvoid vSensorTask(void *pv)\n{\n    for (;;) {\n        read_sensor();                 /* takes 3 ms */\n        vTaskDelay(pdMS_TO_TICKS(10));\n    }\n}\n```",
+      "body": "About $13\\,\\mathrm{ms}$: `vTaskDelay` counts $10\\,\\mathrm{ms}$ from the moment it is called, after the $3\\,\\mathrm{ms}$ of work, so the period is work plus delay.\n\nThe loop therefore runs at roughly $77\\,\\mathrm{Hz}$, not the intended $100\\,\\mathrm{Hz}$. If the work time varies, the period varies too, and any preemption stretches it further.\n\nWhy: `vTaskDelay(n)` means \"block for $n$ ticks starting now\". It knows nothing about when the previous iteration was meant to begin.\n\nTip: for a fixed rate, use `vTaskDelayUntil`, which measures from the previous wake-up time instead of from the call.",
+      "searchQuery": "vTaskDelay vs vTaskDelayUntil periodic task drift period",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 4 Task Management (§4.7 Expanding the Not Running State)"
+      ],
+      "tags": [
+        "rtos-tasks",
+        "periodic"
+      ]
+    },
+    {
+      "id": "rtos-vtaskdelayuntil-init",
+      "unit": "tasks-and-states",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What is wrong with this periodic task, and how is it fixed?\n\n```c\nvoid vSensorTask(void *pv)\n{\n    TickType_t xLastWakeTime;\n    for (;;) {\n        vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(10));\n        read_sensor();\n    }\n}\n```",
+      "body": "`xLastWakeTime` is never initialized: set it once with `xTaskGetTickCount()` before the loop.\n\n`vTaskDelayUntil` wakes the task at `*pxPreviousWakeTime + xTimeIncrement` and then adds the increment to the variable, so the wake times fall on a fixed grid ($10\\,\\mathrm{ms}$ apart) however long `read_sensor()` takes. That only works if the first value is a real tick count.\n\nThe corrected start:\n\n```c\nTickType_t xLastWakeTime = xTaskGetTickCount();\n```\n\nWatch out: if the work takes longer than the period, the next wake-up time is already in the past and the call returns at once, so the task runs back-to-back and its deadline is missed. If that matters, call `xTaskDelayUntil`, the newer form of the same function, and check its return value: it tells you whether the task really slept.",
+      "searchQuery": "vTaskDelayUntil xLastWakeTime initialize xTaskGetTickCount",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 4 Task Management (§4.7.5 The vTaskDelayUntil() API Function)"
+      ],
+      "tags": [
+        "rtos-tasks",
+        "periodic"
+      ]
+    },
+    {
+      "id": "rtos-task-must-not-return",
+      "unit": "tasks-and-states",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What is wrong with this task function?\n\n```c\nvoid vInitTask(void *pv)\n{\n    configure_sensor();\n    start_streaming();\n}\n```",
+      "body": "It returns: a task function must never return, so it needs an endless loop or a final `vTaskDelete(NULL)`.\n\nA task has no caller to return to. The port sets up the stack so that falling off the end jumps to a trap routine. On the Cortex-M ports that routine fails a `configASSERT` (if asserts are defined), then disables interrupts and spins forever, so the whole system stops.\n\nThe fixed version for a one-shot setup task:\n\n```c\nvoid vInitTask(void *pv)\n{\n    configure_sensor();\n    start_streaming();\n    vTaskDelete(NULL);   /* delete myself */\n}\n```\n\nWatch out: when a task deletes itself, its TCB and stack are freed later by the idle task, so the idle task must get some CPU time. A higher-priority task that never blocks would prevent that memory from ever being returned.",
+      "searchQuery": "FreeRTOS task function must not return vTaskDelete NULL",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 4 Task Management (§4.2 Task Functions; §4.10 Deleting a Task)"
+      ],
+      "tags": [
+        "rtos-tasks"
+      ]
+    },
+    {
+      "id": "rtos-high-water-mark",
+      "unit": "tasks-and-states",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "A task created with a $128$-word stack reports `uxFree = 20` on a 32-bit Cortex-M. What does that mean?\n\n```c\nvoid vProcTask(void *pv)\n{\n    for (;;) {\n        process_block();\n        UBaseType_t uxFree = uxTaskGetStackHighWaterMark(NULL);\n        log_value(uxFree);\n    }\n}\n```",
+      "body": "The stack has never had fewer than 20 words ($80\\,\\mathrm{B}$) free, so the task has used at most 108 of its 128 words.\n\nThe **stack high-water mark** is the smallest amount of free stack the task has had since it started. FreeRTOS fills new stacks with a known pattern and counts how much of it is still untouched at the far end.\n\nWhy it matters: the number is measured, so it is the real peak so far, not a guess. A value near zero means the task is about to overflow.\n\nWatch out: it only reflects code paths that have actually run. Exercise the deepest path (error handling, `printf`) before trusting a comfortable value, and then keep some margin.\n\nTip: log the mark of every task during testing and size each stack as peak use plus a safety margin.",
+      "searchQuery": "uxTaskGetStackHighWaterMark stack high-water mark free words",
+      "refs": [
+        "FreeRTOS Kernel Book, §13.3 Stack Overflow (§13.3.1 The uxTaskGetStackHighWaterMark() API Function)"
+      ],
+      "tags": [
+        "rtos-tasks",
+        "stack-sizing"
+      ]
+    },
+    {
+      "id": "rtos-stack-size-problem",
+      "unit": "tasks-and-states",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A task's deepest call chain uses three nested function frames of $40\\,\\mathrm{B}$, $64\\,\\mathrm{B}$ and $96\\,\\mathrm{B}$. On a Cortex-M3, or a Cortex-M4 without an FPU, a context switch pushes $16$ words (the $8$-word exception frame plus R4-R11) onto the task's stack, and interrupt handlers run on the main stack, not the task stack. What is the minimum stack depth in words, before any safety margin?",
+      "body": "66 words (264 bytes): $(40 + 64 + 96 + 64)/4$.\n\n1. Function frames: $40 + 64 + 96 = 200\\,\\mathrm{B}$.\n2. Saved context: $16\\ \\text{words} \\times 4\\,\\mathrm{B} = 64\\,\\mathrm{B}$, because when the task is preempted at its deepest point the whole context lands on top of those frames.\n3. Total: $264\\,\\mathrm{B} = 66$ words.\n\nInterrupt handlers add nothing more. An interrupt that arrives while the task runs stacks the same 8-word frame counted above, and in a typical FreeRTOS Cortex-M port the handler itself then runs on the main stack pointer (MSP), so each task stack need not be sized for the deepest interrupt.\n\nWatch out: this is a floor. Library calls such as `printf` can use hundreds of bytes, and on a Cortex-M4 with an FPU the saved context is larger: tasks that use floating point also save the floating-point registers, and the FreeRTOS port for that core saves one extra core register for every task. Measure with the high-water mark and add a margin before shipping.",
+      "searchQuery": "RTOS task stack size calculation call chain frames saved context words",
+      "refs": [
+        "FreeRTOS Kernel Book, §13.3 Stack Overflow",
+        "Yiu, Cortex-M3/M4 3e, ch. 10"
+      ],
+      "tags": [
+        "stack-sizing"
+      ]
+    },
+    {
+      "id": "rtos-fixed-priority-preemptive",
+      "unit": "scheduler-and-context-switch",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **fixed-priority preemptive scheduling**?",
+      "body": "The scheduler always runs the highest-priority Ready task, preempting a lower one at once, and priorities never change on their own.\n\n\"Fixed\" means the kernel does not adjust priorities based on behavior; only the programmer (or a mutex, as shown later) changes them. \"Preemptive\" means a running task loses the CPU as soon as a more urgent task becomes Ready, for example when an interrupt gives it a semaphore or its delay expires.\n\nTasks of equal priority are not ordered by the rule; the kernel shares the CPU among them by time slicing (below) or lets each run until it blocks.\n\nExample: a priority-3 control task blocked on a $5\\,\\mathrm{ms}$ delay wakes up while a priority-1 logging task is running. At that tick, the logging task is stopped and the control task runs.\n\nKey idea: the highest-priority Ready task owns the CPU. A lower-priority task only runs while every more urgent task is Blocked or Suspended.",
+      "searchQuery": "fixed-priority preemptive scheduling highest priority ready task runs",
+      "refs": [
+        "FreeRTOS Kernel Book, §4.12 Scheduling Algorithms",
+        "Zephyr docs: Kernel Services > Scheduling"
+      ],
+      "tags": [
+        "scheduling"
+      ]
+    },
+    {
+      "id": "rtos-tick-interrupt-rate",
+      "unit": "scheduler-and-context-switch",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **tick interrupt**, and what does the **tick rate** set?",
+      "body": "A periodic timer interrupt (SysTick on a Cortex-M) that keeps the kernel's time; the tick rate is how often it fires, commonly $100\\,\\mathrm{Hz}$ to $1000\\,\\mathrm{Hz}$.\n\nOn each tick the kernel increments the tick count, wakes tasks whose delay or timeout has expired, and, with time slicing enabled, may switch between equal-priority tasks.\n\nThe tick rate (`configTICK_RATE_HZ` in FreeRTOS) sets the resolution of every delay and timeout: at $1000\\,\\mathrm{Hz}$ the unit is $1\\,\\mathrm{ms}$, at $100\\,\\mathrm{Hz}$ it is $10\\,\\mathrm{ms}$. The FreeRTOS book calls $100\\,\\mathrm{Hz}$ typical; the FreeRTOS demo projects use $1000\\,\\mathrm{Hz}$, faster than most applications need.\n\nWatch out: the tick is only for timed events. A task made Ready by an interrupt (a semaphore from an ISR, for example) does not wait for the next tick to preempt; it runs as soon as the interrupt finishes, provided the ISR requests a context switch (a later card shows how).\n\nTip: write delays with `pdMS_TO_TICKS()` so the code stays correct if the tick rate changes.",
+      "searchQuery": "RTOS tick interrupt tick rate SysTick configTICK_RATE_HZ",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §9.5 The SysTick timer",
+        "FreeRTOS Kernel Book, §4.6 Time Measurement and the Tick Interrupt"
+      ],
+      "tags": [
+        "scheduling",
+        "tick"
+      ]
+    },
+    {
+      "id": "rtos-cortex-m-context-switch-pendsv",
+      "unit": "scheduler-and-context-switch",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How does a Cortex-M RTOS perform a **context switch** using **PendSV**?",
+      "body": "The kernel pends the lowest-priority PendSV exception; its handler saves R4-R11 on the old task's stack (PSP), swaps the stack pointer for the new task and returns, so hardware unstacks the rest.\n\nA **context switch** saves the running task's registers and loads the next task's. On Cortex-M the steps are:\n1. The hardware has already stacked R0-R3, R12, LR, PC and xPSR (8 words) on the task's stack when the exception was entered.\n2. The PendSV handler pushes R4-R11 (8 more words) by software and stores the resulting PSP in the old task's TCB.\n3. It calls the scheduler to choose the next task, loads that task's saved stack pointer, and pops its R4-R11.\n4. It returns with an `EXC_RETURN` value that selects Thread mode and PSP, and the hardware unstacks the remaining 8 words.\n\nWhy PendSV: the kernel gives it the lowest priority, so a switch happens only after all other interrupt handlers have finished and never interrupts one. SysTick or an ISR just sets PendSV pending when a switch is needed. In the FreeRTOS Cortex-M3 and M4 ports the **SVCall** exception is used only once, to start the first task.\n\nWatch out: if the task uses the floating-point unit, the hardware also stacks S0-S15 and FPSCR (a 26-word frame) and the handler saves S16-S31, which makes the switch longer.",
+      "searchQuery": "Cortex-M context switch PendSV PSP stacked registers R4-R11",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, ch. 10 OS Support Features (§10.2-10.5)",
+        "FreeRTOS Kernel Book, §4.6"
+      ],
+      "tags": [
+        "scheduling",
+        "cortex-m"
+      ]
+    },
+    {
+      "id": "rtos-time-slicing-config",
+      "unit": "scheduler-and-context-switch",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "Two tasks of equal priority both spin forever, and nothing else becomes Ready. How many of the counters keep increasing with `configUSE_TIME_SLICING` set to 1, and how many when it is 0?\n\n```c\n/* configUSE_PREEMPTION 1 */\nvolatile uint32_t countA, countB;\n\nvoid vTaskA(void *pv) { for (;;) { countA++; } }\nvoid vTaskB(void *pv) { for (;;) { countB++; } }\n\n/* both created with priority 1 */\n```",
+      "body": "With time slicing on, both counters keep increasing; with it off, only one does and the other task starves.\n\nWith `configUSE_TIME_SLICING` set to 1 (the default), each tick lets the kernel move on to the next Ready task of the same priority, so the two tasks alternate every tick. With it set to 0, the running task keeps the CPU until it blocks or a more urgent task preempts it, and since these tasks never block, one of them never runs.\n\n`configUSE_PREEMPTION` controls the other half: with it set to 0 the scheduler is cooperative and a switch only happens when a task blocks or yields.\n\nWatch out: time slicing divides time only between equal priorities. A higher-priority Ready task always takes the whole CPU.",
+      "searchQuery": "configUSE_TIME_SLICING configUSE_PREEMPTION equal priority tasks",
+      "refs": [
+        "FreeRTOS Kernel Book, §4.12 Scheduling Algorithms"
+      ],
+      "tags": [
+        "scheduling"
+      ]
+    },
+    {
+      "id": "rtos-zephyr-coop-vs-preempt",
+      "unit": "scheduler-and-context-switch",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "In Zephyr, which of these threads is **cooperative**, and which runs first if all three are Ready?\n\n```c\nK_THREAD_DEFINE(logger, 512, logger_fn, NULL, NULL, NULL,  5, 0, 0);\nK_THREAD_DEFINE(ctrl,   512, ctrl_fn,   NULL, NULL, NULL, -1, 0, 0);\nK_THREAD_DEFINE(ui,     512, ui_fn,     NULL, NULL, NULL,  5, 0, 0);\n```",
+      "body": "`ctrl` is cooperative (negative priority) and runs first, since lower numbers are more urgent.\n\nIn Zephyr a **cooperative thread** has a negative priority; once it runs, no other thread can take the CPU until it blocks, sleeps or yields. A **preemptible thread** has a priority of 0 or above and can be preempted by a more urgent thread (or by a cooperative one) that becomes Ready. Every cooperative priority is more urgent than every preemptible one.\n\nHere `logger` and `ui` are preemptible and tie at priority 5. If both stay busy, they take turns only when time slicing is enabled with a nonzero slice size (`CONFIG_TIMESLICE_SIZE`); otherwise the one running keeps the CPU until it blocks, sleeps or yields. The final `0` argument is the start delay in milliseconds, so all three start at boot.\n\nWatch out: it is the opposite of FreeRTOS, where a bigger number is more urgent. Cooperative threads are meant for short, critical work, because a cooperative thread that loops forever freezes all preemptible threads (interrupts still run).",
+      "searchQuery": "Zephyr cooperative thread preemptible thread negative priority K_THREAD_DEFINE",
+      "refs": [
+        "Zephyr docs: Kernel Services > Scheduling",
+        "Zephyr docs: Kernel Services > Threads"
+      ],
+      "tags": [
+        "scheduling",
+        "zephyr"
+      ]
+    },
+    {
+      "id": "rtos-preemption-timeline-problem",
+      "unit": "scheduler-and-context-switch",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Fixed-priority preemptive scheduling, one core, no overhead. Task H (priority 3) is released (made Ready) at $t = 0$ and $t = 10\\,\\mathrm{ms}$ and needs $3\\,\\mathrm{ms}$ of CPU each time. Task M (priority 2) is released at $t = 0$ and needs $8\\,\\mathrm{ms}$. When does M finish?",
+      "body": "At $t = 14\\,\\mathrm{ms}$.\n\n1. $0$ to $3\\,\\mathrm{ms}$: H runs (highest priority); M is Ready but waits.\n2. $3$ to $10\\,\\mathrm{ms}$: H is done, so M runs and finishes $7$ of its $8\\,\\mathrm{ms}$.\n3. At $10\\,\\mathrm{ms}$ H is released again and preempts M at once; H runs from $10$ to $13\\,\\mathrm{ms}$.\n4. $13$ to $14\\,\\mathrm{ms}$: M resumes and does its last $1\\,\\mathrm{ms}$.\n\nKey idea: M's response time is its own $8\\,\\mathrm{ms}$ plus the $6\\,\\mathrm{ms}$ taken by two runs of H, which is $14\\,\\mathrm{ms}$ in total. This is the interference calculation that response-time analysis later turns into a formula.\n\nTip: draw the timeline with one row per task. Mark each release and fill in the running task for each interval.",
+      "searchQuery": "preemptive fixed priority scheduling timeline problem task finish time",
+      "refs": [
+        "FreeRTOS Kernel Book, §4.12 Scheduling Algorithms",
+        "Zephyr docs: Kernel Services > Scheduling"
+      ],
+      "tags": [
+        "scheduling"
+      ]
+    },
+    {
+      "id": "rtos-pdms-to-ticks-zero",
+      "unit": "scheduler-and-context-switch",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "With `configTICK_RATE_HZ` set to $100$ and `pdMS_TO_TICKS(x)` defined as `(x * configTICK_RATE_HZ) / 1000` in integer arithmetic, what does `vTaskDelay(pdMS_TO_TICKS(5))` do?",
+      "body": "It does not delay: $5 \\cdot 100 / 1000 = 0$ in integer arithmetic, and `vTaskDelay(0)` only yields to other tasks of the same priority.\n\nAt $100\\,\\mathrm{Hz}$ one tick is $10\\,\\mathrm{ms}$, so a $5\\,\\mathrm{ms}$ delay cannot be expressed. The conversion truncates to zero ticks, the task does not block, and any loop around it spins at full speed.\n\nFix it by using a delay that is at least one tick ($\\geq 10\\,\\mathrm{ms}$), by raising the tick rate, or by waiting on a hardware timer for sub-tick timing.\n\nWatch out: even `vTaskDelay(1)` is imprecise. The delay ends at the next tick boundary, so it lasts anywhere from just over $0$ up to one full tick, not exactly one.",
+      "searchQuery": "pdMS_TO_TICKS zero vTaskDelay tick rate 100 Hz truncation",
+      "refs": [
+        "FreeRTOS Kernel Book, §4.6 Time Measurement and the Tick Interrupt; §4.7 Expanding the Not Running State"
+      ],
+      "tags": [
+        "tick"
+      ]
+    },
+    {
+      "id": "rtos-tick-rate-1khz-vs-100hz",
+      "unit": "scheduler-and-context-switch",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Should the tick rate be $1\\,\\mathrm{kHz}$ or $100\\,\\mathrm{Hz}$?",
+      "body": "$1\\,\\mathrm{kHz}$ when $1\\,\\mathrm{ms}$ timing resolution and fine slicing matter; $100\\,\\mathrm{Hz}$ when power and overhead matter and delays are tens of milliseconds.\n\nAt a faster tick the kernel wakes and checks its lists more often. If one tick interrupt costs about $5\\,\\mu\\mathrm{s}$ (an assumed figure; measure your own), the overhead is $0.5\\%$ of the CPU at $1\\,\\mathrm{kHz}$ and $0.05\\%$ at $100\\,\\mathrm{Hz}$. A sleeping CPU is also woken $1000$ times per second instead of $100$, which costs battery, unless the kernel's tickless idle mode stops the tick while nothing needs to run.\n\nThe faster tick also gives finer delays, timeouts and time slices.\n\nWatch out: the tick does not limit how fast the system reacts to events. An interrupt that readies a high-priority task preempts as soon as the ISR finishes, at any tick rate, provided the ISR requests the switch.\n\nTip: choose the coarsest tick whose period is still no longer than the shortest delay you need.",
+      "searchQuery": "RTOS tick rate 1 kHz vs 100 Hz overhead resolution power",
+      "refs": [
+        "FreeRTOS Kernel Book, §4.6 Time Measurement and the Tick Interrupt",
+        "Yiu, Cortex-M3/M4 3e, §9.5 The SysTick timer"
+      ],
+      "tags": [
+        "tick"
+      ]
+    },
+    {
+      "id": "rtos-time-slicing-on-off",
+      "unit": "scheduler-and-context-switch",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Should equal-priority tasks be **time sliced**?",
+      "body": "Yes when equal-priority tasks should share the CPU fairly (two background workers); no when you want each to run until it blocks, with fewer switches and a simpler view of shared data.\n\n**Time slicing** means the kernel rotates between Ready tasks of the same priority at each tick. Without it, the running task keeps the CPU until it blocks or a more urgent task preempts it, which is cheap. After such a preemption the kernel may resume a different task of that priority, so the order still depends on what else runs. With it, every tick can trigger a context switch, adding overhead and making the interleaving of equal-priority tasks less predictable.\n\nWhy it matters: a design in which equal-priority tasks always block quickly (they wait on queues or delays) sees no difference. Slicing only matters when equal-priority tasks compute for longer than a tick.\n\nWatch out: slicing is not a substitute for priorities. If one task has a deadline, give it a higher priority instead of hoping that slices are fair enough.",
+      "searchQuery": "time slicing equal priority tasks RTOS trade-off round robin",
+      "refs": [
+        "FreeRTOS Kernel Book, §4.12 Scheduling Algorithms",
+        "Zephyr docs: Kernel Services > Scheduling"
+      ],
+      "tags": [
+        "scheduling"
+      ]
+    },
+    {
+      "id": "rtos-queue-definition",
+      "unit": "queues-and-ipc",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **queue** in an RTOS, and what are a **producer task** and a **consumer task**?",
+      "body": "A thread-safe FIFO of fixed-size items that tasks and interrupts use to pass data; a producer task puts items in, a consumer task takes them out.\n\nA FreeRTOS queue is created with a length (the most items it can hold) and an item size: `xQueueCreate(10, sizeof(sample_t))`. Sending copies the item into the queue's own storage; receiving copies it out. The kernel makes each operation safe against preemption, so you need no extra lock. In Zephyr the equivalent is the **message queue**, `k_msgq`.\n\nExample: a sensor task (producer) sends a reading every $5\\,\\mathrm{ms}$ and a processing task (consumer) receives it. While the queue is empty the consumer is Blocked, using no CPU.\n\nWhy it matters: the queue also decouples timing. The producer can run at its own rate, and the queue absorbs short bursts until the consumer catches up.",
+      "searchQuery": "RTOS queue definition FIFO producer consumer task xQueueCreate",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 5 Queue Management (§5.1-5.2)",
+        "Zephyr docs: Kernel Services > Message Queues"
+      ],
+      "tags": [
+        "queues"
+      ]
+    },
+    {
+      "id": "rtos-blocking-with-timeout",
+      "unit": "queues-and-ipc",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What does **blocking with a timeout** mean for a queue call, and what do the values $0$ and `portMAX_DELAY` mean?",
+      "body": "The calling task enters the Blocked state for at most the timeout (in ticks) while it waits for room or data; $0$ means do not wait, and `portMAX_DELAY` means wait forever.\n\nA receive on an empty queue (or a send to a full one) either returns immediately or puts the task to sleep. If the event happens before the timeout, the task becomes Ready and the call succeeds. If the time runs out, the call returns a failure code such as `errQUEUE_EMPTY`.\n\n`portMAX_DELAY` waits indefinitely only when `INCLUDE_vTaskSuspend` is 1 in `FreeRTOSConfig.h`; otherwise it is only the longest finite timeout (about $49.7$ days at a $1\\,\\mathrm{kHz}$ tick with a 32-bit tick count).\n\nWatch out: always check the return value. A timeout is a normal outcome, and acting on a buffer that was never filled is a bug.\n\nTip: use a finite timeout where you can. The timeout path is a natural place to report a stuck sensor.",
+      "searchQuery": "blocking with timeout xQueueReceive portMAX_DELAY ticks to wait",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 5 Queue Management (§5.2.3 Blocking on Queue Reads; §5.2.4 Blocking on Queue Writes)",
+        "Zephyr docs: Kernel Services > Message Queues"
+      ],
+      "tags": [
+        "queues"
+      ]
+    },
+    {
+      "id": "rtos-queue-full-return",
+      "unit": "queues-and-ipc",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What do `r1`, `r2` and `r3` hold? Nothing ever receives from the queue.\n\n```c\ntypedef struct { int16_t ax, ay, az; } sample_t;\n\nvoid demo(void)\n{\n    sample_t s = {0};\n    QueueHandle_t q = xQueueCreate(2, sizeof(sample_t));\n    BaseType_t r1 = xQueueSend(q, &s, 0);\n    BaseType_t r2 = xQueueSend(q, &s, 0);\n    BaseType_t r3 = xQueueSend(q, &s, 0);\n}\n```",
+      "body": "`pdPASS`, `pdPASS`, `errQUEUE_FULL`: the queue holds two items, so the third send with a zero timeout fails at once.\n\nWith a timeout of $0$ the call never blocks. When there is no room it returns `errQUEUE_FULL` immediately and the item is dropped, not queued.\n\nWatch out: ignoring the return value silently loses data. A common pattern is to count failures: `if (xQueueSend(q, &s, 0) != pdPASS) { dropped++; }` and report the counter later.\n\nExample: with a timeout of `pdMS_TO_TICKS(10)` the third call would instead block for up to $10\\,\\mathrm{ms}$, hoping that a consumer makes room, and then fail the same way.",
+      "searchQuery": "xQueueSend errQUEUE_FULL zero timeout return value pdPASS",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 5 Queue Management (§5.3 Using a Queue)"
+      ],
+      "tags": [
+        "queues"
+      ]
+    },
+    {
+      "id": "rtos-queue-of-pointers-bug",
+      "unit": "queues-and-ipc",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "The queue was created with `xQueueCreate(4, sizeof(frame_t *))`. What is wrong with this send?\n\n```c\ntypedef struct { uint8_t data[256]; } frame_t;\nextern QueueHandle_t q;\n\nvoid producer(frame_t *f)\n{\n    xQueueSend(q, f, portMAX_DELAY);\n}\n```",
+      "body": "It passes the frame itself, not the address of the pointer: the queue copies the first `sizeof(frame_t *)` bytes of the frame data instead of the pointer value. Send `&f`.\n\nThe queue copies `itemSize` bytes starting at the address you give. The item here is a pointer (4 bytes on a 32-bit MCU), so the address you give must point to a variable that contains the pointer: `xQueueSend(q, &f, portMAX_DELAY)`. The code as written compiles without a warning, because the parameter is `const void *`.\n\nThis is **queuing by reference**: the queue carries a pointer and the buffer stays where it is. Whoever receives the pointer now owns the buffer, so the producer must not touch or reuse it until the consumer has handed it back.\n\nWatch out: the pointed-to buffer must stay valid until the consumer has finished with it, not just until the send returns. Never queue the address of a local variable on the producer's stack.",
+      "searchQuery": "FreeRTOS queue of pointers send address of pointer bug ownership",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 5 Queue Management (§5.5 Working with Large or Variable Sized Data)"
+      ],
+      "tags": [
+        "queues",
+        "ownership"
+      ]
+    },
+    {
+      "id": "rtos-zephyr-msgq-put-return",
+      "unit": "queues-and-ipc",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "The queue already holds $8$ items. What does `try_send` return in Zephyr?\n\n```c\nstruct sample { int16_t ax, ay, az; };\nK_MSGQ_DEFINE(sample_q, sizeof(struct sample), 8, 2);\n\nint try_send(const struct sample *s)\n{\n    return k_msgq_put(&sample_q, s, K_NO_WAIT);\n}\n```",
+      "body": "`-ENOMSG`: with `K_NO_WAIT` a full queue makes `k_msgq_put` fail at once, and nothing is queued.\n\n`K_MSGQ_DEFINE` takes the queue name, the item size, the maximum number of items and the alignment of the queue's buffer (the item size must be a multiple of it), and it reserves the storage at build time. `k_msgq_put` returns $0$ on success. With a finite timeout that expires it returns `-EAGAIN`, and with `K_NO_WAIT` it returns `-ENOMSG`. `k_msgq_get` mirrors this for an empty queue.\n\nWhy it matters: `K_NO_WAIT` is the only timeout an interrupt handler may use, because a handler must never block. The timeout argument plays the same role as the block time in FreeRTOS.\n\nWatch out: `-ENOMSG` does not always mean \"full right now\". A sender that was blocked with a timeout also gets `-ENOMSG` when another thread calls `k_msgq_purge`, so treat every non-zero return as \"not sent\".",
+      "searchQuery": "Zephyr k_msgq_put K_NO_WAIT return value ENOMSG full queue",
+      "refs": [
+        "Zephyr docs: Kernel Services > Message Queues"
+      ],
+      "tags": [
+        "queues",
+        "zephyr"
+      ]
+    },
+    {
+      "id": "rtos-mailbox-overwrite-peek",
+      "unit": "queues-and-ipc",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Why does this code use `xQueueOverwrite` and `xQueuePeek` on a queue of length 1?\n\n```c\nQueueHandle_t latest;        /* xQueueCreate(1, sizeof(float)) */\n\nvoid publish_angle(float angle)\n{\n    xQueueOverwrite(latest, &angle);\n}\n\nfloat read_angle(void)\n{\n    float v = 0.0f;\n    xQueuePeek(latest, &v, pdMS_TO_TICKS(50));\n    return v;\n}\n```",
+      "body": "A length-1 queue used this way is a **mailbox**: the writer overwrites the old value and never blocks, and readers peek, so the latest value stays available.\n\n`xQueueOverwrite` always succeeds (it is only for queues of length 1), so the producer is never delayed by a slow consumer. `xQueuePeek` copies the item out without removing it, so several readers can each see the newest value.\n\nThis fits data where only the current value matters, such as a fused angle shown on a display. If every sample must be processed, use a normal queue instead.\n\nWatch out: if the mailbox has never been written, the peek blocks up to $50\\,\\mathrm{ms}$ and then returns a failure while `v` keeps its initial value, so check the return code. Zephyr's mailbox object (`k_mbox`) is something else: a message exchange between threads, not a latest-value slot.",
+      "searchQuery": "FreeRTOS mailbox queue length one xQueueOverwrite xQueuePeek latest value",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 5 Queue Management (§5.7 Using a Queue to Create a Mailbox)"
+      ],
+      "tags": [
+        "queues"
+      ]
+    },
+    {
+      "id": "rtos-queue-set-select",
+      "unit": "queues-and-ipc",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does `xQueueSelectFromSet` return in this task, and what must be true of the set's length?\n\n```c\n/* imuQ holds 4 items, cmdQ holds 2 */\nQueueSetHandle_t set = xQueueCreateSet(6);\nxQueueAddToSet(imuQ, set);\nxQueueAddToSet(cmdQ, set);\n\nQueueSetMemberHandle_t who = xQueueSelectFromSet(set, portMAX_DELAY);\nif (who == imuQ) { xQueueReceive(imuQ, &s, 0); }\n```",
+      "body": "It returns the handle of a member that has data, which you then receive from with a zero timeout; the set length must be at least the sum of its members' lengths ($4 + 2 = 6$).\n\nA **queue set** lets one task wait on several queues (or semaphores) at once, blocking until any of them has something. It needs `configUSE_QUEUE_SETS` set to 1.\n\nThe receive after the select must find the item at once, hence the timeout of $0$.\n\nWatch out: queue sets cost extra RAM and CPU time on every send. A simpler alternative is one queue whose items carry a tag saying which source produced them. Zephyr's equivalent is `k_poll`, which waits on several kernel objects with one call.",
+      "searchQuery": "FreeRTOS queue set xQueueSelectFromSet wait multiple queues k_poll",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 5 Queue Management (§5.6 Receiving From Multiple Queues)",
+        "Zephyr docs: Kernel Services > Polling API"
+      ],
+      "tags": [
+        "queues"
+      ]
+    },
+    {
+      "id": "rtos-queue-sizing-problem",
+      "unit": "queues-and-ipc",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A sensor task enqueues one sample every $1\\,\\mathrm{ms}$ for a burst of $50$ samples. The consumer removes a sample every $2\\,\\mathrm{ms}$ and takes the first one at the moment it arrives. The queue starts empty. What is the smallest queue length that loses no sample?",
+      "body": "$25$ items.\n\nSamples arrive at $t = 0, 1, \\dots, 49\\,\\mathrm{ms}$ and the consumer takes one at $t = 0, 2, 4, \\dots$. After the arrival at time $t$ (and the removal if $t$ is even), the queue holds $\\lceil t/2 \\rceil$ items, which peaks at $t = 49\\,\\mathrm{ms}$ with $\\lceil 49/2 \\rceil = 25$.\n\nQuick estimate: the queue grows at $1000 - 500 = 500$ samples per second for $50\\,\\mathrm{ms}$, which is $25$ samples.\n\nWhy: the queue size must cover the backlog during the burst, which is the burst length times the difference between the arrival rate and the service rate.\n\nTip: add a safety margin to this minimum, and memory permitting, count and log dropped samples so you notice if reality exceeds your estimate.",
+      "searchQuery": "queue length sizing burst producer consumer rate backlog problem",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 5 Queue Management",
+        "Valvano, Vol. 3, ch. 5"
+      ],
+      "tags": [
+        "queues",
+        "sizing"
+      ]
+    },
+    {
+      "id": "rtos-queue-overload-problem",
+      "unit": "queues-and-ipc",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Samples arrive at $500\\,\\mathrm{Hz}$ and the consumer needs $1.5\\,\\mathrm{ms}$ of CPU per sample. A higher-priority task uses a steady $30\\%$ of the CPU. The queue holds $20$ samples and starts empty. After about how long does it overflow?",
+      "body": "About $0.6\\,\\mathrm{s}$.\n\n1. The consumer gets $70\\%$ of the CPU, so it processes $0.70 / 0.0015\\,\\mathrm{s} \\approx 467$ samples per second.\n2. Samples arrive at $500$ per second, so the backlog grows by $500 - 467 \\approx 33$ per second.\n3. A queue of $20$ fills after $20 / 33.3 = 0.6\\,\\mathrm{s}$.\n\nWithout the other task, the consumer would need $500 \\times 1.5\\,\\mathrm{ms} = 75\\%$ of the CPU and the queue would stay short. The higher-priority load tips the system into overload.\n\nWatch out: a queue never fixes overload, it only delays the failure. If the average consumption rate is lower than the average arrival rate, no queue length is big enough.\n\nKey idea: check the average rates first (can the consumer keep up?), and size the queue only for bursts after that.",
+      "searchQuery": "queue overflow consumer slower than producer backlog CPU share problem",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 5 Queue Management",
+        "Lee & Seshia 2e, ch. 12"
+      ],
+      "tags": [
+        "queues",
+        "sizing"
+      ]
+    },
+    {
+      "id": "rtos-copy-vs-reference",
+      "unit": "queues-and-ipc",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Should a queue carry items **by copy** or **by reference** (pointers)?",
+      "body": "By copy for small items (up to a few dozen bytes), because ownership stays simple; by reference for large buffers, when copying costs more than the ownership rules it saves.\n\n**Queue by copy**: the data is copied in and out, so the sender can reuse its variable immediately and there is no lifetime problem. The cost is the copy ($2$ copies per item) and queue RAM of length times item size.\n\n**Queue by reference**: only a pointer is copied, so the cost does not depend on the buffer size. It suits audio frames, camera lines or network packets of hundreds of bytes. You must decide who owns the buffer at each moment, make sure it stays valid until the receiver has finished with it, and avoid two tasks writing it at once.\n\nExample: on a 32-bit MCU, a queue of pointers to a pool of four $512\\,\\mathrm{B}$ buffers copies $4\\,\\mathrm{B}$ in and out per frame instead of $512\\,\\mathrm{B}$ each way, and the queue's own storage shrinks from $4 \\times 512 = 2048\\,\\mathrm{B}$ to $4 \\times 4 = 16\\,\\mathrm{B}$.\n\nWatch out: a pointer into the sender's stack, or a buffer reused too early, produces corrupt data that is very hard to debug.",
+      "searchQuery": "queue by copy vs by reference pointer ownership buffer RTOS",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 5 Queue Management (§5.5 Working with Large or Variable Sized Data)"
+      ],
+      "tags": [
+        "queues",
+        "ownership"
+      ]
+    },
+    {
+      "id": "rtos-fromisr-api-definition",
+      "unit": "isr-to-task",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **interrupt-safe API** in FreeRTOS, and why does it exist?",
+      "body": "The set of calls ending in `FromISR` (for example `xQueueSendFromISR`); they never block and are the only kernel calls an interrupt handler may use.\n\nAn ordinary call such as `xQueueSend` assumes a task is calling: it may put the caller to sleep, and it reasons about \"the running task\". An ISR is not a task, so the `FromISR` versions skip all blocking and instead take a pointer to a flag, `xHigherPriorityTaskWoken`, which they set when the call made a more urgent task Ready.\n\nExample: `xQueueSendFromISR(q, &item, &xHigherPriorityTaskWoken)` returns at once with `pdPASS` or `errQUEUE_FULL`.\n\nWatch out: calling a normal API function from an ISR, even with a timeout of $0$, is a bug. It can corrupt kernel lists or crash, and it may compile and appear to work in a quick test.\n\nTip: in Zephyr there is no separate `FromISR` set; instead each API documents whether it may be called from an ISR (`k_sem_give` and `k_msgq_put` with `K_NO_WAIT` may).",
+      "searchQuery": "FreeRTOS FromISR API interrupt-safe functions xHigherPriorityTaskWoken",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 7 Interrupt Management (§7.2)",
+        "Zephyr docs: Kernel Services > Interrupts"
+      ],
+      "tags": [
+        "isr"
+      ]
+    },
+    {
+      "id": "rtos-deferred-interrupt-processing",
+      "unit": "isr-to-task",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **deferred interrupt processing**, and why use it?",
+      "body": "The ISR does only the urgent minimum (read the data, clear the flag) and signals a task to do the long work, so the ISR stays short and the work runs under the scheduler.\n\nA long ISR blocks every interrupt of equal or lower priority and every task. Deferring the work moves it into a task, where it can be preempted, can block and takes its place in the priority order.\n\nThe usual pattern: the ISR gives a semaphore (or sends a notification or a queue item) and a handler task that was blocked on it becomes Ready. If the handler task has the highest priority and the ISR requests a context switch on exit (a later card shows how), it runs right after the ISR returns, so it behaves almost as if it were part of the interrupt.\n\nWhy it matters: the handler task's priority is a design choice. It lets you place interrupt-driven work correctly among the other tasks, which a raw ISR cannot do.",
+      "searchQuery": "deferred interrupt processing RTOS ISR signals handler task",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 7 Interrupt Management (§7.3 Deferred Interrupt Processing)"
+      ],
+      "tags": [
+        "isr"
+      ]
+    },
+    {
+      "id": "rtos-binary-semaphore-signal",
+      "unit": "isr-to-task",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How does a **binary semaphore** let an interrupt wake a task?",
+      "body": "A binary semaphore holds at most one token: the ISR gives it and the handler task takes it, so the task stays Blocked until the interrupt gives the token.\n\nCreated with `xSemaphoreCreateBinary()`, it starts empty. A task calling `xSemaphoreTake(sem, portMAX_DELAY)` blocks; when the ISR calls `xSemaphoreGiveFromISR`, the task becomes Ready and, if it is more urgent than the interrupted task, runs as soon as the interrupt returns, provided the ISR requests a context switch (next card).\n\nThe token is latched: if the interrupt fires while the handler is still busy, the next `take` returns at once. But the semaphore holds only one token, so if the interrupt fires several times before the task gets there, those events merge into one.\n\nWatch out: as a result a binary semaphore cannot count events. Use a counting semaphore or a queue when every event matters.",
+      "searchQuery": "binary semaphore ISR give task take deferred interrupt FreeRTOS",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 7 Interrupt Management (§7.4 Binary Semaphores Used for Synchronization)"
+      ],
+      "tags": [
+        "isr"
+      ]
+    },
+    {
+      "id": "rtos-portyield-from-isr",
+      "unit": "isr-to-task",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This interrupt handler wakes a high-priority task, but the task starts up to one tick late. What is missing?\n\n```c\nextern SemaphoreHandle_t xSem;\n\nvoid EXTI0_IRQHandler(void)\n{\n    BaseType_t xHigherPriorityTaskWoken = pdFALSE;\n    clear_exti_flag();\n    xSemaphoreGiveFromISR(xSem, &xHigherPriorityTaskWoken);\n}\n```",
+      "body": "`portYIELD_FROM_ISR(xHigherPriorityTaskWoken);` as the last line: it requests a context switch when the give woke a more urgent task.\n\n`xHigherPriorityTaskWoken` starts as `pdFALSE`; the `FromISR` call sets it to `pdTRUE` if the task it unblocked has a higher priority than the one that was interrupted. The ISR must then ask for a switch, which on a Cortex-M just pends PendSV, so the switch happens when the handler returns.\n\nWithout it the woken task waits for the next switch point, at the latest the next tick (up to $1\\,\\mathrm{ms}$ at $1\\,\\mathrm{kHz}$), so the interrupt response is no longer fast.\n\nWatch out: do not ask for a yield unconditionally. Pass the flag, so the scheduler runs only when a switch is needed instead of on every interrupt.",
+      "searchQuery": "portYIELD_FROM_ISR xHigherPriorityTaskWoken missing yield latency",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 7 Interrupt Management (§7.2.4 The xHigherPriorityTaskWoken Parameter; §7.2.5 The portYIELD_FROM_ISR() and portEND_SWITCHING_ISR() Macros)"
+      ],
+      "tags": [
+        "isr"
+      ]
+    },
+    {
+      "id": "rtos-task-notification-take",
+      "unit": "isr-to-task",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Three interrupts fire while the handler task is busy elsewhere. What does `n` hold the next time it reaches `ulTaskNotifyTake`, and what is the notification count afterward?\n\n```c\nvoid EXTI1_IRQHandler(void)\n{\n    BaseType_t woken = pdFALSE;\n    clear_exti_flag();\n    vTaskNotifyGiveFromISR(xHandlerTask, &woken);\n    portYIELD_FROM_ISR(woken);\n}\nvoid vHandlerTask(void *pv)\n{\n    for (;;) {\n        uint32_t n = ulTaskNotifyTake(pdTRUE, portMAX_DELAY);\n        handle_events(n);\n    }\n}\n```",
+      "body": "`n` is $3$ and the count goes back to $0$: with `pdTRUE` the call returns the count and clears it.\n\nA **task notification** is a 32-bit value stored inside the target task's TCB, so it needs no separate object. `vTaskNotifyGiveFromISR` increments the count and wakes the task if it was waiting; `ulTaskNotifyTake` blocks until the count is non-zero. With `pdFALSE` instead, it would return $3$ but only decrement the count by one, giving a counting-semaphore behavior.\n\nWhy use it: it is faster and uses less RAM than a binary semaphore for the same job.\n\nWatch out: a notification goes to one named task only, and only a task can wait on it, so it cannot replace a semaphore shared by several waiters.",
+      "searchQuery": "FreeRTOS task notification vTaskNotifyGiveFromISR ulTaskNotifyTake count",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 10 Task Notifications (§10.3 Using Task Notifications)",
+        "FreeRTOS Kernel Book, ch. 7 Interrupt Management"
+      ],
+      "tags": [
+        "isr"
+      ]
+    },
+    {
+      "id": "rtos-counting-semaphore-events",
+      "unit": "isr-to-task",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Three interrupts each gave the semaphore while the task was busy. How many times does `handle_one_event()` run once the task is free, and how many would run with a binary semaphore?\n\n```c\nSemaphoreHandle_t xCount;   /* xSemaphoreCreateCounting(10, 0) */\n\nvoid vTask(void *pv)\n{\n    for (;;) {\n        xSemaphoreTake(xCount, portMAX_DELAY);\n        handle_one_event();\n    }\n}\n```",
+      "body": "Three runs with the counting semaphore; with a binary semaphore only one, because the repeated gives merge.\n\nA **counting semaphore** keeps a count: each give adds one (up to the maximum, here $10$) and each take removes one, blocking when the count is $0$. The second argument of `xSemaphoreCreateCounting` is the initial count, here $0$.\n\nSo it remembers how many events happened while the task was away, and the task loops until it has caught up.\n\nWatch out: the maximum caps the backlog. If more than $10$ events pile up, further gives are lost, so choose the maximum from the worst-case burst, as for a queue.\n\nTip: if each event also carries data (a timestamp, a byte), use a queue; a counting semaphore carries only the count.",
+      "searchQuery": "counting semaphore count events FreeRTOS xSemaphoreCreateCounting binary",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 7 Interrupt Management (§7.5 Counting Semaphores)"
+      ],
+      "tags": [
+        "isr"
+      ]
+    },
+    {
+      "id": "rtos-syscall-priority-levels",
+      "unit": "isr-to-task",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A Cortex-M4 has $4$ priority bits (`__NVIC_PRIO_BITS` is 4) and FreeRTOS is configured as below. Which values passed to `NVIC_SetPriority` may an ISR use if it calls `FromISR` functions?\n\n```c\n#define configPRIO_BITS 4\n#define configLIBRARY_LOWEST_INTERRUPT_PRIORITY      15\n#define configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY  5\n#define configMAX_SYSCALL_INTERRUPT_PRIORITY \\\n    (configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY << (8 - configPRIO_BITS))\n```",
+      "body": "$5$ to $15$: those are the interrupt priorities at or below `configMAX_SYSCALL_INTERRUPT_PRIORITY` (numerically greater or equal, so less urgent). Priorities $0$ to $4$ must not call the kernel.\n\nThe macro shifts the library value left by $8 - 4 = 4$, giving $5 \\times 16 = 0x50$, because a Cortex-M keeps its priority bits in the top of the 8-bit field. `NVIC_SetPriority` takes the unshifted value $5$.\n\nKernel critical sections raise BASEPRI to $0x50$ to mask every interrupt whose priority number is $5$ or higher. Interrupts at $0$ to $4$ are never masked, so the kernel cannot be protected from them.\n\nWatch out: FreeRTOS on Cortex-M also expects all priority bits to be preemption bits (no subpriority), as with `NVIC_PriorityGroup_4` on STM32, or the numbers above do not mean what you think.",
+      "searchQuery": "configMAX_SYSCALL_INTERRUPT_PRIORITY BASEPRI Cortex-M FreeRTOS NVIC priority bits",
+      "refs": [
+        "FreeRTOS Kernel Book, §13.2 Interrupt Priorities",
+        "FreeRTOS Kernel Book, §7.8.1 A Note to ARM Cortex-M and ARM GIC Users"
+      ],
+      "tags": [
+        "isr",
+        "cortex-m"
+      ]
+    },
+    {
+      "id": "rtos-priority-zero-isr-misconception",
+      "unit": "isr-to-task",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is \"an ISR at priority $0$, the most urgent level, is the safest place to call `xQueueSendFromISR`\" false?",
+      "body": "An ISR more urgent than `configMAX_SYSCALL_INTERRUPT_PRIORITY` is never masked by the kernel, so it can run in the middle of a kernel list update, and calling the API from it corrupts the kernel.\n\nThe kernel protects its own data structures by raising BASEPRI, which masks only interrupts at or below the configured limit. An interrupt above the limit still fires during that window. If it then called `xQueueSendFromISR`, the call would modify kernel lists that are half-updated.\n\nPriority $0$ is always above the limit: on a Cortex-M the limit must never be $0$ (with `configASSERT` defined, the port checks this when the scheduler starts), because BASEPRI cannot mask priority $0$.\n\nIn exchange, interrupts above the limit are completely independent of the kernel: they have the lowest latency and the kernel can never delay them, but they must not call any FreeRTOS function. They may only write to plain variables or hardware, and defer the rest by triggering a lower-priority interrupt that does call the API.\n\nKey idea: urgency and kernel access trade off. Put the few truly time-critical handlers above the limit and everything that talks to the RTOS at or below it.",
+      "searchQuery": "FreeRTOS ISR above max syscall priority corrupts kernel misconception",
+      "refs": [
+        "FreeRTOS Kernel Book, §13.2 Interrupt Priorities",
+        "FreeRTOS Kernel Book, ch. 7 Interrupt Management (§7.8 Interrupt Nesting)"
+      ],
+      "tags": [
+        "isr",
+        "cortex-m"
+      ]
+    },
+    {
+      "id": "rtos-zephyr-workqueue-isr",
+      "unit": "isr-to-task",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "In which context does `sensor_work_handler` run when the ISR submits it, and what does that allow?\n\n```c\nstatic void sensor_work_handler(struct k_work *work)\n{\n    read_sensor_over_i2c();\n}\nK_WORK_DEFINE(sensor_work, sensor_work_handler);\n\nvoid sensor_isr(const void *arg)\n{\n    k_work_submit(&sensor_work);\n}\n```",
+      "body": "In the system workqueue thread, a thread rather than the ISR, so it may call functions that block, such as an I2C driver call.\n\nA **workqueue** is a thread that takes work items from a queue and runs their handler functions one after another. `k_work_submit` may be called from an ISR; it only queues the item, so the handler runs after the interrupt, in thread context. That is Zephyr's counterpart of deferred interrupt processing.\n\nBy default the system workqueue's priority is the lowest cooperative priority (`CONFIG_SYSTEM_WORKQUEUE_PRIORITY`), so it runs ahead of preemptible threads once submitted.\n\nWatch out: work items share one thread. A handler that blocks for long, or loops, delays every other item behind it in the queue, so use a dedicated workqueue for slow work.",
+      "searchQuery": "Zephyr workqueue k_work_submit ISR deferred work system workqueue thread",
+      "refs": [
+        "Zephyr docs: Kernel Services > Workqueue Threads",
+        "Zephyr docs: Kernel Services > Interrupts"
+      ],
+      "tags": [
+        "isr",
+        "zephyr"
+      ]
+    },
+    {
+      "id": "rtos-mutex-definition",
+      "unit": "mutexes-priority-inheritance",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **mutex**, and what does **mutual exclusion** guarantee?",
+      "body": "A mutex is a lock that one task at a time can hold; mutual exclusion means at most one task is inside the code or using the resource it guards.\n\nA task takes the mutex before touching a shared resource (an I2C bus, a shared buffer) and gives it back afterward. A second task that tries to take it in the meantime blocks until the owner gives it back.\n\n```c\nif (xSemaphoreTake(i2cMutex, pdMS_TO_TICKS(50)) == pdPASS) {\n    i2c_transfer();\n    xSemaphoreGive(i2cMutex);\n}\n```\n\nWhy it matters: two tasks driving the same bus at once would interleave their transactions and corrupt both.\n\nWatch out: a mutex guards the use of a resource only for tasks that agree to take it. It cannot be used from an ISR, because an interrupt cannot block.",
+      "searchQuery": "mutex definition mutual exclusion RTOS shared resource I2C bus",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 8 Resource Management (§8.3 Mutexes)",
+        "Zephyr docs: Kernel Services > Mutexes"
+      ],
+      "tags": [
+        "mutex"
+      ]
+    },
+    {
+      "id": "rtos-mutex-vs-binary-semaphore",
+      "unit": "mutexes-priority-inheritance",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why is a **binary semaphore** not a mutex?",
+      "body": "A mutex has an owner (the task that took it should give it back) and priority inheritance; a binary semaphore is an ownerless signal that anyone, including an ISR, can give.\n\nUse each for what it is for:\n- binary semaphore: synchronization, as in \"the interrupt tells the task to run\". The giver and the taker are different, and the semaphore starts empty.\n- mutex: mutual exclusion, as in \"only one task uses the bus at a time\". The same task takes and gives, and the mutex starts available.\n\nBecause a mutex knows its owner, the kernel can raise the owner's priority when a more urgent task waits for it. A semaphore has no owner, so the kernel does not know whom to boost.\n\nWatch out: guarding a shared resource with a binary semaphore works until priorities clash, and then it allows priority inversion without any remedy. The bug appears only under load.",
+      "searchQuery": "mutex vs binary semaphore difference owner priority inheritance",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 8 Resource Management (§8.3)",
+        "Lee & Seshia 2e, ch. 12 (Scheduling: priority inversion and inheritance)"
+      ],
+      "tags": [
+        "mutex"
+      ]
+    },
+    {
+      "id": "rtos-priority-inversion-timeline",
+      "unit": "mutexes-priority-inheritance",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Three tasks, H (high), M (medium) and L (low) priority. L holds a mutex that H needs. Describe the timeline that makes the **priority inversion** unbounded.",
+      "body": "H blocks on L's mutex, then M preempts L and runs as long as it likes, so the urgent H waits for the unrelated M: **unbounded priority inversion**.\n\n1. L takes the mutex and starts its critical section.\n2. H becomes Ready, preempts L and tries to take the mutex. It blocks, so L resumes.\n3. M becomes Ready. It outranks L, so M preempts L. M does not need the mutex.\n4. L cannot finish its critical section while M runs, so the mutex stays taken and H keeps waiting for as long as M (and any other medium task) keeps the CPU.\n\nNormal waiting for L's short critical section would be fine. The inversion is the extra, unbounded wait caused by tasks that have nothing to do with the resource.\n\nExample: this is what reset the Mars Pathfinder computer in 1997. A low-priority weather-data task held a mutex inside the operating system, a high-priority bus task blocked on it, and medium-priority tasks starved the weather task until a supervisor task noticed the overrun and reset the computer. Engineers fixed it from Earth by turning on priority inheritance for that mutex.",
+      "searchQuery": "priority inversion timeline three tasks mutex Mars Pathfinder 1997",
+      "refs": [
+        "https://www.cs.unc.edu/~anderson/teach/comp790/papers/mars_pathfinder_long_version.html",
+        "Lee & Seshia 2e, ch. 12 (Scheduling: priority inversion and inheritance)"
+      ],
+      "tags": [
+        "mutex",
+        "priority-inversion"
+      ]
+    },
+    {
+      "id": "rtos-priority-inheritance-definition",
+      "unit": "mutexes-priority-inheritance",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **priority inheritance**?",
+      "body": "While a task holds a mutex that a more urgent task is waiting for, it temporarily runs at the waiter's priority, and drops back when it gives the mutex.\n\nIn the three-task timeline this stops the inversion: when H blocks on L's mutex, L is raised to H's priority, so M can no longer preempt L. L finishes its critical section quickly, gives the mutex and falls back to its own priority, and H runs.\n\nThe wait of H is then bounded by the length of L's critical section. FreeRTOS mutexes and Zephyr mutexes do this automatically.\n\nWatch out: it is a repair, not a cure. H still waits for L's critical section, so keep critical sections short. It also does not prevent deadlock, and with several mutexes a task can be blocked once per mutex it needs.\n\nIn FreeRTOS a task that holds several mutexes returns to its own priority only after it has given back all of them.",
+      "searchQuery": "priority inheritance definition mutex holder raised priority RTOS",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 8 Resource Management",
+        "Zephyr docs: Kernel Services > Mutexes",
+        "Lee & Seshia 2e, ch. 12 (Scheduling: priority inversion and inheritance)"
+      ],
+      "tags": [
+        "mutex",
+        "priority-inversion"
+      ]
+    },
+    {
+      "id": "rtos-mutex-missing-give",
+      "unit": "mutexes-priority-inheritance",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "After one failed read, the next task to call `imu_read` never gets the bus. Why?\n\n```c\nextern SemaphoreHandle_t i2cMutex;\n\nint imu_read(uint8_t reg, uint8_t *out)\n{\n    xSemaphoreTake(i2cMutex, portMAX_DELAY);\n    if (i2c_read(reg, out) != 0) {\n        return -1;\n    }\n    xSemaphoreGive(i2cMutex);\n    return 0;\n}\n```",
+      "body": "The error path returns without giving the mutex, so it stays taken and every later caller blocks forever.\n\nEvery exit from the protected region must release the lock. The fix is a single exit point:\n\n```c\nint rc = i2c_read(reg, out);\nxSemaphoreGive(i2cMutex);\nreturn rc ? -1 : 0;\n```\n\nTwo more habits help. Check the return value of the `take` (with a finite timeout it can fail, and then you must not touch the bus), and keep the code between take and give short.\n\nWatch out: this bug is silent until the error actually happens, such as an unplugged sensor. Test the failure path on purpose.",
+      "searchQuery": "FreeRTOS mutex not released error path return deadlock bus lock bug",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 8 Resource Management (§8.3)"
+      ],
+      "tags": [
+        "mutex"
+      ]
+    },
+    {
+      "id": "rtos-recursive-mutex",
+      "unit": "mutexes-priority-inheritance",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What happens when `outer()` runs, and what is the fix?\n\n```c\nSemaphoreHandle_t m;   /* xSemaphoreCreateMutex() */\n\nvoid inner(void) { xSemaphoreTake(m, portMAX_DELAY); touch(); xSemaphoreGive(m); }\nvoid outer(void) { xSemaphoreTake(m, portMAX_DELAY); inner(); xSemaphoreGive(m); }\n```",
+      "body": "The task blocks forever in `inner()`, waiting for a mutex it already holds; a **recursive mutex** fixes it.\n\nA normal mutex cannot be taken again by its owner. A recursive mutex counts how many times its owner has taken it and is only released when the same number of gives has been done:\n\n```c\nm = xSemaphoreCreateRecursiveMutex();\n/* xSemaphoreTakeRecursive(m, portMAX_DELAY); ... xSemaphoreGiveRecursive(m); */\n```\n\nUse `xSemaphoreTakeRecursive` and `xSemaphoreGiveRecursive` for both calls; the plain take and give functions do not work on a recursive mutex.\n\nWatch out: needing a recursive mutex often means locking has crept into too many layers. Prefer a design where only the outer function locks and inner helpers assume the lock is held.",
+      "searchQuery": "FreeRTOS recursive mutex xSemaphoreTakeRecursive nested lock deadlock itself",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 8 Resource Management"
+      ],
+      "tags": [
+        "mutex"
+      ]
+    },
+    {
+      "id": "rtos-gatekeeper-task",
+      "unit": "mutexes-priority-inheritance",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Why does the UART in this design need no mutex?\n\n```c\nstatic QueueHandle_t logQ;   /* xQueueCreate(16, sizeof(const char *)) */\n\nvoid vLogGatekeeper(void *pv)\n{\n    const char *msg;\n    for (;;) {\n        if (xQueueReceive(logQ, &msg, portMAX_DELAY) == pdPASS)\n            uart_write(msg);\n    }\n}\n\nvoid log_str(const char *literal)\n{\n    xQueueSend(logQ, &literal, 0);\n}\n```",
+      "body": "Only the gatekeeper task ever touches the UART; other tasks just queue requests, so nothing is shared.\n\nA **gatekeeper task** owns a resource and serves requests sent through a queue. Other tasks never lock; they enqueue and carry on. Requests are served in order, no task is blocked holding a lock, and the problem of inversion and deadlock on that resource disappears.\n\nThe ISR-safe variant works too: an interrupt can queue a request with `xQueueSendFromISR`.\n\nWatch out: this queue carries pointers, so the text must stay valid until it is printed. String literals are fine; a local `char buf[]` on the sender's stack is not.\n\nThe cost is an extra task, a stack and a queue, and the caller no longer learns when its message has really been written.",
+      "searchQuery": "FreeRTOS gatekeeper task queue owns resource UART no mutex",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 8 Resource Management (§8.4 Gatekeeper Tasks)"
+      ],
+      "tags": [
+        "mutex",
+        "ownership"
+      ]
+    },
+    {
+      "id": "rtos-deadlock-lock-order",
+      "unit": "mutexes-priority-inheritance",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "These two tasks can **deadlock**. How, and what is the fix?\n\n```c\nvoid taskA(void *p) { for (;;) {\n    xSemaphoreTake(i2cM, portMAX_DELAY); xSemaphoreTake(spiM, portMAX_DELAY);\n    work(); xSemaphoreGive(spiM); xSemaphoreGive(i2cM); } }\nvoid taskB(void *p) { for (;;) {\n    xSemaphoreTake(spiM, portMAX_DELAY); xSemaphoreTake(i2cM, portMAX_DELAY);\n    work(); xSemaphoreGive(i2cM); xSemaphoreGive(spiM); } }\n```",
+      "body": "A holds I2C and waits for SPI while B holds SPI and waits for I2C; neither can proceed. Fix: always take the locks in one agreed order.\n\nA **deadlock** is a standstill in which each task waits for something another one holds, forming a cycle. Here the circular wait appears when A is preempted between its two takes and B then takes the SPI lock.\n\nRemedies:\n- a global lock order (always I2C before SPI) makes a cycle impossible\n- finite timeouts on the second take, so a task gives up its first lock and retries\n- avoid holding two locks at once, or use a gatekeeper task\n\nWatch out: priority inheritance does not help. Both tasks are Blocked, not starved by a middle priority, so raising priorities changes nothing.",
+      "searchQuery": "deadlock two mutexes lock ordering circular wait RTOS fix timeout",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 8 Resource Management (§8.3.4 Deadlock (or Deadly Embrace))",
+        "Operating Systems: Three Easy Pieces, ch. 32 Common Concurrency Problems"
+      ],
+      "tags": [
+        "mutex",
+        "deadlock"
+      ]
+    },
+    {
+      "id": "rtos-inheritance-vs-ceiling",
+      "unit": "mutexes-priority-inheritance",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "For limiting priority inversion, should an RTOS use **priority inheritance** or the **priority ceiling protocol**?",
+      "body": "Inheritance for typical firmware, where the task set changes and no offline analysis exists; ceiling when you need provable blocking bounds and deadlock-free locking, and can fix every mutex's users in advance.\n\nUnder the **priority ceiling protocol**, every mutex is given a ceiling equal to the highest priority of any task that may take it. A holder runs at that ceiling at once, as soon as it takes the lock (the \"immediate\" variant). On one core, if tasks never block for other reasons while holding a lock, this bounds blocking to one critical section and prevents deadlocks caused by lock cycles.\n\nInheritance acts only when a more urgent task actually waits. It needs no advance knowledge, and FreeRTOS and Zephyr mutexes provide it, but a task can be blocked once for each lock it needs, and deadlock is still possible.\n\nThe costs of the ceiling: the ceilings must be computed from all tasks, they change whenever a task is added, and holders are boosted even when nobody competes. Automotive operating systems based on OSEK use ceiling-style resources for exactly this predictability.\n\nKey idea: inheritance is reactive and flexible; ceiling is proactive and analyzable.",
+      "searchQuery": "priority inheritance vs priority ceiling protocol trade-off blocking deadlock",
+      "refs": [
+        "Lee & Seshia 2e, ch. 12 (Scheduling: priority inversion and inheritance)",
+        "FreeRTOS Kernel Book, ch. 8 Resource Management"
+      ],
+      "tags": [
+        "mutex",
+        "priority-inversion"
+      ]
+    },
+    {
+      "id": "rtos-critical-section-vs-mutex",
+      "unit": "mutexes-priority-inheritance",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "To protect a shared counter used by a task and an ISR, should you use a **critical section** or a mutex?",
+      "body": "A critical section around the task's access: an ISR cannot take a mutex, and masking interrupts for a few instructions costs almost nothing.\n\nIn FreeRTOS, `taskENTER_CRITICAL()` and `taskEXIT_CRITICAL()` mask interrupts up to the kernel's priority limit, so neither the ISR nor another task can run in the middle of the update. The ISR side needs no lock if it is the only interrupt that touches the counter, because a task can never interrupt an ISR.\n\nThe cost: everything at or below the limit waits while interrupts are masked, so the latency of those interrupts grows by the length of the section.\n\nThe other side: for data shared only between tasks, and for longer work, a mutex is the better choice. It lets other tasks and all interrupts run during the protected work, at the price of a kernel call each time.\n\nWatch out: never call a blocking function inside a critical section, and never let one run longer than the extra interrupt latency you can afford. Interrupts above the kernel limit are not masked, so data shared with them needs another scheme.\n\nTip: keep only the read-modify-write of the counter inside the section. If the shared work cannot be bounded to a few microseconds, have the ISR pass its data through a queue instead.",
+      "searchQuery": "critical section vs mutex taskENTER_CRITICAL ISR shared data trade-off",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 8 Resource Management (§8.2 Critical Sections and Suspending the Scheduler)"
+      ],
+      "tags": [
+        "mutex"
+      ]
+    },
+    {
+      "id": "rtos-software-timer-definition",
+      "unit": "timers-events-memory",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **software timer**, and how do **one-shot** and **auto-reload** timers differ?",
+      "body": "A software timer calls a callback function after a set time, using no hardware timer of its own; a one-shot timer fires once, an auto-reload timer fires again every period.\n\nFreeRTOS keeps all software timers in a list sorted by expiry time and runs every callback from a single kernel task, the **timer service (daemon) task**. You create the timer with its period, a type and a callback, then start it:\n\n```c\nTimerHandle_t t = xTimerCreate(\"led\", pdMS_TO_TICKS(500), pdTRUE, NULL, vCallback);\nxTimerStart(t, 0);\n```\n\nThe `pdTRUE` makes it auto-reload; `pdFALSE` gives a one-shot timer, for example a timeout after which the code gives up on a sensor.\n\nWhy it matters: you can have dozens of timers for the RAM cost of one small structure each, instead of using up hardware timers. The resolution is one tick, so they are for milliseconds and slower.\n\nWatch out: Zephyr's `k_timer` differs. Its expiry function runs in the system clock interrupt, not in a task, so it must be short and must never block.",
+      "searchQuery": "software timer RTOS one-shot auto-reload timer daemon task xTimerCreate",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 6 Software Timer Management (§6.1-6.3)",
+        "Zephyr docs: Kernel Services > Timers"
+      ],
+      "tags": [
+        "timers"
+      ]
+    },
+    {
+      "id": "rtos-event-group-definition",
+      "unit": "timers-events-memory",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is an **event group**, and what are its **event bits**?",
+      "body": "A set of flag bits that tasks set, clear and wait on, so one task can wait for a combination of events, such as \"IMU ready AND baro ready\".\n\nEach **event bit** stands for one condition. A task calls `xEventGroupWaitBits` to block until any of the chosen bits (or all of them) are set. Another task or an ISR (through the `FromISR` call, which defers the work to the timer task) sets the bits.\n\nOn a 32-bit tick type an event group has 24 usable bits; the top 8 bits are reserved for the kernel's own use. Zephyr offers the same idea as events (`k_event`).\n\nExample: a logging task starts only after the Wi-Fi bit and the clock-synced bit are both set, however long each takes.\n\nKey idea: queues and semaphores answer \"one thing happened\". Event groups answer \"several things have all happened\" or \"any of these happened\".",
+      "searchQuery": "FreeRTOS event group event bits wait for multiple conditions",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 9 Event Groups (§9.1-9.2)",
+        "Zephyr docs: Kernel Services > Events"
+      ],
+      "tags": [
+        "events"
+      ]
+    },
+    {
+      "id": "rtos-timer-callback-must-not-block",
+      "unit": "timers-events-memory",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What is wrong with this timer callback?\n\n```c\nstatic void vLedTimerCb(TimerHandle_t xTimer)\n{\n    toggle_led();\n    vTaskDelay(pdMS_TO_TICKS(20));\n}\n```",
+      "body": "A timer callback runs in the timer service task and must never block; `vTaskDelay` would stall every software timer in the system.\n\nAll callbacks share one task. While it sits in the delay, other timers expire late, and calls such as `xTimerStart` pile up in the command queue (they travel to the daemon task through a queue, with `configTIMER_QUEUE_LENGTH` entries).\n\nRules for a callback: do a small amount of work, never call a function that blocks (no delay, no waiting on a queue or semaphore with a timeout), and hand longer work to a normal task.\n\nWatch out: the timer task has its own priority (`configTIMER_TASK_PRIORITY`), so it runs just like any other task. A callback can therefore be delayed by more urgent tasks, and a long callback delays every task below the timer task's priority.\n\nTip: for slow or blocking work, have the callback send a notification or a queue item to a worker task.",
+      "searchQuery": "FreeRTOS timer callback must not block timer service task daemon vTaskDelay",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 6 Software Timer Management (§6.4 The Context of a Software Timer)"
+      ],
+      "tags": [
+        "timers"
+      ]
+    },
+    {
+      "id": "rtos-event-group-wait-timeout",
+      "unit": "timers-events-memory",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Only `BIT_IMU` is ever set. What does `r` hold after $100\\,\\mathrm{ms}$, and are any bits cleared?\n\n```c\n#define BIT_IMU   (1u << 0)\n#define BIT_BARO  (1u << 1)\nEventGroupHandle_t ev;   /* from xEventGroupCreate() */\n\nEventBits_t r = xEventGroupWaitBits(ev, BIT_IMU | BIT_BARO,\n                                    pdTRUE, pdTRUE, pdMS_TO_TICKS(100));\n```",
+      "body": "`r` is `BIT_IMU` (value $1$), the group's bits at the timeout, and no bit is cleared, since clear-on-exit applies only when the wait condition was met.\n\nThe third argument (`pdTRUE`) is clear-on-exit and the fourth (`pdTRUE`) is wait-for-all. Both bits would be needed, so after the timeout the task is woken with the condition unmet.\n\nTherefore the test after the call must compare against the full mask:\n\n```c\nif ((r & (BIT_IMU | BIT_BARO)) == (BIT_IMU | BIT_BARO)) { /* both */ }\n```\n\nChecking `if (r)` is the classic mistake: it is true here although the baro bit is missing.\n\nWatch out: with wait-for-any (`pdFALSE`) the call returns as soon as one bit is set.",
+      "searchQuery": "xEventGroupWaitBits timeout return value clear on exit wait for all bits",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 9 Event Groups (§9.3)"
+      ],
+      "tags": [
+        "events"
+      ]
+    },
+    {
+      "id": "rtos-heap-minimum-ever",
+      "unit": "timers-events-memory",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Which of these two numbers tells you how large `configTOTAL_HEAP_SIZE` really needs to be, and why?\n\n```c\nsize_t now = xPortGetFreeHeapSize();\nsize_t low = xPortGetMinimumEverFreeHeapSize();\n```",
+      "body": "`low`: the smallest free heap seen since boot, so $\\text{configTOTAL\\_HEAP\\_SIZE} - \\text{low}$ is the peak heap use.\n\n`xPortGetFreeHeapSize` is only a snapshot of now, which may be taken at a quiet moment. The minimum-ever value records the worst moment.\n\nFreeRTOS ships five heap schemes, heap_1 to heap_5 (compared on a later card). The minimum-ever function exists only in heap_4 and heap_5, and heap_3, which wraps the C library `malloc`, provides neither function.\n\nTip: run the system through all its modes for a long while, read `low`, and add a margin.\n\nWatch out: with a heap that frees memory, the free total can be large and an allocation still fail, because the free bytes are split into pieces too small for the request. The free size says nothing about fragmentation. Creating all tasks, queues and timers at start-up and never freeing them keeps the heap unfragmented and the number trustworthy.",
+      "searchQuery": "xPortGetMinimumEverFreeHeapSize FreeRTOS heap watermark configTOTAL_HEAP_SIZE",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 3 Heap Memory Management (§3.3 Heap Related Utility Functions and Macros)"
+      ],
+      "tags": [
+        "memory"
+      ]
+    },
+    {
+      "id": "rtos-static-allocation",
+      "unit": "timers-events-memory",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "With `configSUPPORT_DYNAMIC_ALLOCATION` set to 0 and `configSUPPORT_STATIC_ALLOCATION` set to 1, what must the application provide beyond this task's buffers?\n\n```c\nstatic StaticTask_t tcb;\nstatic StackType_t  stack[256];\n\nTaskHandle_t h = xTaskCreateStatic(vTask, \"t\", 256, NULL, 2, stack, &tcb);\n```",
+      "body": "Callback functions that hand the kernel memory for its own tasks: `vApplicationGetIdleTaskMemory`, and `vApplicationGetTimerTaskMemory` if software timers are used.\n\nWith **static allocation** the application supplies the memory for every kernel object (the TCB and stack here), usually as `static` arrays. With dynamic allocation switched off there is no heap, so allocation cannot fail at run time and no fragmentation can occur.\n\nThe kernel creates the idle and timer tasks itself. Whenever `configSUPPORT_STATIC_ALLOCATION` is 1 it creates them statically too, so it calls these functions to ask where their memory is, even if a heap also exists; leaving them out is a link error. From FreeRTOS V11, setting `configKERNEL_PROVIDED_STATIC_MEMORY` to 1 makes the kernel supply default versions instead.\n\nWhy it matters: the whole RAM budget is fixed at link time and visible in the map file.\n\nWatch out: the stack array size is in `StackType_t` words (4 bytes each on a 32-bit Cortex-M), the same unit as the depth argument, so the array above is $1024\\,\\mathrm{B}$.",
+      "searchQuery": "FreeRTOS static allocation xTaskCreateStatic vApplicationGetIdleTaskMemory",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 3 Heap Memory Management (§3.4 Using Static Memory Allocation)"
+      ],
+      "tags": [
+        "memory"
+      ]
+    },
+    {
+      "id": "rtos-heap4-vs-static",
+      "unit": "timers-events-memory",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Should an RTOS application use the **heap_4** scheme or **static allocation**?",
+      "body": "Static allocation for long-running or safety-critical firmware, where an allocation failure is unacceptable; heap_4 when convenience matters and everything is created once at start-up.\n\n**heap_4** is the common FreeRTOS scheme: it allocates first-fit from one array of `configTOTAL_HEAP_SIZE` bytes, frees memory and merges adjacent free blocks. The other schemes: heap_1 never frees; heap_2 frees without merging (superseded by heap_4); heap_3 wraps the C library `malloc`; heap_5 is heap_4 across several separate memory regions.\n\nStatic allocation costs more code for each object but moves all failures to build time: if the arrays do not fit in RAM, the linker says so.\n\nHeap schemes are flexible: objects can be created and deleted at run time, and sizes can be chosen after reading a config file. Their time cost and failure behavior are harder to bound.\n\nWatch out: heap_4 can fragment if blocks of different sizes are freed repeatedly. Creating objects once and never deleting them keeps it safe in practice.",
+      "searchQuery": "FreeRTOS heap_4 vs static allocation trade-off heap_1 heap_5",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 3 Heap Memory Management (§3.2-3.4)"
+      ],
+      "tags": [
+        "memory"
+      ]
+    },
+    {
+      "id": "rtos-memory-slab-vs-heap",
+      "unit": "timers-events-memory",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "For fixed-size message buffers shared between threads, should Zephyr code use a **memory slab** or a general heap?",
+      "body": "A memory slab: all blocks are the same size, so allocation takes constant time, cannot fragment, and a thread can wait with a timeout for a free block.\n\nA **memory slab** is declared at build time with a block size, a block count and an alignment, for example `K_MEM_SLAB_DEFINE(msg_slab, 64, 8, 4)` for eight $64\\,\\mathrm{B}$ blocks. A thread takes one with `k_mem_slab_alloc(&msg_slab, &block, K_NO_WAIT)`, which returns $0$ on success and `-ENOMEM` if none is free, and gives it back with `k_mem_slab_free`.\n\nA heap handles blocks of mixed sizes and wastes less space when sizes vary (a slab rounds every request up to its block size), but allocation time depends on the heap's state and the free space can become fragmented, so a request can fail with plenty of memory free in total.\n\nKey idea: when the sizes are known, a pool of equal blocks is both faster and more predictable. It is the natural home for the buffers whose pointers travel through queues.",
+      "searchQuery": "Zephyr memory slab k_mem_slab_alloc fixed-size blocks vs heap fragmentation",
+      "refs": [
+        "Zephyr docs: Kernel Services > Memory Management",
+        "FreeRTOS Kernel Book, ch. 3 Heap Memory Management"
+      ],
+      "tags": [
+        "memory"
+      ]
+    },
+    {
+      "id": "rtos-utilization-definition",
+      "unit": "rma-wcet",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What are a task's **period** $T_i$ and **worst-case execution time (WCET)** $C_i$, and how is the **utilization** $U$ of a task set defined?",
+      "body": "$U = \\sum_i C_i / T_i$, where $T_i$ is the time between releases of task $i$ and $C_i$ is the longest time its code can need on the CPU per release.\n\nEach term $C_i/T_i$ is the fraction of the CPU task $i$ demands. A task with $C = 2\\,\\mathrm{ms}$ and $T = 10\\,\\mathrm{ms}$ uses $20\\%$. The tasks are periodic: each is released every $T_i$ and must finish within its deadline, here taken equal to its period.\n\nWhy it matters: $U > 1$ is hopeless on one core, because the tasks demand more CPU than exists. But $U \\leq 1$ is only necessary, not sufficient: what the scheduler can really achieve depends on the priority rule.\n\nExample: periods of $5$, $10$ and $20\\,\\mathrm{ms}$ with WCETs of $1$, $2$ and $4\\,\\mathrm{ms}$ give $U = 0.2 + 0.2 + 0.2 = 0.6$.",
+      "searchQuery": "CPU utilization periodic tasks sum C over T WCET period",
+      "refs": [
+        "Lee & Seshia 2e, ch. 12 (Scheduling)",
+        "Valvano, Vol. 3, ch. 5 (Real-Time Systems)"
+      ],
+      "tags": [
+        "rma"
+      ]
+    },
+    {
+      "id": "rtos-rate-monotonic-definition",
+      "unit": "rma-wcet",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **rate-monotonic scheduling (RMS)**?",
+      "body": "Fixed priorities assigned by period: the shorter the period, the higher the priority.\n\nIt is the optimal fixed-priority assignment for independent periodic tasks with deadline equal to period on one core, with preemption and no overhead: if any fixed-priority assignment can meet all deadlines, rate-monotonic can (Liu and Layland, 1973).\n\nExample: a $10\\,\\mathrm{ms}$ motor task outranks a $50\\,\\mathrm{ms}$ filter task, which outranks a $1\\,\\mathrm{s}$ logging task, whatever their importance.\n\nWatch out: priority comes from timing, not from how important the task is. A critical but slow task gets a low priority, and that is fine as long as the analysis shows it meets its deadline.\n\nWhy: a short-period task has less slack, so putting it first costs the long-period tasks little.",
+      "searchQuery": "rate-monotonic scheduling shorter period higher priority optimal fixed priority",
+      "refs": [
+        "Liu & Layland 1973, Scheduling Algorithms for Multiprogramming in a Hard-Real-Time Environment, J. ACM 20(1)",
+        "Lee & Seshia 2e, ch. 12 (Scheduling)"
+      ],
+      "tags": [
+        "rma"
+      ]
+    },
+    {
+      "id": "rtos-wcet-measure-bound",
+      "unit": "rma-wcet",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How is **WCET** measured or bounded, and why do caches and interrupts make it hard?",
+      "body": "By measuring many runs, which gives only a lower bound on the true WCET, or by static analysis, which bounds it safely but pessimistically; caches, wait states and interrupts make both hard.\n\nMeasurement: read a cycle counter around the code (the Cortex-M DWT cycle counter on M3/M4/M7 parts), toggle a pin for a logic analyzer, or use a trace tool. The longest value seen is a high-water mark, not a bound, because the worst input or cache state may never have occurred.\n\nStatic analysis: tools follow every path through the code with a model of the processor and add up the worst case. The result is safe but can be much higher than anything measured.\n\nWhy it is hard: a cache hit and a miss differ by many cycles, flash wait states vary with prefetch, a loop count may depend on data, interrupts add their handlers' time to the task they interrupt, and DMA competes with the CPU for the bus.\n\nTip: for hard real-time tasks, add a margin to the measured maximum and prefer simple code with fixed loop bounds and, where it matters, memory that has a constant access time.",
+      "searchQuery": "WCET measurement static analysis cache interrupts cycle counter DWT",
+      "refs": [
+        "Lee & Seshia 2e, ch. 12 (Scheduling)",
+        "Valvano, Vol. 3, ch. 5 (Real-Time Systems)"
+      ],
+      "tags": [
+        "rma",
+        "wcet"
+      ]
+    },
+    {
+      "id": "rtos-liu-layland-bound",
+      "unit": "rma-wcet",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "State the **Liu-Layland bound** for $n$ rate-monotonic tasks, and its limit as $n$ grows.",
+      "body": "$U \\leq n\\,(2^{1/n} - 1)$ guarantees schedulability; the bound falls from $1$ at $n=1$ through $0.828$ ($n=2$) and $0.780$ ($n=3$) toward $\\ln 2 \\approx 0.693$.\n\nIt holds for independent periodic tasks with deadline equal to period, preemptive fixed-priority scheduling with rate-monotonic priorities, one core and no overhead (Liu and Layland, 1973).\n\nExample: three tasks with $U = 0.70$ pass, because $0.70 \\leq 0.780$. Ten tasks with $U = 0.70$ also pass, since the $n=10$ bound is $0.718$.\n\nWatch out: the test is sufficient, not necessary. A task set above the bound may still be schedulable, as the next cards show, so a failed test calls for a more exact analysis.\n\nTip: for any number of tasks, $U \\leq 0.69$ is always safe under these assumptions.",
+      "searchQuery": "Liu-Layland bound n(2^(1/n)-1) rate monotonic utilization 69 percent",
+      "refs": [
+        "Liu & Layland 1973, Scheduling Algorithms for Multiprogramming in a Hard-Real-Time Environment, J. ACM 20(1)",
+        "Lee & Seshia 2e, ch. 12 (Scheduling)"
+      ],
+      "tags": [
+        "rma"
+      ]
+    },
+    {
+      "id": "rtos-ll-bound-misconception",
+      "unit": "rma-wcet",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is \"if the utilization exceeds the Liu-Layland bound, a deadline will be missed\" false?",
+      "body": "The bound is only sufficient: a task set above it may still be schedulable, for example when the periods are multiples of each other, where rate-monotonic scheduling can reach $U = 1$.\n\nTake periods $T = 4$ and $8\\,\\mathrm{ms}$ with $C = 2$ and $4\\,\\mathrm{ms}$. Then $U = 0.5 + 0.5 = 1.0$, far above the two-task bound of $0.828$. Yet the short task runs $0$-$2$, the long one $2$-$4$, the short one $4$-$6$ and the long one $6$-$8$: every deadline is met.\n\nWhy it works: the bound is derived for the worst possible mix of periods. Real task sets are rarely that unlucky.\n\nKey idea: passing the test proves schedulability; failing it proves nothing. The exact test is response-time analysis.",
+      "searchQuery": "Liu Layland bound sufficient not necessary harmonic periods utilization 100 percent",
+      "refs": [
+        "Liu & Layland 1973, Scheduling Algorithms for Multiprogramming in a Hard-Real-Time Environment, J. ACM 20(1)",
+        "Lee & Seshia 2e, ch. 12 (Scheduling)"
+      ],
+      "tags": [
+        "rma"
+      ]
+    },
+    {
+      "id": "rtos-ll-bound-problem",
+      "unit": "rma-wcet",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Tasks as $(C, T)$ in ms: A $(1, 4)$, B $(2, 6)$, C $(1, 8)$. Give the rate-monotonic priority order, and say whether the Liu-Layland test guarantees all deadlines (deadline equals period).",
+      "body": "Priorities A > B > C, and yes: $U = 0.708 \\leq 0.780 = 3(2^{1/3} - 1)$, so all deadlines are guaranteed.\n\n1. Shortest period first: A ($4$), then B ($6$), then C ($8$).\n2. $U = 1/4 + 2/6 + 1/8 = 0.25 + 0.333 + 0.125 = 0.708$.\n3. The bound for $n = 3$ is $3(2^{1/3} - 1) = 0.780$.\n4. $0.708 \\leq 0.780$, so the set passes.\n\nNote: $0.708$ is above $\\ln 2 = 0.693$, so the \"$69\\%$ is always safe\" shortcut would not have been enough. The exact $n=3$ bound is needed.\n\nCheck by response time (next cards): the worst responses are $1$, $3$ and $4\\,\\mathrm{ms}$, all within their periods.",
+      "searchQuery": "rate monotonic priority assignment Liu Layland test problem three tasks",
+      "refs": [
+        "Liu & Layland 1973, Scheduling Algorithms for Multiprogramming in a Hard-Real-Time Environment, J. ACM 20(1)",
+        "Lee & Seshia 2e, ch. 12 (Scheduling)"
+      ],
+      "tags": [
+        "rma"
+      ]
+    },
+    {
+      "id": "rtos-response-time-formula",
+      "unit": "rma-wcet",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "State the **response-time analysis** recurrence for task $i$ under fixed-priority preemptive scheduling.",
+      "body": "$$R_i = C_i + \\sum_{j \\in hp(i)} \\left\\lceil \\frac{R_i}{T_j} \\right\\rceil C_j$$\n\n$hp(i)$ is the set of tasks with higher priority. Start with $R_i^{(0)} = C_i$, compute the right side and repeat until the value stops changing; the task is schedulable if $R_i \\leq D_i$.\n\nWhy it works: during the response time $R_i$, each higher-priority task $j$ can be released $\\lceil R_i/T_j \\rceil$ times, and each release steals $C_j$. The worst case is the **critical instant**, when all tasks are released together.\n\nIt assumes one core, independent tasks, $D_i \\leq T_i$, and no overhead. Blocking on a mutex adds a term $B_i$. **Release jitter** $J_j$ (variation in when a task becomes Ready after its nominal release, for example from tick quantization) makes the term $\\lceil (R_i + J_j)/T_j \\rceil C_j$.\n\nWatch out: the iteration must be stopped when $R_i$ exceeds the deadline, or it may never converge.",
+      "searchQuery": "response-time analysis formula R = C + sum ceil(R/T) C fixed priority release jitter",
+      "refs": [
+        "Lee & Seshia 2e, ch. 12 (Scheduling)",
+        "Valvano, Vol. 3, ch. 5 (Real-Time Systems)"
+      ],
+      "tags": [
+        "rma"
+      ]
+    },
+    {
+      "id": "rtos-rta-three-task-problem",
+      "unit": "rma-wcet",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Tasks as $(C, T)$ in ms with rate-monotonic priorities: $\\tau_1 = (1, 4)$, $\\tau_2 = (2, 6)$, $\\tau_3 = (3, 12)$, deadlines equal to periods. The Liu-Layland test fails. Use response-time analysis to find $R_3$ and decide whether the set is schedulable.",
+      "body": "$R_3 = 10\\,\\mathrm{ms} \\leq 12\\,\\mathrm{ms}$: the set is schedulable even though $U = 0.833 > 0.780$.\n\n1. $U = 0.25 + 0.333 + 0.25 = 0.833$, above the $n=3$ bound of $0.780$, so the simple test is inconclusive.\n2. $R_1 = 1$.\n3. $R_2$: $2 + \\lceil 2/4 \\rceil \\cdot 1 = 3$; again $2 + \\lceil 3/4 \\rceil = 3$, so $R_2 = 3 \\leq 6$.\n4. $R_3$: start at $3$. Then $3 + \\lceil 3/4 \\rceil \\cdot 1 + \\lceil 3/6 \\rceil \\cdot 2 = 6$; then $3 + 2 \\cdot 1 + 1 \\cdot 2 = 7$; then $3 + 2 + 2 \\cdot 2 = 9$; then $3 + 3 + 2 \\cdot 2 = 10$; then $3 + 3 + 4 = 10$. It converges at $10$.\n5. $10 \\leq 12$, so $\\tau_3$ meets its deadline.\n\nKey idea: iterating from below always reaches the smallest fixed point, which is the true worst-case response.\n\nTip: simulate the critical instant on paper to cross-check: all three tasks released at $t = 0$, and $\\tau_3$ finishes at $10\\,\\mathrm{ms}$.",
+      "searchQuery": "response time analysis three tasks Liu Layland fails schedulable worked example",
+      "checkpoint": true,
+      "refs": [
+        "Lee & Seshia 2e, ch. 12 (Scheduling)",
+        "Valvano, Vol. 3, ch. 5 (Real-Time Systems)"
+      ],
+      "tags": [
+        "rma"
+      ]
+    },
+    {
+      "id": "rtos-rta-miss-problem",
+      "unit": "rma-wcet",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Tasks as $(C, T)$ in ms with rate-monotonic priorities: $\\tau_1 = (2, 5)$ and $\\tau_2 = (4, 7)$, deadlines equal to periods. What is $\\tau_2$'s worst-case response time, and is the deadline met?",
+      "body": "$R_2 = 8\\,\\mathrm{ms} > 7\\,\\mathrm{ms}$: $\\tau_2$ misses its deadline under rate-monotonic scheduling.\n\n1. $R_1 = 2$.\n2. $R_2$: start at $4$. Then $4 + \\lceil 4/5 \\rceil \\cdot 2 = 6$; then $4 + \\lceil 6/5 \\rceil \\cdot 2 = 8$; then $4 + \\lceil 8/5 \\rceil \\cdot 2 = 8$. Converged at $8$.\n3. $8 > 7$.\n\nTimeline: $\\tau_1$ runs $0$-$2$, $\\tau_2$ runs $2$-$5$ (3 of 4), $\\tau_1$ is released again at $5$ and runs $5$-$7$, and $\\tau_2$ finishes its last millisecond at $8$.\n\nHere $U = 0.4 + 0.571 = 0.971$. Earliest deadline first (EDF), a scheduler that always runs the task whose deadline is nearest (next card), would meet every deadline for this set, because $U \\leq 1$.\n\nWhy: the second release of $\\tau_1$ lands just before $\\tau_2$ finishes and costs it $2\\,\\mathrm{ms}$, pushing it past its deadline.",
+      "searchQuery": "response time analysis deadline miss two tasks rate monotonic worst case response",
+      "refs": [
+        "Lee & Seshia 2e, ch. 12 (Scheduling)"
+      ],
+      "tags": [
+        "rma"
+      ]
+    },
+    {
+      "id": "rtos-edf-vs-rms",
+      "unit": "rma-wcet",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "Should a system use **earliest deadline first (EDF)** or rate-monotonic fixed priorities?",
+      "body": "Fixed priorities for most RTOS firmware: they are directly supported, easy to analyze, and under overload the lowest-priority tasks fail first; EDF when utilization is very high and the kernel supports it.\n\n**EDF** always runs the Ready task whose absolute deadline is nearest, so priorities change at run time. On one core, with preemption and deadline equal to period, it can schedule any task set with $U \\leq 1$, where rate-monotonic can only guarantee $U \\leq 0.69$ in general.\n\nThe costs of EDF: the kernel must compare deadlines at each release, most RTOSes (FreeRTOS, for one) have no EDF scheduler (Zephyr can order same-priority threads by deadline), and under overload the damage is harder to predict: one miss can make later tasks miss in a chain.\n\nRate-monotonic needs nothing but a priority number per task, and its failure is orderly, since the long-period, low-priority tasks suffer first.\n\nExample: the set $(2,5)$ and $(4,7)$ from the previous card fails under rate-monotonic with $U = 0.971$, yet EDF meets all deadlines.",
+      "searchQuery": "EDF vs rate monotonic scheduling trade-off utilization overload",
+      "refs": [
+        "Lee & Seshia 2e, ch. 12 (Scheduling)",
+        "Liu & Layland 1973, Scheduling Algorithms for Multiprogramming in a Hard-Real-Time Environment, J. ACM 20(1)"
+      ],
+      "tags": [
+        "rma"
+      ]
+    },
+    {
+      "id": "zephyr-devicetree-definition",
+      "unit": "zephyr-devicetree-kconfig",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **devicetree** in Zephyr, and what is a **devicetree node**?",
+      "body": "A tree-shaped text description of the board's hardware, read at build time; each node describes one device or bus, with properties such as `compatible`, `reg`, `interrupts` and `status`.\n\nThe board's files (`.dts`) say which peripherals exist, at which addresses and with which pins. The build turns them into C macros, so drivers and applications get hardware facts without hard-coding them.\n\nKey properties of a node:\n- `compatible`: names the kind of device, such as `\"invensense,mpu6050\"`\n- `reg`: the device's address on its parent: a register block, or an I2C address for a device on an I2C bus\n- `interrupts`: which interrupt lines it uses\n- `status`: `\"okay\"` enables the node; with `\"disabled\"` the node stays in the tree but no driver instance is created for it\n\nWhy it matters: moving an application to another board means changing the description, not the application code.",
+      "searchQuery": "Zephyr devicetree node compatible reg status hardware description",
+      "refs": [
+        "Zephyr docs: Devicetree guide (Introduction to devicetree)"
+      ],
+      "tags": [
+        "zephyr",
+        "devicetree"
+      ]
+    },
+    {
+      "id": "zephyr-devicetree-binding",
+      "unit": "zephyr-devicetree-kconfig",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **devicetree binding**, and how does the **compatible property** select it?",
+      "body": "A YAML file that describes which properties a kind of node may or must have; a node's `compatible` string selects the binding that applies to it.\n\nFor `compatible = \"invensense,mpu6050\"` the build finds the binding whose `compatible` line matches, and uses it to check the node's properties (is `reg` present, is `int-gpios` a valid pin reference?) and to generate macros for them.\n\nThe same string also links the node to its driver: the driver declares which compatible it supports, so the matching node becomes a device instance.\n\nWatch out: a typo in `compatible` is not reported as a typo. The node just matches no binding and no driver, so the driver's Kconfig option stays off, and code that uses `DEVICE_DT_GET` on the node then fails to link with an undefined `__device_dts_ord_` symbol. Check the exact string in the driver's binding file.",
+      "searchQuery": "devicetree binding YAML compatible property Zephyr driver match",
+      "refs": [
+        "Zephyr docs: Devicetree guide (Devicetree bindings; Troubleshooting devicetree)"
+      ],
+      "tags": [
+        "zephyr",
+        "devicetree"
+      ]
+    },
+    {
+      "id": "zephyr-read-i2c-node",
+      "unit": "zephyr-devicetree-kconfig",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "In this devicetree fragment, what does `reg = <0x68>` mean, and what is the `68` after the `@`?\n\n```dts\n&i2c1 {\n    status = \"okay\";\n    mpu6050@68 {\n        compatible = \"invensense,mpu6050\";\n        reg = <0x68>;\n    };\n};\n```",
+      "body": "`reg` is the sensor's 7-bit I2C address `0x68`; the `68` in the node name is the unit address, which by convention repeats the first `reg` value.\n\n`&i2c1` refers to the existing controller node, and `status = \"okay\"` turns it on. A device node placed inside an I2C controller uses `reg` for its bus address. The MPU6050's address is `0x68` when its AD0 pin is low and `0x69` when high.\n\nWhy it matters: a wrong address in `reg` gives NACKs from the bus even though everything else looks right.\n\nWatch out: the unit address is only a naming convention checked by the devicetree compiler. Editing the name without the `reg` value changes nothing about the hardware access.",
+      "searchQuery": "devicetree I2C child node reg address unit address MPU6050 Zephyr",
+      "refs": [
+        "Zephyr docs: Devicetree guide (Introduction to devicetree: Syntax and structure)"
+      ],
+      "tags": [
+        "zephyr",
+        "devicetree"
+      ]
+    },
+    {
+      "id": "zephyr-overlay-nodelabel",
+      "unit": "zephyr-devicetree-kconfig",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This is `boards/nucleo_f401re.overlay` in the application folder. What does an **overlay** do, and where does `DT_NODELABEL(mpu6050)` get its name?\n\n```dts\n&i2c1 {\n    status = \"okay\";\n    mpu6050: mpu6050@68 {\n        compatible = \"invensense,mpu6050\";\n        reg = <0x68>;\n    };\n};\n```",
+      "body": "A devicetree overlay is a file merged over the board's devicetree to change or add nodes without editing the board files; the name comes from the label `mpu6050:` before the node name.\n\nHere the overlay enables the I2C controller and adds the sensor under it. The **node label** `mpu6050:` is a handle that C code uses: `DT_NODELABEL(mpu6050)` expands to a reference to this node.\n\nZephyr picks up `boards/<board>.overlay` in the application directory automatically for that board, so the same application can carry one overlay per board.\n\nWatch out: if the label in the overlay and in the C code differ, the build fails with an error about an undefined devicetree identifier. The label is plain text, not checked against the sensor type.",
+      "searchQuery": "Zephyr devicetree overlay node label DT_NODELABEL board overlay file",
+      "refs": [
+        "Zephyr docs: Devicetree guide (Set devicetree overlays; Devicetree access from C/C++)"
+      ],
+      "tags": [
+        "zephyr",
+        "devicetree"
+      ]
+    },
+    {
+      "id": "zephyr-device-dt-get",
+      "unit": "zephyr-devicetree-kconfig",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does `DEVICE_DT_GET` do at build time, and what does `device_is_ready` tell you?\n\n```c\n#include <zephyr/kernel.h>\n#include <zephyr/device.h>\n\nint main(void)\n{\n    const struct device *const dev = DEVICE_DT_GET(DT_NODELABEL(mpu6050));\n\n    if (!device_is_ready(dev)) {\n        printk(\"sensor not ready\\n\");\n        return 0;\n    }\n    return 0;\n}\n```",
+      "body": "`DEVICE_DT_GET` expands at build time to a pointer to that node's device structure; `device_is_ready` checks that the driver's initialization ran and succeeded.\n\nThere is no lookup by name at run time. If the node is disabled or has no driver, the build fails to link instead of returning a null pointer.\n\n`device_is_ready` returns true once the device's init function has run and reported success. Check it before the first use of the device, since calling an API on a device that failed to initialize is undefined.\n\nWatch out: ready means \"initialized\", not \"healthy\". A sensor unplugged later still shows as ready, and each transfer can still fail, so check the return codes of every driver call.",
+      "searchQuery": "Zephyr DEVICE_DT_GET device_is_ready DT_NODELABEL sensor driver",
+      "refs": [
+        "Zephyr docs: Devicetree guide (Devicetree access from C/C++)",
+        "Zephyr docs: Device Driver Model"
+      ],
+      "tags": [
+        "zephyr",
+        "devicetree"
+      ]
+    },
+    {
+      "id": "zephyr-kconfig-definition",
+      "unit": "zephyr-devicetree-kconfig",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **Kconfig**, and what is **prj.conf**?",
+      "body": "Kconfig is Zephyr's system of build-time options (`CONFIG_...` symbols) that select which software features are compiled in; `prj.conf` is the application's file that sets them.\n\nEach symbol is a switch or a value with dependencies, for example `CONFIG_SENSOR=y` includes the sensor subsystem. A `prj.conf` line is just `CONFIG_NAME=value`:\n\n```ini\nCONFIG_I2C=y\nCONFIG_SENSOR=y\nCONFIG_PRINTK=y\n```\n\nWhy it matters: unused features are not compiled in, which keeps flash and RAM small, and options can be changed without touching code.\n\nWatch out: setting a symbol does not guarantee it takes effect. If its dependencies are not met, the build ignores the setting and prints a warning.",
+      "searchQuery": "Zephyr Kconfig prj.conf CONFIG symbols build options",
+      "refs": [
+        "Zephyr docs: Configuration System (Kconfig)"
+      ],
+      "tags": [
+        "zephyr",
+        "kconfig"
+      ]
+    },
+    {
+      "id": "zephyr-devicetree-vs-kconfig",
+      "unit": "zephyr-devicetree-kconfig",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is the difference between **devicetree** and **Kconfig** in Zephyr?",
+      "body": "Devicetree describes the hardware (what exists and how it is wired); Kconfig selects the software (which features and options are built in).\n\nUse devicetree for facts about the board: peripheral addresses, which pins a sensor uses, its I2C address, clock speeds. Use Kconfig for decisions about the software: whether to build the sensor subsystem, which logging level, how large a stack is.\n\nThey connect. A driver is typically enabled by Kconfig only when a devicetree node for its device is enabled, so adding a node with `status = \"okay\"` is what makes the driver option available.\n\nExample: \"the sensor is at address `0x68` on `i2c1`\" belongs in devicetree; \"include the sensor API\" belongs in `prj.conf`.\n\nWatch out: putting a hardware fact into Kconfig, such as an address, ties your application to one board.",
+      "searchQuery": "Zephyr devicetree versus Kconfig hardware description software configuration",
+      "refs": [
+        "Zephyr docs: Devicetree guide (Devicetree versus Kconfig)",
+        "Zephyr docs: Configuration System (Kconfig)"
+      ],
+      "tags": [
+        "zephyr",
+        "devicetree",
+        "kconfig"
+      ]
+    },
+    {
+      "id": "zephyr-kconfig-assigned-got-n",
+      "unit": "zephyr-devicetree-kconfig",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "The build prints a warning that `CONFIG_MPU6050` was assigned `y` but got `n`, and lists an unsatisfied dependency on a devicetree symbol. What is the likely cause?\n\n```ini\n# prj.conf\nCONFIG_SENSOR=y\nCONFIG_MPU6050=y\n```",
+      "body": "The devicetree has no enabled MPU6050 node (a missing overlay or a `status` that is not `\"okay\"`), so the driver symbol's dependency is not met and Kconfig turns it off.\n\nKconfig symbols can depend on other symbols, and most driver symbols depend on the matching devicetree node being enabled (here `DT_HAS_INVENSENSE_MPU6050_ENABLED`). When a dependency fails, the line in `prj.conf` is overridden, and the only trace is the warning in the build output.\n\nFix: add the overlay with the sensor node and `status = \"okay\"`, then do a pristine rebuild, because an existing build folder remembers which overlay files it found when it was first configured.\n\nWatch out: a warning like this is easy to scroll past. If a feature is missing at run time, look at the final configuration file in the build folder (`build/zephyr/.config`) to see what was really enabled.",
+      "searchQuery": "Zephyr Kconfig assigned y but got n unsatisfied dependencies devicetree",
+      "refs": [
+        "Zephyr docs: Configuration System (Kconfig)",
+        "Zephyr docs: Devicetree guide (Devicetree versus Kconfig: Automatic Kconfig symbols from devicetree; Troubleshooting devicetree)"
+      ],
+      "tags": [
+        "zephyr",
+        "kconfig"
+      ]
+    },
+    {
+      "id": "zephyr-west-build-flash",
+      "unit": "zephyr-devicetree-kconfig",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "Which file name does Zephyr pick up automatically as a board-specific overlay for this build, and what does `-p auto` do?\n\n```sh\nwest build -p auto -b nucleo_f401re samples/sensor/mpu6050\nwest flash\n```",
+      "body": "`boards/nucleo_f401re.overlay` in the application folder (`samples/sensor/mpu6050/boards/`); `-p auto` cleans the build folder only when the old build would fail otherwise.\n\n`west` is Zephyr's command-line tool for fetching sources, building and flashing. `west build -b <board> <app>` configures and compiles the application for that board; `west flash` writes the image to the board using the board's configured programmer.\n\nA pristine build (`-p`) deletes the old build folder first. `-p auto` does that only when needed, for example when the folder was last used for a different board or application; `-p always` forces it. After adding a new overlay file, build pristine: the list of overlay files is cached when the build folder is first configured.\n\nTip: for an overlay stored elsewhere, pass it on the command line: `west build -b nucleo_f401re app -- -DDTC_OVERLAY_FILE=my.overlay` (this replaces the automatic search). Without any board-specific overlay, an `app.overlay` file in the application folder is picked up instead.",
+      "searchQuery": "west build flash board overlay file Zephyr pristine -p auto",
+      "refs": [
+        "Zephyr docs: Getting Started Guide",
+        "Zephyr docs: Devicetree guide (Set devicetree overlays)"
+      ],
+      "tags": [
+        "zephyr",
+        "west"
+      ]
+    },
+    {
+      "id": "rtos-configassert",
+      "unit": "rtos-debug-capstone",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **configASSERT** in FreeRTOS, and how is it normally defined?",
+      "body": "A macro that checks a condition the kernel assumes to be true; if it is false you define it to stop the system, so the failing line is easy to find in a debugger.\n\nThe kernel and its ports call `configASSERT(x)` at many places: invalid arguments, wrong interrupt priorities, calls from the wrong context. It does nothing until you define it. A common definition, in `FreeRTOSConfig.h`:\n\n```c\n#define configASSERT(x) if ((x) == 0) { taskDISABLE_INTERRUPTS(); for (;;); }\n```\n\nWith a debugger attached, halting the program shows the stuck line, and the call stack leads to the faulty call.\n\nWhy it matters: many serious RTOS mistakes (a `FromISR` call from an interrupt that is too urgent, a bad priority setting, a NULL handle left by a create call that failed) are caught only by an assert and otherwise show up as random crashes later.\n\nTip: leave asserts on in development builds, and decide deliberately what a release build should do on failure, for instance log and reset.",
+      "searchQuery": "FreeRTOS configASSERT definition debugging halt",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 12 Developer Support (§12.2 configASSERT())"
+      ],
+      "tags": [
+        "debug"
+      ]
+    },
+    {
+      "id": "rtos-rtos-aware-debugging",
+      "unit": "rtos-debug-capstone",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What does **RTOS-aware debugging** give you that a plain debugger does not?",
+      "body": "The debugger understands the kernel's data structures, so it lists every task with its state and stack, and lets you inspect a task that is not currently running.\n\nA plain debugger sees the CPU: one set of registers and the current stack. When the program is stopped inside one task, the other tasks' registers are saved in their TCBs and stacks, where a plain debugger cannot interpret them.\n\nAn RTOS-aware setup (for example OpenOCD or a vendor tool configured for FreeRTOS or Zephyr) reads the kernel's lists and shows each task as a thread. You can select a blocked task and see its call stack, which answers \"what is it waiting for?\".\n\nWhy it matters: most RTOS problems are about who is waiting on what, and that cannot be answered from the running task alone.\n\nWatch out: stopping at a breakpoint stops the tick and the real-time behavior. A stopped system cannot show timing problems, which need tracing instead.",
+      "searchQuery": "RTOS-aware debugging task list thread awareness GDB OpenOCD FreeRTOS Zephyr",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 12 Developer Support",
+        "FreeRTOS Kernel Book, ch. 13 Troubleshooting"
+      ],
+      "tags": [
+        "debug"
+      ]
+    },
+    {
+      "id": "rtos-stack-overflow-hook",
+      "unit": "rtos-debug-capstone",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What is this hook for, and when does the kernel call it?\n\n```c\n/* FreeRTOSConfig.h: configCHECK_FOR_STACK_OVERFLOW 2 */\nvoid vApplicationStackOverflowHook(TaskHandle_t xTask, char *pcTaskName)\n{\n    (void)xTask;\n    (void)pcTaskName;\n    taskDISABLE_INTERRUPTS();\n    for (;;) { }\n}\n```",
+      "body": "It is the **stack-overflow hook**: the kernel calls it when a context switch finds a task's stack overflowed or about to be, handing over the task's handle and name.\n\nWith `configCHECK_FOR_STACK_OVERFLOW` set to 1 the kernel checks at each context switch whether the saved stack pointer lies outside the stack. Setting 2 additionally checks that the last bytes of the stack still hold the fill pattern written at task creation. Both are cheap and run only at a switch.\n\nUse the hook to stop and inspect the task name in a debugger.\n\nWatch out: the check is not perfect. An overflow can be undone before the next switch, or write past the pattern without touching it, and by the time of detection the memory next to the stack (another task's data) may already be damaged. Hardware protection (the MPU) catches it at the moment of overflow.",
+      "searchQuery": "FreeRTOS stack overflow hook configCHECK_FOR_STACK_OVERFLOW vApplicationStackOverflowHook",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 13 Troubleshooting (§13.3 Stack Overflow)",
+        "FreeRTOS Kernel Book, ch. 12 Developer Support"
+      ],
+      "tags": [
+        "debug",
+        "stack-sizing"
+      ]
+    },
+    {
+      "id": "rtos-malloc-failed-hook",
+      "unit": "rtos-debug-capstone",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does the kernel do with this hook, and how else can you notice an allocation failure?\n\n```c\n/* FreeRTOSConfig.h: configUSE_MALLOC_FAILED_HOOK 1 */\nvoid vApplicationMallocFailedHook(void)\n{\n    taskDISABLE_INTERRUPTS();\n    for (;;) { }\n}\n\nBaseType_t rc = xTaskCreate(vTask, \"t\", 256, NULL, 2, NULL);\n```",
+      "body": "The kernel calls the **malloc-failed hook** whenever `pvPortMalloc` (the kernel's heap allocator) cannot satisfy a request; without the hook, you notice through a return code such as `xTaskCreate` not returning `pdPASS`.\n\nThe kernel allocates from its heap when it creates a task, queue, semaphore or timer. If the heap is exhausted or too fragmented, the call fails, and a missing task or queue shows up later as a crash or a null handle.\n\nAlways check the return value of every create call during start-up. `xTaskCreate` returns `errCOULD_NOT_ALLOCATE_REQUIRED_MEMORY` in that case.\n\nWatch out: the cause may be that the heap is too small or that a task's stack was set larger than needed; compare with the minimum-ever free heap before simply enlarging it.",
+      "searchQuery": "FreeRTOS malloc failed hook vApplicationMallocFailedHook heap exhausted xTaskCreate",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 12 Developer Support",
+        "FreeRTOS Kernel Book, ch. 13 Troubleshooting"
+      ],
+      "tags": [
+        "debug",
+        "memory"
+      ]
+    },
+    {
+      "id": "rtos-capstone-sampling-task",
+      "unit": "rtos-debug-capstone",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "The IMU sampling task of the capstone pipeline should read every $5\\,\\mathrm{ms}$ over a shared I2C bus and pass samples on. Under load its period becomes ragged. Which line is the problem, and what replaces it?\n\n```c\nvoid vImuTask(void *pv)\n{\n    TickType_t last = xTaskGetTickCount();\n    imu_sample_t s;\n    for (;;) {\n        vTaskDelayUntil(&last, pdMS_TO_TICKS(5));\n        xSemaphoreTake(i2cMutex, portMAX_DELAY);\n        imu_read(&s);\n        xSemaphoreGive(i2cMutex);\n        xQueueSend(sampleQ, &s, portMAX_DELAY);\n    }\n}\n```",
+      "body": "`xQueueSend(..., portMAX_DELAY)`: a full queue blocks the periodic task indefinitely; use a zero timeout and count dropped samples.\n\nIf the processing or UART task is slow, the queue fills and the sampling task sleeps on the send. It then misses its slots, so sample times become irregular for everything downstream. A sampling task should never wait on a consumer:\n\n```c\nif (xQueueSend(sampleQ, &s, 0) != pdPASS) { dropped++; }\n```\n\nThe rest of the loop is sound: `vTaskDelayUntil` sets the fixed period, and the mutex is held only for the read and given back before the queue call, so a task stuck on the queue never holds the bus. The mutex wait still adds some jitter, bounded by the longest bus transaction of the other tasks, so keep those short.\n\nKey idea: in a pipeline, the fixed-rate stage must never wait on a slower stage. Overflow is reported by a counter, not hidden by delaying the sampler.\n\nTip: also give the sampling task the highest priority of the three, because its timing is the one that is fixed; the later stages only have to keep up on average.",
+      "searchQuery": "RTOS sensor pipeline sampling task fixed period queue send timeout drop IMU mutex",
+      "checkpoint": true,
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 12 Developer Support",
+        "FreeRTOS Kernel Book, ch. 13 Troubleshooting",
+        "Zephyr docs: MPU6050 motion tracking device sample"
+      ],
+      "tags": [
+        "capstone",
+        "periodic"
+      ]
+    },
+    {
+      "id": "rtos-sample-jitter-timing-pin",
+      "unit": "rtos-debug-capstone",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "To measure **sample jitter** on hardware, where should the task toggle the timing pin so that a scope shows the real wake-up times?\n\n```c\nfor (;;) {\n    vTaskDelayUntil(&last, pdMS_TO_TICKS(5));\n    /* (A) */\n    imu_read(&s);\n    /* (B) */\n    xQueueSend(q, &s, 0);\n}\n```",
+      "body": "At (A), immediately after `vTaskDelayUntil` returns: the pin edge then marks when the task actually started, and the edge-to-edge time variation is the sample jitter.\n\n**Sample jitter** is the variation of the actual sampling instants from the ideal fixed grid. Measure the time between successive edges on a scope or logic analyzer, over many minutes, and look at the spread between the shortest and longest period, not at the average.\n\nPutting the toggle at (B) would mix in the time `imu_read` takes (which depends on bus contention), so it would measure something else.\n\nWatch out: the pin shows when the task *started*, but the IMU's own sampling clock is separate. Use the sensor's data-ready interrupt or its timestamps if the exact measurement instant matters.\n\nTip: set the pin through a single register write (a BSRR-style write), so the toggle itself adds almost no delay.",
+      "searchQuery": "measure sample jitter timing pin GPIO toggle scope RTOS periodic task",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 12 Developer Support",
+        "Valvano, Vol. 3, ch. 5"
+      ],
+      "tags": [
+        "capstone",
+        "periodic"
+      ]
+    },
+    {
+      "id": "rtos-trace-vs-runtime-stats",
+      "unit": "rtos-debug-capstone",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "To find out why a task misses its timing, should you use **run-time statistics** or a **trace recorder**?",
+      "body": "A trace recorder when the question is about ordering and timing (who preempted whom, when); run-time statistics when you only need each task's share of the CPU, because they need no extra tool.\n\n**Run-time statistics** (`vTaskGetRunTimeStats`, needs `configGENERATE_RUN_TIME_STATS` and `configUSE_STATS_FORMATTING_FUNCTIONS` set to 1, plus a counter at least 10 times faster than the tick) report the total CPU time per task and its percentage. They quickly show a CPU hog: a task using $80\\%$ when it should use $5\\%$, or one that never lets the idle task run.\n\nA **trace recorder** (for example a vendor tool that logs kernel events into RAM) records every context switch, queue operation and interrupt with a timestamp, and shows them on a timeline. It reveals priority mistakes and unexpected blocking that totals hide, at the cost of some RAM and CPU for logging.\n\nWatch out: a total of $20\\%$ for a task says nothing about whether it ran when it should have. A task can have a low total and still miss its deadline because it was preempted at the wrong time.",
+      "searchQuery": "FreeRTOS run-time statistics vs trace recorder find CPU hog priority mistakes",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 12 Developer Support (§12.5 Viewing Run-time and Task State Information)",
+        "FreeRTOS Kernel Book, ch. 13 Troubleshooting"
+      ],
+      "tags": [
+        "debug"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1009 @@
+{
+  "profession": "embedded-ai",
+  "module": "bare-metal-toolchain",
+  "tier": 2,
+  "cards": [
+    {
+      "id": "bare-cross-compiler-definition",
+      "unit": "cross-toolchain",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **cross-compiler**, and what do **host** and **target** mean for it?",
+      "body": "A compiler that runs on one machine (the **host**) but produces machine code for a different machine (the **target**).\n\nFor firmware, the host is your laptop or build server and the target is the microcontroller, for example a Cortex-M4. The host's own compiler would produce code for the host's CPU, which the MCU cannot run.\n\nWhy: an MCU has too little memory, and no file system or operating system able to run an editor or a compiler. The program is built where the tools live and then copied into the MCU's flash.\n\nWatch out: the compiler knows the target's type sizes and calling convention, not the host's. A native build can therefore behave differently from the real firmware (see the `sizeof` card in this unit).",
+      "searchQuery": "cross-compiler host target embedded firmware definition",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.3 Software development flow",
+        "CS:APP 3e, §7.1 Compiler Drivers"
+      ]
+    },
+    {
+      "id": "bare-target-triple-definition",
+      "unit": "cross-toolchain",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What do the parts of the **target triple** `arm-none-eabi` (the prefix of `arm-none-eabi-gcc`) stand for?",
+      "body": "The CPU architecture (`arm`), the vendor (`none`: no particular vendor) and the ABI (`eabi`, Arm's embedded application binary interface); naming no operating system means bare metal.\n\nA **target triple** names what a toolchain builds for. GNU's order is CPU, vendor, then operating system and ABI; an empty vendor is written `none` or `unknown`, or left out. Every tool in the toolchain carries the triple as a prefix: `arm-none-eabi-gcc`, `arm-none-eabi-ld`, `arm-none-eabi-objcopy` and so on. The prefix lets toolchains for different targets sit side by side on one PATH, for example `riscv32-unknown-elf-gcc` or `aarch64-linux-gnu-gcc`.\n\nExample: `arm-linux-gnueabihf-gcc` builds Linux programs for 32-bit Arm. Same CPU family, but the `linux` part means the output expects an operating system to start it.\n\nWatch out: bare metal means no operating system underneath, not no C library. The toolchain usually ships a small C library (Newlib), but calls such as file I/O or `malloc`'s memory source need functions you supply.",
+      "searchQuery": "arm-none-eabi target triple meaning architecture os abi",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.3 Software development flow"
+      ]
+    },
+    {
+      "id": "bare-toolchain-parts-concept",
+      "unit": "cross-toolchain",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "Which tools make up the GNU Arm embedded **toolchain**, and what does each do on the way from C source to a chip?",
+      "body": "`arm-none-eabi-gcc` compiles (and runs the assembler and linker) to an **ELF file**; `objcopy` turns that into a raw image; `objdump`, `size` and `gdb` inspect and debug it.\n\n- `arm-none-eabi-gcc`: the driver. It runs the compiler, the assembler and the linker (`ld`).\n- `arm-none-eabi-objcopy`: converts the ELF file into a raw `.bin` or Intel `.hex` image to program into flash.\n- `arm-none-eabi-objdump`: shows disassembly, section headers and symbols.\n- `arm-none-eabi-size`: prints how big the sections are.\n- `arm-none-eabi-gdb`: the debugger, which talks to the chip through a debug probe.\n\nKey idea: an **ELF file** (Executable and Linkable Format) is the linker's output. It holds the code and data, the address each piece belongs at, a symbol table and debug information. The chip needs only the bytes, which is why objcopy strips the rest away.",
+      "searchQuery": "arm-none-eabi toolchain gcc objcopy objdump size gdb elf",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.3 Software development flow",
+        "Yiu, Cortex-M3/M4 3e, §2.4 Compiling your applications"
+      ]
+    },
+    {
+      "id": "bare-core-flags-at-link-code",
+      "unit": "cross-toolchain",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "Both objects were compiled with `-mcpu=cortex-m4 -mthumb -mfpu=fpv4-sp-d16 -mfloat-abi=hard`. Why does this link step fail with errors about VFP register arguments, and what is the fix?\n\n```sh\narm-none-eabi-gcc main.o dsp.o -o fw.elf\n```",
+      "body": "The link step has no core flags, so `gcc` links its default soft-float library build, which cannot be mixed with hard-float objects; pass the same `-mcpu`, `-mthumb`, `-mfpu` and `-mfloat-abi` flags to the link step too.\n\n`arm-none-eabi-gcc` ships several builds of its C library (Newlib), its helper library `libgcc` and its startup objects, one for each core family and float ABI. The driver picks a build from the flags it is given *at link time*. With none, it takes the default build, which uses soft float.\n\nThe linker refuses to mix objects that pass `float` arguments in FPU registers with objects that do not, and stops with an error that one file \"uses VFP register arguments\" and another does not. VFP is Arm's name for its floating-point architecture.\n\nKey idea: the core flags describe the target, so every compile *and* every link must see the same set.\n\nTip: adding `-print-multi-directory` to the full set of core flags makes `arm-none-eabi-gcc` print which library build they select.",
+      "searchQuery": "arm-none-eabi-gcc link flags mfloat-abi hard multilib VFP register arguments",
+      "refs": [
+        "GCC manual, ARM Options (-mfloat-abi)",
+        "Yiu, Cortex-M3/M4 3e, §2.4 Compiling your applications"
+      ]
+    },
+    {
+      "id": "bare-host-target-sizeof-code",
+      "unit": "cross-toolchain",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "The file below is built twice: with `arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb` (a 32-bit target) and with the host's native compiler on 64-bit macOS or Linux. What does `sizes` hold in each build?\n\n```c\n#include <stdint.h>\nconst uint8_t sizes[4] = {\n    sizeof(int), sizeof(long), sizeof(void *), sizeof(long long)\n};\n```",
+      "body": "Target: `{4, 4, 4, 8}`. Host (64-bit macOS or Linux): `{4, 8, 8, 8}`.\n\nOn the 32-bit Cortex-M target `long` and pointers are 4 bytes. On a 64-bit macOS or Linux host they are 8 bytes. Only `int` and `long long` agree.\n\nWhy: the type sizes come from the target's ABI, not from the machine running the compiler. That is exactly what a cross-compiler knows and a native compiler does not.\n\nExample: code that keeps a 40-bit timestamp in a `long` works in a host test and silently truncates on the MCU.\n\nTip: use `<stdint.h>` types such as `uint32_t` and `uint64_t` for anything whose size matters.",
+      "searchQuery": "sizeof long pointer 32-bit arm cortex-m versus 64-bit host",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.3 Software development flow"
+      ]
+    },
+    {
+      "id": "bare-objdump-disassemble-code",
+      "unit": "cross-toolchain",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "Built with `arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os -c add3.c` and disassembled with `arm-none-eabi-objdump -d add3.o`, which two instructions does `add3` typically become, and how many bytes long is it?\n\n```c\nint add3(int x) { return x + 3; }\n```",
+      "body": "`adds r0, #3` then `bx lr`: 4 bytes (two 16-bit Thumb instructions).\n\nBy the calling convention the argument arrives in `r0` and the result is returned in `r0`. `adds r0, #3` adds the constant, and `bx lr` branches to the return address in the link register.\n\n`objdump -d` prints each instruction's address, its encoding and its mnemonic. Here the encodings are `3003` and `4770`, 2 bytes each.\n\nWhy it matters: reading the disassembly shows what the compiler really generated, for example whether a loop was unrolled or a function was inlined.\n\nWatch out: at `-O0` the same function becomes a longer sequence that stores `x` on the stack and reloads it. Disassembly and size depend on the optimization level.",
+      "searchQuery": "objdump disassemble thumb adds bx lr small function",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.3 Software development flow",
+        "Yiu, Cortex-M3/M4 3e, §2.4 Compiling your applications"
+      ]
+    },
+    {
+      "id": "bare-size-flash-ram-problem",
+      "unit": "cross-toolchain",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "`arm-none-eabi-size fw.elf` prints:\n\n```text\n   text    data     bss     dec     hex filename\n  41236    1180    7420   49836    c2ac fw.elf\n```\nHow many bytes of flash does the program occupy, and how many bytes of static RAM?",
+      "body": "Flash: 42,416 B (text + data). Static RAM: 8,600 B (data + bss).\n\n- `text` is code and read-only data. It is stored in flash only.\n- `data` is initialized variables. The initial values are stored in flash and copied to RAM at startup, so `data` counts in both.\n- `bss` is zero-initialized variables. It needs RAM only, because the image stores just its size.\n\nFlash: $41{,}236 + 1{,}180 = 42{,}416$ B. RAM: $1{,}180 + 7{,}420 = 8{,}600$ B.\n\nWatch out: the `dec` column (49,836) is just text + data + bss. It matches no memory on the chip. Also, the stack and heap are usually not in this RAM figure, so keep headroom for them. (Some vendor linker scripts reserve a minimum stack and heap as an empty section, which `size` then counts in bss.)",
+      "searchQuery": "arm-none-eabi-size text data bss flash ram usage calculation",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.4 Compiling your applications",
+        "CS:APP 3e, §7.8 Executable Object Files"
+      ]
+    },
+    {
+      "id": "bare-size-after-change-problem",
+      "unit": "cross-toolchain",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Before a change, `size` reports text 41,236, data 1,180 and bss 7,420. You then add `const uint8_t weights[2000]` (nonzero values) and `static int16_t window[2048];` (never given a value), and both are used. Ignoring alignment padding, what are the new text, data and bss?",
+      "body": "text 43,236; data 1,180; bss 11,516.\n\n- `weights` is `const` with initial values, so it goes into read-only data, counted in text: $41{,}236 + 2{,}000 = 43{,}236$.\n- `window` has no initial value, so it goes into bss: $2{,}048 \\times 2 = 4{,}096$ bytes, giving $7{,}420 + 4{,}096 = 11{,}516$.\n- `data` is unchanged.\n\nKey idea: `const` data costs flash only; uninitialized static data costs RAM only; initialized non-const data costs both.\n\nExample: dropping the `const` from `weights` would add 2,000 to `data` instead. That puts a copy in flash and a second copy in RAM, and for model weights this is a common way to run out of RAM.",
+      "searchQuery": "size text data bss const array static buffer where does it go",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.4 Compiling your applications"
+      ]
+    },
+    {
+      "id": "bare-symbol-table-definition",
+      "unit": "linking-and-symbols",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is an object file's **symbol table**?",
+      "body": "A list inside the object file of every named function and variable the file defines or needs, with each symbol's section, offset and size and whether it is global or local.\n\n`arm-none-eabi-nm` prints it, sorted by name:\n\n```text\n00000000 B count\n00000000 D gain\n00000000 T main\n         U sensor_read\n```\n\n- `T`: code defined in this file. `D`: initialized data. `B`: bss. `R`: read-only data.\n- `U`: **undefined**, a symbol this file uses but does not define.\n- `W`: weak (see later in this unit). A lowercase letter such as `t` marks a local symbol (a `static` name).\n\nKey idea: the linker matches each `U` in one object file with a definition in another. That matching is symbol resolution.\n\nWatch out: C++ names appear mangled in `nm` output. `extern \"C\"` keeps a plain C name.",
+      "searchQuery": "object file symbol table nm T U D B letters meaning",
+      "refs": [
+        "CS:APP 3e, §7.4 Relocatable Object Files",
+        "CS:APP 3e, §7.5 Symbols and Symbol Tables"
+      ]
+    },
+    {
+      "id": "bare-relocation-definition",
+      "unit": "linking-and-symbols",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **relocation** in a relocatable object file?",
+      "body": "A note telling the linker to patch a spot in the code or data, using a symbol's final address, once it has decided where everything goes.\n\nWhen the compiler builds `main.o`, it does not know where `sensor_read` will end up. It emits the call with a placeholder and adds a relocation entry saying \"fill this in from the address of `sensor_read`\". For a Thumb `bl` the entry type is R_ARM_THM_CALL, and the linker writes in the distance from the call to the function, because `bl` holds an offset rather than an address. Each section in a **relocatable object file** starts at address 0.\n\n`arm-none-eabi-objdump -r main.o` lists the relocations.\n\nWhy it works: the linker first assigns final addresses to all sections, then applies every relocation. That is what lets files be compiled separately.\n\nWatch out: a relocation fails when the value does not fit its field, and the linker then reports \"relocation truncated to fit\". For an ordinary call that is too far away, such as from flash to a function in RAM, GNU ld for Arm instead inserts a short *stub* that makes the long jump, so the error usually comes from references with a shorter reach, such as a conditional branch in hand-written assembly.",
+      "searchQuery": "relocation object file linker patch address R_ARM_THM_CALL",
+      "refs": [
+        "CS:APP 3e, §7.4 Relocatable Object Files",
+        "CS:APP 3e, §7.7 Relocation",
+        "GNU ld manual, Machine Dependent Features: ld and the ARM family"
+      ]
+    },
+    {
+      "id": "bare-linker-four-jobs-concept",
+      "unit": "linking-and-symbols",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What does the **linker** do to turn several object files into one firmware image?",
+      "body": "It resolves symbols between files, merges the input sections, assigns each one a final address and applies the relocations.\n\n1. Resolve: as it reads the object files and libraries, it matches every undefined symbol with a definition. This step also decides which parts of a library join the link at all.\n2. Merge: all `.text` pieces become one `.text`, all `.data` pieces one `.data`, and so on.\n3. Place: the linker script decides which memory each output section goes in (next unit), which fixes every address.\n4. Patch: with final addresses known, each relocation is applied.\n\nThe result is an ELF file.\n\nWhy it matters: this is what makes separate compilation work. Changing one `.c` file means recompiling only that file and relinking.\n\nMnemonic: resolve, merge, place, patch.",
+      "searchQuery": "what does the linker do merge sections resolve symbols relocations",
+      "refs": [
+        "CS:APP 3e, §7.2 Static Linking",
+        "CS:APP 3e, §7.7 Relocation",
+        "CS:APP 3e, §7.8 Executable Object Files"
+      ]
+    },
+    {
+      "id": "bare-multiple-definition-header-code",
+      "unit": "linking-and-symbols",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "Two `.c` files include this header and the program is linked. The link fails. Why, and what is the fix?\n\n```c\n/* config.h */\nint sample_rate = 16000;\n```",
+      "body": "Each file that includes `config.h` gets its own definition of `sample_rate`, so the linker reports a `multiple definition`; declare it `extern int sample_rate;` in the header and define it in exactly one `.c` file.\n\nA header should hold declarations. A definition in a header is copied into every file that includes it.\n\n```c\n/* config.h */  extern int sample_rate;\n/* config.c */  int sample_rate = 16000;\n```\n\nFor a constant, `static const int sample_rate = 16000;` in the header also links, because each file gets a private copy. `#define` or `enum` avoids storage altogether.\n\nWatch out: compilers older than GCC 10 let a header-defined variable without an initializer (`int counter;`) pass, because of `-fcommon`. The bug appeared only after a compiler upgrade.",
+      "searchQuery": "multiple definition linker error variable defined in header extern fix",
+      "refs": [
+        "CS:APP 3e, §7.5 Symbols and Symbol Tables",
+        "CS:APP 3e, §7.6.1 How Linkers Resolve Duplicate Symbol Names"
+      ]
+    },
+    {
+      "id": "bare-weak-symbol-override-code",
+      "unit": "linking-and-symbols",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "Both files are linked into one program (a host demo). What does it print, and what would it print if `override.c` were left out?\n\n```c\n/* default.c */\n#include <stdio.h>\n__attribute__((weak)) void tick_handler(void) { puts(\"default\"); }\nint main(void) { tick_handler(); return 0; }\n/* override.c */\n#include <stdio.h>\nvoid tick_handler(void) { puts(\"mine\"); }\n```",
+      "body": "It prints `mine`; without `override.c` it prints `default`.\n\nA **weak symbol** is a definition the linker uses only if no normal (strong) definition exists. A strong definition silently wins, with no `multiple definition` error. Two strong definitions still conflict.\n\nWhy it matters: startup files define every interrupt handler as a weak default. A handler you write with the same name replaces it without editing the vendor file.\n\nExample: a weak function that was never overridden is still linked in. A weak *reference* to a function that exists nowhere is not an error either: its address is 0. Code such as `if (hook) hook();` uses this to make a hook optional, and must never call such a function without that check.\n\nTip: `nm` shows weak symbols as `W`.",
+      "searchQuery": "weak symbol gcc attribute weak override strong definition linker",
+      "refs": [
+        "CS:APP 3e, §7.5 Symbols and Symbol Tables",
+        "CS:APP 3e, §7.6.1 How Linkers Resolve Duplicate Symbol Names"
+      ]
+    },
+    {
+      "id": "bare-static-library-order-code",
+      "unit": "linking-and-symbols",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "`libdrv.a` was created with `arm-none-eabi-ar rcs libdrv.a uart.o led.o`. Why does this link line report undefined references to `uart_init`, and how do you fix it?\n\n```sh\narm-none-eabi-gcc -L. -ldrv main.o -o fw.elf\n```",
+      "body": "The linker scans libraries in command-line order and takes only members that satisfy symbols already undefined; `-ldrv` came before `main.o`, so nothing needed it yet. Put it after: `main.o -L. -ldrv`.\n\nA **static library** (`.a`) is an archive of object files. Objects named on the command line are always linked. A library member is copied in only when it resolves an undefined symbol at that point of the scan.\n\nWhy it matters: unused drivers in a library cost no flash.\n\nWatch out: the same rule can drop a startup object placed in a library, because nothing references it. Link such objects directly on the command line.",
+      "searchQuery": "static library ar rcs link order undefined reference ldrv gcc",
+      "refs": [
+        "CS:APP 3e, §7.6.2 Linking with Static Libraries",
+        "CS:APP 3e, §7.6.3 How Linkers Use Static Libraries to Resolve References"
+      ]
+    },
+    {
+      "id": "bare-unused-function-flash-misconception",
+      "unit": "linking-and-symbols",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is it false that a non-`static` function that nothing calls takes no flash in the linked firmware?",
+      "body": "The linker copies in whole input sections, and by default the compiler puts the functions of a `.c` file together in its `.text` section, so an unused function comes along with the used ones.\n\nWithout garbage collection, every object file named on the link line is linked in full, whether or not anything refers to its contents. A library member is different: it is left out entirely when nothing needs it.\n\nThe fix takes two options. `-ffunction-sections` (and `-fdata-sections` for variables) makes the compiler give each function its own section, named `.text.<function>`. `-Wl,--gc-sections` then lets the linker drop every section that nothing reachable refers to.\n\nExample: firmware that calls 2 of the 10 functions in `uart.c` pays the flash for all 10 without these options.\n\nWatch out: a `static` function that is never called is normally removed by the compiler itself, so the waste comes from non-`static` ones. GCC's manual also warns that these options make object files larger and block some optimizations that rely on knowing where functions sit relative to each other.",
+      "searchQuery": "unused functions cost flash ffunction-sections gc-sections linker",
+      "refs": [
+        "CS:APP 3e, §7.4 Relocatable Object Files",
+        "GCC manual, Options That Control Optimization (-ffunction-sections)",
+        "GNU ld manual, Invocation: Command-line Options (--gc-sections)"
+      ]
+    },
+    {
+      "id": "bare-map-file-read-code",
+      "unit": "linking-and-symbols",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "Linking with `-Wl,-Map=fw.map` (and `-ffunction-sections` when compiling) produced this excerpt. Which function is at `0x080001ec`, from which file, and how many bytes is it?\n\n```text\n.isr_vector     0x08000000      0x188\n.text           0x08000188       0x7a\n .text.init     0x08000188       0x40 startup.o\n .text.main     0x080001c8       0x24 main.o\n .text.delay    0x080001ec       0x16 main.o\n```",
+      "body": "`delay`, from `main.o`, `0x16` = 22 bytes.\n\nA **map file** records where the linker put every input section: its output section, address, size and source file. With `-ffunction-sections` each function has its own section, named `.text.<function>`, so you can read function sizes directly.\n\nCheck: `main` starts at `0x080001c8` and is `0x24` bytes long, so the next function starts at `0x080001ec`. `delay` ends at `0x08000202`, which is also the end of `.text`: $\\mathrm{0x40} + \\mathrm{0x24} + \\mathrm{0x16} = \\mathrm{0x7a}$, or 122 bytes. The `0x188` bytes before `.text` hold the vector table, the table of addresses the core reads at reset, which later units place at the start of flash.\n\nTip: with `-Wl,--gc-sections`, unreferenced sections are removed and listed under \"Discarded input sections\". Use the map to find what is eating your flash.",
+      "searchQuery": "linker map file read function address size gcc -Map",
+      "refs": [
+        "GNU ld manual, ch. 3 (Linker Scripts)",
+        "CS:APP 3e, §7.8 Executable Object Files"
+      ]
+    },
+    {
+      "id": "bare-linker-script-definition",
+      "unit": "linker-scripts",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **linker script**, and which two commands form its core?",
+      "body": "A text file that tells the linker which memory regions exist and which output section goes into which region; its core commands are `MEMORY` and `SECTIONS`.\n\n- The **`MEMORY` command** declares regions: a name, attributes, an origin address and a length.\n- The **`SECTIONS` command** lists output sections, which input sections feed each one, and the region each lands in.\n\nYou pass it with `-T link.ld`. Bare-metal builds need one, because the linker's built-in default script is a generic layout that knows nothing about your chip's flash and SRAM.\n\nWhy: only you know the chip's memory map, so the memory map has to be written down for the linker.\n\nTip: the origins and sizes come from the chip's datasheet and reference manual.",
+      "searchQuery": "linker script definition MEMORY SECTIONS commands ld",
+      "refs": [
+        "GNU ld manual, ch. 3 (Linker Scripts: MEMORY command; SECTIONS command)",
+        "cpq, Bare-metal programming guide (GitHub): Minimal firmware"
+      ]
+    },
+    {
+      "id": "bare-lma-vma-definition",
+      "unit": "linker-scripts",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What are a section's **load memory address (LMA)** and **virtual memory address (VMA)**?",
+      "body": "The LMA is where the section's bytes are stored in the firmware image; the VMA is the address the section has while the program runs.\n\nFor `.text` and `.rodata` the two are equal, because they run straight from flash. For `.data` they differ: its initial values are stored in flash (LMA), but the variables live in RAM (VMA), so the startup code copies them across.\n\n\"Virtual\" does not mean an MMU is involved here. The VMA is simply the run-time address that the code is linked to use.\n\n`arm-none-eabi-objdump -h fw.elf` prints both a VMA and an LMA column for every section.\n\nWatch out: the program's variable addresses are all VMAs. Copying `.data` anywhere other than its VMA breaks every access to it.",
+      "searchQuery": "LMA VMA load memory address virtual memory address linker",
+      "refs": [
+        "GNU ld manual, ch. 3 (Linker Scripts: MEMORY command; SECTIONS command)"
+      ]
+    },
+    {
+      "id": "bare-standard-sections-concept",
+      "unit": "linker-scripts",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "On a microcontroller, where do the sections `.text`, `.rodata`, `.data` and `.bss` live?",
+      "body": "`.text` and `.rodata` live in flash only; `.data` is stored in flash but runs in RAM; `.bss` lives in RAM only and takes no space in the image.\n\n- `.text`: machine code.\n- `.rodata`: read-only data such as `const` tables and string literals.\n- `.data`: initialized global and static variables, which can change at run time.\n- `.bss`: global and static variables that start at zero. The image holds only their total size, and startup code zeroes that RAM.\n\nWhy: flash keeps its contents without power but is slow to write; RAM is writable but loses its contents. Anything that must be both initialized and changeable therefore needs a copy in each.\n\nWatch out: on a Cortex-M, flash is ordinary addressable memory, so a `const` array is read like any other. On some 8-bit MCUs, such as AVR, flash is a separate address space and needs special access.",
+      "searchQuery": "text rodata data bss sections flash ram microcontroller",
+      "refs": [
+        "GNU ld manual, ch. 3 (Linker Scripts: MEMORY command; SECTIONS command)",
+        "CS:APP 3e, §7.8 Executable Object Files"
+      ]
+    },
+    {
+      "id": "bare-memory-block-code",
+      "unit": "linker-scripts",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "A Cortex-M MCU has 256 KiB of flash starting at `0x08000000` and 64 KiB of SRAM starting at `0x20000000`. What are the missing values in the `MEMORY` command?\n\n```ld\nMEMORY\n{\n  FLASH (rx)  : ORIGIN = ???, LENGTH = ???\n  RAM   (rwx) : ORIGIN = ???, LENGTH = ???\n}\n```",
+      "body": "`FLASH` is `ORIGIN = 0x08000000, LENGTH = 256K` and `RAM` is `ORIGIN = 0x20000000, LENGTH = 64K`.\n\nIn GNU ld, `K` means 1,024 bytes and `M` means 1,048,576 bytes, so `256K` is `0x40000` and `64K` is `0x10000`. The region names are arbitrary. The letters in parentheses are attributes: `r` read, `w` write, `x` execute. They help the linker decide where sections without an explicit region may go.\n\nWhy it matters: the hardware never checks these numbers. If `LENGTH` is too large, the firmware links and then fails on the chip. If it is correct and the program is too big, the link stops with an error such as \"region FLASH overflowed by N bytes\".\n\nTip: take the origins and sizes from the datasheet's memory map, not from the part's marketing name.",
+      "searchQuery": "linker script MEMORY command FLASH RAM origin length example",
+      "refs": [
+        "GNU ld manual, ch. 3 (Linker Scripts: MEMORY command; SECTIONS command)"
+      ]
+    },
+    {
+      "id": "bare-estack-symbol-code",
+      "unit": "linker-scripts",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "With the `MEMORY` block above (RAM at `0x20000000`, 64 KiB), what value does `_estack` get, and at which address does the first stack push write? (The Cortex-M stack grows downward.)\n\n```ld\n_estack = ORIGIN(RAM) + LENGTH(RAM);\n```",
+      "body": "`_estack` is `0x20010000`, one byte past the end of RAM; the first push writes at `0x2000FFFC`.\n\n$64\\ \\mathrm{KiB} = \\mathrm{0x10000}$, so the end of RAM is $\\mathrm{0x20000000} + \\mathrm{0x10000} = \\mathrm{0x20010000}$. A push first lowers the stack pointer by 4 and then stores, so the first word lands at `0x2000FFFC`, the last word inside RAM.\n\nThe stack starts at the top of RAM and grows down toward `.bss`. `_estack` becomes the initial stack pointer: the startup file puts it in the first word of the vector table, which the core loads into the stack pointer at reset (the next unit shows how).\n\nWatch out: nothing stops the stack from growing into your variables. Good linker scripts reserve a minimum stack size and fail the link if `.bss` and the heap leave less than that.\n\nKey idea: a symbol assigned in a linker script has no storage. Its address *is* its value, which is why C code uses `&_estack`.",
+      "searchQuery": "_estack linker script top of RAM stack pointer initial value",
+      "refs": [
+        "GNU ld manual, ch. 3 (Linker Scripts: MEMORY command; SECTIONS command)",
+        "cpq, Bare-metal programming guide (GitHub): Minimal firmware"
+      ],
+      "tags": [
+        "linker-symbols"
+      ]
+    },
+    {
+      "id": "bare-sections-vector-first-code",
+      "unit": "linker-scripts",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "This script links, but the board never boots. What is wrong? (The core reads its initial stack pointer and reset address from the start of flash. The `.isr_vector` input section holds the *vector table*, the array of handler addresses that the next unit explains.)\n\n```ld\nSECTIONS\n{\n  .text : { *(.text*) *(.rodata*) } > FLASH\n  .isr_vector : { KEEP(*(.isr_vector)) } > FLASH\n}\n```",
+      "body": "`.text` is listed first, so it takes the start of flash and the vector table lands behind it; list `.isr_vector` first.\n\nWithin a region the linker places output sections in the order the script lists them. The core expects the table at the very start of flash (`0x08000000` here), so it reads the first words of `.text` as a stack pointer and reset address instead.\n\n```ld\n.isr_vector : { KEEP(*(.isr_vector)) } > FLASH\n.text : { *(.text*) *(.rodata*) } > FLASH\n```\n\n`KEEP` stops `--gc-sections` from discarding the table. Nothing in the C code calls the table, so without `KEEP` it would look unused.\n\nTip: after linking, check `arm-none-eabi-objdump -h fw.elf` or the map file to confirm that `.isr_vector` has address `0x08000000`.",
+      "searchQuery": "linker script isr_vector first in flash KEEP section order boot fail",
+      "refs": [
+        "GNU ld manual, ch. 3 (Linker Scripts: MEMORY command; SECTIONS command)",
+        "cpq, Bare-metal programming guide (GitHub): MCU boot and vector table"
+      ]
+    },
+    {
+      "id": "bare-data-at-flash-code",
+      "unit": "linker-scripts",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Explain this `.data` output section: which region sets the VMA, which sets the LMA, and what is `_sidata` for?\n\n```ld\n_sidata = LOADADDR(.data);\n.data : {\n  _sdata = .;\n  *(.data*)\n  . = ALIGN(4);\n  _edata = .;\n} > RAM AT > FLASH\n```",
+      "body": "`> RAM` sets the VMA (where `.data` runs, from `_sdata` to `_edata`), `AT > FLASH` sets the LMA, and `_sidata` is the flash address of the initial values, the source for the startup copy.\n\nStartup code copies `_edata - _sdata` bytes from `_sidata` to `_sdata`. The symbol `.` is the location counter, and `ALIGN(4)` keeps the end on a word boundary so the copy can move whole words.\n\nWhy: without `AT > FLASH`, ld would normally set the LMA of `.data` equal to its VMA, a RAM address. The initial values would then be placed only at RAM addresses, and nothing in the flash image would hold them.\n\nWatch out: `_sidata = LOADADDR(.data);` may appear before the `.data` section; the linker evaluates it after layout is done. Also, a `.data` of zero size makes the copy a no-op, which is fine.",
+      "searchQuery": "linker script data section AT FLASH LMA VMA RAM LOADADDR sidata",
+      "refs": [
+        "GNU ld manual, ch. 3 (Linker Scripts: MEMORY command; SECTIONS command)",
+        "cpq, Bare-metal programming guide (GitHub): Minimal firmware"
+      ],
+      "checkpoint": true,
+      "tags": [
+        "linker-symbols"
+      ]
+    },
+    {
+      "id": "bare-section-attribute-weights-code",
+      "unit": "linker-scripts",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A large `int8` model array must live in external QSPI flash, mapped at `0x90000000` and described by a `QSPI` region in `MEMORY`. Which `SECTIONS` line places it there?\n\n```c\n#include <stdint.h>\n__attribute__((section(\".model_data\"), aligned(16)))\nconst int8_t weights[4] = {1, -2, 3, -4}; /* imagine 200 KiB */\n```",
+      "body": "`.model_data : { *(.model_data) } > QSPI`\n\nThe **section attribute** tells the compiler to put the array in an input section named `.model_data` instead of `.rodata`. The linker script then needs an output section that collects that input section and assigns it a region.\n\nWithout that line, `.model_data` is an *orphan*: the linker picks a place on its own, by matching section flags against its rules. That could be internal flash, which then overflows.\n\nWatch out: external flash is readable at `0x90000000` only after the QSPI peripheral has been put into memory-mapped mode. Any read before that faults, so do it early in startup, before the first model access.\n\nTip: `aligned(16)` keeps the array on a 16-byte boundary, which suits vector and DMA access.",
+      "searchQuery": "gcc section attribute place const array in linker section QSPI model weights",
+      "refs": [
+        "GNU ld manual, ch. 3 (Linker Scripts: MEMORY command; SECTIONS command)",
+        "cpq, Bare-metal programming guide (GitHub): Minimal firmware"
+      ],
+      "tags": [
+        "model-placement"
+      ]
+    },
+    {
+      "id": "bare-weights-internal-vs-qspi-tradeoff",
+      "unit": "linker-scripts",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A 300 KiB int8 model fits in the MCU's internal flash next to the firmware, and the board also has memory-mapped QSPI flash at `0x90000000`. When should the linker script keep the weights in internal flash, and when should it put them in QSPI?",
+      "body": "Keep them in internal flash while they fit with room to spare, because reads are faster and need no setup; move them to QSPI when internal flash runs short or the model must be updated separately from the firmware.\n\nQSPI flash sits outside the chip and is read over a 4-bit serial bus, so a read that misses the cache is much slower than a read from internal flash. Weights are read mostly in order, which caches and prefetching handle well, so the cost is smaller than for scattered reads, but measure it.\n\nQSPI also needs setup: startup code must configure the QSPI peripheral and switch it to memory-mapped mode before the first read, and the programming tool must know how to write the external chip.\n\nThe other side: external flash is cheap and holds many MiB, it frees internal flash for code, and a model kept in its own region can be replaced by rewriting only that region.\n\nTip: the choice is one line of the linker script, such as `.model_data : { *(.model_data) } > QSPI`, so time one inference with each placement before deciding.",
+      "searchQuery": "model weights internal flash versus external QSPI memory-mapped",
+      "refs": [
+        "GNU ld manual, ch. 3 (Linker Scripts: MEMORY command; SECTIONS command)",
+        "ST AN4760, Quad-SPI interface on STM32 microcontrollers"
+      ],
+      "tags": [
+        "model-placement"
+      ]
+    },
+    {
+      "id": "bare-vector-table-definition",
+      "unit": "startup-and-vector-table",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the Cortex-M **vector table**?",
+      "body": "An array of 32-bit words: word 0 is the initial stack pointer, word *n* is the address of the handler for exception number *n*, and one word per device interrupt follows.\n\nThe first entries, by exception number:\n\n- 1 Reset, 2 NMI, 3 HardFault\n- 4 MemManage, 5 BusFault, 6 UsageFault\n- 11 SVCall, 14 PendSV, 15 SysTick\n- 16 and up: the device's own interrupts (IRQ 0, IRQ 1, ...)\n\nWhen an exception occurs, the core reads the handler's address from the table entry for that exception number and jumps to it.\n\nWatch out: each handler address must have bit 0 set, which marks Thumb code. A C function pointer to a Thumb function already has it set. An even address would cause a fault. Cortex-M0 and M0+ have no MemManage, BusFault or UsageFault, so those slots are reserved.",
+      "searchQuery": "Cortex-M vector table definition initial stack pointer handlers exception numbers",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.5.3 Vector table"
+      ]
+    },
+    {
+      "id": "bare-startup-code-definition",
+      "unit": "startup-and-vector-table",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **startup code**, and what does its `Reset_Handler` do?",
+      "body": "Startup code is the first code of your firmware to run after reset; its `Reset_Handler` copies `.data` from flash, zeroes `.bss`, calls `SystemInit()` and then calls `main()`.\n\nThe vendor's startup file also holds the vector table and the weak default handlers. It is written in assembly or in C.\n\nWhy: C assumes that initialized globals already hold their values and that uninitialized ones are zero. Nothing but the startup code can make that true on a bare chip.\n\n`SystemInit()` is a function that the CMSIS standard requires each device to provide. Vendors use it for early setup such as enabling the FPU and setting a safe default clock.\n\nWatch out: the order varies between startup files. ST's GCC startup file, for one, calls `SystemInit()` *before* the copy and the zeroing, so `SystemInit()`, like anything else that runs that early, must not depend on `.data` or `.bss`.",
+      "searchQuery": "startup code Reset_Handler copy data zero bss SystemInit main",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.8 Reset and reset sequence",
+        "cpq, Bare-metal programming guide (GitHub): MCU boot and vector table"
+      ]
+    },
+    {
+      "id": "bare-reset-sequence-concept",
+      "unit": "startup-and-vector-table",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What does a Cortex-M3 or M4 do in hardware right after reset, before any of your code runs?",
+      "body": "It loads the initial stack pointer from address `0x00000000`, loads the program counter from address `0x00000004` (the **reset vector**), and starts executing there.\n\nThe first word of the vector table becomes the stack pointer (MSP). The second word is the address of `Reset_Handler`. Bit 0 of that word says \"Thumb state\" and is not part of the PC.\n\nBecause the core reads from address 0, the table must appear there at reset. Many MCUs make flash visible at address 0 as well as at its own address (for example `0x08000000`), and the boot pins select which memory is mapped there. Newer cores such as the Cortex-M33 instead read these two words from a reset address that the chip chooses, for example through option bytes.\n\nKey idea: no code has to set up the stack before the first instruction. The hardware does it from the table, so the first thing the reset handler may do is call functions.\n\nTip: a debugger's \"reset and halt\" stops right at the first instruction of `Reset_Handler`.",
+      "searchQuery": "Cortex-M reset sequence load msp from address 0 pc from address 4 reset vector",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.8 Reset and reset sequence"
+      ]
+    },
+    {
+      "id": "bare-main-return-misconception",
+      "unit": "startup-and-vector-table",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is it wrong to assume that `main()` on bare metal can simply `return` when the work is done?",
+      "body": "Nothing is waiting for the return value: execution continues at whatever code follows the call in the startup code, so `main` must never return.\n\nOn a PC, the operating system collects the exit status. On bare metal, `Reset_Handler` called `main`, and after `main` returns the core carries on with the next instruction after that call. That might be an endless loop, or it might be unrelated code.\n\nSome startup files put an endless loop after the call as a safety net, but not all do: ST's GCC startup file follows `bl main` with a bare `bx lr`, which jumps to wherever the link register happens to point. So end `main` deliberately with an endless loop, one that keeps doing the work or one that sleeps between interrupts with the `wfi` (wait for interrupt) instruction.\n\nWatch out: C library functions such as `exit()` need a `_exit` that you provide on bare metal, because there is no operating system to hand control back to.",
+      "searchQuery": "bare metal main must not return infinite loop startup code microcontroller",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.8 Reset and reset sequence",
+        "cpq, Bare-metal programming guide (GitHub): MCU boot and vector table"
+      ]
+    },
+    {
+      "id": "bare-reset-handler-bss-code",
+      "unit": "startup-and-vector-table",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "Write the missing statement in `Reset_Handler` that zeroes `.bss`. The linker script defines `_sbss` and `_ebss`, both word-aligned.\n\n```c\n#include <stdint.h>\nextern uint32_t _sidata, _sdata, _edata, _sbss, _ebss;\nextern void SystemInit(void);\nextern int main(void);\nvoid Reset_Handler(void) {\n    uint32_t *src = &_sidata, *dst = &_sdata;\n    while (dst < &_edata) { *dst++ = *src++; }\n    /* zero .bss here */\n    SystemInit();\n    main();\n    for (;;) {}\n}\n```",
+      "body": "`for (dst = &_sbss; dst < &_ebss; ) { *dst++ = 0; }`\n\nThe loop walks from the start of `.bss` to its end, one 32-bit word at a time, writing zero.\n\nKey idea: use the *address* of the linker symbol (`&_sbss`). A symbol defined in a linker script has no storage, so the C declaration `extern uint32_t _sbss;` is only a way to name an address. Reading `_sbss` itself would read whatever bytes sit there.\n\nThe same pattern is in the `.data` copy above it: `_sidata` is the flash source, `_sdata` and `_edata` are the RAM destination bounds.\n\nWatch out: the word-wise loops are correct only because the linker script aligns those symbols to 4. Without `ALIGN(4)` in the script, the loop could overshoot the end of the section.",
+      "searchQuery": "Reset_Handler zero bss loop C linker symbols address of extern",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.8 Reset and reset sequence",
+        "cpq, Bare-metal programming guide (GitHub): MCU boot and vector table"
+      ],
+      "checkpoint": true,
+      "tags": [
+        "linker-symbols"
+      ]
+    },
+    {
+      "id": "bare-vector-table-offset-code",
+      "unit": "startup-and-vector-table",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "In this C vector table for a Cortex-M4, at which byte offset from the start of the table is the address of `SysTick_Handler`? (Give it as hex.)\n\n```c\n__attribute__((section(\".isr_vector\"), used))\nvoid (*const vectors[16])(void) = {\n    (void (*)(void))&_estack, Reset_Handler, NMI_Handler, HardFault_Handler,\n    MemManage_Handler, BusFault_Handler, UsageFault_Handler, 0,\n    0, 0, 0, SVC_Handler,\n    DebugMon_Handler, 0, PendSV_Handler, SysTick_Handler,\n};\n```",
+      "body": "`0x3C`\n\n`SysTick_Handler` is element 15, and each element is 4 bytes: $15 \\times 4 = 60 = \\mathrm{0x3C}$. The element index equals the exception number, with element 0 holding the stack pointer.\n\nDevice interrupt *n* continues the table at offset $\\mathrm{0x40} + 4n$, since IRQ 0 is exception 16.\n\nThe attribute `section(\".isr_vector\")` puts the array in the input section that the linker script places first in flash, and `used` keeps the compiler from discarding it. Element 0 is the *address* of `_estack`, converted to a function-pointer type only so it fits in the array.\n\nTip: the zeros are reserved slots; a reserved entry is never used by the core.",
+      "searchQuery": "Cortex-M vector table C array SysTick_Handler offset 0x3C exception 15",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.5.3 Vector table",
+        "cpq, Bare-metal programming guide (GitHub): MCU boot and vector table"
+      ],
+      "answer": "0x3C",
+      "acceptedAnswers": [
+        "3C",
+        "60"
+      ]
+    },
+    {
+      "id": "bare-default-handler-weak-alias-code",
+      "unit": "startup-and-vector-table",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What happens when an interrupt fires whose handler you never wrote, given this startup code, and what does the weak alias achieve?\n\n```c\nvoid Default_Handler(void) { for (;;) {} }\nvoid NMI_Handler(void)     __attribute__((weak, alias(\"Default_Handler\")));\nvoid SysTick_Handler(void) __attribute__((weak, alias(\"Default_Handler\")));\n```",
+      "body": "The table entry points to `Default_Handler`, which loops forever so you can catch it in a debugger; writing your own `SysTick_Handler` in another file silently replaces the weak alias.\n\nAn `alias` gives a second name to the same function. Marking each handler name weak means a strong definition elsewhere wins at link time, with no `multiple definition` error. Every handler you did not write still has a valid address in the table.\n\nWhy a loop: if the entry were 0 or garbage, the core would fault in a confusing way. With the loop, you halt the debugger, see the PC inside `Default_Handler`, and read which exception is active from the `xPSR`.\n\nWatch out: if you misspell your handler (`SysTick_handler`), it compiles as an unrelated function, the weak alias stays in use, and the interrupt just hangs in the default loop.",
+      "searchQuery": "weak alias Default_Handler interrupt handler startup file gcc attribute",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.5.3 Vector table",
+        "cpq, Bare-metal programming guide (GitHub): MCU boot and vector table"
+      ]
+    },
+    {
+      "id": "bare-skip-data-copy-code",
+      "unit": "startup-and-vector-table",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A team's startup code zeroes `.bss` but forgets to copy `.data`. What does this program do after a power-up reset?\n\n```c\n#include <stdint.h>\nvolatile uint32_t limit = 5;   /* .data */\nvolatile uint32_t count;       /* .bss  */\nint main(void) {\n    while (count < limit) { count++; }\n    for (;;) {}\n}\n```",
+      "body": "`count` starts at 0, but `limit` holds whatever was in RAM at power-up instead of 5, so the loop runs an unpredictable number of times, possibly billions.\n\nThe value 5 exists only in flash, at the `.data` load address. Nothing copied it into the variable's RAM address.\n\nWatch out: RAM after power-up is not zero. After a *soft* reset (for example from a debugger) RAM keeps its old contents, so if an earlier build with working startup code left 5 in `limit`'s RAM word, the bug stays hidden until the next cold power-up.\n\nTip: when a global with an initial value reads wrong at the first line of `main`, check the startup code. Look at `limit` in the debugger on entering `main`: if it is garbage, the `.data` copy never ran or used the wrong symbols.",
+      "searchQuery": "startup code missing data copy initialized global garbage power-up ram",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.8 Reset and reset sequence",
+        "cpq, Bare-metal programming guide (GitHub): MCU boot and vector table"
+      ]
+    },
+    {
+      "id": "bare-vtor-relocate-bootloader-code",
+      "unit": "startup-and-vector-table",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A bootloader at the start of flash jumps to an application linked at `0x08008000`. Which statement is missing so that the application's *interrupts* run the application's handlers? (The `VTOR` register is at `0xE000ED08`.)\n\n```c\n#include <stdint.h>\n#define APP 0x08008000u\nstatic void boot_app(void) {\n    uint32_t sp = *(volatile uint32_t *)APP;\n    uint32_t pc = *(volatile uint32_t *)(APP + 4u);\n    /* missing statement here */\n    __asm volatile(\"msr msp, %0\\n bx %1\" :: \"r\"(sp), \"r\"(pc));\n}\n```",
+      "body": "`*(volatile uint32_t *)0xE000ED08u = APP;`: set the vector table offset register (**VTOR**) to the application's table before jumping.\n\nVTOR tells the core where the vector table is. On a Cortex-M4 its reset value is 0, so an interrupt would still read the *bootloader's* table. The two loads at the top read the application's initial stack pointer and reset vector, and the `msr`/`bx` pair installs the stack and jumps in a single asm statement, so the compiler cannot touch the old stack in between.\n\nAlignment: VTOR must point at an address aligned to the table size rounded up to a power of two, and at least 128 bytes on a Cortex-M4. `0x08008000` is fine.\n\nWatch out: the application's linker script needs `FLASH` to start at `0x08008000`, and a vendor `SystemInit` often writes VTOR itself, so set its offset setting (such as `VECT_TAB_OFFSET`) to match. Before the jump, stop the bootloader's interrupt sources, such as SysTick, so that none fires before the application is ready. If you also disable interrupts globally, the application must enable them again itself, because it does not start from a real reset.",
+      "searchQuery": "VTOR vector table offset register bootloader jump application relocate Cortex-M",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §7.5 Vector table and vector table relocation",
+        "cpq, Bare-metal programming guide (GitHub): MCU boot and vector table"
+      ]
+    },
+    {
+      "id": "bare-register-struct-overlay-definition",
+      "unit": "memory-mapped-registers",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **register struct overlay**?",
+      "body": "A struct of `volatile` fixed-width members laid over a peripheral's address, so that `GPIOA->MODER` names the register at the peripheral's base address plus an offset.\n\n```c\ntypedef struct {\n    volatile uint32_t MODER;   /* offset 0x00 */\n    volatile uint32_t OTYPER;  /* 0x04 */\n    volatile uint32_t OSPEEDR; /* 0x08 */\n    volatile uint32_t PUPDR;   /* 0x0C */\n    volatile uint32_t IDR;     /* 0x10 */\n    volatile uint32_t ODR;     /* 0x14 */\n    volatile uint32_t BSRR;    /* 0x18 */\n} GPIO_TypeDef;\n#define GPIOA ((GPIO_TypeDef *)0x40020000u)\n```\n\nThis is the STM32F4 GPIO layout, shortened. The members must follow the register map's order. Because each is a 32-bit word, the compiler places them back to back with no padding.\n\nWhy: `GPIOA->BSRR` is far easier to read and check against the reference manual than `*(volatile uint32_t *)0x40020018u`, and it compiles to the same load or store.\n\nWatch out: `volatile` is essential. Without it the compiler may cache a register value or drop a write it thinks is useless.",
+      "searchQuery": "register struct overlay peripheral base address volatile struct GPIOA MODER",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.7 Inputs, outputs, and peripherals accesses",
+        "cpq, Bare-metal programming guide (GitHub): Human-readable peripheral programming"
+      ]
+    },
+    {
+      "id": "bare-svd-device-header-definition",
+      "unit": "memory-mapped-registers",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is an **SVD file**, and how does it relate to a **device header**?",
+      "body": "An SVD (System View Description) file is an XML description of a chip's peripherals, registers, addresses and bit fields; tools generate the C device header, with its struct overlays and bit masks, from it.\n\nA **device header** is the C file a vendor ships for one chip or chip family, such as `stm32f4xx.h`. It defines peripheral overlays, base addresses, interrupt numbers and field masks.\n\nThe same SVD file also feeds debuggers, which use it to show named registers and bit fields live. The CMSIS-SVD format is the common standard, and Arm's SVDConv tool converts SVD into a header.\n\nWhy it matters: a chip has thousands of register fields, and typing them by hand invites mistakes. Generating them from one source keeps the header and the debugger view consistent.\n\nWatch out: SVD files and headers can contain errors. When the reference manual and the header disagree, the reference manual and errata sheet win.",
+      "searchQuery": "SVD file CMSIS-SVD device header generated register definitions",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.7 Inputs, outputs, and peripherals accesses",
+        "cpq, Bare-metal programming guide (GitHub): Human-readable peripheral programming"
+      ]
+    },
+    {
+      "id": "bare-read-modify-write-hazard-concept",
+      "unit": "memory-mapped-registers",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "Why can `GPIOA->ODR |= 1u << 5;` lose an update even though it is a single line of C?",
+      "body": "It compiles to a read, a modify and a write; if an interrupt changes the same register between the read and the write, the write puts back the old value and the interrupt's change is lost.\n\nOn a Cortex-M the line becomes a load, an `orr` and a store. An interrupt can arrive between any two of those instructions.\n\nExample: `main` runs `ODR |= 1u << 5`. After its load, an interrupt handler clears bit 6 in `ODR`. When `main` stores its result, bit 6 is set again, because `main` had read it as 1.\n\nRemedies: use a set/reset register (the BSRR card shows one), turn interrupts off around the access, or make sure only one part of the program ever writes that register. Giving each writer different bits of the same register is not enough, as the example shows.\n\nWatch out: reading some registers has side effects, such as clearing a status flag. A read-modify-write on those registers can destroy information the read itself consumed.",
+      "searchQuery": "read-modify-write register interrupt race lost update ODR |= atomic",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.7 Inputs, outputs, and peripherals accesses"
+      ]
+    },
+    {
+      "id": "bare-moder-pin-mode-value-code",
+      "unit": "memory-mapped-registers",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "On an STM32F4-style GPIO, `MODER` holds 2 bits per pin: `00` input, `01` output, `10` alternate function, `11` analog. `GPIOA->MODER` reads `0xA8000000` (its reset value). What does it hold after this line? (Give it as hex.)\n\n```c\nGPIOA->MODER = (GPIOA->MODER & ~(3u << (5 * 2))) | (1u << (5 * 2));\n```",
+      "body": "`0xA8000400`\n\nPin 5 uses bits 11:10. The mask `3u << 10` is `0x0C00`; clearing it leaves `0xA8000000`. Then `1u << 10` is `0x400`, which sets the field to `01`, output.\n\nAll other pins keep their fields. The `0xA8` at the top is the reset state of pins 13, 14 and 15, which start in alternate-function mode for the debug port.\n\nKey idea: the pattern for any field is `reg = (reg & ~(mask << shift)) | (value << shift)`.\n\nWatch out: do not skip the clear step. If the field already held `11` (analog), OR-ing in `01` would leave it at `11` and the pin would not become an output.",
+      "searchQuery": "STM32 GPIO MODER set pin as output read-modify-write mask shift value",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.7 Inputs, outputs, and peripherals accesses",
+        "cpq, Bare-metal programming guide (GitHub): Human-readable peripheral programming"
+      ],
+      "answer": "0xA8000400",
+      "acceptedAnswers": [
+        "A8000400"
+      ]
+    },
+    {
+      "id": "bare-bsrr-atomic-set-reset-code",
+      "unit": "memory-mapped-registers",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "On an STM32F4-style GPIO, bits 15:0 of `BSRR` set pins and bits 31:16 reset (clear) them; writing 0 to a bit does nothing. What does this single write do, and why is it safe against interrupts?\n\n```c\nGPIOA->BSRR = (1u << 3) | (1u << (7 + 16));\n```",
+      "body": "It drives PA3 high and PA7 low in one write and leaves every other pin untouched.\n\nThe value is `0x00800008`: bit 3 sets PA3, and bit 23 (7 + 16) resets PA7. A **set/reset register (BSRR)** is write-only in effect and needs no read first, so there is no read-modify-write that an interrupt can interleave with.\n\nWhy it matters: two parts of the program can change different pins of the same port without ever disturbing each other.\n\nWatch out: if both the set bit and the reset bit of one pin are written together, the set bit wins on STM32F4.\n\nTip: many vendors offer the same idea under other names, such as separate SET and CLR registers (the RP2040's SIO block has `GPIO_OUT_SET` and `GPIO_OUT_CLR`).",
+      "searchQuery": "BSRR bit set reset register GPIO atomic write STM32",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.7 Inputs, outputs, and peripherals accesses",
+        "cpq, Bare-metal programming guide (GitHub): Human-readable peripheral programming"
+      ]
+    },
+    {
+      "id": "bare-w1c-shared-handler-code",
+      "unit": "memory-mapped-registers",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On an STM32F4, `EXTI->PR` holds one pending flag per external-interrupt (EXTI) line, and writing 1 to a flag clears it (**write-1-to-clear**, w1c). This handler serves lines 5 to 9. Line 8 was not pending when the first line read `PR`, but an edge on line 8 arrives right after that read. Is the line-8 event lost?\n\n```c\nvoid EXTI9_5_IRQHandler(void) {\n    uint32_t pending = EXTI->PR & (0x1Fu << 5);  /* lines 5..9 */\n    EXTI->PR = pending;                          /* clear them */\n    if (pending & (1u << 5)) { on_line5(); }\n    if (pending & (1u << 8)) { on_line8(); }\n}\n```",
+      "body": "No: bit 8 of `pending` is 0, and writing 0 to a w1c flag leaves it set, so line 8 stays pending and the handler runs again for it right after it returns.\n\nWriting back exactly the flags that were read clears only the events this handler is about to serve. A flag that sets after the read is 0 in the snapshot, so the write cannot touch it.\n\nThe mask `0x1Fu << 5` (`0x3E0`) keeps the handler to its own lines. Lines 0 to 4 and 10 to 22 have other handlers, and clearing their flags here would lose their interrupts.\n\nClearing before the calls matters too: an edge that arrives while `on_line5()` runs sets its flag again and is served on the next pass.\n\nWatch out: `EXTI->PR |= 1u << 5` is the classic bug on a w1c register. It writes back a 1 for every line that was pending at the read, which clears flags this code never looked at.",
+      "searchQuery": "write-1-to-clear pending register shared interrupt handler EXTI snapshot",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.7 Inputs, outputs, and peripherals accesses",
+        "ST RM0090, §12.2 External interrupt/event controller (EXTI)"
+      ]
+    },
+    {
+      "id": "bare-dsb-barrier-isr-code",
+      "unit": "memory-mapped-registers",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Which barrier instruction belongs in the blank so that the store clearing the flag has completed before the handler returns?\n\n```c\nvoid EXTI0_IRQHandler(void) {\n    EXTI_PR = 1u << 0;        /* clear the pending flag */\n    __asm volatile(\"???\");    /* wait for the store */\n}\n```",
+      "body": "`dsb` (data synchronization barrier)\n\nA store to a peripheral can sit in a write buffer, or take extra bus cycles to arrive. Without a barrier, the handler can return while the flag is still set in the peripheral. The core then sees the interrupt still pending and runs the handler again immediately.\n\nA **memory barrier** instruction orders or waits for memory accesses:\n- `dsb` stalls until all earlier memory accesses are complete.\n- `dmb` only keeps earlier accesses ordered before later ones.\n- `isb` flushes the pipeline so the next instructions are fetched afresh. Use it after changing something that affects execution, such as writing the `CONTROL` register to switch to the process stack.\n\nWatch out: `dsb` can wait only for buffers the core knows about. Some chips add a write buffer in the bridge to a slower peripheral bus, which the core cannot see. There, read the register back before returning: the read normally cannot complete until the write ahead of it has reached the peripheral.",
+      "searchQuery": "DSB ISB DMB memory barrier Cortex-M clear interrupt flag before return",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.7 Inputs, outputs, and peripherals accesses",
+        "Yiu, Cortex-M3/M4 3e, §6.11 Memory barriers"
+      ]
+    },
+    {
+      "id": "bare-register-struct-gap-code",
+      "unit": "memory-mapped-registers",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "A UART-like peripheral has `CR` at offset `0x00` and `SR` at offset `0x10`, with nothing in between. On a 32-bit Cortex-M, what is `offsetof(uart_t, SR)` for this struct, and how must it be fixed?\n\n```c\ntypedef struct {\n    volatile uint32_t CR;\n    volatile uint32_t SR;\n} uart_t;\n```",
+      "body": "It is 4, not 0x10; add `uint32_t RESERVED0[3];` between `CR` and `SR`.\n\nC places members one after another, so `SR` lands right behind `CR`. Gaps in the register map must be written out. Three reserved words are 12 bytes, which moves `SR` to offset 16, which is `0x10`.\n\nAdd a compile-time check so a mistake cannot go unnoticed:\n\n```c\n_Static_assert(offsetof(uart_t, SR) == 0x10, \"SR offset\");\n```\n\nWatch out: do not read or write the reserved words. On some chips an access to a reserved offset raises a bus fault, and a later chip revision may put a register there.",
+      "searchQuery": "register struct reserved padding offsetof static_assert peripheral gap",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.7 Inputs, outputs, and peripherals accesses",
+        "cpq, Bare-metal programming guide (GitHub): Human-readable peripheral programming"
+      ]
+    },
+    {
+      "id": "bare-shadow-copy-vs-rmw-tradeoff",
+      "unit": "memory-mapped-registers",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Firmware changes single bits of an output register from several places. Should each change read-modify-write the register itself, or update a copy kept in RAM (a **shadow copy**) and write the whole copy to the register?",
+      "body": "Read-modify-write the register itself when reading it returns exactly what was last written, as STM32's `ODR` and most configuration registers do; keep a shadow copy when the register is write-only or its read returns something else, such as pin levels.\n\nReading the register is the simplest option: it needs no extra RAM and always shows the hardware's real state.\n\nA shadow copy is the only option when the read is useless. A write-only register reads back as 0 or garbage, and a 74HC595 shift register used as an output expander cannot be read at all. On older PIC microcontrollers, reading a port returns the pin levels, so a heavily loaded output that still reads low is written back as 0 by an unrelated `|=`. Later PICs added a separate output-latch register for this reason.\n\nThe other side: a shadow copy costs RAM, and when an interrupt also changes it, updating the copy and writing the register must happen together in one critical section. It also goes stale if hardware or a peripheral reset changes the register behind its back.\n\nTip: when the register has a set/reset partner such as `BSRR`, neither is needed: write only the bits you mean to change.",
+      "searchQuery": "shadow copy versus read-modify-write write-only output register",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.7 Inputs, outputs, and peripherals accesses",
+        "Microchip PIC18 documentation, I/O ports (PORTx and LATx registers)"
+      ]
+    },
+    {
+      "id": "bare-gpio-pin-modes-definition",
+      "unit": "gpio",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **GPIO** pin, and what are the usual **pin modes**?",
+      "body": "A general-purpose input/output pin whose behavior software chooses per pin: input, output, alternate function (handed to a peripheral) or analog.\n\n- Input: the pin's voltage is read as a 0 or a 1.\n- Output: software sets the pin high or low.\n- Alternate function: a peripheral such as a UART or timer drives or reads the pin instead of the GPIO block.\n- Analog: the digital input buffer is disconnected so an ADC or comparator can use the pin.\n\nPer pin you also choose the output type (push-pull or open-drain), the output speed (how sharp the edges are) and an internal pull-up or pull-down resistor. On STM32, pins are grouped into ports of up to 16 (GPIOA, GPIOB, ...).\n\nWatch out: an unconnected input floats and reads random values, and the buffer can waste current. Many designs set unused pins to analog or to a defined level.",
+      "searchQuery": "GPIO pin modes input output alternate function analog definition",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Valvano, Vol. 1, ch. 4 (Introduction to Input/Output)"
+      ]
+    },
+    {
+      "id": "bare-open-drain-output-definition",
+      "unit": "gpio",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is an **open-drain output**, and how does it differ from a **push-pull output**?",
+      "body": "An open-drain output can only pull the pin low or let it go; it never drives high, so a pull-up resistor makes the line high. A push-pull output actively drives both high and low.\n\nA push-pull stage has a pMOS transistor to pull up and an nMOS to pull down, like the CMOS inverter. An open-drain stage has only the nMOS. Writing 0 turns it on and the pin goes low. Writing 1 turns it off and the pin floats up to the pull-up's voltage.\n\nUse it for buses and lines that several devices share, such as I2C, because any device can pull low and none can fight another. The pull-up can be tied to a different supply, which gives simple level translation, as long as the pin is rated for that voltage.\n\nWatch out: the line rises through the pull-up resistor and the line's capacitance (an RC curve), so a larger pull-up means slower rising edges. Never share a line between push-pull outputs: one driving high while another drives low is a short circuit.",
+      "searchQuery": "open-drain output versus push-pull GPIO pull-up I2C definition",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Valvano, Vol. 1, ch. 4 (Introduction to Input/Output)"
+      ]
+    },
+    {
+      "id": "bare-pin-multiplexing-concept",
+      "unit": "gpio",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What is **pin multiplexing**, and how does an STM32-style MCU choose which peripheral signal a pin carries?",
+      "body": "Each pin can be wired internally to one of several peripheral signals (its alternate functions); software picks one by putting the pin in alternate-function mode and writing the function number AF0 to AF15 into the pin's field of an alternate-function register.\n\nA package has only so many pins, and there are far more peripheral signals than pins, so signals share pins. The datasheet's alternate function table lists which signals each pin offers. On STM32F4, PA2 can carry `TIM2_CH3` (AF1) or `USART2_TX` (AF7), among others.\n\nOnly one function is connected to a pin at a time, and a given signal can sit on only the pins the table lists. Two peripherals cannot both use one pin.\n\nWatch out: take the AF numbers from the *datasheet*, not from memory, because they differ between chip families. Plan the pin assignment early: a late conflict can force a new board.",
+      "searchQuery": "pin multiplexing alternate function table AF number STM32 datasheet",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Valvano, Vol. 1, ch. 4 (Introduction to Input/Output)"
+      ]
+    },
+    {
+      "id": "bare-gpio-blinky-clock-code",
+      "unit": "gpio",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "This register-level blinky targets an STM32F4-style MCU (LED on PA5), but the LED never lights and `ODR` never changes. What is missing?\n\n```c\n#include <stdint.h>\n#define GPIOA_MODER (*(volatile uint32_t *)0x40020000u)\n#define GPIOA_ODR   (*(volatile uint32_t *)0x40020014u)\nint main(void) {\n    GPIOA_MODER = (GPIOA_MODER & ~(3u << 10)) | (1u << 10);\n    for (;;) {\n        GPIOA_ODR ^= 1u << 5;\n        for (volatile uint32_t i = 0; i < 400000u; i++) {}\n    }\n}\n```",
+      "body": "The GPIOA peripheral clock is never enabled: set bit 0 (`GPIOAEN`) of `RCC_AHB1ENR`, at address `0x40023830`, before touching `GPIOA`.\n\n```c\n*(volatile uint32_t *)0x40023830u |= 1u;\n```\n\nPeripherals are clock-gated off at reset to save power. A gated peripheral typically ignores writes and reads back 0, so every GPIO access here silently does nothing.\n\nSome STM32 errata sheets also ask for a short delay or a dummy read of the enable register before the peripheral's first use.\n\nWatch out: the delay loop counter is `volatile`. Without it, the optimizer sees an empty loop and removes it, and the LED blinks too fast to see.\n\nTip: \"peripheral does nothing\" is the classic first suspect: check its clock enable bit.",
+      "searchQuery": "STM32 blinky GPIO not working enable RCC AHB1ENR clock GPIOAEN",
+      "refs": [
+        "cpq, Bare-metal programming guide (GitHub): Blinky LED",
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ]
+    },
+    {
+      "id": "bare-gpio-pullup-input-code",
+      "unit": "gpio",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "A button connects PC13 to ground when pressed. On an STM32F4-style MCU `PUPDR` has 2 bits per pin (`00` none, `01` pull-up, `10` pull-down), and `GPIOC->PUPDR` resets to 0. What does `PUPDR` hold after the first line, and what does `level` read while the button is pressed?\n\n```c\nGPIOC->PUPDR = (GPIOC->PUPDR & ~(3u << 26)) | (1u << 26);\nuint32_t level = (GPIOC->IDR >> 13) & 1u;\n```",
+      "body": "`0x04000000` (field 27:26 = `01`, the internal pull-up); `level` reads 0 while pressed and 1 when released.\n\nPin 13 uses bits 27:26, so `01` there is `1u << 26`, which is `0x04000000`. The internal **pull-up** is a resistor from the pin to the supply. With the button open the pin is pulled to 1; pressing the button connects it to ground and it reads 0. The button is active-low.\n\nWhy it matters: without a pull, a button input floats while the button is open and reads random values.\n\nWatch out: the internal pull resistors are weak, tens of kilohms. For long wires or noisy places add an external resistor. The pin must also be in input mode (`MODER` field `00`), which is its reset state for GPIOC.",
+      "searchQuery": "GPIO internal pull-up PUPDR register value button active low STM32",
+      "refs": [
+        "Valvano, Vol. 1, ch. 4 (Introduction to Input/Output)",
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ]
+    },
+    {
+      "id": "bare-debounce-counter-code",
+      "unit": "gpio",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "`debounced()` runs once per millisecond with the raw pin level (1 = pressed). The raw samples for ms 0, 1, 2, ... are `0 1 1 1 0 1 1 1 1 1 1 0 1`. At which millisecond does it first return true?\n\n```c\nstatic uint8_t cnt;\nstatic int debounced(int raw) {\n    if (!raw) cnt = 0;\n    else if (cnt < 5) cnt++;\n    return cnt >= 5;\n}\n```",
+      "body": "9\n\nA mechanical switch **bounces**: for a few milliseconds the contacts make and break, so the raw level flickers. This filter counts consecutive pressed samples and resets on any released sample.\n\nThe count reaches 3 by ms 3, then the sample at ms 4 is 0 and resets it. From ms 5 it counts 1, 2, 3, 4 and reaches 5 at ms 9, the first time it returns true.\n\nSo a press is accepted only after 5 ms of steady contact, and that adds the same 5 ms of delay.\n\nTip: call it from a timer tick rather than with a blocking delay, so the CPU can do other work. Pick the count from the measured bounce time of your switch.",
+      "searchQuery": "switch bounce debounce counter sampling algorithm 1 ms tick C",
+      "refs": [
+        "Valvano, Vol. 1, ch. 4 (Introduction to Input/Output)",
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ],
+      "answer": "9"
+    },
+    {
+      "id": "bare-gpio-i2c-open-drain-afrh-code",
+      "unit": "gpio",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On an STM32F4, PB9 must become `I2C1_SDA` (AF4) as an open-drain output with the internal pull-up on. `AFR[1]` (AFRH) holds a 4-bit field per pin for pins 8 to 15. Which shift replaces `S` in the last line?\n\n```c\nGPIOB->MODER  = (GPIOB->MODER & ~(3u << 18)) | (2u << 18);\nGPIOB->OTYPER |= 1u << 9;\nGPIOB->PUPDR  = (GPIOB->PUPDR & ~(3u << 18)) | (1u << 18);\nGPIOB->AFR[1] = (GPIOB->AFR[1] & ~(0xFu << S)) | (4u << S);\n```",
+      "body": "`4`\n\nPin 9 is the second pin of AFRH, so its field is bits 7:4: $(9 - 8) \\times 4 = 4$.\n\nThe other three lines finish the setup. `MODER` bits 19:18 = `10` select alternate-function mode, `OTYPER` bit 9 = 1 makes the output **open-drain**, so the pin only ever pulls SDA low, and `PUPDR` bits 19:18 = `01` turn on the internal pull-up.\n\nWatch out: a shift of 36 ($9 \\times 4$) is the classic bug. It is past the end of the 32-bit register, and in C a shift by 32 or more is undefined behavior. For any pin, use `AFR[pin >> 3]` with a shift of `(pin & 7) * 4`.\n\nTip: the internal pull-up is weak (tens of kilohms), which makes slow rising edges. Real I2C buses add external pull-ups of a few kilohms.",
+      "searchQuery": "STM32 AFRH register pin 9 shift I2C1 SDA AF4",
+      "refs": [
+        "ST RM0090, §8.4 GPIO registers",
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ],
+      "answer": "4"
+    },
+    {
+      "id": "bare-gpio-idr-vs-odr-code",
+      "unit": "gpio",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "A pin is a push-pull output with its `ODR` bit set to 1, but a wiring fault shorts it to ground. What do `out` and `pin` read, and what is the danger?\n\n```c\nGPIOA->ODR |= 1u << 6;                /* drive PA6 high */\nuint32_t out = (GPIOA->ODR >> 6) & 1u;\nuint32_t pin = (GPIOA->IDR >> 6) & 1u;\n```",
+      "body": "`out` is 1 (`ODR` remembers what was written) and `pin` is 0 (`IDR` samples the actual pin voltage); the output driver is pushing current into a short circuit.\n\n`ODR` is the output latch: it holds the last value software wrote. `IDR` shows the real level on the pin, so on an output pin it reveals when something else holds the line differently.\n\nThe danger: a push-pull driver has only tens of ohms of resistance, so a short can draw a current above the pin's absolute maximum rating. That can damage the pin or the chip.\n\nTip: on an open-drain bus, read `IDR` to see the true line state, including another device pulling it low. Do not read `ODR` for that.",
+      "searchQuery": "GPIO IDR versus ODR input data register output data register actual pin level",
+      "refs": [
+        "Valvano, Vol. 1, ch. 4 (Introduction to Input/Output)",
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ]
+    },
+    {
+      "id": "bare-gpio-led-driver-problem",
+      "unit": "gpio",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "An MCU runs at 3.3 V and its datasheet recommends at most 8 mA per pin. An LED (forward voltage 2.0 V) must carry 12 mA from a 5 V rail. Can a low-side logic-level N-MOSFET driven by the pin switch it, and what series resistor sets 12 mA? Ignore the MOSFET's R_DS(on).",
+      "body": "Yes, the pin only has to drive the gate; the resistor is $R = (5 - 2.0)\\,\\mathrm{V} / 12\\,\\mathrm{mA} = 250\\,\\Omega$.\n\nDriving the LED straight from the pin would pull 12 mA, above the 8 mA recommendation, so a driver is needed. A MOSFET gate draws almost no steady current. The pin only charges the gate capacitance during switching.\n\nThe MOSFET's R_DS(on) is specified at a given gate voltage, and the 3.3 V pin signal must be above the threshold voltage by enough to turn it fully on. Pick a logic-level part and check the datasheet at $V_{GS} = 3.3\\,\\mathrm{V}$.\n\nTip: add a pull-down resistor (about $100\\,\\mathrm{k}\\Omega$) from gate to ground so the LED stays off while the pin floats during reset. The nearest standard value is $240\\,\\Omega$, which gives 12.5 mA.\n\nWatch out: the sum of all pin currents has its own limit.",
+      "searchQuery": "GPIO pin current limit LED driver MOSFET series resistor calculation",
+      "refs": [
+        "Valvano, Vol. 1, ch. 4 (Introduction to Input/Output)",
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ]
+    },
+    {
+      "id": "bare-five-volt-tolerant-tradeoff",
+      "unit": "gpio",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A 5 V sensor drives a digital signal into a 3.3 V MCU input. When is wiring it straight to the pin acceptable, and when should you add a divider or level shifter?",
+      "body": "Straight to the pin only if the datasheet marks that pin **5 V-tolerant** (on STM32, \"FT\"), the pin is a digital input with its internal pull-up and pull-down off, and the MCU is powered; otherwise add a level shifter or a divider.\n\nA 5 V-tolerant pin is an input whose protection allows voltages above the supply. The STM32F407 datasheet spells out the limits: FT does not hold in analog mode; the internal pull-up and pull-down must be off above $V_{DD} + 0.3\\,\\mathrm{V}$; and the absolute maximum is $V_{DD} + 4\\,\\mathrm{V}$, so a 5 V signal that arrives while the MCU is unpowered is already over it.\n\nThe other side: wiring straight costs nothing, but every one of those conditions must hold in every state of the board, including the order in which its supplies come up. A divider or a level-shifter chip protects the pin regardless. The divider suits a slow one-way signal, and a level shifter suits fast or bidirectional lines such as I2C.\n\nWatch out: an ordinary pin can be damaged above its absolute maximum rating: 4.0 V for an STM32F4 pin that is not FT, and on many other MCUs the supply plus a few tenths of a volt. \"The chip runs at 3.3 V\" does not make its inputs safe at 5 V.",
+      "searchQuery": "5 V tolerant FT pin conditions level shifter divider",
+      "refs": [
+        "ST STM32F405xx/STM32F407xx datasheet (DocID022152), absolute maximum ratings and I/O port characteristics",
+        "Valvano, Vol. 1, ch. 4 (Introduction to Input/Output)",
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ]
+    },
+    {
+      "id": "bare-cmsis-core-definition",
+      "unit": "cmsis-and-hal",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What does **CMSIS-Core** provide?",
+      "body": "Arm's standard C interface to the Cortex-M core: register structures such as `NVIC`, `SCB` and `SysTick`, intrinsics like `__enable_irq()`, helpers like `NVIC_EnableIRQ()` and `SysTick_Config()`, and the `SystemCoreClock` variable.\n\n**CMSIS** (Cortex Microcontroller Software Interface Standard) is Arm's vendor-independent software layer for Cortex-M. A vendor's device header, such as `stm32f4xx.h`, includes the core header (`core_cm4.h`) and adds the chip's own peripherals and interrupt numbers. The vendor also supplies `SystemInit()` and `SystemCoreClockUpdate()` in a system file.\n\nWhy it matters: code that touches the core (interrupt enable, SysTick, barriers) is the same on every vendor's Cortex-M chip.\n\nWatch out: CMSIS-Core covers the *core* and the register layout, not what a vendor's GPIO or UART peripheral does. `SystemCoreClock` is only correct if it is updated after the clocks change (call `SystemCoreClockUpdate()`).",
+      "searchQuery": "CMSIS-Core definition NVIC_EnableIRQ SysTick_Config SystemCoreClock device header",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.9 The Cortex microcontroller software interface standard (CMSIS)",
+        "Arm CMSIS documentation (CMSIS-Core)"
+      ]
+    },
+    {
+      "id": "bare-hal-ll-driver-definition",
+      "unit": "cmsis-and-hal",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a vendor **hardware abstraction layer (HAL)** driver library, and how does a **low-layer (LL)** driver differ from it?",
+      "body": "A HAL is the vendor's function-based API that hides registers and stays the same across the vendor's chip family; LL drivers are thin inline wrappers that stay close to the registers.\n\nSTM32Cube's HAL is typical: you fill in an init struct and call `HAL_GPIO_Init()`, then `HAL_GPIO_WritePin()`. Peripherals with state, like a UART, use a handle struct and callbacks such as `HAL_UART_RxCpltCallback()`. The HAL checks state, handles timeouts and takes care of many corner cases for you.\n\nLL functions are mostly `static inline` and map almost one-to-one onto register operations, so they are smaller and faster but less convenient and less portable.\n\nWatch out: a HAL call is not free. It adds code size, RAM for handles and per-call checks, which matters in an ISR or on a part with little flash.",
+      "searchQuery": "vendor HAL versus LL driver STM32Cube hardware abstraction layer definition",
+      "refs": [
+        "ST UM1725, Description of STM32F4 HAL and low-layer drivers",
+        "Yiu, Cortex-M3/M4 3e, §2.9 The Cortex microcontroller software interface standard (CMSIS)"
+      ]
+    },
+    {
+      "id": "bare-cmsis-dsp-nn-concept",
+      "unit": "cmsis-and-hal",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What do **CMSIS-DSP** and **CMSIS-NN** add on top of CMSIS-Core?",
+      "body": "CMSIS-DSP is a library of optimized signal-processing kernels (filters, FFT, matrix and vector math); CMSIS-NN is a library of optimized neural-network kernels (convolution, fully connected, pooling, activations), mainly for int8 and int16.\n\nBoth are tuned for Cortex-M. They use the instructions the core offers, such as SIMD multiply-accumulate (`SMLAD` on Cortex-M4 and M7) or Helium on Cortex-M55, so they run much faster than a naive C loop.\n\nCMSIS-DSP comes in floating-point and fixed-point versions, such as `arm_fir_f32()` and `arm_fir_q15()`, with `q7_t`, `q15_t` and `q31_t` as its Q-format types. CMSIS-NN works on int8 and int16 data, with functions like `arm_convolve_s8()`. TensorFlow Lite for Microcontrollers can use CMSIS-NN kernels as optimized implementations.\n\nWhy it matters: neural-network inference on an MCU is mostly multiply-accumulate loops, so the kernel library has a large effect on speed.\n\nTip: the speedup depends on the core and the layer shape. Measure the cycle count on your target.",
+      "searchQuery": "CMSIS-DSP CMSIS-NN optimized kernels Cortex-M SIMD int8 convolution",
+      "refs": [
+        "Arm CMSIS documentation (CMSIS-DSP, CMSIS-NN)"
+      ]
+    },
+    {
+      "id": "bare-systick-config-code",
+      "unit": "cmsis-and-hal",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "With `SystemCoreClock = 16000000` (16 MHz), what value does `SysTick_Config` load into the SysTick reload register, and how often does `SysTick_Handler` run?\n\n```c\nvolatile uint32_t ms;\nvoid SysTick_Handler(void) { ms++; }\nint main(void) {\n    SysTick_Config(SystemCoreClock / 1000u);\n    for (;;) {}\n}\n```",
+      "body": "The reload value is 15999 (`0x3E7F`), and the handler runs every 1 ms.\n\n`SystemCoreClock / 1000` is 16,000 clock cycles. SysTick counts down from the reload value to 0, which takes reload + 1 cycles, so `SysTick_Config` loads $16{,}000 - 1 = 15{,}999$.\n\nThe function also selects the processor clock as the source, gives the SysTick interrupt the lowest priority, and starts the counter with its interrupt enabled.\n\nWatch out: the reload register is 24 bits wide. The largest `ticks` is $2^{24} = 16{,}777{,}216$ (about 1.05 s at 16 MHz), and `SysTick_Config` returns 1 for a larger value without doing anything. Check the return value.\n\nKey idea: `ms` is `volatile`, because the handler changes it behind the main loop's back.",
+      "searchQuery": "SysTick_Config reload value SystemCoreClock 1 ms tick calculation",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.9 The Cortex microcontroller software interface standard (CMSIS)",
+        "Arm CMSIS documentation (CMSIS-Core)",
+        "cpq, Bare-metal programming guide (GitHub): Vendor CMSIS headers"
+      ]
+    },
+    {
+      "id": "bare-cmsis-port-blinky-code",
+      "unit": "cmsis-and-hal",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Does the machine code for this CMSIS-style line differ from the raw version `*(volatile uint32_t *)0x40023830u |= 1u;`? Why do vendors ship the names?\n\n```c\n#include \"stm32f4xx.h\"\n\nRCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;\n```",
+      "body": "No: `RCC` is a pointer to the same address and `RCC_AHB1ENR_GPIOAEN` is the constant 1, so the compiler emits the same load, OR and store; the names only make the code readable and checkable.\n\nThe names are resolved at compile time, so there is no run-time cost. They come from the vendor's device header, which describes the same registers as the chip's SVD file.\n\nWhy it matters: a misspelled name fails to compile, whereas a wrong hex digit silently writes a different register. The same names also read the same across chips of one family, which makes porting a blinky between two parts mostly a matter of changing the device macro that selects the header.\n\nTip: when porting register-level code to CMSIS names, replace each address with its overlay (`GPIOA->MODER`) and each shift-and-mask with the header's `_Pos` (bit position) and `_Msk` (mask) macros for that field.",
+      "searchQuery": "CMSIS device header names RCC AHB1ENR GPIOAEN same machine code as raw address",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.9 The Cortex microcontroller software interface standard (CMSIS)",
+        "cpq, Bare-metal programming guide (GitHub): Vendor CMSIS headers"
+      ]
+    },
+    {
+      "id": "bare-nvic-enableirq-code",
+      "unit": "cmsis-and-hal",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "`EXTI15_10_IRQn` is IRQ number 40 on an STM32F4. Which register write does `NVIC_EnableIRQ(EXTI15_10_IRQn)` perform, and what does `__enable_irq()` do differently?\n\n```c\nNVIC_SetPriority(EXTI15_10_IRQn, 5);\nNVIC_EnableIRQ(EXTI15_10_IRQn);\n```",
+      "body": "It writes `NVIC->ISER[1] = 1u << 8;` (IRQ 40: word 40 / 32 = 1, bit 40 % 32 = 8); `__enable_irq()` instead clears the global PRIMASK so all enabled interrupts can run.\n\n`ISER` is an array of set-enable registers where writing 1 enables an interrupt and writing 0 changes nothing, so no read-modify-write is needed. A matching `ICER` array disables.\n\nAn interrupt reaches the core only if three switches are on: the peripheral's own interrupt-enable bit, the NVIC enable for that IRQ number, and global PRIMASK being 0. (A nonzero BASEPRI can also hold it back by priority.) PRIMASK is 0 after reset, so global interrupts are on unless you disabled them with `__disable_irq()`.\n\nWatch out: the STM32F4 implements 4 priority bits, so `NVIC_SetPriority` expects 0 (most urgent) to 15. It shifts the value into the top 4 bits of the 8-bit priority field, so an out-of-range value wraps: 16 becomes 0, the most urgent level.",
+      "searchQuery": "NVIC_EnableIRQ ISER register write IRQ 40 __enable_irq PRIMASK",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.9 The Cortex microcontroller software interface standard (CMSIS)",
+        "Arm CMSIS documentation (CMSIS-Core)"
+      ]
+    },
+    {
+      "id": "bare-register-cmsis-hal-ll-tradeoff",
+      "unit": "cmsis-and-hal",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Firmware for one STM32 part with 64 KiB of flash has an ISR that must toggle pins within a few hundred nanoseconds. Which layer should the hot path use (CMSIS register names, LL, or full HAL), and when does the HAL win instead?",
+      "body": "CMSIS register names or LL drivers win when flash, RAM or timing are tight and the code targets one chip; the HAL wins when development speed and moving across the vendor's family matter more.\n\n- Raw hex addresses: smallest, but unreadable and error-prone.\n- CMSIS names: the same code as raw addresses, readable, specific to one device family.\n- LL drivers: nearly as small and fast, and easier to move within a family.\n- HAL: the most convenient and portable inside the family, but with larger code, handle structs in RAM and per-call checks and timeouts.\n\nMixing is common: use the HAL for one-time setup such as clocks, and registers or LL in the time-critical path.\n\nTip: let measurements decide. Look at the `size` output and a cycle count before and after you swap a layer, not at assumptions.",
+      "searchQuery": "HAL vs LL vs CMSIS register access trade-off code size speed portability",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §2.9 The Cortex microcontroller software interface standard (CMSIS)",
+        "Arm CMSIS documentation (CMSIS-Core)"
+      ]
+    },
+    {
+      "id": "bare-vendor-hal-vs-rtos-drivers-tradeoff",
+      "unit": "cmsis-and-hal",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "The same firmware must run on boards from three different MCU vendors. To keep the application **portable**, should it call each vendor's HAL directly or use the common driver API of a small real-time operating system (RTOS), such as Zephyr?",
+      "body": "The RTOS's common driver API wins for multi-vendor portability, at the cost of adopting that RTOS and its configuration system; calling vendor HALs directly ties the application to each vendor's function names.\n\n**Portability** is how little code must change to run on another chip. Vendor HALs differ in names and styles: `HAL_GPIO_WritePin()` in ST's HAL and `GPIO_PinWrite()` in NXP's MCUXpresso SDK do the same job. With Zephyr, the application calls `gpio_pin_set()` on every board, and the board description chooses the vendor's driver underneath.\n\nThe other side: a common API covers common features, so vendor-specific peripheral features may need an escape hatch. An RTOS also costs flash, RAM and learning time. For a single-vendor product with simple needs, the HAL directly is simpler.\n\nTip: without an RTOS, get most of the benefit by hiding the HAL behind your own driver interface header, the subject of the last unit of this module.",
+      "searchQuery": "portable firmware multi vendor RTOS driver API Zephyr gpio vs vendor HAL",
+      "refs": [
+        "Zephyr project documentation, device driver model"
+      ]
+    },
+    {
+      "id": "bare-makefile-rule-definition",
+      "unit": "build-systems-cmake",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **Makefile** rule, and when does `make` run its recipe?",
+      "body": "A rule is a line `target: prerequisites` followed by tab-indented commands (the recipe); `make` runs the recipe only if the target is missing or older than any prerequisite.\n\nA **build target** is a file to produce (such as `fw.elf` or `main.o`), or a named action such as `clean` (declare these with `.PHONY`). The rules form a dependency graph, so after an edit only the affected files are rebuilt.\n\nA pattern rule covers many files at once. In `%.o: %.c`, `%` matches any name. Inside a recipe, `$@` is the target, `$<` the first prerequisite and `$^` all prerequisites.\n\nWatch out: recipe lines must start with a tab character, not spaces. Also, `make` only knows the dependencies you wrote, so a changed header does not rebuild its users unless the compiler generates dependency files (`-MMD -MP`).",
+      "searchQuery": "Makefile rule target prerequisites recipe pattern rule automatic variables",
+      "refs": [
+        "GNU make manual, ch. 4 (Writing Rules)",
+        "GNU make manual, §10.5 Defining and Redefining Pattern Rules",
+        "cpq, Bare-metal programming guide (GitHub): Makefile: build automation"
+      ]
+    },
+    {
+      "id": "bare-cmake-definition",
+      "unit": "build-systems-cmake",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **CMake**, and what is a `CMakeLists.txt`?",
+      "body": "CMake is a build-system generator: it reads the project description in `CMakeLists.txt` and generates Makefiles or Ninja files, which another tool then runs.\n\nYou describe *targets* instead of commands: `add_executable(fw.elf main.c startup.c)`, then attach options to them with `target_compile_options` and `target_link_options`.\n\nThe usual two steps:\n\n1. Configure: `cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=arm-none-eabi.cmake`\n2. Build: `cmake --build build`\n\nWhy it matters: the same description works on Linux, macOS and Windows and in many IDEs, and CMake tracks header dependencies for you.\n\nWatch out: CMake does not compile anything itself. It only writes the files for the tool that does.",
+      "searchQuery": "CMake definition CMakeLists.txt build system generator targets configure build",
+      "refs": [
+        "CMake Tutorial (cmake.org), steps 1–4"
+      ]
+    },
+    {
+      "id": "bare-cmake-toolchain-file-concept",
+      "unit": "build-systems-cmake",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What does a CMake **toolchain file** do for a bare-metal Arm project?",
+      "body": "It tells CMake it is cross-compiling: it names the target system (`Generic`, for bare metal) and the cross-compilers, and makes CMake's compiler check build a static library instead of linking a test program.\n\n```cmake\nset(CMAKE_SYSTEM_NAME Generic)\nset(CMAKE_SYSTEM_PROCESSOR arm)\nset(CMAKE_C_COMPILER arm-none-eabi-gcc)\nset(CMAKE_TRY_COMPILE_TARGET_TYPE STATIC_LIBRARY)\n```\n\nYou pass the file once at configure time with `-DCMAKE_TOOLCHAIN_FILE=`. Typical extras: the C++ and assembler compilers and the core flags (`-mcpu=cortex-m4 -mthumb`).\n\nWhy: at configure time CMake checks that the compiler works by building a small program. A normal test executable would need a startup file and linker script and fail, so the setting `STATIC_LIBRARY` makes it compile only.\n\nWatch out: the compiler choice is cached. After changing the toolchain file, configure again in a fresh build directory.",
+      "searchQuery": "CMake toolchain file cross compile arm-none-eabi CMAKE_SYSTEM_NAME Generic",
+      "refs": [
+        "CMake documentation: cmake-toolchains(7) (cross compiling)",
+        "CMake Tutorial (cmake.org), steps 1–4"
+      ]
+    },
+    {
+      "id": "bare-makefile-incremental-code",
+      "unit": "build-systems-cmake",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Both `main.o` and `uart.o` are up to date. You edit only `uart.c` and run `make`. Which commands run?\n\n```make\nCC = arm-none-eabi-gcc\nCFLAGS = -mcpu=cortex-m4 -mthumb -Os -g\nfw.elf: main.o uart.o\n\t$(CC) $(CFLAGS) -T link.ld main.o uart.o -o fw.elf\n%.o: %.c\n\t$(CC) $(CFLAGS) -c $< -o $@\n```",
+      "body": "Two commands: compile `uart.c` into `uart.o`, then link `fw.elf` again; `main.o` is not rebuilt.\n\n`uart.o` is older than `uart.c`, so the pattern rule fires for it. That makes `uart.o` newer than `fw.elf`, so the rule for `fw.elf` fires too. `main.o` is still newer than `main.c`, so its recipe is skipped.\n\nWatch out: if you edit `uart.h` instead, nothing happens, because no rule lists headers as prerequisites. Fix it by generating dependency files.\n\n```make\nCFLAGS += -MMD -MP\n-include main.d uart.d\n```\n\nTip: put the core flags (`-mcpu`, `-mthumb`, float ABI) in `CFLAGS` and pass them to the link command as well, as the `fw.elf` recipe does.",
+      "searchQuery": "Makefile incremental build only changed file recompiled relink pattern rule",
+      "refs": [
+        "GNU make manual, ch. 4 (Writing Rules)",
+        "cpq, Bare-metal programming guide (GitHub): Makefile: build automation"
+      ]
+    },
+    {
+      "id": "bare-cmakelists-firmware-code",
+      "unit": "build-systems-cmake",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "In this `CMakeLists.txt`, what does the `-T` link option do?\n\n```cmake\ncmake_minimum_required(VERSION 3.20)\nproject(fw C ASM)\nadd_executable(fw.elf main.c startup.c)\ntarget_link_options(fw.elf PRIVATE\n    -T${CMAKE_SOURCE_DIR}/link.ld -Wl,-Map=fw.map -Wl,--gc-sections)\n```",
+      "body": "It makes the linker use the project's own linker script, `link.ld`, instead of its default script.\n\nThe target `fw.elf` is linked with that script, so flash and RAM are laid out as the script says. The other two options write a map file and drop unused sections.\n\n`project(fw C ASM)` enables the assembler, which an assembly startup file needs.\n\nWatch out: `--gc-sections` can only drop functions and variables that have their own sections, so the compile step needs `-ffunction-sections -fdata-sections`. Also pass the core flags (`-mcpu`, `-mthumb`, float ABI) when linking, so the linker selects matching libraries.\n\nTip: `${CMAKE_SOURCE_DIR}` makes the script path absolute, so the build works from any build directory.",
+      "searchQuery": "CMakeLists firmware target_link_options -T linker script gc-sections map",
+      "refs": [
+        "CMake Tutorial (cmake.org), steps 1–4",
+        "CMake documentation: cmake-toolchains(7) (cross compiling)"
+      ]
+    },
+    {
+      "id": "bare-cmake-build-type-flags-code",
+      "unit": "build-systems-cmake",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A toolchain file sets the flags below. Which compiler flags apply for `cmake -B build -DCMAKE_BUILD_TYPE=Release` (ignoring `CMAKE_C_FLAGS`)?\n\n```cmake\nset(CMAKE_C_FLAGS_DEBUG   \"-Og -g3\")\nset(CMAKE_C_FLAGS_RELEASE \"-Os -DNDEBUG\")\n```",
+      "body": "`-Os -DNDEBUG`\n\nThe **build type** selects the matching `CMAKE_C_FLAGS_<TYPE>` variable. These are added after the general `CMAKE_C_FLAGS`.\n\nCMake's own defaults for GCC are `-g` for Debug and `-O3 -DNDEBUG` for Release. Firmware projects override them: Debug becomes `-Og -g3` for a good debugging experience, and Release becomes `-Os`, because `-O3` can grow code beyond flash. `-DNDEBUG` turns `assert()` into nothing.\n\nWatch out: with Makefile and Ninja generators the build type is fixed when you configure. To switch, run `cmake` again with the other type, ideally in a separate build directory.",
+      "searchQuery": "CMAKE_BUILD_TYPE Release Debug flags CMAKE_C_FLAGS_RELEASE -Os firmware",
+      "refs": [
+        "CMake documentation: cmake-toolchains(7) (cross compiling)",
+        "CMake documentation: CMAKE_BUILD_TYPE and CMAKE_<LANG>_FLAGS_<CONFIG> variables"
+      ],
+      "answer": "-Os -DNDEBUG",
+      "acceptedAnswers": [
+        "-DNDEBUG -Os"
+      ]
+    },
+    {
+      "id": "bare-objcopy-flash-address-code",
+      "unit": "build-systems-cmake",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Why does `st-flash write fw.bin` need an address argument, while programming `fw.elf` with OpenOCD does not?\n\n```sh\narm-none-eabi-objcopy -O binary fw.elf fw.bin\nst-flash write fw.bin 0x08000000\n```",
+      "body": "A `.bin` is raw bytes with no address information, so the tool must be told where to write them; ELF and Intel HEX files carry their own load addresses.\n\n**Flashing** means writing the image into the chip's flash, usually through the debug interface with a probe such as an ST-LINK. `objcopy -O ihex` makes a `.hex` file instead, a text format with address records and checksums. OpenOCD can take the ELF directly: `openocd -f interface/stlink.cfg -f target/stm32f4x.cfg -c \"program fw.elf verify reset exit\"`. Zephyr users run `west flash`.\n\nHere the address is the start of flash, where the vector table sits.\n\nWatch out: `objcopy -O binary` fills the gaps between sections with zeros. If the ELF also contains a section at a far-away address (such as a model array at `0x90000000`), the `.bin` becomes huge. Use `.hex` or the ELF for such images.",
+      "searchQuery": "objcopy binary hex st-flash write address OpenOCD program flashing firmware",
+      "refs": [
+        "cpq, Bare-metal programming guide (GitHub): Flash firmware",
+        "GNU binutils manual, objcopy (-O binary, --gap-fill)",
+        "OpenOCD User's Guide, Flash Programming"
+      ]
+    },
+    {
+      "id": "bare-optimization-level-tradeoff",
+      "unit": "build-systems-cmake",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "For Cortex-M firmware, which optimization level fits everyday debugging, which fits a release when flash is tight, and when would you pick `-O2` for the release?",
+      "body": "`-Og` for debugging, `-Os` for a release when flash is tight, and `-O2` for a release when speed matters and the extra flash fits.\n\n- `-O0` (no optimization): the biggest and slowest code, but every variable stays in memory and every line is steppable.\n- `-Og`: optimizations that keep debugging reasonable, with much of the speed.\n- `-Os`: like `-O2`, minus the steps that grow the code.\n- `-O2`: faster, and larger than `-Os`.\n\nOptimization changes the debugging view: variables show \"optimized out\", and code is reordered or inlined, so stepping jumps around. It also shrinks code a lot, so a firmware that fits at `-Os` may not at `-O0`.\n\nTip: speed-critical loops, such as filters or convolution kernels, can run noticeably faster at `-O2` than at `-Os`, but the gain varies from loop to loop. Measure the cycles.\n\nWatch out: bugs such as a missing `volatile` or undefined behavior can appear only in optimized builds, so test the build you ship.",
+      "searchQuery": "gcc optimization levels -O0 -Og -Os -O2 embedded size speed debugging trade-off",
+      "refs": [
+        "GCC manual, Options That Control Optimization",
+        "cpq, Bare-metal programming guide (GitHub): Makefile: build automation"
+      ]
+    },
+    {
+      "id": "bare-device-driver-definition",
+      "unit": "modular-firmware",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **device driver** in firmware, and what belongs in its **interface header**?",
+      "body": "A module that owns one peripheral or external device and hides its registers behind a small API (such as `init`, `read` and `write`), declared in an interface header.\n\n**Modular programming** splits a program into modules, each with a header (what it offers) and a `.c` file (how it works). The **interface header** lists only the functions and types other modules may use, and documents them.\n\n```c\n/* uart.h */\nvoid uart_init(uint32_t baud);\nvoid uart_write(const uint8_t *data, size_t len);\n```\n\nRegisters, pin choices and state stay inside `uart.c`.\n\nWhy it matters: the hardware can change without touching the callers, and each module can be tested alone.\n\nWatch out: do not put `#include \"stm32f4xx.h\"` or register pointers in the public header. That spreads the dependency on one chip to every file that includes it.",
+      "searchQuery": "device driver firmware module interface header init read write modular programming",
+      "refs": [
+        "Valvano, Vol. 1, ch. 5 (Modular Programming)",
+        "White, Making Embedded Systems 2e, ch. 2 (Creating a System Architecture)"
+      ]
+    },
+    {
+      "id": "bare-layered-architecture-concept",
+      "unit": "modular-firmware",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How is firmware split into a **layered architecture**, and in which direction may calls go?",
+      "body": "The application sits on top, drivers in the middle and the board support package (BSP) with the hardware at the bottom; each layer calls only the layer below it.\n\n- Application: the product's logic, which says `led_on()` and never touches a register.\n- Drivers: one module per device, with a clean API.\n- **Board support package (BSP)**: what is specific to this board, such as which pin has the LED, which UART is wired to which sensor, and the clock setup.\n\n**Hardware abstraction** is the idea that the layers above do not know which chip or board is underneath. Example: moving to a new board changes the BSP's pin table, while the application and the drivers stay as they were.\n\nNames vary: in ST's STM32Cube packages, \"BSP\" means board-level drivers for LEDs, buttons and sensors that sit *above* the vendor's MCU drivers. Either way, calls only go down.\n\nWatch out: if the application writes a register \"just this once\", the layering is broken for good. But too many thin layers cost flash, RAM and call overhead, so add a layer only where something really changes.",
+      "searchQuery": "layered firmware architecture application driver BSP hardware abstraction",
+      "refs": [
+        "Valvano, Vol. 1, ch. 5 (Modular Programming)",
+        "White, Making Embedded Systems 2e, ch. 2 (Creating a System Architecture)"
+      ]
+    },
+    {
+      "id": "bare-static-private-state-code",
+      "unit": "modular-firmware",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "`led.c` keeps its state in `static uint8_t level;`, and `main.c` tries to read it with `extern uint8_t level;`. What happens, and why is that the intended behavior?\n\n```c\n/* led.c */\nstatic uint8_t level;\nvoid led_set(uint8_t v) { level = v; }\n/* main.c */\nextern uint8_t level;\nint main(void) { return level; }\n```",
+      "body": "The link fails with an undefined reference to `level`: `static` makes the variable private to `led.c`, so main must use an accessor function.\n\nA `static` name at file scope has internal linkage. The linker never sees it as a global symbol (`nm` shows it as lowercase `b`, if the optimizer has not removed it), so `main.c`'s `extern` finds no definition.\n\nWhy it matters: when a module's state is private, only that module can change it, and its own functions can keep it consistent. Two modules may each have their own `static` variable with the same name. A shared global can be changed from anywhere, including an interrupt handler, and such bugs are hard to find.\n\nTip: export a function such as `uint8_t led_get(void)` instead. If an interrupt also touches the state, the accessor is the one place to protect it.",
+      "searchQuery": "C static variable file scope private module state extern link error accessor",
+      "refs": [
+        "Valvano, Vol. 1, ch. 5 (Modular Programming)"
+      ]
+    },
+    {
+      "id": "bare-driver-fake-pin-test-code",
+      "unit": "modular-firmware",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This LED driver receives its pin-write function as a parameter, so the same driver code can run in a test on a PC (host demo). What does the program print?\n\n```c\n#include <stdbool.h>\n#include <stdio.h>\ntypedef void (*pin_write_fn)(bool level);\nstatic pin_write_fn s_write;\nvoid led_init(pin_write_fn w) { s_write = w; }\nvoid led_set(bool on)         { s_write(on); }\nstatic void fake_pin(bool l)  { printf(\"pin=%d\\n\", l); }\nint main(void) { led_init(fake_pin); led_set(true); led_set(false); }\n```",
+      "body": "`pin=1` then `pin=0`.\n\nThe driver never mentions a register. On the MCU, `led_init` receives a function that writes the BSRR; in the test it receives a fake that prints (or records) the calls. The driver code itself is identical in both.\n\nKey idea: passing the hardware access in as a function pointer is one way to build a **hardware abstraction**. The logic of a driver, such as blink patterns, debounce counters or protocol state machines, can then be run and checked on a PC with a debugger and sanitizers, without a board.\n\nWatch out: if `led_init` is never called, `s_write` is `NULL` and the first `led_set` makes a call through a null pointer, which crashes on a PC and faults on the MCU.",
+      "searchQuery": "unit test firmware driver on PC fake hardware function pointer abstraction C",
+      "refs": [
+        "Valvano, Vol. 1, ch. 5 (Modular Programming)",
+        "White, Making Embedded Systems 2e, ch. 2 (Creating a System Architecture)"
+      ]
+    },
+    {
+      "id": "bare-super-loop-vs-rtos-tradeoff",
+      "unit": "modular-firmware",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Firmware must read a sensor every 10 ms, blink an LED and parse serial commands. When is a **super-loop** enough, and when should you move to a small real-time operating system (RTOS)?",
+      "body": "A super-loop is enough while each pass is short, deadlines are loose and there are few activities; move to an RTOS when long or blocking work would delay urgent work, or when tasks and timing rules keep multiplying.\n\nA **super-loop** is one endless `while (1)` that calls each module's update function in turn, with timing from interrupts or a tick flag. It needs no extra RAM or tools. But the worst-case delay for any job is the length of the whole loop: a 50 ms display redraw inside the loop makes a 10 ms sensor read late.\n\nMitigations: handle the urgent parts in interrupts, write drivers as non-blocking state machines, and split long jobs into small steps.\n\nAn RTOS runs several tasks by priority and lets an urgent one preempt a long one. The cost is a stack per task, more flash, and the care that locks and shared data need (priority inversion, for one).",
+      "searchQuery": "super-loop vs RTOS embedded firmware architecture limits latency tasks",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 2 (Creating a System Architecture)",
+        "Valvano, Vol. 1, ch. 5 (Modular Programming)"
+      ]
+    },
+    {
+      "id": "bare-driver-binding-tradeoff",
+      "unit": "modular-firmware",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "To test a driver on a PC, should the hardware access be swapped at link time (a different `hal_gpio.c` for the PC build) or at run time (a table of function pointers)?",
+      "body": "Link-time swapping wins for most firmware: no run-time cost, no pointer to forget to set, and the production binary has no test hooks; use function pointers when one binary must drive different devices at run time.\n\nWith link-time swapping, the header `hal_gpio.h` declares `hal_gpio_write(pin, level)`. The target build links `hal_gpio_stm32.c`, and the test build links `hal_gpio_fake.c`, which records the calls.\n\nWith function pointers, every call is an indirect branch that the compiler cannot inline, and the table needs RAM unless it is declared `const` (then it sits in flash). In return, one binary can choose at run time, for example talking to the same sensor over SPI or I2C through two sets of functions.\n\nTip: start with link-time swapping, and switch to pointers only when you actually need a run-time choice.",
+      "searchQuery": "link-time vs run-time binding driver testing function pointer table hal swap",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 2 (Creating a System Architecture)",
+        "Valvano, Vol. 1, ch. 5 (Modular Programming)"
+      ]
+    }
+  ]
+}

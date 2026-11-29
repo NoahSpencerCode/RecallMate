@@ -1,0 +1,234 @@
+{
+  "module": "embedded-linux-edge-socs",
+  "checker": "independent checker (Claude)",
+  "verdicts": [
+    {
+      "id": "elinux-embedded-linux-definition",
+      "verdict": "fixed",
+      "note": "The card defined embedded Linux as always a custom image, which contradicts the stock-image trade-off card. It also said server software 'runs unchanged', but binaries must be rebuilt for the board's CPU, as the SDK card's Exec format error shows. Hedged the answer, widened the image-size range and mentioned stock distributions for prototypes."
+    },
+    {
+      "id": "elinux-cortex-a-definition",
+      "verdict": "fixed",
+      "note": "The answer line covered only Cortex-A, not how it differs from Cortex-M, which the prompt asks. 'A Cortex-M4 has none of the DRAM Linux needs' was too absolute: some M4 parts drive external SDRAM, and mainline Linux has a no-MMU mode for large Cortex-M parts. Added the Cortex-M half and the no-MMU caveat."
+    },
+    {
+      "id": "elinux-mmu-os-adds",
+      "verdict": "fixed",
+      "note": "It said the OS offers services 'you would otherwise write yourself', but an RTOS such as Zephyr has a TCP/IP stack and file systems. Reworded to a far larger ready-made stack and said what an RTOS does have."
+    },
+    {
+      "id": "elinux-misconception-faster-mcu",
+      "verdict": "fixed",
+      "note": "The title showed literal backslash-quote characters, since the markup only treats \\$ as an escape. 'Never to MCU levels' was stated as an absolute. The sleep-power bullet gave only idle figures, though a suspended system still refreshes its DRAM. PREEMPT_RT, a unit-1 term, was called a 'patch set' (it has been mainline since 6.12) and was never defined. Fixed all four."
+    },
+    {
+      "id": "elinux-tradeoff-smart-camera",
+      "verdict": "fixed",
+      "note": "Used NPU and memory bandwidth before their cards, and 'gigabytes-class DRAM bandwidth' was vague. A camera captures and encodes video rather than decoding it. Reworded the prompt and answer, and said 8-bit RGB to account for the 3 bytes per pixel."
+    },
+    {
+      "id": "elinux-tradeoff-robot-hybrid",
+      "verdict": "fixed",
+      "note": "This was a third checkpoint (the README allows 1 or 2) and it overlaps the final RT trade-off, so I removed its checkpoint flag. It credited the co-processor's predictability to having no MMU, but the cause is that Linux does not schedule it. 'The STM32MP1 family pairs A7 cores with an M4' is wrong for the STM32MP13, which has no M4 (checked ST docs), so the example now names the STM32MP15. Also hedged 'PREEMPT_RT can hold a 1 ms loop'."
+    },
+    {
+      "id": "boot-rom-definition",
+      "verdict": "fixed",
+      "note": "'The ROM cannot know the DRAM settings' is not universal: the i.MX6 ROM sets up DDR from the DCD table in the image header (checked). 'Pins or fuses ... in a fixed order' was muddled. GPU was used before its card. Fixed all three."
+    },
+    {
+      "id": "boot-u-boot-definition",
+      "verdict": "fixed",
+      "note": "Used 'device tree blob' and 'kernel command line' before the boot-chain card defines them, so I added glosses. Softened 'most widely used' to 'most common'."
+    },
+    {
+      "id": "boot-chain-concept",
+      "verdict": "fixed",
+      "note": "The prompt asked about any embedded Linux board, but Raspberry Pi and many 64-bit Arm boards differ: some have no SPL or U-Boot, others add secure-firmware stages. Restricted the prompt to a typical U-Boot board and noted the variants. The answer listed the root file system as something that runs, and 'finds root only through the command line' was overstated. Also fixed a comma splice and glossed /dev/mmcblk0p2."
+    },
+    {
+      "id": "boot-systemd-analyze-code",
+      "verdict": "fixed",
+      "note": "The illustrative blame output listed network-online.target at 4.8 s, but blame only times units that pass through an activating state, and targets do not (man page). The usual culprit is systemd-networkd-wait-online.service, so the output now shows that. systemd, targets and dmesg were used before their cards, so I added glosses. Grammar: 'a faster storage'."
+    },
+    {
+      "id": "boot-init-systemd-vs-busybox-tradeoff",
+      "verdict": "fixed",
+      "note": "BusyBox was never defined, and 'minimal Buildroot image' named Buildroot two units early. Reworded systemd's 'a few MiB' as several MiB more than BusyBox."
+    },
+    {
+      "id": "dt-compatible-string-definition",
+      "verdict": "fixed",
+      "note": "It claimed a device with a mistyped compatible string 'never appears under /sys'. The device is still created there, with no driver bound. It also used /dev and /sys before their card. Reworded."
+    },
+    {
+      "id": "dt-driver-binding-concept",
+      "verdict": "fixed",
+      "note": "It said every driver exposes both a /dev node and sysfs attributes, but many use only one. 'dmesg shows probe success or failure for each driver' was overstated, since most drivers print nothing when a probe succeeds. Fixed both."
+    },
+    {
+      "id": "dt-modprobe-i2c-dev-code",
+      "verdict": "fixed",
+      "note": "If i2c-dev is built into the kernel, the lsmod check shows nothing even though /dev/i2c-* exist. Added that condition."
+    },
+    {
+      "id": "dt-smbus2-read-chip-id-code",
+      "verdict": "fixed",
+      "note": "The errno for an absent device depends on the controller driver: i2c-bcm2835 returns EREMOTEIO (121) and i2c-imx returns ENXIO (6) (checked kernel source and the fault-codes doc). There was also an unstated condition: if a kernel driver is bound to 0x76, as in the earlier device tree card, i2c-dev's I2C_SLAVE ioctl returns EBUSY. Added that to the prompt and the watch-out."
+    },
+    {
+      "id": "dt-libgpiod-output-code",
+      "verdict": "fixed",
+      "note": "Value.ACTIVE drives the line high only when the line is active-high, the default, so I stated that condition. Checked the API against the libgpiod v2 examples and the release behavior against the kernel uAPI doc."
+    },
+    {
+      "id": "dt-userspace-vs-kernel-driver-tradeoff",
+      "verdict": "fixed",
+      "note": "'Cannot use the interrupt line directly' is wrong: user space can wait for the interrupt pin as a libgpiod edge event. 'Nothing arbitrates access' is also wrong: the I2C core serializes each transfer, and only multi-step register sequences can interleave. Softened 'most common sensors have drivers' to 'many', and glossed spidev."
+    },
+    {
+      "id": "build-embedded-build-system-definition",
+      "verdict": "fixed",
+      "note": "'Changing one package rebuilds only what depends on it' holds for Yocto, but the Buildroot manual says Buildroot does not track this, and the claim contradicted the quick-start card. Changed 'same inputs give the same image' to 'repeatable', since builds are not bit-for-bit reproducible by default. Glossed QEMU."
+    },
+    {
+      "id": "build-yocto-structure-concept",
+      "verdict": "fixed",
+      "note": "Cited meta-raspberrypi as a vendor BSP, but it is maintained by the community. Newer Yocto releases set MACHINE through config fragments, so 'set in local.conf' became 'usually set in local.conf'."
+    },
+    {
+      "id": "build-buildroot-quickstart-code",
+      "verdict": "fixed",
+      "note": "It said that after toolchain or architecture changes 'you may need make clean', but the Buildroot manual says a complete rebuild is needed (checked). Also checked that start-qemu.sh is generated, in Buildroot's post-image script."
+    },
+    {
+      "id": "build-yocto-quickbuild-code",
+      "verdict": "fixed",
+      "note": "'Takes hours on a typical workstation' is overstated for core-image-minimal on a modern machine, where reports range from about 30 minutes to several hours, so I hedged it. Added that the setup script changes into build/."
+    },
+    {
+      "id": "build-buildroot-vs-yocto-tradeoff",
+      "verdict": "fixed",
+      "note": "Listed 'produces an SDK' as a Yocto advantage, but Buildroot has make sdk (per its manual and the SDK card). Hedged both build-time figures as typical for small systems."
+    },
+    {
+      "id": "build-vendor-image-vs-custom-tradeoff",
+      "verdict": "fixed",
+      "note": "Named Raspberry Pi OS, JetPack and Jetson three units before they are introduced, so I added glosses. 'And a desktop' is wrong for Raspberry Pi OS Lite, so it now says 'often'."
+    },
+    {
+      "id": "xdev-sdk-sysroot-definition",
+      "verdict": "fixed",
+      "note": "'Linking against the host's libraries' misstated the failure: a cross linker rejects x86 libraries outright. The real risk is target libraries of a different version, so I rewrote that part."
+    },
+    {
+      "id": "xdev-systemd-unit-code",
+      "verdict": "fixed",
+      "note": "'Restarts if ... killed by a signal' left out that SIGHUP, SIGINT, SIGTERM and SIGPIPE count as clean exits and do not trigger on-failure (checked systemd.service)."
+    },
+    {
+      "id": "xdev-readonly-rootfs-fstab-code",
+      "verdict": "fixed",
+      "note": "The fstab snippet was fenced as sh, so I changed the fence to text. noatime appears in the snippet but was never explained; added it to the flash-wear tip."
+    },
+    {
+      "id": "xdev-ab-update-tradeoff",
+      "verdict": "fixed",
+      "note": "The tip said the bootloader can 'roll back' with either layout, but a single-slot design has no old image to return to. It can only fall back to recovery."
+    },
+    {
+      "id": "soc-npu-definition",
+      "verdict": "fixed",
+      "note": "The AI HAT+ carries a Hailo-8 or a Hailo-8L, depending on the model. Replaced 'activations, pooling', which are not taught yet, with 'common neural-network layers'."
+    },
+    {
+      "id": "soc-tops-definition",
+      "verdict": "fixed",
+      "note": "10^12 in the answer line was plain text, not math markup."
+    },
+    {
+      "id": "soc-npu-efficiency-concept",
+      "verdict": "fixed",
+      "note": "The prompt used the British 'maths'. 'Reads each from memory once' and 'applies only while the data fits' were stated as absolutes; hedged both."
+    },
+    {
+      "id": "soc-peak-tops-bandwidth-problem",
+      "verdict": "fixed",
+      "note": "The card wrote $4 \\times 10^9 / 25 \\times 10^6$, which evaluates left to right to 1.6e14, not 160. Added parentheses and the break-even figure of 1,000 MACs per byte. Rechecked the arithmetic in Python."
+    },
+    {
+      "id": "soc-npu-vs-gpu-tradeoff",
+      "verdict": "fixed",
+      "note": "CNN was never spelled out, and CNNs are not taught until tier 4, so I expanded it. 'Delivers the most inferences per joule' stated a rule of thumb as always true; it now says 'usually'."
+    },
+    {
+      "id": "rpij-raspberry-pi-5-definition",
+      "verdict": "fixed",
+      "note": "'A weaker supply can cause throttling' is not what Raspberry Pi documents: on a 3 A supply the Pi 5 limits USB to 600 mA in total and disables USB boot (checked). The 27 W supply outputs 5.1 V. Also removed a duplicated sentence."
+    },
+    {
+      "id": "rpij-jetson-jetpack-definition",
+      "verdict": "fixed",
+      "note": "Used 'CUDA cores' without saying what they are, so I added a gloss. Narrowed 'the layer under almost every GPU-accelerated framework' to frameworks' NVIDIA GPU support."
+    },
+    {
+      "id": "rpij-two-stacks-example",
+      "verdict": "fixed",
+      "note": "ONNX and TensorRT were used without definitions. 'The Pi path needs every layer supported' contradicted the trade-off card's CPU fallback. The card also left out that the Hailo compile step quantizes the model. Fixed all three."
+    },
+    {
+      "id": "rpij-nvpmodel-code",
+      "verdict": "fixed",
+      "note": "'nvpmodel -q --verbose' is not in NVIDIA's power guide, so I removed it. Added the documented catch that once jetson_clocks has run, the power mode cannot change without a reboot."
+    },
+    {
+      "id": "rpij-power-budget-problem",
+      "verdict": "fixed",
+      "note": "Energy = power / rate holds only if each board draws its rated power, which the problem did not state; added that assumption. The answer line now names the allowed configurations, as the prompt asks."
+    },
+    {
+      "id": "rpij-pi-vs-jetson-tradeoff",
+      "verdict": "fixed",
+      "note": "'Transformer models' are not taught until tier 4; replaced with 'newer model types'."
+    },
+    {
+      "id": "rt-preempt-rt-definition",
+      "verdict": "fixed",
+      "note": "'In mainline since 6.12' holds only for x86, arm64 and RISC-V. 32-bit Arm, which this module uses elsewhere, came much later (7.1, per Phoronix). Qualified the claim."
+    },
+    {
+      "id": "rt-sched-fifo-definition",
+      "verdict": "fixed",
+      "note": "A FIFO task that never blocks starves only its own CPU, not 'everything else'. The 95% throttle is now enforced by the fair deadline server (50 ms per 1 s, checked in kernel source), so I reworded it to the effect both mechanisms share. 'Always beats normal tasks' contradicted that safety net. Named RLIMIT_RTPRIO."
+    },
+    {
+      "id": "rt-cyclictest-code",
+      "verdict": "fixed",
+      "note": "It treated Max under 200 µs as meeting the deadline, ignoring the task's own run time after waking; added the remaining 88 µs budget. Checked the options against the cyclictest man page."
+    },
+    {
+      "id": "rt-cpu-governor-code",
+      "verdict": "fixed",
+      "note": "The answer line did not say why the setting changes latency, which the prompt asks. Governors act per policy, often per cluster, not per core. Added that schedutil raises the clock to maximum for RT tasks (kernel cpufreq doc)."
+    },
+    {
+      "id": "rt-perf-record-code",
+      "verdict": "fixed",
+      "note": "'The largest share gives the biggest gain' needs the condition 'for the same speed-up factor'. With -g, perf report shows both Children and Self columns, so a lone 62.31% is ambiguous. The frame-pointer fix is -fno-omit-frame-pointer, not -g."
+    },
+    {
+      "id": "rt-linux-vs-mcu-coprocessor-tradeoff",
+      "verdict": "fixed",
+      "note": "The tip had the data flow backwards ('send setpoints and results to Linux'). The isolation sentence implied isolcpus also steers interrupts, which is a separate IRQ-affinity step. It credited predictability partly to the MCU having no MMU. Fixed all three."
+    }
+  ],
+  "summary": {
+    "reviewed": 60,
+    "ok": 16,
+    "fixed": 44,
+    "dropped": 0,
+    "added": 0,
+    "notes": "Ran the two Python snippets (cmdline parse, tegrastats parse) with python3 and got the stated output. Recomputed in Python the frame size and 30 fps copy rate, the TOPS example, the Horowitz ratios, the bandwidth and compute ceilings, energy per inference, Amdahl, the systemd-analyze sum and the cyclictest run time. Checked by web search or upstream source: MELP 3e chapter titles (1, 10 and 21); the STM32MP13 having no M4; systemd-analyze blame and Restart= semantics (man pages); the NACK codes of i2c-bcm2835 and i2c-imx and i2c-dev's EBUSY (kernel source); GPIO uAPI release behavior and sysfs deprecation (kernel docs); the libgpiod v2 API (upstream example); Buildroot's rebuild rules, make sdk, external-tree files and start-qemu.sh (manual and source); Yocto quick build for 5.0 and current releases; dtc's I2C unit-address check (dtc source); Pi 5 power behavior; AI HAT+ chips; the Orin Nano Super table; nvpmodel, jetson_clocks and VDD_IN (Jetson r36.4 docs); cpufreq governors; cyclictest options; sched(7); the fair-server default (kernel source); PREEMPT_RT architecture support; the Horowitz DOI; and the i.MX6 DCD. Checkpoints cut from 3 to 2 (boot-chain-concept and rt-linux-vs-mcu-coprocessor-tradeoff). Not verified: exact perf report layout beyond Children and Self, MELP section contents, Hailo compiler internals beyond quantization, and the systemd footprint figure. No Linux host was available, so the shell snippets were checked against man pages and docs, not run."
+  }
+}

@@ -1,0 +1,755 @@
+{
+  "profession": "embedded-ai",
+  "module": "low-power-design",
+  "tier": 2,
+  "cards": [
+    {
+      "id": "lp-power-budget-definition",
+      "unit": "power-budget-basics",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **power budget** for a battery-powered device?",
+      "body": "A table that lists every consumer in the device with its average current (or power), adds them up to the device total, and shows which consumer dominates.\n\nYou build it by splitting the device into parts (MCU, radio, sensors, regulator, board leakage), estimating or measuring each part's average current, and summing. The sum, compared with the battery's capacity, tells you whether the device meets its life target.\n\nWhy: Battery life is set by the total, so shaving a small line saves little. Look at the biggest lines first.\n\nWatch out: Use average current for every line, not peak current. A radio that draws 10 mA for a few milliseconds each minute belongs in the table at its time-weighted average, which is far smaller.",
+      "searchQuery": "power budget table battery device average current consumers",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-quiescent-current-definition",
+      "unit": "power-budget-basics",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **quiescent current** of a voltage regulator?",
+      "body": "The current the regulator draws from its input just to run its own circuitry, with no load connected.\n\nIt is a fixed tax paid all the time. General-purpose LDOs draw from tens of µA up to several mA (the AMS1117 found on many hobby boards draws about 5 mA), while parts designed for battery devices list well under 1 µA to a few µA.\n\nExample: An AMS1117's 5 mA alone would empty a 2,000 mAh battery in about 17 days ($2000/5 = 400\\,\\mathrm{h}$), even with the MCU asleep and drawing almost nothing.\n\nWatch out: Quiescent current is specified at a given input voltage, temperature and (often) light load. It can rise when the regulator is near dropout, so check the datasheet graph, not only the headline number.",
+      "searchQuery": "regulator quiescent current definition LDO low Iq battery",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)",
+        "Scherz & Monk 4e, ch. 11 (Voltage Regulators and Power Supplies)"
+      ]
+    },
+    {
+      "id": "lp-sensor-node-consumers",
+      "unit": "power-budget-basics",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "A battery sensor node's consumption splits into which six parts?",
+      "body": "MCU active, MCU sleep, radio, sensors, regulator quiescent current and leakage.\n\nThe three terms you need to read a budget:\n- **Active current**: what the MCU draws while it runs code.\n- **Sleep current**: what the MCU draws while it sleeps, with only timers or wake-up logic running. A device's sleep current adds everything else that stays on.\n- **Average current**: the time-weighted mean of everything over a full period. It decides battery life.\n\nWhy: Each part dominates in a different regime. The radio and the MCU's active current dominate when the device is busy. Sleep current, regulator quiescent current and leakage dominate when it is idle, and a battery node spends most of its time idle.\n\nTip: When a budget looks wrong, ask which of the six parts you forgot. Leakage through pull-up resistors and regulator quiescent current are the usual forgotten ones.",
+      "searchQuery": "battery sensor node power consumers MCU radio sensor regulator leakage",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage)",
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-mcu-current-magnitudes",
+      "unit": "power-budget-basics",
+      "kind": "numbers",
+      "difficulty": 3,
+      "title": "Roughly what run current per MHz and what deep-sleep current should you expect from an ultra-low-power MCU?",
+      "body": "Tens of µA/MHz while running, and about 1 to 10 µA in the deepest sleep that keeps the RTC and RAM.\n\n**µA/MHz** is the run current divided by the clock frequency, a convenient way to compare MCUs. At $50\\,\\mu\\mathrm{A/MHz}$ and $80\\,\\mathrm{MHz}$ the core draws $50 \\times 80 = 4000\\,\\mu\\mathrm{A} = 4\\,\\mathrm{mA}$.\n\nConditions: typical Cortex-M parts at about 3 V, running from flash with the peripherals off. The best low-power parts reach a few µA/MHz, and general-purpose parts without low-power design can be several times worse than \"tens\". Datasheet figures also depend on temperature and on which peripherals are enabled.\n\nKey idea: Running is about 1,000 times more expensive than deep sleep (mA versus µA). That ratio is why firmware spends as much time asleep as it can.",
+      "searchQuery": "ultra low power MCU run current uA per MHz deep sleep current typical",
+      "asOf": "2026-11-28",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage)"
+      ]
+    },
+    {
+      "id": "lp-radio-current-magnitudes",
+      "unit": "power-budget-basics",
+      "kind": "numbers",
+      "difficulty": 3,
+      "title": "Roughly how much current does a low-power BLE chip draw while transmitting or receiving, compared with a Wi-Fi radio?",
+      "body": "A few mA, up to about 10 mA, for a low-power BLE chip; a Wi-Fi radio draws tens of mA to about 100 mA receiving and 100 to 300 mA transmitting.\n\n**Radio power** is usually the largest single item while the device is active. A low-power BLE chip at the common 0 dBm output level (decibels relative to 1 mW, so 1 mW of radio output) draws roughly $4\\text{--}7\\,\\mathrm{mA}$ at 3 V with its on-chip buck converter, and more with an LDO; the nRF52840 lists 4.8 mA transmitting and 4.6 mA receiving. A Wi-Fi SoC such as the ESP32 lists 180 to 240 mA transmitting and 95 to 100 mA receiving.\n\nConditions: single-chip radios around 3 V, 0 dBm for BLE and normal Wi-Fi transmit power. Exact values vary with output power, supply scheme (buck converter or LDO) and chip, so read the datasheet's current table.\n\nWatch out: A combined Wi-Fi and Bluetooth chip is not a low-power BLE chip. The ESP32 lists 130 mA for BLE transmit at 0 dBm, because much of the chip stays on.\n\nWhy it matters: Radios are on only in short bursts, so what counts is current times airtime. A BLE advertising event lasts a few ms, while joining a Wi-Fi network keeps the radio at around 100 mA for hundreds of milliseconds or more.",
+      "searchQuery": "BLE radio current mA versus Wi-Fi current mA transmit receive",
+      "asOf": "2026-11-28",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage)",
+        "https://docs.nordicsemi.com/r/bundle/ps_nrf52840/page/keyfeatures_html5.html",
+        "https://documentation.espressif.com/esp32_datasheet_en.html"
+      ]
+    },
+    {
+      "id": "lp-budget-table-problem",
+      "unit": "power-budget-basics",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A sensor node's average currents are: MCU active 15 µA, MCU sleep 2 µA, radio 40 µA, sensors 3 µA, regulator quiescent 25 µA, leakage 1 µA. What is the total, and which consumer dominates?",
+      "body": "Total $86\\,\\mu\\mathrm{A}$; the radio dominates with $40\\,\\mu\\mathrm{A}$ (47%).\n\nSum: $15 + 2 + 40 + 3 + 25 + 1 = 86\\,\\mu\\mathrm{A}$. Shares: radio $40/86 \\approx 47\\%$, regulator $25/86 \\approx 29\\%$, MCU active $15/86 \\approx 17\\%$, everything else about 7%.\n\nKey idea: The runner-up is often the cheaper fix. Swapping a $25\\,\\mu\\mathrm{A}$ regulator for a $1\\,\\mu\\mathrm{A}$ one saves $24\\,\\mu\\mathrm{A}$ (28% of the total) with no firmware change, while halving the radio's average current needs protocol changes.\n\nTip: Rank the table, then compute what each plausible fix would save. The biggest line is not always the easiest win.",
+      "searchQuery": "power budget table dominant consumer sensor node problem",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage)"
+      ]
+    },
+    {
+      "id": "lp-ldo-quiescent-problem",
+      "unit": "power-budget-basics",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A node's MCU sleeps at 3 µA, and its LDO has 60 µA of quiescent current. Ignore all other loads. What share of the sleeping node's battery current is the regulator, and how much lower is the total if the LDO is replaced by a 1.5 µA part?",
+      "body": "95% (60 of 63 µA); the total falls from 63 µA to 4.5 µA, 14 times lower.\n\nAt light load, an LDO's input current is its load current plus its quiescent current. Before: $3 + 60 = 63\\,\\mu\\mathrm{A}$, so the regulator's share is $60/63 = 95\\%$. After: $3 + 1.5 = 4.5\\,\\mu\\mathrm{A}$, and $63/4.5 = 14$.\n\nWhy: In deep sleep the MCU is so frugal that any always-on part with a larger current sets the floor. Fixing the MCU's sleep mode further would gain almost nothing here.\n\nWatch out: This ratio applies to the sleeping part of the cycle only. The overall gain depends on how much of the average comes from sleep, which the next units cover.",
+      "searchQuery": "LDO quiescent current dominates sleep current problem low Iq swap",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage)"
+      ]
+    },
+    {
+      "id": "lp-sleep-mode-definition",
+      "unit": "sleep-modes",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **sleep mode** on a microcontroller?",
+      "body": "A low-power state in which the CPU's clock is stopped but the peripherals, the other clocks and all memory keep running, so any enabled interrupt wakes it almost at once.\n\nOn a Cortex-M core, software enters it with the `WFI` or `WFE` instruction while the SLEEPDEEP bit of the System Control Register is clear. Only the CPU's own switching power is saved, so the saving is moderate (the current drops, typically to a fraction of the run current, not to µA).\n\nWhy: Because every clock and every byte of RAM is still alive, nothing needs to be restored on wake-up. The CPU resumes at the next instruction, or in the interrupt handler, within a few clock cycles.\n\nTip: Sleep mode is a safe default for an idle loop. Use deeper modes when the idle periods are long enough to repay their wake-up cost and the peripherals you need still run in them.",
+      "searchQuery": "microcontroller sleep mode CPU clock stopped peripherals running Cortex-M",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §9.2 Low power features",
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-standby-mode-definition",
+      "unit": "sleep-modes",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **standby mode**, and what happens to RAM and to the program when the chip wakes from it?",
+      "body": "Standby powers off the core logic (**power gating**), so RAM is normally lost and waking up behaves like a reset.\n\n**Power gating** means cutting the supply to a block with a switch, which removes its leakage as well as its switching. In standby only a tiny always-on part stays powered: the wake-up logic, often the RTC and a few backup registers. Some parts can also keep a small block of SRAM powered, which is called **SRAM retention**.\n\nVendors call it standby, shutdown or hibernate, and the exact contents kept differ per chip. Current drops to a fraction of a µA to a few µA, and wake-up latency is the longest of any mode because the chip restarts, runs the reset handler and re-initializes.\n\nWatch out: After waking, `main()` starts from the top. Read the chip's reset-source or standby flags to tell a standby wake-up from a cold boot, and restore any state you saved in backup registers or retained RAM.",
+      "searchQuery": "standby mode power gating RAM lost reset wakeup SRAM retention MCU",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-stop-mode-concept",
+      "unit": "sleep-modes",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What does **deep sleep (stop mode)** keep and what does it stop, and what must firmware do after waking?",
+      "body": "It stops the high-speed clocks (oscillators and PLL) but keeps RAM and registers powered, so the program resumes where it was and must then restore the fast clock.\n\nBecause SRAM and CPU registers stay powered, nothing is lost. Because the clocks are stopped, only a few **wake-up sources** work, such as an RTC alarm, a GPIO edge, a low-power timer, or a UART built to keep receiving in deep sleep. Other peripherals stop. On a Cortex-M part you enter it by setting the SLEEPDEEP bit, choosing stop in the vendor's power-control register, and executing `WFI` or `WFE`.\n\nThe **wake-up latency** is longer than for plain sleep, typically microseconds to a few hundred µs, because the regulator and an oscillator must restart and settle. Most parts wake on an internal RC oscillator because it starts quickly; restarting a crystal oscillator and the PLL afterward can take a millisecond or more.\n\nWatch out: After waking, the system clock is often that internal oscillator, not the PLL setting you had before. Run your clock setup again before using fast peripherals, or timing and baud rates will be wrong.",
+      "searchQuery": "stop mode deep sleep keeps RAM stops clocks wake-up latency restore PLL",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §9.2 Low power features"
+      ]
+    },
+    {
+      "id": "lp-wfi-race-code",
+      "unit": "sleep-modes",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "A flag `ready` is set by an ISR. Assume CMSIS on a Cortex-M. What can go wrong here, and how do you fix it?\n\n```c\nvolatile uint8_t ready;\nvoid wait_for_work(void) {\n    if (!ready) {\n        __WFI();\n    }\n}\n```",
+      "body": "If the ISR runs between the test and `__WFI()`, the core sleeps with `ready` already set (a lost wake-up); mask interrupts with PRIMASK around the test and the `__WFI()`.\n\nIf the ISR sets `ready` just after `if (!ready)` has read 0, the `__WFI()` still executes and sleeps until some other interrupt arrives, possibly never.\n\nFix:\n```c\n__disable_irq();\nif (!ready) {\n    __WFI();\n}\n__enable_irq();\n```\n\nWhy it works: `WFI` wakes when an interrupt becomes pending even if PRIMASK is set. The handler does not run until `__enable_irq()`, so the interrupt cannot slip into the gap, and a pending one ends the sleep immediately.\n\nWatch out: This also gives you a safe place to restore clocks after waking, before any handler runs.",
+      "searchQuery": "WFI race condition lost wakeup disable_irq Cortex-M check flag before sleep",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §9.3 Using WFI and WFE instructions in programming"
+      ]
+    },
+    {
+      "id": "lp-sleep-on-exit-code",
+      "unit": "sleep-modes",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "On a Cortex-M with CMSIS, `SystemCoreClock` is the core clock in Hz, below about 167 MHz so that `SystemCoreClock / 10` fits SysTick's 24-bit reload. What does this program do after the first SysTick interrupt, and does the `for` loop ever run?\n\n```c\nvolatile uint32_t ticks;\nvoid SysTick_Handler(void) { ticks++; }\nint main(void) {\n    SysTick_Config(SystemCoreClock / 10u);\n    SCB->SCR |= SCB_SCR_SLEEPONEXIT_Msk;\n    __WFI();\n    for (;;) { }\n}\n```",
+      "body": "In normal operation the `for` loop never runs: after each handler returns, the core goes straight back to sleep, and `ticks` is incremented 10 times per second.\n\n**Sleep-on-Exit** (the SLEEPONEXIT bit of the System Control Register, bit 1) makes the core enter sleep when it returns from the last exception handler to Thread mode, instead of resuming the interrupted code. The Cortex-M3 manual notes that it sleeps without popping the stacked registers, so the next interrupt is taken without pushing them again.\n\nWhy it matters: For designs where all work happens in interrupt handlers, it saves the exit and re-entry cost, and the idle loop no longer runs.\n\nWatch out: Keep the loop anyway. The core can still return to Thread mode in some cases, such as under a debugger, so it needs somewhere safe to go. A handler that wants main-loop code to run must clear SLEEPONEXIT; the core then returns to Thread mode after the `__WFI()`.",
+      "searchQuery": "Cortex-M sleep on exit SLEEPONEXIT SCR interrupt driven low power",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §9.2 Low power features (Sleep-on-Exit)",
+        "Arm Cortex-M3 Technical Reference Manual (Power Management: sleep-on-exit)"
+      ]
+    },
+    {
+      "id": "lp-wfe-event-code",
+      "unit": "sleep-modes",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On a Cortex-M with CMSIS, the event register starts in an unknown state. When does the third line return?\n\n```c\n__SEV();\n__WFE();\n__WFE();\n```",
+      "body": "Only when a real event or an interrupt arrives: the first `__WFE()` consumes the event set by `__SEV()` and returns at once, and the second one sleeps.\n\n`WFE` (wait for event) differs from `WFI`. The core has a one-bit **event register**. `__SEV()` sets it. If it is set, `__WFE()` clears it and returns immediately. Otherwise `__WFE()` sleeps until an event arrives (a `SEV` from software or another core, or an event signal from the hardware) or an interrupt that would normally be taken (or, with the SEVONPEND bit set, any interrupt that becomes pending).\n\nWhy it matters: The architecture also sets the event register on exception entry and return. An interrupt handler that runs between a flag test and `WFE` therefore makes that `WFE` return at once, so `while (!flag) { __WFE(); }` cannot sleep through the change, even without masking interrupts. `SEV; WFE` is a common way to clear a stale event before such a wait.\n\nWatch out: Because the event register is sticky, one `WFE` is not a guarantee of sleeping, so always re-test the condition in a loop. Cortex-M3 revisions up to r2p0 do not set the event register on exception entry and return (Arm erratum 563915); the workaround is a `SEV` in each handler.",
+      "searchQuery": "WFE event register SEV WFE clear stale event Cortex-M sleep",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §9.3 Using WFI and WFE instructions in programming"
+      ]
+    },
+    {
+      "id": "lp-stop-vs-standby-trade-off",
+      "unit": "sleep-modes",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A node wakes once a minute, keeps a 2 KiB sample buffer and a protocol state in RAM, and resumes mid-task. Which sleep mode between wake-ups: stop mode or standby?",
+      "body": "Stop mode, because it keeps RAM and registers so the program resumes where it left off; standby wins only when the sleep periods are long and little state must survive.\n\nStandby has the lowest sleep current, often a fraction of the stop-mode figure, because the core is power-gated. But each wake-up is a full restart: boot, clock and peripheral setup, and reloading the saved buffer and protocol state all cost charge and time.\n\nExample (assumed numbers): stop draws 2 µA, standby 0.5 µA, and a restart with its reload costs 300 µC. Waking once a minute, stop's extra $1.5\\,\\mu\\mathrm{A} \\times 60\\,\\mathrm{s} = 90\\,\\mu\\mathrm{C}$ per sleep is less than the restart, so stop wins. Waking once an hour, the extra is $5400\\,\\mu\\mathrm{C}$, and standby wins.\n\nThe other side: if the state fits in backup registers or retained SRAM, restarts get cheaper and standby wins sooner. Saving 2 KiB to flash before every standby would also mean about 525,600 writes a year, far beyond a typical flash write endurance unless the writes are spread over many pages.\n\nKey idea: Compare the extra charge of stop mode over one sleep period with the charge to restart and restore from standby. The smaller one wins.",
+      "searchQuery": "stop mode versus standby mode trade-off wake-up energy retention",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-wakeup-source-trade-off",
+      "unit": "sleep-modes",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A node must report a door opening, which happens about 5 times a day. A reed switch (a contact that a magnet on the door opens or closes) senses the door. Should the node wake every second to poll the switch, or sleep until a GPIO edge wakes it?",
+      "body": "Sleep until the GPIO edge wakes it: about 10 wake-ups a day (one per opening and closing edge) instead of 86,400.\n\nA **wake-up source** is anything able to end a deep sleep: an RTC alarm, a wake-up timer, a GPIO edge, a start bit on a UART that works in deep sleep. Timer sources wake on a schedule. Edge sources wake on an event, so the cost scales with how often the world changes, not with elapsed time.\n\nConditions: the switch must cost almost nothing while the door is shut. A pull-up draws $V/R$ the whole time the contact holds the line low, so choose a switch that is open while the door is closed, or a large pull-up.\n\nThe other side: a reed switch bounces, and every bounce can wake the chip, so filter it with an RC network or ignore further edges for a few ms after waking. And if the node also has periodic work (a heartbeat message every hour), it needs a timer source as well. Use both.\n\nTip: Event-driven wake-ups win whenever events are rare and the sensor's idle cost is low.",
+      "searchQuery": "wake-up source RTC alarm GPIO edge wake polling versus interrupt low power",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-duty-cycling-definition",
+      "unit": "duty-cycling",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **duty cycling**, and what is the **duty cycle** of a power-managed device?",
+      "body": "Duty cycling is running a device in short active bursts and keeping it in a low-power state in between; the duty cycle is the active fraction $D = t_{active}/T$ of the period $T$.\n\nA sensor that wakes for 12 ms every 5 s has $D = 12/5000 = 0.24\\%$. For 99.76% of the time it draws only its sleep current.\n\nWhy: Average current is a weighted mean of the active and sleep currents, with weights $D$ and $1 - D$. When $D$ is tiny, the average is close to the sleep current, so the device behaves like a low-power device even though its active current is large.\n\nWatch out: This is the same fraction you met in PWM, but here it describes how long the whole device or a subsystem is awake, not an output waveform.",
+      "searchQuery": "duty cycling low power active fraction sleep embedded definition",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Improving Power Usage)",
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-wakeup-energy-definition",
+      "unit": "duty-cycling",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **wake-up energy**?",
+      "body": "The extra energy spent each time the device leaves sleep and gets ready to work, before any useful work starts.\n\nIt covers restarting the oscillator and PLL, waiting for them to settle, restoring peripherals and (for a radio) bringing up the transmitter. It is paid per wake-up, whatever the task then does.\n\nExample: If each wake-up costs $20\\,\\mu\\mathrm{J}$ and the node wakes every second, the overhead alone is $20\\,\\mu\\mathrm{W}$, which at 3 V is about $6.7\\,\\mu\\mathrm{A}$ of average current. That is more than a typical sleep current.\n\nKey idea: Wake-up energy is paid per wake-up, so it sets a floor under the average current that shorter bursts cannot lower. Only fewer wake-ups, for example by batching work, reduce it.",
+      "searchQuery": "wake-up energy overhead per wake-up oscillator start duty cycling cost",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-average-current-formula",
+      "unit": "duty-cycling",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "Write the average current of a device that repeats every period $T$, drawing $I_{active}$ for $t_{active}$ and $I_{sleep}$ for $t_{sleep}$.",
+      "body": "$$I_{avg} = \\frac{I_{active}\\,t_{active} + I_{sleep}\\,t_{sleep}}{T}, \\quad T = t_{active} + t_{sleep}$$\n\nIt is the total charge drawn per period divided by the period. Equivalently, with duty cycle $D = t_{active}/T$: $I_{avg} = D\\,I_{active} + (1 - D)\\,I_{sleep}$.\n\nConditions: the period repeats exactly, and each current is constant during its phase. Short transition costs are not in the formula, so add the wake-up charge $Q_{wake}$ per period as an extra $Q_{wake}/T$.\n\nWhy: $I \\cdot t$ is charge, and charge is what a battery stores, so averaging charge over time is what matters. For any other waveform, integrate the current over one period and divide by $T$.\n\nWatch out: Keep all times in one unit and all currents in one unit. Mixing mA with µA, or ms with s, is a factor-of-1,000 error. A handy check: mA × ms and µA × s both give µC.",
+      "searchQuery": "average current formula duty cycle active sleep time weighted",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Improving Power Usage)",
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-average-current-problem",
+      "unit": "duty-cycling",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A node draws 8 mA for 12 ms and 4 µA for the rest of every 5 s period. What is its average current, and what share of the charge goes to the active phase?",
+      "body": "About $23.2\\,\\mu\\mathrm{A}$; the active phase accounts for about 83% of the charge.\n\nActive charge: $8000\\,\\mu\\mathrm{A} \\times 12\\,\\mathrm{ms} = 96{,}000\\,\\mu\\mathrm{A\\,ms}$. Sleep charge: $4\\,\\mu\\mathrm{A} \\times 4988\\,\\mathrm{ms} = 19{,}952\\,\\mu\\mathrm{A\\,ms}$. Total $115{,}952$, divided by $5000\\,\\mathrm{ms}$ gives $23.19\\,\\mu\\mathrm{A}$. The active share is $96{,}000/115{,}952 = 82.8\\%$.\n\nWhy: The active phase lasts only 0.24% of the time and still dominates, because its current is 2,000 times the sleep current. Duty cycling makes the average much smaller than the active current but not as small as the sleep current.\n\nTip: To check your work, compare with the two extremes: the answer must lie between $4\\,\\mu\\mathrm{A}$ and $8\\,\\mathrm{mA}$, and close to $D \\cdot I_{active} = 19.2\\,\\mu\\mathrm{A}$ plus the sleep term.",
+      "searchQuery": "average current problem duty cycle 8 mA 12 ms 4 uA sleep",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Improving Power Usage)"
+      ],
+      "checkpoint": true
+    },
+    {
+      "id": "lp-sleep-dominates-problem",
+      "unit": "duty-cycling",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A device draws 5 mA when active and 5 µA asleep. At what duty cycle do the active and sleep contributions to the average current become equal, and what is the average there?",
+      "body": "$D = I_{sleep}/(I_{active} + I_{sleep}) \\approx 0.1\\%$; the average there is about $10\\,\\mu\\mathrm{A}$.\n\nSet the two terms equal: $D\\,I_{active} = (1 - D)\\,I_{sleep}$, so $D = \\dfrac{I_{sleep}}{I_{active} + I_{sleep}} = \\dfrac{5}{5005} = 0.0999\\%$. Each term is then $5\\,\\mu\\mathrm{A}$ and the total is $\\approx 10\\,\\mu\\mathrm{A}$. With a 1 s period that is 1 ms awake per second.\n\nWhy: Below this duty cycle, sleep current is most of the average, so shortening the active phase gains less and less. Well below it, only a lower sleep current helps.\n\nKey idea: The crossover duty cycle is roughly the ratio of sleep to active current. A device with a 1,000:1 current ratio gains less and less from firmware speed-ups below about 0.1%.",
+      "searchQuery": "duty cycle where sleep current dominates average current crossover",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Improving Power Usage)"
+      ]
+    },
+    {
+      "id": "lp-cascade-concept",
+      "unit": "duty-cycling",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What is a **cascaded design** with an **always-on detector**?",
+      "body": "A cheap stage that runs all the time and wakes the expensive stage (a larger model, the main CPU, the radio) only when it sees something worth the cost.\n\nExamples: a motion threshold in an accelerometer wakes the MCU, and a tiny keyword detector wakes the larger speech model. Each stage filters out most inputs so the next stage runs rarely.\n\nWhy: The expensive stage's cost is paid per run, so making it run only on real events cuts the average power. The always-on stage must be cheap enough that its own constant draw is far below the energy it saves.\n\nWatch out: Judge the cascade by its false-alarm and miss rates. Every false trigger runs the expensive stage for nothing, and a detector that misses real events defeats the point of the system.",
+      "searchQuery": "cascade design always-on detector wake expensive model TinyML",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Improving Power Usage)"
+      ]
+    },
+    {
+      "id": "lp-cascade-power-problem",
+      "unit": "duty-cycling",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A 30 mW model runs for 200 ms every second, ignoring sleep power. A cascade instead keeps a 150 µW detector always on and runs the model for 200 ms only when it fires, once per minute. What are the average powers, and how many times lower is the cascade?",
+      "body": "Baseline 6 mW; cascade 0.25 mW; 24 times lower.\n\nBaseline: $30\\,\\mathrm{mW} \\times 0.2 = 6\\,\\mathrm{mW}$. Cascade: each model run costs $30\\,\\mathrm{mW} \\times 0.2\\,\\mathrm{s} = 6\\,\\mathrm{mJ}$, once per 60 s is $0.1\\,\\mathrm{mW}$; add the detector's $0.15\\,\\mathrm{mW}$ to get $0.25\\,\\mathrm{mW}$. The ratio is $6/0.25 = 24$.\n\nWhy it matters: The detector's constant power is the price of never running the big model for nothing. The design pays off while events are rare.\n\nWatch out: False alarms count as events. The cascade's advantage vanishes when the detector fires about $5.85\\,\\mathrm{mW} / 6\\,\\mathrm{mJ} \\approx 0.98$ times per second, close to the baseline's 1 run per second.",
+      "searchQuery": "cascade design always-on detector average power false alarms problem",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Improving Power Usage)"
+      ]
+    },
+    {
+      "id": "lp-batching-trade-off",
+      "unit": "duty-cycling",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A node can transmit each reading at once or buffer 10 readings and send them together. Which wins for energy, and what does it cost?",
+      "body": "Batching wins on energy, because each transmission has a fixed overhead; it costs latency, buffer RAM and the risk of losing the batch in a reset.\n\n**Batching** means collecting several items and handling them in one wake-up. Example (assumed): each transmission costs $350\\,\\mu\\mathrm{C}$ of fixed overhead (radio start, connection) plus $50\\,\\mu\\mathrm{C}$ per reading. Ten separate sends cost $10 \\times 400 = 4000\\,\\mu\\mathrm{C}$. One batched send costs $350 + 10 \\times 50 = 850\\,\\mu\\mathrm{C}$, about 4.7 times less.\n\nThe other side: a reading may wait up to 9 sample intervals before it is sent, the buffer needs RAM, and if the device resets or the battery dies before the send, those readings are lost. Alarms must still go out at once.\n\nTip: Batch routine data and send urgent events immediately. The batch size is limited by the latency users accept and by the RAM you have.",
+      "searchQuery": "batching sensor readings radio transmissions reduce wake-ups energy",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Improving Power Usage)"
+      ]
+    },
+    {
+      "id": "lp-dvfs-definition",
+      "unit": "dvfs-and-clocking",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **dynamic voltage and frequency scaling (DVFS)**, and what is an **operating point**?",
+      "body": "DVFS changes a chip's supply voltage and clock frequency together at run time, moving to a lower setting when less performance is needed; an operating point is one (voltage, frequency) pair the chip is specified to run at.\n\n**Frequency scaling** changes only the clock. **Voltage scaling** lowers the supply as well. The two go together because a gate switches more slowly at a lower voltage: the highest safe frequency at 0.9 V is lower than at 1.2 V, so a chip can drop to 0.9 V only if it also runs slower.\n\nExample: A core may list 1.2 V at 100 MHz and 0.9 V at 50 MHz as two operating points. Firmware (or the OS) picks the lowest one that still meets the deadline.\n\nWatch out: Never run faster than the datasheet allows at the present voltage. A frequency too high for the voltage produces silent timing errors, not a clean failure, so raise the voltage before raising the clock, and lower the clock before lowering the voltage.",
+      "searchQuery": "dynamic voltage and frequency scaling DVFS operating point definition",
+      "refs": [
+        "Harris & Harris, DDCA RISC-V ed., ch. 1 (From Zero to One: power consumption)",
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-energy-per-operation-definition",
+      "unit": "dvfs-and-clocking",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **energy per operation**, and why is it a better metric than power for comparing operating points?",
+      "body": "The energy spent to complete one operation (a cycle, an instruction or an inference), $E_{op} = P/(\\text{operations per second})$; it decides battery use, while power alone ignores how long the work takes.\n\nSlowing the clock cuts power but stretches the task, so the energy to finish may not change. Example: $5\\,\\mathrm{mW}$ at $100\\,\\mathrm{MHz}$ with one operation per cycle is $5\\,\\mathrm{mW} / 10^8\\,\\mathrm{s^{-1}} = 50\\,\\mathrm{pJ}$ per operation.\n\nWhy: A battery stores energy, so a task costs the same battery whether it runs fast at high power or slowly at low power, if energy per operation is the same. For a fixed amount of work, only changes that reduce energy per operation (a lower voltage, less switched capacitance) save battery.\n\nWatch out: Compare energy per operation at the same amount of work. Include the power of everything that stays on while the work runs, not just the core.",
+      "searchQuery": "energy per operation metric power versus energy pJ per operation DVFS",
+      "refs": [
+        "Harris & Harris, DDCA RISC-V ed., ch. 1 (From Zero to One: power consumption)"
+      ]
+    },
+    {
+      "id": "lp-dynamic-power-formula",
+      "unit": "dvfs-and-clocking",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Give the dynamic power of a CMOS circuit in terms of activity factor $\\alpha$, switched capacitance $C$, supply voltage $V$ and clock frequency $f$.",
+      "body": "$$P_{dyn} = \\alpha\\,C\\,V^2 f$$\n\nThe energy per clock cycle is $\\alpha C V^2$. It does not depend on $f$.\n\nConditions: dynamic (switching) power only. Leakage is extra, and the formula describes one circuit with $\\alpha$ and $C$ fixed.\n\nWhy voltage matters more: Halving $f$ at the same $V$ halves the power but leaves energy per cycle unchanged. Lowering $V$ from 1.2 V to 0.9 V multiplies the energy per cycle, and the power at the same $f$, by $(0.9/1.2)^2 = 0.5625$. Because the highest usable $f$ falls roughly in step with $V$, power then falls roughly as $V^3$.\n\nWatch out: The voltage-squared saving stops at the lowest voltage the chip is specified for. Once there, running slower saves power but not energy per cycle.",
+      "searchQuery": "CMOS dynamic power formula alpha C V squared f voltage scaling",
+      "refs": [
+        "Harris & Harris, DDCA RISC-V ed., ch. 1 (From Zero to One: power consumption)"
+      ]
+    },
+    {
+      "id": "lp-clock-gating-concept",
+      "unit": "dvfs-and-clocking",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is **peripheral clock gating**, and what does it save?",
+      "body": "Stopping the clock to an unused peripheral so its flip-flops no longer switch, which removes its dynamic power but not its leakage.\n\nWith no clock edges the activity factor $\\alpha$ of that block drops to zero, so $P_{dyn} = \\alpha C V^2 f$ vanishes for it. Most MCUs have one enable bit per peripheral in a clock-control register.\n\nWhy it matters: A running timer, ADC or UART keeps drawing current even when firmware ignores it. Enabling a peripheral's clock only around its use, and disabling it before sleep, removes its switching current. Analog blocks such as an ADC also draw a steady bias current while enabled, and gating the clock does not stop that, so disable them too.\n\nWatch out: A gated peripheral usually ignores writes and may read as zero (the behavior is chip-specific), so enable the clock before configuring it. Gating also stops it from waking the CPU unless the wake-up path has its own clock.",
+      "searchQuery": "peripheral clock gating MCU unused peripherals dynamic power enable bit",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-operating-point-problem",
+      "unit": "dvfs-and-clocking",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A core uses 24 mW of dynamic power at 1.2 V and 100 MHz. Find its dynamic power and its dynamic energy per cycle at an operating point of 0.9 V and 50 MHz. Take $P_{dyn} = \\alpha C V^2 f$.",
+      "body": "$6.75\\,\\mathrm{mW}$ and $135\\,\\mathrm{pJ}$ per cycle (versus $24\\,\\mathrm{mW}$ and $240\\,\\mathrm{pJ}$ at 1.2 V).\n\nPower scales by $(0.9/1.2)^2 \\times (50/100) = 0.5625 \\times 0.5 = 0.28125$, so $24 \\times 0.28125 = 6.75\\,\\mathrm{mW}$. Energy per cycle is $P/f$: $24\\,\\mathrm{mW}/100\\,\\mathrm{MHz} = 240\\,\\mathrm{pJ}$, and $6.75\\,\\mathrm{mW}/50\\,\\mathrm{MHz} = 135\\,\\mathrm{pJ}$, which is $240 \\times 0.5625$.\n\nKey idea: Power fell to 28%, but energy per cycle fell only to 56%, the voltage part. The slower clock doubles the time each task takes, so the task's energy falls to 56%, not 28%.\n\nCheck: With the voltage unchanged at 1.2 V and $f = 50\\,\\mathrm{MHz}$, power would be 12 mW and energy per cycle still 240 pJ.",
+      "searchQuery": "DVFS operating point problem dynamic power 0.9 V 50 MHz energy per cycle",
+      "refs": [
+        "Harris & Harris, DDCA RISC-V ed., ch. 1 (From Zero to One: power consumption)"
+      ]
+    },
+    {
+      "id": "lp-race-to-sleep-problem",
+      "unit": "dvfs-and-clocking",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A task needs $10^7$ cycles every second. At 1.2 V and 100 MHz, the core's dynamic power is 24 mW; at 0.9 V and 50 MHz it is 6.75 mW. While running, the system also burns a fixed 15 mW (memories, regulator, clocks) at either point, and sleeps at 0.01 mW. Which point uses less energy per second, and what fixed power would make them tie?",
+      "body": "The fast point wins: about $3.91\\,\\mathrm{mJ}$ against $4.36\\,\\mathrm{mJ}$ per second; they tie at a fixed power of about $10.5\\,\\mathrm{mW}$.\n\nFast point: runs $10^7/10^8 = 0.1\\,\\mathrm{s}$, so $(24 + 15)\\,\\mathrm{mW} \\times 0.1\\,\\mathrm{s} + 0.01\\,\\mathrm{mW} \\times 0.9\\,\\mathrm{s} = 3.909\\,\\mathrm{mJ}$. Slow point: runs 0.2 s, so $(6.75 + 15) \\times 0.2 + 0.01 \\times 0.8 = 4.358\\,\\mathrm{mJ}$.\n\nWhy: The slow point saves dynamic energy ($1.35\\,\\mathrm{mJ}$ against $2.4\\,\\mathrm{mJ}$) but pays the fixed power for twice as long. Setting the totals equal gives $2.4 + 0.1F = 1.35 + 0.2F$ (sleep terms differ by $1\\,\\mu\\mathrm{J}$), so $F \\approx 10.5\\,\\mathrm{mW}$.\n\nKey idea: With a small fixed power (below about 10.5 mW here), the low-voltage point wins. Above it, racing to sleep (running fast, then sleeping) wins.",
+      "searchQuery": "race to sleep versus DVFS problem fixed power energy per task break-even",
+      "refs": [
+        "Harris & Harris, DDCA RISC-V ed., ch. 1 (From Zero to One: power consumption)"
+      ]
+    },
+    {
+      "id": "lp-race-to-sleep-trade-off",
+      "unit": "dvfs-and-clocking",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "An MCU has a fixed core voltage and only offers clock choices of 8, 16 and 48 MHz. For a periodic task with a deadline far away, run at 48 MHz and sleep (**race to sleep**), or run at 8 MHz?",
+      "body": "Race to sleep: finish at 48 MHz, then sleep. Without voltage scaling, a slower clock saves no energy per cycle.\n\nEnergy per cycle $\\alpha C V^2$ is the same at every frequency when $V$ is fixed. A slower clock only keeps the CPU, flash, regulator and other always-running parts powered for longer. Finishing fast lets the chip drop into low-power sleep sooner.\n\nConditions where it flips: the part cannot sleep well in the gaps (idle current close to run current), the 48 MHz setting needs a PLL whose own current is a large share of the run current, or high clock speeds need extra flash wait states that raise the energy per instruction.\n\nWhy: The fixed costs (leakage and anything that does not scale with the clock) are paid per second awake, so time awake is the quantity to minimize once voltage is fixed.",
+      "searchQuery": "race to sleep fixed voltage MCU clock frequency energy per task trade-off",
+      "refs": [
+        "Harris & Harris, DDCA RISC-V ed., ch. 1 (From Zero to One: power consumption)",
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-usable-capacity-definition",
+      "unit": "battery-life-math",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a battery's **usable capacity**, and why is it smaller than the rated mAh?",
+      "body": "The charge the battery can actually deliver to your device before it must be replaced or recharged: the rated capacity multiplied by derating factors for load, temperature, aging and the device's cut-off voltage.\n\n**Derating** means multiplying the rating by a factor below 1 to cover conditions worse than the rating's test. The **cut-off voltage** is the battery voltage below which the device stops working (for example, the brown-out level). Charge that remains below it is unusable.\n\nWhy: Ratings are measured at a light load, room temperature and a low end-of-life voltage, such as 2.0 V for a coin cell. A device that needs 2.7 V to run, draws pulses, or sits in a cold room reaches its cut-off sooner, with chemical energy left in the cell.\n\nTip: Treat 70 to 80% of the rating as a first guess, and replace it with the datasheet's discharge curve for your current, temperature and cut-off voltage.",
+      "searchQuery": "battery usable capacity derating cut-off voltage rated mAh",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)",
+        "Scherz & Monk 4e, ch. 3 (Basic Electronic Components)"
+      ]
+    },
+    {
+      "id": "lp-battery-life-formula",
+      "unit": "battery-life-math",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Write battery life in hours from rated capacity $C_{rated}$ (mAh), a derating factor $k$ and average current $I_{avg}$ (mA).",
+      "body": "$$t_{life} = \\frac{k\\,C_{rated}}{I_{avg}}$$\n\nThe numerator is the usable capacity in mAh; dividing by a current in mA gives hours.\n\nEquivalent energy form: the **energy budget** is $E = k\\,C_{rated}\\,V_{batt}$ in mWh, and life is $E$ divided by average power.\n\nConditions: $I_{avg}$ is measured at the battery terminals, and $k$ already covers the load, temperature and cut-off voltage. Self-discharge is not included: add it to $I_{avg}$ as an equivalent current. Use one voltage domain: if a regulator sits between, convert through its efficiency.\n\nWatch out: Use the same current unit in both places. A 225 mAh cell at 25 µA is $225/0.025 = 9000$ h, not $225/25$.",
+      "searchQuery": "battery life formula capacity divided by average current derating",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-coin-cell-capacity-misconception",
+      "unit": "battery-life-math",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it false that a CR2032 coin cell rated about 225 mAh delivers about 225 mAh to any device whose average current is small?",
+      "body": "Current pulses make the cell's voltage sag across its internal resistance, so a pulsed device reaches its cut-off voltage while much of the charge is still in the cell.\n\nWhy: A coin cell's internal resistance is around 10 Ω when new and rises to tens of ohms as it discharges, and further in the cold. The rating uses a steady load of a fraction of a mA, where that resistance hardly matters, but a radio burst of 10 to 30 mA drops from about 0.1 V to around 1 V across it, depending on the cell's age.\n\nExample: A cell at 2.9 V with 30 Ω of internal resistance falls to 2.3 V during a 20 mA burst. A device that browns out at 2.7 V declares the cell empty long before the rated charge is used, although the same cell would carry a steady 0.2 mA load down to its rated 2.0 V end point.\n\nWatch out: Never size a pulsed load by dividing the rating by the average current alone. Check the datasheet's pulse-load curves, or add a bulk capacitor to carry the pulses.",
+      "searchQuery": "coin cell CR2032 capacity rating pulse load internal resistance cold derating",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-derating-problem",
+      "unit": "battery-life-math",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A coin cell is rated 225 mAh. Cold conditions allow 90% of the rating, and a high cut-off voltage with pulses allows another 90% of what remains. The node averages 25 µA. How many days does it last, to the nearest day?",
+      "body": "304 days.\n\nDerating factors multiply: $k = 0.9 \\times 0.9 = 0.81$, so usable capacity is $225 \\times 0.81 = 182.25\\,\\mathrm{mAh}$. Life is $182.25 / 0.025 = 7290\\,\\mathrm{h}$, and $7290/24 = 303.75 \\approx 304$ days.\n\nKey idea: Derating factors multiply, they do not add. Two 10% penalties cost 19%, not 20%, and ten of them would leave 35%.\n\nWatch out: Self-discharge, the aging of the cell and the cell-to-cell spread are not in this figure. For a one-year product, treat the 304 days as an estimate and test the real battery.",
+      "searchQuery": "battery life problem derating coin cell 225 mAh 25 uA days",
+      "answer": "304",
+      "answerDisplay": "304 days",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-self-discharge-problem",
+      "unit": "battery-life-math",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A 1000 mAh Li-ion cell loses 3% of its charge per month to **self-discharge** (take 730 hours per month). Treated as a constant drain, what equivalent current is that, and how does it compare with a 20 µA load?",
+      "body": "About $41\\,\\mu\\mathrm{A}$, twice the $20\\,\\mu\\mathrm{A}$ load.\n\nSelf-discharge is charge that leaks away inside the cell. Lost charge per month: $0.03 \\times 1000 = 30\\,\\mathrm{mAh}$. Divide by 730 h: $30/730 = 0.0411\\,\\mathrm{mA} = 41\\,\\mu\\mathrm{A}$.\n\nWhy it matters: A device designed to draw 20 µA would deplete its cell roughly three times faster than the load alone predicts. A rough constant-drain model overstates the loss late in life, since the loss shrinks with the remaining charge.\n\nConditions: 3% per month is an assumed value. Li-ion cells typically lose 1 to 3% per month at room temperature, more when warm, and a pack's protection circuit can add a few percent more. Non-rechargeable lithium coin cells lose far less, around 1% per year.\n\nTip: Check the rate for your cell type. For a coin cell it is negligible next to a 20 µA load; for a small Li-ion pack it can be the largest term.",
+      "searchQuery": "self-discharge equivalent current Li-ion percent per month battery life",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-regulator-efficiency-problem",
+      "unit": "battery-life-math",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A 3.7 V Li-ion cell (1000 mAh, treat its voltage as constant) feeds a 1.8 V load drawing 10 mA continuously. Compare battery life with an LDO and with a 90%-efficient buck converter. Ignore quiescent current.",
+      "body": "LDO 100 h; buck 185 h, about 1.85 times longer.\n\nAn LDO passes its load current through, so the battery supplies 10 mA and life is $1000/10 = 100\\,\\mathrm{h}$. Its efficiency is $V_{out}/V_{in} = 1.8/3.7 = 49\\%$.\n\nThe buck conserves power, not current. Load power is $1.8 \\times 10 = 18\\,\\mathrm{mW}$, so the battery supplies $18/0.9 = 20\\,\\mathrm{mW}$, which is $20/3.7 = 5.4\\,\\mathrm{mA}$. Life is $3700\\,\\mathrm{mWh}/20\\,\\mathrm{mW} = 185\\,\\mathrm{h}$.\n\nWhy: The LDO turns the whole voltage difference, $(3.7 - 1.8) \\times 10\\,\\mathrm{mA} = 19\\,\\mathrm{mW}$, into heat. The ratio of lifetimes is the ratio of efficiencies, $0.9/0.486 = 1.85$.\n\nWatch out: A real cell falls from 4.2 V to about 3.0 V as it discharges. The LDO's 100 h does not change, since its battery current is the load current, but the buck's battery current rises as the cell voltage falls. The buck's lead also shrinks as the input approaches the output voltage, and near that point the LDO can win.",
+      "searchQuery": "LDO versus buck battery life efficiency problem 3.7 V to 1.8 V",
+      "refs": [
+        "Scherz & Monk 4e, ch. 11 (Voltage Regulators and Power Supplies)"
+      ]
+    },
+    {
+      "id": "lp-coin-cell-sizing-problem",
+      "unit": "battery-life-math",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A node averages 40 µA and must run for one year (8760 h) on one battery with 80% usable capacity. Does a CR2032 (about 225 mAh) suffice, and what capacity is required?",
+      "body": "No: it needs about 438 mAh rated, so a CR2032 is too small and a CR2450 (about 620 mAh) suffices.\n\nCharge for a year: $0.040\\,\\mathrm{mA} \\times 8760\\,\\mathrm{h} = 350.4\\,\\mathrm{mAh}$. Dividing by the usable fraction: $350.4/0.8 = 438\\,\\mathrm{mAh}$ of rated capacity.\n\nWhy: Always divide the charge the device needs by the usable fraction to get the rating you must buy. Then check the peak current limit and the extra size and cost.\n\nTip: If a bigger cell does not fit, the 40 µA is the lever: halving the average current halves the capacity needed, and a CR2032 then suffices (219 mAh with the 80% factor).\n\nWatch out: Self-discharge of a lithium coin cell (around 1% per year) is small here, but for a Li-ion pack it would not be.",
+      "searchQuery": "size coin cell one year battery life average current capacity needed CR2450",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ],
+      "checkpoint": true
+    },
+    {
+      "id": "lp-peak-current-problem",
+      "unit": "battery-life-math",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "An aged CR2032 has an open-circuit voltage of 2.9 V and an internal resistance of 40 Ω. The MCU resets below 2.0 V. During a radio burst of 25 mA for 3 ms, what voltage reaches the MCU, and about how large a bulk capacitor stops the reset if it may droop 0.5 V?",
+      "body": "$1.9\\,\\mathrm{V}$, which is below 2.0 V so the MCU resets; a bulk capacitor of roughly $150\\,\\mu\\mathrm{F}$ or more prevents it.\n\nThe drop across the cell's internal resistance is $25\\,\\mathrm{mA} \\times 40\\,\\Omega = 1.0\\,\\mathrm{V}$, so the terminal voltage falls to $2.9 - 1.0 = 1.9\\,\\mathrm{V}$.\n\nThe burst needs a charge of $25\\,\\mathrm{mA} \\times 3\\,\\mathrm{ms} = 75\\,\\mu\\mathrm{C}$. A capacitor that supplies it with a 0.5 V droop needs $C \\ge Q/\\Delta V = 75\\,\\mu\\mathrm{C}/0.5\\,\\mathrm{V} = 150\\,\\mu\\mathrm{F}$. The battery supplies the rest, so this is conservative.\n\nWatch out: A large capacitor's own leakage adds to the sleep current, and its equivalent series resistance (ESR) must be low, because 25 mA through it adds another drop. Also check the datasheet: the cell may not support a pulse of this size at all.",
+      "searchQuery": "coin cell peak current internal resistance voltage drop brown-out bulk capacitor",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-ldo-vs-buck-trade-off",
+      "unit": "battery-life-math",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Powering a node from 3.7 V Li-ion down to 1.8 V that sleeps most of the time: how do you decide between an LDO and a buck converter?",
+      "body": "Compare total battery current: LDO $\\approx I_{load} + I_Q$, buck $\\approx I_{load}V_{out}/(V_{in}\\eta) + I_Q$; quiescent current decides at light load, efficiency at heavy load.\n\nThe buck's advantage applies to the part of the average load that is large. Example (assumed): the node averages $13\\,\\mu\\mathrm{A}$ at 1.8 V. An LDO with $1\\,\\mu\\mathrm{A}$ quiescent current draws $14\\,\\mu\\mathrm{A}$. A buck with $0.4\\,\\mu\\mathrm{A}$ quiescent current at 85% efficiency draws $13 \\times 1.8/(3.7 \\times 0.85) + 0.4 = 7.8\\,\\mu\\mathrm{A}$.\n\nThe other side: many buck converters have quiescent currents of tens of µA, and efficiency at µA loads can be poor. Then the LDO wins for a node asleep nearly all the time. An LDO also has no switching noise and needs less board space.\n\nKey idea: Choose by average battery current, taking efficiency at your actual load levels, not the efficiency in the datasheet's headline. Here $\\eta$ excludes the quiescent current; an efficiency read off a datasheet curve already includes it, so do not add $I_Q$ again.",
+      "searchQuery": "LDO versus buck converter low power quiescent current efficiency battery node",
+      "refs": [
+        "Scherz & Monk 4e, ch. 11 (Voltage Regulators and Power Supplies)"
+      ]
+    },
+    {
+      "id": "lp-shunt-resistor-definition",
+      "unit": "power-measurement",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **shunt resistor** in a current measurement, and why is an amplifier usually needed with it?",
+      "body": "A small, accurately known resistor placed in series with the supply: the current is found from the voltage across it, $I = V/R$, and an amplifier boosts that tiny voltage.\n\nExample: A $1\\,\\Omega$ shunt gives $100\\,\\mathrm{mV}$ at $100\\,\\mathrm{mA}$ but only $10\\,\\mu\\mathrm{V}$ at a $10\\,\\mu\\mathrm{A}$ sleep current. A handheld voltmeter or an MCU's ADC cannot resolve $10\\,\\mu\\mathrm{V}$, so a low-offset amplifier (an instrumentation amplifier or op-amp stage) multiplies it.\n\nWhy: The resistor value is a compromise. A larger value gives a bigger signal at low current, but drops more voltage at high current. Many instruments therefore switch between several shunts by range.\n\nWatch out: Place the shunt on the supply side of the device (high side) or in its ground return (low side), and measure across it with a Kelvin (four-wire) connection: separate sense wires attached right at the shunt's ends, so the resistance of the current-carrying leads does not enter the reading.",
+      "searchQuery": "shunt resistor current measurement amplifier low side sense microamp",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Measuring Real Power Usage; Estimating Power Usage for a Model)"
+      ]
+    },
+    {
+      "id": "lp-burden-voltage-definition",
+      "unit": "power-measurement",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **burden voltage**, and how big is it for a 10 Ω shunt carrying a 30 mA burst?",
+      "body": "The voltage the measuring shunt or ammeter drops from the supply, $V_{burden} = I \\cdot R_{shunt}$, so the device sees a lower supply; here $10\\,\\Omega \\times 30\\,\\mathrm{mA} = 0.3\\,\\mathrm{V}$.\n\nWith a 3.0 V supply the device would see only $2.7\\,\\mathrm{V}$ during the burst. A device with a brown-out threshold of 2.8 V would reset, and the measurement would show a crash instead of normal behavior.\n\nWhy: The meter sits in series with the load, so its resistance is part of the circuit. The effect is worst when the current is largest, which is exactly when a radio burst matters.\n\nTip: Keep the burden at a few millivolts at the highest current you expect, by choosing a small shunt for the high range, or use an instrument that holds the device's supply voltage constant at the device terminals.",
+      "searchQuery": "burden voltage ammeter shunt drop supply brown-out measurement",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Measuring Real Power Usage; Estimating Power Usage for a Model)"
+      ]
+    },
+    {
+      "id": "lp-multimeter-misconception",
+      "unit": "power-measurement",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it false that a handheld multimeter on its mA range gives a trustworthy current figure for a duty-cycled node?",
+      "body": "It reads only a few times per second, so it blurs or misses millisecond bursts, and the burden voltage of its shunt can brown out the node during them.\n\nWhy: A handheld meter updates a few times per second, so a 3 ms radio burst is blurred into a slow average or missed entirely. Its current ranges put a shunt in series: a 20 mA burst drops roughly 0.02 to 0.2 V on an mA range, depending on the meter, and volts on a µA range, enough to reset a battery device. It also needs a different range for µA sleep and mA bursts.\n\nWhat the number means: At best it gives a rough average current, and only if the range stays fixed and the node does not reset. It says nothing about what a single burst costs.\n\nTip: Use a meter only for steady currents, such as sleep current after the node has settled. For bursts, use a power profiler (an instrument that samples current thousands of times per second and switches ranges by itself) or an oscilloscope (an instrument that plots voltage against time) across a shunt.",
+      "searchQuery": "multimeter measure pulsed current low power node burden voltage sampling rate",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Measuring Real Power Usage; Estimating Power Usage for a Model)"
+      ]
+    },
+    {
+      "id": "lp-charge-per-event-code",
+      "unit": "power-measurement",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A current trace is sampled at the times `t` (ms) with currents `i` (mA). What does this print, and what does it mean physically? Use the trapezoid rule.\n\n```python\nt = [0, 1, 2, 3, 4]               # ms\ni = [0.01, 12.0, 12.0, 0.01, 0.01]  # mA\nq = 0.0\nfor k in range(len(t) - 1):\n    q += (i[k] + i[k + 1]) / 2 * (t[k + 1] - t[k])\nprint(round(q, 2))\n```",
+      "body": "24.02: the charge per event in µC (mA times ms).\n\nEach interval contributes the mean of its two ends times its width: $6.005 + 12 + 6.005 + 0.01 = 24.02$. Since $1\\,\\mathrm{mA} \\times 1\\,\\mathrm{ms} = 1\\,\\mu\\mathrm{C}$, the event drew $24.02\\,\\mu\\mathrm{C}$.\n\n**Charge per event** is the integral of the **current trace** over the event. Multiply by the supply voltage for the energy: at 3 V that is $72.06\\,\\mu\\mathrm{J}$. Divide by the event period to get the event's contribution to the average current.\n\nWhy it matters: Charge per event lets you compute battery life from any number of different events by adding them, whatever the shape of each burst.\n\nWatch out: Subtract the baseline (sleep or idle current) if you want the cost of the event itself, and sample fast enough that the shortest part of the burst spans several samples.",
+      "searchQuery": "integrate current trace charge per event trapezoid rule Python energy",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Measuring Real Power Usage; Estimating Power Usage for a Model)"
+      ]
+    },
+    {
+      "id": "lp-energy-per-inference-problem",
+      "unit": "power-measurement",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A 3.3 V board idles at 2.0 mA. During one inference it draws 14.0 mA for 45 ms. What energy does the inference itself add (energy per inference, above idle)?",
+      "body": "$1.78\\,\\mathrm{mJ}$.\n\n**Energy per inference** is the supply voltage times the extra charge drawn during the inference window: $E = V \\cdot (I_{run} - I_{idle}) \\cdot t = 3.3\\,\\mathrm{V} \\times 12\\,\\mathrm{mA} \\times 45\\,\\mathrm{ms} = 3.3 \\times 0.012 \\times 0.045 = 1.782\\,\\mathrm{mJ}$.\n\nWithout subtracting the idle current, the figure is $3.3 \\times 0.014 \\times 0.045 = 2.08\\,\\mathrm{mJ}$. That includes energy the board would have burned anyway, which belongs to the idle part of the budget.\n\nWhy it matters: Energy per inference lets you convert a model's cost into battery life: with one inference per second, the average power added is $1.78\\,\\mathrm{mW}$.\n\nWatch out: If sleep, not idle, is the baseline, say so. Report the window, voltage and baseline with the number.",
+      "searchQuery": "energy per inference measured current latency supply voltage mJ problem",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Measuring Real Power Usage; Estimating Power Usage for a Model)"
+      ]
+    },
+    {
+      "id": "lp-sleep-leak-problem",
+      "unit": "power-measurement",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A node's measured sleep current is 38 µA, but the sum of the datasheets is 4 µA. A sensor's active-low interrupt line (asserted when low) has a 100 kΩ pull-up to 3.3 V and is held low during sleep. How much of the excess does it explain?",
+      "body": "$33\\,\\mu\\mathrm{A}$ of the $34\\,\\mu\\mathrm{A}$ excess.\n\nA line held low drops the full supply across its pull-up: $3.3\\,\\mathrm{V}/100\\,\\mathrm{k\\Omega} = 33\\,\\mu\\mathrm{A}$. That is a **sleep-current leak**: current drawn by something that should be idle. $38 - 4 = 34\\,\\mu\\mathrm{A}$ is the excess, so one resistor accounts for nearly all of it.\n\nFix: Clear the sensor's pending interrupt before sleeping so the line goes back high, set the sensor's interrupt output to push-pull (if it offers that) so no pull-up is needed, or use a much larger pull-up.\n\nOther usual suspects: floating input pins, peripherals left enabled, an attached debug probe, a sensor left in its active mode.\n\nTip: Find leaks by subtraction. Unplug or disable one block at a time and watch the sleep current fall.",
+      "searchQuery": "sleep current leak pull-up resistor held low excess current debugging",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-profiler-vs-scope-trade-off",
+      "unit": "power-measurement",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "To profile a node whose current ranges from 2 µA asleep to 15 mA in bursts, would you choose an oscilloscope (scope) across one shunt or a dedicated power profiler?",
+      "body": "A power profiler: it switches shunt ranges by itself, fast enough to follow bursts, across the several decades of current that one shunt on a scope cannot cover.\n\nWith one shunt, 2 µA must produce a readable voltage while 15 mA must not drop too much. A $100\\,\\Omega$ shunt gives $0.2\\,\\mathrm{mV}$ at 2 µA but $1.5\\,\\mathrm{V}$ at 15 mA, which also collapses the supply. A **power profiler** switches shunts per range and integrates charge. A **source-measure unit (SMU)** supplies the voltage itself, acting as the battery, and measures current precisely; models built for battery-drain analysis also switch ranges without gaps, while general-purpose ones may change range too slowly for bursts.\n\nThe other side: A scope and shunt use equipment many labs already own, offer high bandwidth, and let you view current next to logic signals (a GPIO marking the start of inference). Choose that to correlate events in time, with the range limits in mind.\n\nTip: Mark the event on a spare GPIO and record it alongside the current in either setup, so every spike in the trace has a known cause.",
+      "searchQuery": "power profiler versus oscilloscope shunt source-measure unit dynamic range low power",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Measuring Real Power Usage; Estimating Power Usage for a Model)"
+      ]
+    },
+    {
+      "id": "lp-debugger-attached-trade-off",
+      "unit": "power-measurement",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Measuring deep-sleep current: leave the debug probe attached for convenience, or disconnect it?",
+      "body": "Disconnect it (and power-cycle the board after flashing), because an attached probe keeps debug logic and clocks running and inflates the reading, sometimes by orders of magnitude.\n\nWhy: Debug access needs part of the chip to stay powered and clocked, and many MCUs keep clocks running in sleep modes while a debugger is connected (often a debug-in-sleep setting in the device's debug registers). The probe's pull resistors and level shifters on the debug pins can also draw current.\n\nExample: A part that sleeps at $2\\,\\mu\\mathrm{A}$ may show hundreds of µA with the probe attached.\n\nThe other side: With the probe attached you can set breakpoints and read variables at the moment of sleep, so use it to find out why the node does not sleep, then confirm the real figure with the probe removed.\n\nTip: To get logs without a probe, send them over a UART or store them in RAM and read them later.",
+      "searchQuery": "debugger attached sleep current measurement debug probe inflates low power MCU",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-tick-wakeups-concept",
+      "unit": "tickless-idle-rtos-power",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why does a periodic RTOS tick keep waking a sleeping CPU, and how often?",
+      "body": "The tick timer interrupts every tick period whether or not any task is ready, so the CPU wakes to run the tick handler and goes back to sleep; at a 1 kHz tick that is 1,000 wake-ups per second.\n\nEach tick wake-up restarts the CPU, runs the tick handler (increment the tick count, check whether a delayed task is due), and re-enters sleep. If no task is due, that work is wasted.\n\nWhy it matters: Each wake-up has a cost, so a fixed 1,000 per second sets a floor under the average current even when the application is idle. Deeper sleep modes make it worse, because their wake-up latency and energy are larger.\n\nExample: A system that has work only once a second still wakes 999 times a second for nothing.\n\nKey idea: The fix is to stop the tick while idle and wake only for the next real deadline: tickless idle.",
+      "searchQuery": "RTOS tick interrupt wakes CPU low power 1 kHz tick wake-ups idle",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 11 Low Power Support",
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel-Book/blob/main/ch11.md"
+      ]
+    },
+    {
+      "id": "lp-tickless-idle-definition",
+      "unit": "tickless-idle-rtos-power",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **tickless idle** in an RTOS?",
+      "body": "A mode in which the kernel stops the periodic tick while the system is idle, sleeps until the next task timeout or an interrupt, then corrects its tick count for the time slept.\n\nIn FreeRTOS the idle task works out how many ticks remain before the next task is due. If that is at least `configEXPECTED_IDLE_TIME_BEFORE_SLEEP` ticks, the port stops the tick, programs a timer to wake it up at that time, and sleeps (usually with `WFI`). On waking, it counts the time that actually elapsed, advances the tick count with `vTaskStepTick()`, and restarts the tick.\n\nWhy it matters: Software timers and delays keep their meaning, because kernel time jumps forward by the right amount. The CPU wakes only for real work.\n\nWatch out: The sleep must not skip a deadline. An interrupt that arrives earlier ends the sleep early, and the kernel then steps the tick by the time that actually passed.",
+      "searchQuery": "FreeRTOS tickless idle stop tick sleep until next timeout vTaskStepTick",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 11 Low Power Support",
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel-Book/blob/main/ch11.md"
+      ]
+    },
+    {
+      "id": "lp-idle-hook-definition",
+      "unit": "tickless-idle-rtos-power",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **idle task hook** in FreeRTOS, and what must it never do?",
+      "body": "A function (`vApplicationIdleHook`, enabled by `configUSE_IDLE_HOOK`) that the idle task calls on each pass; it must never block.\n\nThe idle task runs at the lowest priority when no other task is ready, so the hook runs only when the system has nothing to do. It is a simple place to put the CPU to sleep, for example by calling `__WFI()`, or to do low-priority background work.\n\nWhy it must not block: The idle task must always be ready to run. If the scheduler finds no ready task and the idle task is blocked, there is nothing left to run.\n\nWatch out: A hook that only executes `WFI` still wakes at every tick. It saves less than tickless idle. A long-running hook also delays the idle task's housekeeping, such as freeing deleted tasks' memory.",
+      "searchQuery": "FreeRTOS idle task hook vApplicationIdleHook configUSE_IDLE_HOOK WFI",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 11 Low Power Support",
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel-Book/blob/main/ch11.md"
+      ]
+    },
+    {
+      "id": "lp-tickless-config-code",
+      "unit": "tickless-idle-rtos-power",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A FreeRTOS project runs on a Cortex-M port that has built-in tickless support. What do these two lines do?\n\n```c\n/* FreeRTOSConfig.h */\n#define configUSE_TICKLESS_IDLE                 1\n#define configEXPECTED_IDLE_TIME_BEFORE_SLEEP   5\n```",
+      "body": "They turn on the port's built-in tickless idle, and the kernel stops the tick only if at least 5 ticks of idle time are expected.\n\nWith `configUSE_TICKLESS_IDLE` set to 1, the kernel uses the port's own implementation of `portSUPPRESS_TICKS_AND_SLEEP()`. Set to 2, you supply your own definition of it. The macro receives the expected idle time in ticks, and is responsible for stopping the tick, sleeping, and calling `vTaskStepTick()` after waking.\n\nThe second line raises the minimum idle time. Stopping and restarting the tick costs time and energy, so very short idle periods are not worth it. The default is 2, and the kernel refuses values below 2.\n\nWatch out: The built-in version relies on SysTick, which stops in deep sleep modes on many chips. For stop mode, use a low-power timer as the tick source and a custom `portSUPPRESS_TICKS_AND_SLEEP()`.",
+      "searchQuery": "configUSE_TICKLESS_IDLE configEXPECTED_IDLE_TIME_BEFORE_SLEEP FreeRTOSConfig portSUPPRESS_TICKS_AND_SLEEP",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 11 Low Power Support",
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel-Book/blob/main/ch11.md"
+      ]
+    },
+    {
+      "id": "lp-sleep-processing-code",
+      "unit": "tickless-idle-rtos-power",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "In FreeRTOS tickless idle, `portSUPPRESS_TICKS_AND_SLEEP()` calls the macros below around its `WFI`. Here it is a custom version that times the sleep with a low-power timer that keeps counting in stop mode. `t` is the expected idle time in ticks, passed by name so the macro can change it. What does `(t) = 0` do, and what runs afterward?\n\n```c\n#define configPRE_SLEEP_PROCESSING(t)  \\\n    do { enter_stop_mode(); (t) = 0; } while (0)\n#define configPOST_SLEEP_PROCESSING(t) \\\n    restore_clocks()\n```",
+      "body": "Setting `t` to 0 tells the port the MCU has already slept, so it skips its own `WFI`; the post-sleep macro then runs and restores the clocks.\n\nThe built-in Cortex-M port sets the convention that a custom version should follow: `configPRE_SLEEP_PROCESSING` runs right before the `WFI`, a 0 written to its argument skips the `WFI`, and `configPOST_SLEEP_PROCESSING` runs right after. Here the pre-sleep macro enters stop mode itself (deeper than plain sleep) and returns after waking, so a second sleep would be redundant.\n\nWhy it matters: These macros are the place to gate peripheral clocks before sleeping and to restore them afterward.\n\nWatch out: They run with interrupts masked by PRIMASK and the scheduler suspended, so keep them short. Restore clocks in the post-sleep macro, because the interrupt that woke the chip runs as soon as interrupts are re-enabled. Stop mode also needs a timer that keeps counting: the built-in port times the sleep with SysTick, which stops in stop mode on most chips.",
+      "searchQuery": "configPRE_SLEEP_PROCESSING configPOST_SLEEP_PROCESSING FreeRTOS stop mode restore clocks",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 11 Low Power Support",
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel-Book/blob/main/ch11.md"
+      ]
+    },
+    {
+      "id": "lp-tick-energy-problem",
+      "unit": "tickless-idle-rtos-power",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Each 1 kHz tick wake-up runs the CPU at 6 mA for 15 µs (wake-up, handler, return to sleep). What average current, in µA, do the tick wake-ups cost? Give the number only.",
+      "body": "90 µA.\n\nCharge per tick: $6\\,\\mathrm{mA} \\times 15\\,\\mu\\mathrm{s} = 90\\,\\mathrm{nC}$. At 1,000 ticks per second that is $90\\,\\mathrm{nC} \\times 1000 = 90\\,\\mu\\mathrm{C}$ per second, so $90\\,\\mu\\mathrm{A}$.\n\nWhy it matters: That is thirty times a typical $3\\,\\mu\\mathrm{A}$ sleep current. At 3 V it is $270\\,\\mu\\mathrm{W}$, about $23\\,\\mathrm{J}$ every day. With tickless idle and one real wake-up per second, the same wake-up cost falls to $0.09\\,\\mu\\mathrm{A}$.\n\nWatch out: This counts only the wake-up cost, not the rest of the idle consumption. It also ignores the extra latency and energy of waking from deeper modes, which makes the real cost higher.",
+      "searchQuery": "tick interrupt energy cost 1 kHz wake-up average current tickless saving problem",
+      "answer": "90",
+      "answerDisplay": "90 µA",
+      "refs": [
+        "FreeRTOS Kernel Book, ch. 11 Low Power Support",
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel-Book/blob/main/ch11.md"
+      ]
+    },
+    {
+      "id": "lp-zephyr-pm-code",
+      "unit": "tickless-idle-rtos-power",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A Zephyr application has these lines in `prj.conf`. What does the kernel's idle thread do when no thread is ready with `CONFIG_PM=y`, and what happens without it?\n\n```ini\nCONFIG_PM=y\nCONFIG_TICKLESS_KERNEL=y\n```",
+      "body": "With `CONFIG_PM=y` the idle thread asks the power-management policy for a low-power state that fits the idle time; without it, or if no state fits, the idle thread calls `k_cpu_idle()`, which halts the CPU until an interrupt.\n\nThe policy picks the deepest state whose minimum residency (the shortest stay that saves energy) plus exit latency fits before the next scheduled event. **CPU idling** (`k_cpu_idle()`) is the simplest case: stop executing until an interrupt. The SoC provides the state-entry hook, `pm_state_set()`. The PM subsystem programs the system timer to fire early enough for the next scheduled event; any other wake-up event, such as an RTC alarm or a GPIO, the application must set up itself, and some sources do not work in every state.\n\n`CONFIG_TICKLESS_KERNEL=y` removes the periodic tick: the kernel programs the timer only for the next timeout, which makes long idle times possible. It is enabled by default on boards whose timer driver supports it.\n\nWatch out: Zephyr's power-management options and defaults change between releases. Check the documentation for your version.",
+      "searchQuery": "Zephyr power management CONFIG_PM idle thread k_cpu_idle tickless kernel",
+      "asOf": "2026-11-28",
+      "refs": [
+        "Zephyr docs: Power Management > System Power Management",
+        "https://docs.zephyrproject.org/latest/services/pm/system.html"
+      ]
+    },
+    {
+      "id": "lp-unused-pin-definition",
+      "unit": "low-power-firmware-patterns",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "How should an unused pin be configured on a battery-powered MCU (**unused pin configuration**), and why?",
+      "body": "Set it to analog mode (digital input buffer off), or drive it to a fixed level as an output, or give it a defined pull; never leave it a floating digital input.\n\nWhy: A floating CMOS input can drift to a voltage near the middle of the supply, where the input stage's pMOS and nMOS transistors both conduct and current flows from supply to ground. Noise coupled onto the pin can also make the buffer toggle, adding switching power. Analog mode disconnects the digital buffer.\n\nExample: A handful of floating pins can add several µA, which exceeds the sleep current of a good MCU.\n\nWatch out: Do not drive an unused pin that is wired to something else, such as a pin shared with an external signal, and keep the debug pins' state until the design is finished. Also check that an output pin has no load or pull-up fighting it, which would draw current.",
+      "searchQuery": "unused pins analog mode floating input leakage low power MCU configuration",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-peripheral-autonomy-concept",
+      "unit": "low-power-firmware-patterns",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is **peripheral autonomy**, and what does a **low-power UART** add?",
+      "body": "Peripherals that keep working while the CPU sleeps, so the CPU wakes only to handle finished work; a low-power UART is a serial port that can receive in deep sleep and wake the CPU.\n\nA timer can trigger the ADC, DMA can move the samples into RAM, and the CPU is woken only when a block of samples is complete. The result is a few wake-ups per second instead of one per sample. With the CPU in sleep mode this works on nearly any MCU; in stop mode, only on parts whose ADC and DMA can run from a low-power clock.\n\nA **low-power UART** can run from the 32.768 kHz crystal oscillator, which keeps running in deep sleep, so it can receive and wake the core on a start bit or a matching character. That slow clock limits the baud rate: STM32 parts allow up to 9600 baud from it. Some chips instead start an internal oscillator when a start bit arrives, which allows faster rates.\n\nWhy: The CPU, with its flash and fast clocks, draws far more than a timer, an ADC or a DMA channel. Moving routine work into autonomous peripherals keeps the CPU asleep during it.\n\nWatch out: Peripherals that stay clocked in sleep draw current themselves. Check that each of them is worth it.",
+      "searchQuery": "peripheral autonomy ADC DMA timer trigger low-power UART wake from stop",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Improving Power Usage)",
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-unused-pins-code",
+      "unit": "low-power-firmware-patterns",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On an STM32-style GPIO port, `MODER` has 2 bits per pin and `0b11` means analog mode. Port B's clock is enabled, and pins 0 and 1 of port B are in use. Which pins does this line affect, and why does it save power?\n\n```c\nGPIOB->MODER |= 0xFFFFFFF0u;\n```",
+      "body": "It puts pins 2 to 15 of port B into analog mode, which disconnects their digital input buffers so floating pins cannot waste current.\n\nBits 0 to 3 hold the mode of pins 0 and 1, so mask `0xFFFFFFF0` sets bits 4 to 31 to 1, giving `0b11` (analog) for pins 2 to 15 and leaving pins 0 and 1 unchanged. In analog mode the digital input buffer is off, so a pin floating near mid-supply no longer makes the input stage conduct from supply to ground.\n\nWhy: This is the cheapest power fix in firmware, one line for each port.\n\nWatch out: Some pins carry debug functions or external signals, and analog mode disables them. On many STM32 parts PB3 and PB4 are debug pins after reset, so exclude them from the mask while you debug. Some chips already reset to analog mode on most pins, so check the reference manual before assuming a floating input.",
+      "searchQuery": "STM32 GPIO MODER analog mode unused pins low power register mask",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-busy-wait-code",
+      "unit": "low-power-firmware-patterns",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This function on a Cortex-M spins while the ADC converts. Why is it bad for a battery device, and what is the fix?\n\n```c\nvoid adc_wait(void) {\n    ADC->CR |= ADC_START;\n    while (!(ADC->ISR & ADC_EOC)) { }\n    result = ADC->DR;\n}\n```",
+      "body": "The **busy-wait** keeps the CPU running at full active current for the whole conversion; start the conversion and sleep until its end-of-conversion interrupt.\n\nThe loop does nothing useful but holds the CPU, flash and clocks on. In **event-driven sleep** the CPU waits in `WFI` and the peripheral's interrupt wakes it.\n\nFix:\n```c\ndone = 0;\nADC->CR |= ADC_START;   /* EOC ISR: result = ADC->DR; done = 1; */\nwhile (!done) {\n    __disable_irq();\n    if (!done) { __WFI(); }\n    __enable_irq();\n}\n```\n\nWhy: A conversion that takes 20 µs saves little, but the same pattern applies to anything slow: a sensor's measurement time, a flash write, a radio event. A busy-wait on a 10 ms event costs 10 ms of run current.\n\nWatch out: Enable the peripheral's interrupt first. Mask interrupts around the test and `WFI` so the end-of-conversion interrupt cannot slip in between, and loop, because another interrupt (a timer tick, say) can end the `WFI` before the conversion is done.",
+      "searchQuery": "busy-wait versus interrupt WFI low power ADC conversion event-driven sleep",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 13 (Reducing Power Consumption)"
+      ]
+    },
+    {
+      "id": "lp-adc-dma-wakes-code",
+      "unit": "low-power-firmware-patterns",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A timer triggers an ADC at 1 kHz. DMA fills a 256-sample circular buffer and raises an interrupt at the half-transfer and at the transfer-complete points. No other interrupts are enabled. The main loop sleeps as shown. How many times per second does the CPU wake?\n\n```c\nfor (;;) {\n    __disable_irq();\n    if (!half) { __WFI(); }\n    __enable_irq();\n    if (half) { half = 0; process_half(); }\n}\n```",
+      "body": "About 7.8 times per second, $1000/128 = 7.8125$, once per 128 samples.\n\nInterrupts come at the half-transfer and at the transfer-complete points, so one per 128 samples at 1 kHz, or one every 128 ms. A design with an interrupt for each sample would wake the CPU 1,000 times a second.\n\nWhy it matters: The ADC, the timer and DMA do the work, and the CPU wakes only to process a half buffer. The wake-up count falls by 128 times, in exchange for up to 128 ms of added latency.\n\nWatch out: `process_half()` must finish within one half-buffer time (128 ms), or the next half overwrites the data. The CPU must also know which half is ready, which needs a flag for each half or a toggle.",
+      "searchQuery": "ADC DMA circular buffer half transfer wake-ups per second CPU sleep timer trigger",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Improving Power Usage)"
+      ]
+    },
+    {
+      "id": "lp-wake-word-trade-off",
+      "unit": "low-power-firmware-patterns",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "A battery device listens for a wake word (a spoken keyword that activates it). It can wake its MCU every 250 ms to listen for 20 ms, or keep a dedicated low-power detector always on in an **always-on power domain**. Which is better?",
+      "body": "The always-on detector: 20 ms windows every 250 ms hear only 8% of the audio, too little to recognize a word, and here the periodic wake-ups would also cost more energy.\n\nAn **always-on power domain** is the part of a chip or board that stays powered while the rest is off. It holds the wake-up logic, the RTC or a tiny detector, and wakes the main core when it fires.\n\nPeriodic wake-ups listen to only $20/250 = 8\\%$ of the audio and hear fragments of a word that lasts about half a second. Recognizing speech needs continuous audio. Energy (assumed numbers): each wake-up costing $30\\,\\mathrm{mW} \\times 20\\,\\mathrm{ms} = 0.6\\,\\mathrm{mJ}$, four times a second, averages $2.4\\,\\mathrm{mW}$. A detector of $0.3\\,\\mathrm{mW}$ plus rare MCU wake-ups is far lower.\n\nThe other side: for events lasting seconds with relaxed latency (a temperature alarm), periodic wake-ups are simpler and cheaper, with no extra hardware.",
+      "searchQuery": "wake word always-on detector versus periodic wake-ups low power always-on power domain",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 16 (Optimizing Energy Usage: Improving Power Usage)"
+      ]
+    }
+  ]
+}

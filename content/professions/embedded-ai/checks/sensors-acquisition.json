@@ -1,0 +1,174 @@
+{
+  "module": "sensors-acquisition",
+  "checker": "independent checker (Claude)",
+  "summary": {
+    "reviewed": 60,
+    "ok": 28,
+    "fixed": 32,
+    "dropped": 0,
+    "added": 0,
+    "notes": "All 10 C snippets were compiled with -std=c11 -Wall -Wextra and ASan/UBSan, ran clean and printed the stated output. The timer snippet was compiled with ARR = 2999 and driven by a harness (16000 Hz; ARR = 3000 gives 15994.7 Hz), and it also compiles for thumbv7m. Results do not depend on 32- vs 64-bit type sizes. Every number was recomputed in Python. Simulations checked the fixed-point smoothing fix (s = 800, y = 100), the falling-input claim and the complementary filter's bias error (0.245 deg). Checked by web search or primary documents: TMP36 (10 mV/C, 750 mV at 25 C, 0.5 V offset); ICS-43434 (-26 dBFS, 120 dB SPL AOP, 65 dBA SNR); AOP at 10% THD; ADI on flash ADCs being about 8 bits and the 2^N - 1 comparator count; AD4020 (20-bit SAR) and AD4030-24 (24-bit SAR); MPU-6050 131 LSB/(deg/s) and its separate DLPF_CFG and SMPLRT_DIV; LSM6DSO-family 8.75 mdps/LSB at 250 dps; STM32 LL __LL_ADC_DIGITAL_SCALE = 0xFFF; STM32 DCMI 8-14 data lines (AN5020); CSI-2 D-PHY with 1-4 lanes and per-lane rates; TFLM person detection at 96x96x1; the LiteRT for Microcontrollers name; Lee & Seshia's definitions of precision and dynamic range (from the EECS 149 slides, not the book PDF, which was too large to fetch); rail-to-rail output swing; ECM reflow limits. The Ramanath et al. 2005 PDF text gave the Fig. 1 block labels and the remark that the order differs between manufacturers. Not verified: the section-level pointers to White, Valvano, Scherz & Monk and Arm Education, which were taken from the brief. Cross-module checks: the 'audio frame' and I2S frame usage was compared with the interrupts-timers-dma and peripherals-connectivity card files, and the full embedded-ai suite passes (29 tests)."
+  },
+  "verdicts": [
+    {
+      "id": "sensors-transfer-function-sensitivity-offset",
+      "verdict": "fixed",
+      "note": "Watch-out said real sensors bend away from the line near the ends of the range, which is not a general rule. It now calls the line an approximation that has some nonlinearity and saturates outside the range. Also noted that the model is strictly affine, the brief's term."
+    },
+    {
+      "id": "sensors-range-dynamic-range",
+      "verdict": "fixed",
+      "note": "Dynamic range was defined as largest value over smallest (2 g / 1 mg = 66 dB). The cited Lee & Seshia ch. 7 uses the span, (H - L)/p, which gives 4000 = 72 dB for +-2 g, and the module's 12-vs-16-bit card also uses full scale over one LSB. Switched to the span and kept 66 dB as the other convention. The old watch-out was wrong: widening the range of a sensor with a fixed noise floor does not coarsen its resolution. A fixed number of output bits does, so the watch-out was rewritten."
+    },
+    {
+      "id": "sensors-accuracy-precision-resolution",
+      "verdict": "fixed",
+      "note": "'Usually a bad offset' was an unsupported rule of thumb, since gain error also biases readings. Added that the cited Lee & Seshia use 'precision' for the smallest distinguishable difference, which this card calls resolution, so the reference does not seem to contradict the card."
+    },
+    {
+      "id": "sensors-raw-counts-to-g",
+      "verdict": "fixed",
+      "note": "Key idea said counts become g when multiplied by the sensitivity. With a sensitivity in LSB per g you divide, as the explanation's own first sentence does. Fixed that, corrected the 8 192 000 digit grouping and tidied the prompt grammar. Recompiled: prints 0 500 0.50."
+    },
+    {
+      "id": "sampling-anti-alias-filter-before-adc",
+      "verdict": "fixed",
+      "note": "'Any noise above fs/2 folds into the band you care about' overstated it. The noise folds below fs/2 and may land in the band. Added that digital filtering can prevent aliasing only before a later rate reduction, as the earlier PDM decimation cards teach, so this card no longer appears to contradict them. The 50 Hz at fs = 80 Hz alias is 30 Hz, as stated."
+    },
+    {
+      "id": "sampling-oversample-vibration-rc-filter",
+      "verdict": "fixed",
+      "note": "Defined oversampling as sampling above 'the Nyquist rate'. That term is never taught and is easily confused with the Nyquist frequency fs/2 from the earlier card. Reworded to 'twice the highest frequency of interest'. Numbers rechecked: 0.24 (-12.3 dB) and 0.67 (-3.4 dB)."
+    },
+    {
+      "id": "adc-code-to-volts-lsb-formula",
+      "verdict": "fixed",
+      "note": "Said Vref is the input level at which the ADC reaches full scale, but the top code is reached at least one LSB below Vref. Now says Vref sets the full-scale range, split into 2^N steps. Verified the divide-by-2^N-1 remark: STM32's LL macros use 0xFFF (4095) at 12 bits, now named as the example."
+    },
+    {
+      "id": "adc-sar-definition",
+      "verdict": "fixed",
+      "note": "Used 'DAC' without defining it, and it is not in the taught terms. Expanded it to digital-to-analog converter. Worked example rechecked: 2.1 V gives 1010 = 2.0 V."
+    },
+    {
+      "id": "adc-sample-hold-source-impedance",
+      "verdict": "fixed",
+      "note": "The t = tau ln(2^(N+1)) settling rule holds for a worst-case full-scale step, and the card did not say so. Added the condition. Numbers rechecked: ln 8192 = 9.01, 250 ns, 2.25 us."
+    },
+    {
+      "id": "adc-sar-vs-sigma-delta-vs-flash",
+      "verdict": "fixed",
+      "note": "'SAR up to about 18 bits' is wrong: 20-bit SARs (ADI AD4020) and a 24-bit SAR (AD4030-24) exist. Now says 10-16 bits in MCUs and 20 bits or more in standalone parts. Restated the flash limit as typically about 8 bits, per ADI's flash ADC article. The card also used 'quantizer' and 'quantization noise' a unit before they are taught, so those were reworded as rounding error."
+    },
+    {
+      "id": "adc-timer-trigger-arr-code",
+      "verdict": "fixed",
+      "note": "Claimed exactly equal spacing with no jitter. A hardware trigger removes interrupt latency and software jitter, but the timer clock still sets the spacing. Said the register names were invented, yet PSC and ARR are STM32's names and the timers unit teaches them; now says the layout is invented. Compiled with ARR = 2999 and driven by a harness: 16000 Hz."
+    },
+    {
+      "id": "quant-averaging-needs-noise-misconception",
+      "verdict": "fixed",
+      "note": "Answer line said that with less than an LSB of noise every reading gives the same code. Noise somewhat below an LSB still flips codes near a transition. Now says 'much less noise' and that averaging gains 'little or nothing'."
+    },
+    {
+      "id": "quant-dynamic-range-12-vs-16-bit",
+      "verdict": "fixed",
+      "note": "Watch-out called 20 log10(2^N) the ratio of 'the largest step to the smallest'. It is full scale over one LSB. Numbers rechecked: 72.25, 96.33 and 24.08 dB."
+    },
+    {
+      "id": "cond-signal-conditioning-definition",
+      "verdict": "fixed",
+      "note": "Said a rail-to-rail op-amp that swings to ground can reach exactly 0 V. No output can: rail-to-rail parts stop millivolts to tens of millivolts short, and more under load, per ADI and TI notes. The claim also contradicted the circuits-analog op-amp card. 28.7 kOhm is an E96 value, and the gain of 29.7 was rechecked."
+    },
+    {
+      "id": "cond-wheatstone-bridge-in-amp",
+      "verdict": "fixed",
+      "note": "Used 'strain gauge' and 'gauge factor' without defining them, so short definitions were added. Rechecked the quarter-bridge output Vex dR/(4R + 2dR) = 1.648 mV and the common-mode level Vex/2."
+    },
+    {
+      "id": "cond-moving-average-vs-exponential",
+      "verdict": "fixed",
+      "note": "Used alpha without defining it: the previous card only shows the update with /8. Added y <- y + alpha(x - y). Rechecked the white-noise factor sqrt(alpha/(2-alpha)) = 1/sqrt(15), both 7-sample delays and the 50 Hz null at fs/N."
+    },
+    {
+      "id": "cond-smoothing-strength-vs-delay",
+      "verdict": "fixed",
+      "note": "The prompt had the same undefined alpha, and this card is reviewed on its own. Added the update rule to the prompt. Numbers rechecked: 0.063 C, 3.1 s and 0.031 C for alpha = 1/32; 0.29 C for alpha = 1/2."
+    },
+    {
+      "id": "imu-accel-gyro-mag-measure",
+      "verdict": "fixed",
+      "note": "'Disturbed by nearby metal' was too broad. Static magnetometer errors come from iron and steel (ferromagnetic material) and from currents, not from metals such as aluminum. Fixed."
+    },
+    {
+      "id": "imu-output-data-rate",
+      "verdict": "fixed",
+      "note": "Claimed that lowering the ODR always narrows the IMU's internal anti-aliasing filter. That is false on the MPU-6050, the part in this unit's Zephyr sample. Its register map sets DLPF_CFG and the SMPLRT_DIV divider separately, so a low ODR with a wide filter aliases. Made the claim conditional and named the counterexample."
+    },
+    {
+      "id": "imu-raw-to-dps-code",
+      "verdict": "fixed",
+      "note": "Presented sensitivity = 32768/FS as general. That holds for InvenSense parts such as the MPU-6050 (131 LSB/(deg/s), checked). ST's LSM6DSO family quotes 8.75 mdps/LSB at +-250 dps, about 114 LSB per deg/s, with headroom above the range. Stated the assumption and added the counterexample. Recompiled: prints -125.0."
+    },
+    {
+      "id": "imu-complementary-filter-code",
+      "verdict": "fixed",
+      "note": "Said the filter cancels drift. With a constant gyro bias b it settles to a fixed error of about b*tau: 0.245 deg for 0.5 deg/s at alpha = 0.98 and dt = 10 ms, checked by simulation. So drift is bounded, not removed. The rewrite also drops the British 'cancelled'. Recompiled: prints 10.236."
+    },
+    {
+      "id": "imu-polling-vs-drdy-vs-fifo",
+      "verdict": "fixed",
+      "note": "Said the FIFO loses no samples 'even if wake-up is delayed' and that late service overwrites old samples. The first holds only until the FIFO fills. In stop-when-full mode new samples are dropped rather than old ones overwritten, so both modes are now stated. The 600 B burst was rechecked."
+    },
+    {
+      "id": "mic-frame-window-hop",
+      "verdict": "fixed",
+      "note": "Watch-out said the earlier I2S/DMA material used 'frame' for a stereo sample pair. In the interrupts-timers-dma module, a 20 ms DMA half of 320 samples is called an audio frame. Only the I2S card uses a left-plus-right frame. Rewrote the watch-out to match both earlier modules."
+    },
+    {
+      "id": "mic-sensitivity-aop-snr",
+      "verdict": "fixed",
+      "note": "The prompt asks what the AOP means, but the answer line did not say. 'dB SPL' was also used without a definition. Added both. Typical values checked: the ICS-43434 lists -26 dBFS, a 120 dB SPL AOP and 65 dBA SNR; AOP is conventionally the SPL at 10% THD; 94 dB SPL = 1 Pa; and 94 - 65 = 29 dB SPL."
+    },
+    {
+      "id": "mic-electret-vs-analog-vs-digital-mems",
+      "verdict": "fixed",
+      "note": "Called the electret 'a permanently charged diaphragm', but back-electret capsules carry the charge on the back plate. Reworded, and matched the soldering claim to sources: most ECMs cannot be reflowed. Glossed 'audio codec', which had not been taught."
+    },
+    {
+      "id": "mic-dc-removal-gain-saturate-code",
+      "verdict": "fixed",
+      "note": "Said 58000 'would truncate to a negative 16-bit number' without saying the conversion is implementation-defined in C. Now states that condition and gives the GCC/Clang result, -7536 (checked). Recompiled: prints 32767 8000."
+    },
+    {
+      "id": "cam-cmos-sensor-bayer-filter",
+      "verdict": "fixed",
+      "note": "Said the sensor's output is raw Bayer, but the next card says camera modules can deliver processed output. Added that condition. 'A faint checkerboard of colors' was inaccurate: shown directly, raw data is a grayscale image with a checkerboard texture."
+    },
+    {
+      "id": "cam-isp-stages",
+      "verdict": "fixed",
+      "note": "Listed demosaicing before white balance. The cited Ramanath et al. pipeline, like most ISPs, applies white balance to the raw data first. Reordered, keeping the paper's own note that the order varies. Gamma was described as 'matching how displays and eyes respond'; it now compensates for the display and spends more codes on dark tones."
+    },
+    {
+      "id": "cam-rolling-vs-global-shutter",
+      "verdict": "fixed",
+      "note": "Cited Ramanath et al. 2005, a survey of the color pipeline in digital still cameras that does not cover rolling or global shutters. Removed that reference."
+    },
+    {
+      "id": "cam-rgb565-pack-code",
+      "verdict": "fixed",
+      "note": "'RGB565 halves the memory of 24-bit color' is wrong: 2 bytes instead of 3 is a third less. It halves 32-bit RGBA, not 24-bit color. Fixed. Recompiled: prints 0xFC08."
+    },
+    {
+      "id": "cam-dcmi-vs-mipi-csi2",
+      "verdict": "fixed",
+      "note": "'A 12-megapixel sensor needs CSI-2' gave no frame rate or bit depth. Now: at 30 fps with 10-bit raw pixels it is about 3.6 Gb/s, which takes two or more lanes. 'On the order of 1 Gb/s per lane' was out of date: common D-PHY parts run 1-2.5 Gb/s and newer PHYs go higher. Tied the 1-4 lane count to D-PHY, and expanded DCMI as STM32's interface with 8-14 data lines (checked in AN5020). 'Rare on MCUs' became 'some high-end MCUs', with asOf."
+    },
+    {
+      "id": "cam-small-grayscale-input-96x96",
+      "verdict": "fixed",
+      "note": "Claimed the first layers' work and activation memory scale like the 100x input ratio. Activation memory and later-layer work scale with pixel count only (about 33x). The channel factor of 3 affects only the input and the first layer. Fixed. Verified that TFLM's person-detection model takes a 96x96x1 input, and noted the LiteRT for Microcontrollers name, with asOf."
+    }
+  ]
+}

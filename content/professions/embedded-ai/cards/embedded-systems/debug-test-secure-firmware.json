@@ -1,0 +1,635 @@
+{
+  "profession": "embedded-ai",
+  "module": "debug-test-secure-firmware",
+  "tier": 2,
+  "cards": [
+    {
+      "id": "debug-swd-two-wire-port",
+      "unit": "jtag-swd-probes",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **Serial Wire Debug (SWD)**, and how many signal pins does it need compared with **JTAG**?",
+      "body": "SWD is Arm's two-pin debug link (SWDIO for data, SWCLK for the clock); **JTAG** needs four (TCK, TMS, TDI, TDO) plus an optional reset.\n\nJTAG is an older industry standard (IEEE 1149.1) that began as a way to test circuit boards. Its TDI-to-TDO wiring lets several chips share one chain. SWD gives the same debugger access to a Cortex-M chip over fewer pins, and most Cortex-M parts share the pins, with SWDIO on the TMS pin and SWCLK on the TCK pin.\n\nKey idea: a debug header also carries ground and a target-voltage sense line, and usually a reset line, so a typical SWD connector has 4 to 6 wires even though only 2 carry the protocol.\n\nWatch out: if your firmware reconfigures the SWD pins as ordinary GPIO, or puts the chip into a deep sleep that switches them off, the debugger can no longer connect. The usual rescue is to hold the chip in reset while the probe connects.",
+      "searchQuery": "SWD SWDIO SWCLK two pin debug versus JTAG four pin",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.7 Debug",
+        "Yiu, Cortex-M23/M33, ch. 16 (Introduction to the Debug and Trace features)"
+      ]
+    },
+    {
+      "id": "debug-probe-gdb-server-chain",
+      "unit": "jtag-swd-probes",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "In a debug setup, what do a **debug probe**, a **GDB server** such as **OpenOCD** or pyOCD, and GDB each do?",
+      "body": "GDB talks to a GDB server over TCP, the server drives a debug probe over USB, and the probe speaks SWD or JTAG to the chip.\n\nA **debug probe** is the small adapter (ST-LINK, J-Link, or any **CMSIS-DAP** probe, which follows Arm's open USB standard so one driver fits many probes) that turns USB commands into signals on the debug pins. A **GDB server** is the PC program that understands GDB's remote protocol, such as OpenOCD or pyOCD. It translates requests like \"read these bytes\", \"halt\" and \"write this to flash\" into probe operations. It also knows each chip's flash-programming routines.\n\nKey idea: GDB itself knows nothing about your chip. The server and the probe are what let it read memory and stop the core.\n\nTip: the probe on a development board is often built in (ST-LINK on Nucleo boards), so a USB cable is all the hardware you need.",
+      "searchQuery": "debug probe GDB server OpenOCD pyOCD CMSIS-DAP explained",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.7 Debug",
+        "White, Making Embedded Systems 2e, ch. 9"
+      ]
+    },
+    {
+      "id": "debug-halting-breakpoints-watchpoints",
+      "unit": "jtag-swd-probes",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What is **halting debug**, and why can a Cortex-M have only a handful of **hardware breakpoints** and **watchpoints**?",
+      "body": "Halting debug stops the core so a debugger can read and change it; breakpoints and watchpoints use a few on-chip comparators, typically 2 to 8 breakpoints and 2 to 4 watchpoints depending on the chip.\n\nA **hardware breakpoint** compares the address of each instruction fetch with a value you load into a comparator register and halts when they match. Because it changes nothing in memory, it works on code in flash, which a debugger cannot patch cheaply. A **watchpoint** compares the address of data reads or writes instead, so the core halts when a chosen variable or register is touched.\n\nWhy: each comparator is real hardware watching the bus, so silicon makers include only a few. A Cortex-M4 usually has 6 breakpoint comparators and 4 watchpoint comparators. A Cortex-M0+ allows at most 4 breakpoints and 2 watchpoints, and some M0+ chips build in only 2 breakpoints.\n\nWatch out: stepping over a function call and \"run to cursor\" each plant a temporary breakpoint, so they need a free comparator too. If the debugger says you are out of hardware breakpoints, delete some.",
+      "searchQuery": "Cortex-M hardware breakpoints watchpoints comparators halting debug",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.7 Debug",
+        "Yiu, Cortex-M23/M33, ch. 16"
+      ]
+    },
+    {
+      "id": "debug-openocd-gdb-port",
+      "unit": "jtag-swd-probes",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "You start the GDB server with this command and it reports no errors. On which TCP port does GDB connect to it by default?\n\n```bash\nopenocd -f interface/stlink.cfg -f target/stm32f4x.cfg\n```",
+      "body": "3333\n\nOpenOCD listens for GDB on port 3333 by default. It also opens a telnet command port on 4444 and a Tcl port on 6666. In GDB you connect with `target extended-remote :3333`.\n\nThe two `-f` files are configuration scripts: `interface/stlink.cfg` describes the probe, and `target/stm32f4x.cfg` describes the chip family, including its flash. Pick the pair that matches your hardware.\n\nTip: pyOCD does the same job with `pyocd gdbserver --target <part>` and also serves GDB on port 3333 by default. Many chips, including the STM32F407, are not built into pyOCD, so you first install their support pack with `pyocd pack install <part>`.",
+      "answer": "3333",
+      "searchQuery": "OpenOCD GDB port 3333 stlink.cfg stm32f4x.cfg",
+      "refs": [
+        "OpenOCD User's Guide, GDB and OpenOCD"
+      ]
+    },
+    {
+      "id": "debug-itm-printf-code",
+      "unit": "jtag-swd-probes",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "On a Cortex-M4 this retargets `printf` to the **SWO / ITM** trace output, where ITM is the Instrumentation Trace Macrocell. What must also be set up for the text to reach the host?\n\n```c\n#include \"stm32f4xx.h\"\nint _write(int fd, char *buf, int len) {\n  (void)fd;\n  for (int i = 0; i < len; i++) {\n    ITM_SendChar((uint32_t)buf[i]);\n  }\n  return len;\n}\n```",
+      "body": "The SWO pin must be wired to the probe, and the debugger (or your own startup code) must enable the ITM and its stimulus port 0 and set the SWO speed; the code alone does nothing.\n\n`ITM_SendChar` from CMSIS-Core writes the byte to ITM stimulus port 0, but only if the ITM and that port are already enabled. Debug tools usually turn them on when you start SWO capture. If nothing did, the characters are silently dropped. On the host, OpenOCD or the IDE reads the SWO stream and shows it as console text.\n\nSWO is a one-way trace pin (a UART-like stream from chip to probe). It needs the extra pin, and the trace clock setting must match the chip's real core clock.\n\nWatch out: Cortex-M0 and M0+ cores have no ITM, so this method is unavailable there.",
+      "searchQuery": "ITM_SendChar SWO printf retarget _write Cortex-M debugger enable",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, §4.7 Debug"
+      ]
+    },
+    {
+      "id": "debug-printf-swo-rtt-uart-trade-off",
+      "unit": "jtag-swd-probes",
+      "kind": "trade-off",
+      "difficulty": 3,
+      "title": "Your Cortex-M0+ board has no spare UART pins. For printf-style logging through the debug connector, why is **RTT** a better choice than SWO / ITM?",
+      "body": "RTT needs only the SWD wires and works on any core the probe can read memory from, while SWO / ITM needs an extra pin and an ITM, which M0 and M0+ cores lack.\n\n**RTT** (Real Time Transfer, from SEGGER) works without any trace hardware. The firmware writes text into ring buffers in ordinary RAM, and the probe reads that RAM over the debug port while the core keeps running. J-Link supports it, and OpenOCD and pyOCD can read RTT too.\n\nThe other side: RTT costs RAM for its buffers (about 1 KiB for the default up channel) and a little CPU time to copy text. Where SWO exists, it needs no RAM buffer and can add hardware timestamps and other trace, such as exception events. A plain UART still works when no debugger is attached in the field.\n\nTip: pick by constraints. No spare pin and no ITM means RTT. On an M3 or M4 with the SWO pin wired, SWO is worth it when you want hardware timestamps or exception trace.",
+      "searchQuery": "SEGGER RTT versus SWO ITM versus UART logging Cortex-M0+",
+      "refs": [
+        "SEGGER RTT documentation"
+      ],
+      "asOf": "2026-11-28"
+    },
+    {
+      "id": "gdb-monitor-command",
+      "unit": "gdb-on-target",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "In GDB, what does the **monitor command** do, for example `monitor reset halt`?",
+      "body": "`monitor <text>` sends the text to the GDB server itself (OpenOCD or pyOCD) as one of its own commands, not to your program.\n\nWith OpenOCD, `monitor reset halt` resets the chip and stops it at its first instruction, so you can `load` new code or step from the very start. Whatever the server prints comes back into the GDB console.\n\nWhy it matters: GDB's own commands only know about a generic target. Things specific to the probe or chip, such as resetting, reading flash information or enabling trace, are reached through `monitor`.\n\nWatch out: the available commands depend on the server. OpenOCD's list differs from pyOCD's, so check the server's documentation if a command is rejected.",
+      "searchQuery": "GDB monitor command reset halt OpenOCD gdb server",
+      "refs": [
+        "GDB manual (Debugging with GDB): Remote Debugging chapter",
+        "Simmonds & Vasquez, MELP 3e, ch. 19 (Debugging with GDB)"
+      ]
+    },
+    {
+      "id": "gdb-session-load-code",
+      "unit": "gdb-on-target",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "Which line of this GDB session writes the new firmware into the chip's flash?\n\n```text\n$ arm-none-eabi-gdb build/app.elf\n(gdb) target extended-remote :3333\n(gdb) monitor reset halt\n(gdb) load\n(gdb) continue\n```",
+      "body": "`load`; the other lines start GDB with the program's symbols, connect, reset and halt the core, and resume it.\n\n`target extended-remote :3333` connects GDB to the GDB server on TCP port 3333. `load` then sends the program's loadable sections from the file given on the command line through the probe into flash, using the server's flash routines.\n\nThe symbols (function and variable names, line numbers) come from `build/app.elf` on the PC. GDB never reads them from the chip.\n\nWatch out: if you skip `load` after rebuilding, the chip still runs the old firmware while GDB shows the new source. Breakpoints then seem to land on the wrong lines.",
+      "searchQuery": "GDB load command flash target extended-remote monitor reset halt",
+      "refs": [
+        "GDB manual (Debugging with GDB): Remote Debugging chapter",
+        "Simmonds & Vasquez, MELP 3e, ch. 19 (Debugging with GDB)"
+      ]
+    },
+    {
+      "id": "gdb-examine-memory-registers-code",
+      "unit": "gdb-on-target",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "On an STM32F4, GPIOA starts at `0x40020000` and its BSRR register is at offset `0x18`. What does the last command below do?\n\n```text\n(gdb) x/16xw 0x20000000\n(gdb) x/xw 0x40020014\n(gdb) set {unsigned int}0x40020018 = 1\n```",
+      "body": "It writes 1 to GPIOA_BSRR, which sets PA0's output bit, so PA0 goes high if it is configured as an output, and every other pin is left unchanged.\n\nThe first command, `x/16xw 0x20000000`, examines memory: 16 words shown in hexadecimal starting at the start of SRAM, four per line. The second reads one word from offset `0x14`, the output data register. Because peripheral registers are memory-mapped, GDB can read and write them like RAM.\n\nBSRR's lower 16 bits each set one pin when written as 1, and writing 0 does nothing, so no read-modify-write is needed. As with a write from firmware, it works only once GPIOA's peripheral clock has been enabled.\n\nWatch out: reading some registers has side effects. Reading a UART data register, for example, can clear its receive flag. Examining it with `x` can eat a byte your firmware was about to read.",
+      "searchQuery": "GDB x/16xw examine memory peripheral register set write GPIO BSRR",
+      "refs": [
+        "GDB manual (Debugging with GDB): Remote Debugging chapter",
+        "Simmonds & Vasquez, MELP 3e, ch. 19 (Debugging with GDB)"
+      ]
+    },
+    {
+      "id": "gdb-watch-variable-code",
+      "unit": "gdb-on-target",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A global `g_rx_count` gets corrupted from somewhere unknown. In GDB you run `watch g_rx_count` and then `continue`. When does the target stop, and what does GDB show?\n\n```text\n(gdb) watch g_rx_count\nHardware watchpoint 2: g_rx_count\n(gdb) continue\n```",
+      "body": "It stops just after the instruction that changes `g_rx_count`, wherever in the code that is, and prints the old and new values.\n\nOn a Cortex-M a hardware watchpoint comparator watches the variable's address, so the program runs at full speed and the core halts on each write to it. GDB then compares the value and, if it changed, reports `Old value` and `New value` and the line where the core stopped, which is the code that did the damage, even if it was in an ISR or an unrelated function.\n\nWatch out: if GDB says plain `Watchpoint` instead of `Hardware watchpoint`, it could not use a comparator for that expression and single-steps the program instead, hundreds of times slower. If you set more watchpoints than the chip has comparators, the error appears only when you `continue`. Because GDB compares values, a plain `watch` does not report a write that stores the same value. Use `rwatch` for reads and `awatch` for both.",
+      "searchQuery": "GDB watch hardware watchpoint variable change rwatch awatch Cortex-M",
+      "refs": [
+        "GDB manual (Debugging with GDB): Remote Debugging chapter",
+        "Simmonds & Vasquez, MELP 3e, ch. 19 (Debugging with GDB)"
+      ]
+    },
+    {
+      "id": "gdb-backtrace-crash-code",
+      "unit": "gdb-on-target",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "After a crash the core is halted in the fault handler and `bt` shows this (typical output). Which frame holds the code that was running when the fault hit, and how do you see its local variables?\n\n```text\n(gdb) bt\n#0  HardFault_Handler () at startup.c:42\n#1  <signal handler called>\n#2  0x08000a1c in parse_packet (buf=0x0, len=12) at parser.c:57\n#3  0x08000b40 in main () at main.c:31\n```",
+      "body": "Frame 2, `parse_packet`, just below the `<signal handler called>` marker; type `frame 2` and then `info locals`.\n\nA **backtrace** lists the chain of function calls that led to the current point. Frame 0 is only the handler where the core parked. GDB marks the exception boundary with the `<signal handler called>` line, and the frame below it is where the program really was. Here `buf=0x0` is a null pointer being used at `parser.c:57`.\n\n`frame 2` makes that frame current, so `info locals`, `print` and `list` all refer to it.\n\nWatch out: at high optimization levels some variables show as `<optimized out>`, and if the stack itself was corrupted the backtrace can be garbage. Build with `-Og -g` when debugging.",
+      "searchQuery": "GDB backtrace bt frame info locals HardFault crash analysis",
+      "refs": [
+        "GDB manual (Debugging with GDB): Remote Debugging chapter",
+        "Simmonds & Vasquez, MELP 3e, ch. 19 (Debugging with GDB)"
+      ]
+    },
+    {
+      "id": "gdb-gdbinit-reflash-code",
+      "unit": "gdb-on-target",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This `.gdbinit` sits in your project folder, but starting `arm-none-eabi-gdb` there seems to ignore it. Why, and how do you run it anyway?\n\n```text\ntarget extended-remote :3333\ndefine reflash\n  load\n  monitor reset halt\nend\n```",
+      "body": "GDB refuses to auto-load a `.gdbinit` from the current folder unless that folder is on its `auto-load safe-path`; pass the file explicitly with `-x .gdbinit`.\n\nA **`.gdbinit`** file holds GDB commands that run at startup. This one connects to the server and defines a custom one-word command, `reflash`, that reloads the program and resets the core. The safe-path rule exists because a script in a downloaded project folder could otherwise run arbitrary commands on your machine.\n\nTip: put always-wanted settings in `~/.gdbinit`, which is always loaded, and keep project steps in a file run with `arm-none-eabi-gdb -x flash.gdb build/app.elf`. That way the same steps work for everyone, including a CI job.",
+      "searchQuery": "gdbinit auto-load safe-path local gdbinit refused -x define command",
+      "refs": [
+        "GDB manual (Debugging with GDB): Remote Debugging chapter",
+        "Simmonds & Vasquez, MELP 3e, ch. 19 (Debugging with GDB)"
+      ]
+    },
+    {
+      "id": "gdb-halt-freezes-whole-chip-misconception",
+      "unit": "gdb-on-target",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is the belief \"when GDB halts at a breakpoint, the whole microcontroller freezes\" false?",
+      "body": "Only the CPU core halts; timers, DMA, communication peripherals and watchdogs keep running unless the vendor's debug-freeze bits stop them.\n\nMany chips have freeze settings, for example STM32's DBGMCU registers, with bits such as `DBG_IWDG_STOP`, which pause a chosen timer or watchdog while the core is halted. Debug tools usually set a few of these, but not necessarily all.\n\nExample: a PWM timer keeps driving a motor while you sit at a breakpoint. A watchdog that nobody is feeding resets the chip, and your debug session drops. A UART receives bytes with nobody reading them, so you get an overrun error.\n\nWatch out: after you resume, code timed by a hardware timer or the RTC sees a huge jump in elapsed time, because those clocks ran on. The core's own SysTick counter, by contrast, stops while the core is halted. Do not trust timing measured across a halt.",
+      "searchQuery": "breakpoint halts CPU only peripherals keep running DBGMCU freeze watchdog",
+      "refs": [
+        "GDB manual (Debugging with GDB): Remote Debugging chapter",
+        "Simmonds & Vasquez, MELP 3e, ch. 19 (Debugging with GDB)"
+      ]
+    },
+    {
+      "id": "fault-hardfault-escalation",
+      "unit": "hardfaults-and-stacks",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **HardFault**, and how does it relate to the **bus fault**, **usage fault** and **MemManage fault**?",
+      "body": "HardFault (exception 3, fixed priority −1) is the catch-all fault: a bus, usage or MemManage fault escalates into it when its own handler is disabled or cannot run, and it also catches a failed vector-table read.\n\nThe three specific faults are: a **bus fault** (a bad memory-bus access, such as an unmapped address), a **usage fault** (a bad instruction or state, such as an undefined instruction or a branch into ARM state) and a **MemManage fault** (an MPU violation, or fetching code from a region marked no-execute).\n\nAfter reset the three specific handlers are disabled, so every one of these faults shows up as a HardFault until you enable them. That is why the first crash you meet is almost always a HardFault.\n\nWatch out: Cortex-M0 and M0+ have only HardFault, with no fault status registers, so the cause has to be worked out from the stacked registers.",
+      "searchQuery": "Cortex-M HardFault escalation bus fault usage fault MemManage fault",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, ch. 12 (Fault Exceptions and Fault Handling)"
+      ]
+    },
+    {
+      "id": "fault-cfsr-layout",
+      "unit": "hardfaults-and-stacks",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **Configurable Fault Status Register (CFSR)**, and how is it divided?",
+      "body": "The CFSR (address 0xE000ED28) is a 32-bit register with three status fields: MMFSR in bits 7:0, BFSR in bits 15:8 and UFSR in bits 31:16.\n\nEach set bit names one cause, except MMARVALID and BFARVALID below, which only mark an address register as valid. Clear bits by writing 1 to them (write-1-to-clear). The **HardFault Status Register (HFSR)** at 0xE000ED2C has a FORCED bit (bit 30): when set, a configurable fault was escalated, so look in the CFSR.\n\nTwo address registers help: MMFAR (0xE000ED34) and BFAR (0xE000ED38) hold the bad data address, but only when MMARVALID (CFSR bit 7) or BFARVALID (CFSR bit 15) is set.\n\nExample: CFSR = 0x00008200 has bits 15 and 9 set, a precise bus fault (PRECISERR) with a valid BFAR. CFSR = 0x00020000 has bit 17, INVSTATE, often caused by jumping to a function address whose lowest bit is 0.",
+      "searchQuery": "CFSR 0xE000ED28 MMFSR BFSR UFSR HFSR FORCED bit layout",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, ch. 12 (Fault Exceptions and Fault Handling)"
+      ]
+    },
+    {
+      "id": "fault-trampoline-stack-select-code",
+      "unit": "hardfaults-and-stacks",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On a Cortex-M3/M4, what does the instruction `tst lr, #4` decide in this handler?\n\n```c\n#include <stdint.h>\nvoid hardfault_c(uint32_t *frame);\n__attribute__((naked)) void HardFault_Handler(void) {\n  __asm volatile(\"tst lr, #4\\n\" \"ite eq\\n\" \"mrseq r0, msp\\n\"\n                 \"mrsne r0, psp\\n\" \"b hardfault_c\\n\");\n}\nvolatile uint32_t g_pc;\nvoid hardfault_c(uint32_t *frame) { g_pc = frame[6]; for (;;) {} }\n```",
+      "body": "Which stack the faulting code was using: bit 2 of the value in LR is 1 for the process stack (PSP) and 0 for the main stack (MSP), so `r0` ends up pointing at the saved exception frame.\n\nOn exception entry the core loads LR with a special code (EXC_RETURN, such as 0xFFFFFFF9 or 0xFFFFFFFD) that records which stack was in use. The hardware pushed eight words there: R0, R1, R2, R3, R12, LR, PC and xPSR, from the lowest address up. So `frame[6]` is the **stacked PC**, the address of the instruction that was executing, and `frame[5]` is the stacked LR.\n\nWhy the function is `naked`: a normal C prologue would push registers and move SP before you read it, which would hide the real frame. With a floating-point context there are extra words after xPSR, but these first eight keep their positions.",
+      "searchQuery": "HardFault handler tst lr 4 MSP PSP stacked PC frame index 6",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, ch. 12 (Fault Exceptions and Fault Handling)",
+        "Yiu, Cortex-M3/M4 3e, §8.1.3 Stack frames"
+      ]
+    },
+    {
+      "id": "fault-addr2line-decode-code",
+      "unit": "hardfaults-and-stacks",
+      "kind": "code",
+      "difficulty": 4,
+      "checkpoint": true,
+      "title": "A HardFault handler dumps the stacked frame, from `frame[0]` upward: `00000000 2000010C 00000005 00000000 00000000 0800123B 08001A24 21000000`. Which word is the faulting PC, and which command maps it to a source line, given `app.elf` was built with `-g`?",
+      "body": "The 7th word, 0x08001A24; run `arm-none-eabi-addr2line -e app.elf -f -p 0x08001A24`.\n\nThe frame order is R0, R1, R2, R3, R12, LR, PC, xPSR, so index 6 is the PC. **addr2line** reads the debug information in the program file and prints the function and the source file and line for an address. The xPSR 0x21000000 has the Thumb bit (bit 24) set, as it must on a Cortex-M.\n\nThe stacked LR, 0x0800123B, has its lowest bit set because of Thumb. If the faulting function has not called anything yet (a leaf function, for example), LR still holds its return address: clear that bit and pass 0x0800123A to addr2line to see where in the caller it would have returned.\n\nTip: the same lookup in GDB is `info line *0x08001A24` or `list *0x08001A24`. Without `-g`, the map file still tells you the function.\n\nWatch out: for an imprecise bus fault the stacked PC can be a few instructions after the real culprit.",
+      "searchQuery": "addr2line stacked PC HardFault map faulting address to source line",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, ch. 12 (Fault Exceptions and Fault Handling)"
+      ]
+    },
+    {
+      "id": "fault-stack-painting-code",
+      "unit": "hardfaults-and-stacks",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Stack painting on a Cortex-M fills the stack area with a known pattern at startup. Here the array stands in for the stack, which grows down from the end like on a Cortex-M; the deepest use touched the top 40 words. What does this print?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\n#define N 256\nstatic uint32_t stack[N];\nint main(void) {\n  for (int i = 0; i < N; i++) stack[i] = 0xCDCDCDCDu;\n  for (int i = N - 40; i < N; i++) stack[i] = 0u;\n  int i = 0;\n  while (i < N && stack[i] == 0xCDCDCDCDu) i++;\n  printf(\"%d\\n\", (N - i) * 4);\n}\n```",
+      "body": "160\n\nThe scan starts at the far (lowest-address) end and counts untouched pattern words. The first changed word is at index 216, so `N - i` = 40 words are in use, which is 160 bytes. That is the stack's high-water mark: the deepest it has ever grown.\n\nCompare the result with the stack size. If only a few painted words remain at the far end, you are close to overflowing. If none remain, the stack has used all of its space and has probably overflowed.\n\nWatch out: painting only proves the depth reached in the runs you tried, so exercise the worst-case path. On real hardware paint from startup code, up to just below the current stack pointer, because painting the live stack would erase your own return addresses. Choose a pattern your code seldom produces.",
+      "searchQuery": "stack painting high water mark fill pattern scan stack usage embedded",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 9"
+      ]
+    },
+    {
+      "id": "fault-stack-overflow-no-fault-misconception",
+      "unit": "hardfaults-and-stacks",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is the belief \"a stack overflow on a Cortex-M always causes a HardFault\" false, and what makes an overflow fault reliably?",
+      "body": "Without a guard, the stack just keeps growing into whatever lies below it (data, bss or the heap) and corrupts it silently; an MPU guard region, a stack-limit register on Armv8-M, or a layout that puts the stack lowest in RAM turns the overflow into a fault.\n\nAn **MPU guard region** is a small no-access region (the smallest allowed is 32 bytes on the Armv7-M MPU) placed at the low end of a stack. A push into it triggers a MemManage fault, which arrives as a HardFault if MemManage is not enabled. The CFSR shows DACCVIOL when an instruction's push hit the guard, or MSTKERR when the hardware's own exception stacking did.\n\nArmv8-M Mainline cores such as the Cortex-M33 also have stack-limit registers (MSPLIM and PSPLIM), which raise a usage fault when the stack pointer goes below the limit. Layouts that put the stack at the lowest RAM addresses, as the flip-link tool does, make an overflow run past the start of RAM into unmapped addresses, which faults.\n\nWatch out: a fault taken on an overflowed main stack has no room for its own exception frame, which can end in lockup, where the core stops running code until it is reset or halted by a debugger. Give each RTOS task a guard and keep the fault handler on a separate, healthy stack.",
+      "searchQuery": "Cortex-M stack overflow silent corruption MPU guard region no HardFault",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, ch. 12 (Fault Exceptions and Fault Handling)",
+        "Yiu, Cortex-M3/M4 3e, ch. 11 (Memory Protection Unit)"
+      ]
+    },
+    {
+      "id": "fault-noinit-crash-record-code",
+      "unit": "hardfaults-and-stacks",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This saves crash data for the next boot. What must the linker script and the boot code do so that `g_crash` survives the reset and can be trusted?\n\n```c\n#include <stdint.h>\n#define CRASH_MAGIC 0xC0FFEE42u\ntypedef struct { uint32_t magic, pc, lr, cfsr; } crash_t;\n__attribute__((section(\".noinit\"))) crash_t g_crash;\nvoid crash_save(const uint32_t *frame) {\n  g_crash.pc = frame[6]; g_crash.lr = frame[5];\n  g_crash.cfsr = *(volatile uint32_t *)0xE000ED28u;\n  g_crash.magic = CRASH_MAGIC;\n}\n```",
+      "body": "Place `.noinit` in its own `(NOLOAD)` section so the startup code neither zeroes nor copies it, and after a reset use the data only if `magic` matches.\n\nA linker script line such as `.noinit (NOLOAD) : { *(.noinit*) } > RAM` keeps the variable out of `.bss` and `.data`. On most MCUs SRAM keeps its contents through a software, watchdog or pin reset, but check the reference manual, because some parts can erase all or part of SRAM on reset. It does not survive a power-up or brown-out, when the contents are random, so the magic number tells a real record from noise.\n\nOn the next boot, send the record out over the log or UART, then clear the magic. Finish the handler with `NVIC_SystemReset()`, or let the watchdog reset the chip.\n\nWatch out: check the map file to confirm that `.noinit` lies outside the ranges the startup code zeroes and copies, and outside the stack and heap, which the next boot overwrites.",
+      "searchQuery": "noinit section survive reset crash dump RAM post-mortem magic number Cortex-M",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 9"
+      ]
+    },
+    {
+      "id": "bench-logic-analyzer-definition",
+      "unit": "logic-analyzers-scopes",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **logic analyzer**, and what is a **protocol decoder**?",
+      "body": "A logic analyzer records many digital channels at once as high or low samples over time; a protocol decoder turns those samples into I2C, SPI or UART bytes and flags.\n\nThe instrument takes one sample of every channel at each tick of its **sample rate** and stores the stream. A **trigger** is the condition that starts or positions the capture, such as a falling edge on chip select. You then see all signals on a shared time axis, and the decoder labels them, for example \"address 0x68, write, NACK\".\n\nKey idea: a logic analyzer only reports 0 or 1 against a voltage threshold. It cannot show how an edge looks, and it cannot see anything that happens between two samples.\n\nTip: a cheap USB analyzer with 8 or 16 channels is enough for most firmware work. Capture the whole bus, trigger on the first event of interest, and let the decoder do the reading.",
+      "searchQuery": "logic analyzer protocol decoder trigger sample rate I2C SPI UART",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 9 (Getting Into Trouble)"
+      ]
+    },
+    {
+      "id": "bench-oscilloscope-rise-time-definition",
+      "unit": "logic-analyzers-scopes",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What does an **oscilloscope** show that a logic analyzer cannot, and what is **rise time**?",
+      "body": "It plots the real analog voltage against time, so you see edge shape, noise, ringing and voltage levels; rise time is how long an edge takes to go from 10% to 90% of its final level.\n\nFor a simple RC charging edge, rise time is about $2.2\\,RC$ (from $\\tau \\ln 9$ with $\\tau = RC$). Example: an I2C line with a $10\\,\\mathrm{k\\Omega}$ pull-up and $200\\,\\mathrm{pF}$ of bus capacitance has $RC = 2\\,\\mu\\mathrm{s}$, so its 10–90% rise time is about $4.4\\,\\mu\\mathrm{s}$. The I2C specification measures rise time from 30% to 70% of the supply instead, which is $\\tau \\ln(7/3) \\approx 0.85\\,RC \\approx 1.7\\,\\mu\\mathrm{s}$ here, still over the $1\\,\\mu\\mathrm{s}$ limit of standard-mode ($100\\,\\mathrm{kHz}$) I2C. A logic analyzer would still decode the bytes. The scope shows why they become flaky.\n\nWatch out: the scope has its own rise time, about $0.35/\\mathrm{BW}$ for a typical response, where BW is its bandwidth. A $100\\,\\mathrm{MHz}$ scope cannot show an edge much faster than $3.5\\,\\mathrm{ns}$ truthfully.",
+      "searchQuery": "oscilloscope rise time 10 to 90 percent bandwidth 0.35 relationship",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 9 (Getting Into Trouble)"
+      ]
+    },
+    {
+      "id": "bench-timing-pin-sample-rate-problem",
+      "unit": "logic-analyzers-scopes",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "You set a spare GPIO high at ISR entry and low at ISR exit, a technique called a **timing pin**. The pulse should last about $1.5\\,\\mu\\mathrm{s}$, and you want its measured width within ±10% from a logic-analyzer capture. What is the minimum sample rate?",
+      "body": "About $6.7\\,\\mathrm{MS/s}$, so in practice choose $10\\,\\mathrm{MS/s}$ or more.\n\nEach edge is seen at the next sample after it happens, so each edge time is off by anywhere from 0 to one sample period $T_s$, and the measured width is off by up to $\\pm T_s$. Requiring $T_s \\le 0.10 \\times 1.5\\,\\mu\\mathrm{s} = 0.15\\,\\mu\\mathrm{s}$ gives $f_s \\ge 1/0.15\\,\\mu\\mathrm{s} \\approx 6.7\\,\\mathrm{MS/s}$.\n\nCheck against the usual guideline of sampling at 4 to 10 times the signal rate: a $1.5\\,\\mu\\mathrm{s}$ pulse corresponds to about $0.67\\,\\mathrm{MHz}$, and $10\\times$ that is $6.7\\,\\mathrm{MS/s}$. The 4× end, about $2.7\\,\\mathrm{MS/s}$, would measure this width only to about ±25%.\n\nWatch out: the GPIO write itself takes a few cycles, which adds a small fixed offset to the width. Measure it once with an empty ISR and subtract it. Also make sure the analyzer's sample rate stays high when you enable more channels, because some devices lower it.",
+      "searchQuery": "timing pin GPIO toggle measure ISR duration logic analyzer sample rate",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 9 (Getting Into Trouble)",
+        "Valvano, ECE445M (Spring 2026) course topics"
+      ]
+    },
+    {
+      "id": "bench-logic-analyzer-vs-scope-trade-off",
+      "unit": "logic-analyzers-scopes",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "An I2C sensor never responds. You have both a logic analyzer with an I2C decoder and an oscilloscope. Which do you reach for first, and when do you switch?",
+      "body": "The logic analyzer first, because its decoder shows the address byte and whether it was ACKed or NACKed; switch to the scope when the decode looks garbled or erratic, which points to an electrical problem.\n\nThe decoder quickly exposes the common firmware bugs: a 7-bit address passed where an 8-bit shifted one was expected, a missing ACK because the device is unpowered or in reset, or a transaction that never starts.\n\nThe scope wins when the problem is electrical: pull-ups too weak so edges rise too slowly, a low level that never gets below the input's low threshold (V_IL), or ringing from long wires. These can still look like clean 0s and 1s to an analyzer, because its input threshold is not the same as the chip's.\n\nTip: if the decoded traffic is wrong only at some speeds or temperatures, suspect the analog side and bring out the scope.",
+      "searchQuery": "logic analyzer or oscilloscope debug I2C NACK pull-up rise time",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 9 (Getting Into Trouble)"
+      ]
+    },
+    {
+      "id": "bench-scope-ground-lead-trade-off",
+      "unit": "logic-analyzers-scopes",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "You probe a 3.3 V GPIO edge with about a 2 ns rise time using an oscilloscope. Should you use the long alligator **probe ground lead** or the short spring ground tip?",
+      "body": "The short spring ground tip, because a long ground lead adds inductance that rings with the probe's capacitance and distorts fast edges.\n\nThe ring frequency is $f = 1/(2\\pi\\sqrt{LC})$. As an illustration, assume a $100\\,\\mathrm{nH}$ lead and $10\\,\\mathrm{pF}$ of probe capacitance: $f \\approx 160\\,\\mathrm{MHz}$. A $2\\,\\mathrm{ns}$ edge has significant content up to about $0.35/2\\,\\mathrm{ns} \\approx 175\\,\\mathrm{MHz}$, so it excites the ringing. You then see overshoot that is not on the real circuit.\n\nThe other side: for signals with slow edges (audio, a power rail), or when you only need a PWM's frequency and duty cycle rather than its edge shape, the long lead is harmless, convenient and easier to clip on. A $1\\,\\mathrm{kHz}$ PWM from a GPIO still has fast edges, and they ring the same way.\n\nWatch out: if the ringing changes when you shorten the ground lead, it came from the probe setup, not the board. Ground the probe on a pin or pad right next to the signal.",
+      "searchQuery": "oscilloscope probe ground lead inductance ringing spring ground fast edges",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 9 (Getting Into Trouble)"
+      ]
+    },
+    {
+      "id": "test-unit-test-harness-unity",
+      "unit": "unit-testing-firmware",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **unit test** in firmware, and what does a **test harness** such as the **Unity test framework** add?",
+      "body": "A unit test automatically calls one small piece of code with chosen inputs and checks the result; a test harness such as Unity (a small C framework) runs all the tests and reports which passed or failed.\n\nUnity's core is one C file, `unity.c`, and two headers, `unity.h` and `unity_internals.h`, which supply assertion macros such as `TEST_ASSERT_EQUAL_INT`. Each test is a plain `void` function. `setUp` runs before every test and `tearDown` after it. A `main` lists the tests with `RUN_TEST`.\n\nWhy it matters: the tests run on your PC with an ordinary compiler, with no board attached, so sensor math, parsers, state machines and ring buffers can be checked in milliseconds on every change.\n\nExample: a test calls a temperature conversion with a raw reading of 0 and expects the lowest temperature, then with the maximum reading and expects the highest.",
+      "searchQuery": "Unity test framework C embedded unit test setUp tearDown TEST_ASSERT_EQUAL",
+      "refs": [
+        "Unity test framework documentation (ThrowTheSwitch, GitHub)",
+        "MIT Missing Semester 2026: Code Quality (testing)"
+      ]
+    },
+    {
+      "id": "test-double-link-seam",
+      "unit": "unit-testing-firmware",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How can you unit-test a module that calls a hardware driver such as `spi_write` on a PC without editing the module? Name the technique and the two kinds of stand-in.",
+      "body": "Swap the driver at link time through a **link seam**, using a **test double**: a **fake** behaves like the real driver in simple software, while a **mock** lets the test check which calls the module made and with which arguments.\n\nThe module includes only `spi.h`. The real build links `spi.c`, which touches registers. The test build links `fake_spi.c` or `mock_spi.c` instead, with the same function names. The module's source is identical in both builds, with no `#ifdef` in the product code.\n\nExample: a mock `spi_write` stores the last byte and a call count, and the test asserts the module sent one byte, `0x03`.\n\nWatch out: a mock that checks the exact sequence of every call makes tests brittle, since harmless refactoring breaks them. Check only what matters. Function pointers and weak symbols are other ways to build a seam.",
+      "searchQuery": "test double fake mock link seam embedded C unit test hardware driver",
+      "refs": [
+        "Unity test framework documentation (ThrowTheSwitch, GitHub)"
+      ]
+    },
+    {
+      "id": "test-unity-failing-code",
+      "unit": "unit-testing-firmware",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Running this Unity test file on a PC with 32-bit `int` (or wider), which test fails, and what does Unity report?\n\n```c\n#include \"unity.h\"\n#include <stdint.h>\nstatic uint32_t adc_to_mv(uint16_t raw) { return raw * (3300 / 4095); }\nvoid setUp(void) {}\nvoid tearDown(void) {}\nvoid test_zero(void) { TEST_ASSERT_EQUAL_UINT32(0, adc_to_mv(0)); }\nvoid test_full(void) { TEST_ASSERT_EQUAL_UINT32(3300, adc_to_mv(4095)); }\nint main(void) { UNITY_BEGIN(); RUN_TEST(test_zero); RUN_TEST(test_full); return UNITY_END(); }\n```",
+      "body": "`test_full` fails with \"Expected 3300 Was 0\", and the summary reads 2 Tests 1 Failures 0 Ignored.\n\nThe bug is `3300 / 4095`, an integer division that gives 0, so the function always returns 0. `test_zero` passes by accident, since 0 is also the right answer there.\n\nFix: multiply first, `(uint32_t)raw * 3300u / 4095u`. The largest product is $4095 \\times 3300 = 13{,}513{,}500$, which fits in 32 bits.\n\nKey idea: a test suite that only checks easy inputs can pass while the code is wrong. Always test the endpoints (zero and full scale) and a middle value, and let a failing test tell you what you actually returned.",
+      "searchQuery": "Unity TEST_ASSERT_EQUAL_UINT32 failure Expected Was integer division fix",
+      "refs": [
+        "Unity test framework documentation (ThrowTheSwitch, GitHub)"
+      ]
+    },
+    {
+      "id": "test-fake-tick-wrap-code",
+      "unit": "unit-testing-firmware",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A test links a fake `hal_tick_ms()` that returns `0xFFFFFFF8` and calls `timed_out(0xFFFFFFF0, 0x20)`. What does `timed_out` return, and what would the naive `hal_tick_ms() >= start + limit` return?\n\n```c\n#include <stdbool.h>\n#include <stdint.h>\nextern uint32_t hal_tick_ms(void);\nbool timed_out(uint32_t start, uint32_t limit) {\n  return (uint32_t)(hal_tick_ms() - start) >= limit;\n}\n```",
+      "body": "`timed_out` returns false, since only 8 ms have passed; the naive comparison returns true by mistake.\n\nUnsigned subtraction wraps correctly: $\\mathtt{0xFFFFFFF8} - \\mathtt{0xFFFFFFF0} = 8 < \\mathtt{0x20}$. In the naive form, `start + limit` wraps around to $\\mathtt{0x10}$, and the current tick $\\mathtt{0xFFFFFFF8}$ is greater, so it fires at once.\n\nWhy a fake helps: a 32-bit millisecond tick wraps after $2^{32}$ ms, about 49.7 days. With a fake clock the test sets the tick directly and checks the wrap in microseconds, instead of waiting 49 days on real hardware.\n\nTip: the fake is just a global variable the test sets, returned by the replacement `hal_tick_ms`, linked through a seam.",
+      "searchQuery": "timer wraparound unsigned subtraction timeout fake tick unit test 49 days",
+      "refs": [
+        "Unity test framework documentation (ThrowTheSwitch, GitHub)"
+      ]
+    },
+    {
+      "id": "test-fake-flash-erase-code",
+      "unit": "unit-testing-firmware",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This test double models a NOR flash where programming can only turn 1 bits into 0, and `save` is the module under test. What does it print?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\n#include <string.h>\nstatic uint8_t mem[16];\nstatic void flash_erase(void) { memset(mem, 0xFF, sizeof mem); }\nstatic void flash_write(uint32_t a, uint8_t v) { mem[a] &= v; }\nstatic void save(uint8_t v) { flash_write(0, v); }\nint main(void) {\n  flash_erase(); save(0x0F); save(0xF0);\n  printf(\"%02X\\n\", mem[0]);\n}\n```",
+      "body": "00\n\nAfter the erase every bit is 1. `save(0x0F)` leaves $\\mathtt{0xFF} \\,\\&\\, \\mathtt{0x0F} = \\mathtt{0x0F}$, and the second `save(0xF0)` gives $\\mathtt{0x0F} \\,\\&\\, \\mathtt{0xF0} = \\mathtt{0x00}$ instead of the intended $\\mathtt{0xF0}$.\n\nThe module forgot to erase the sector before rewriting it. Raw NOR flash behaves like this too (writing can only clear bits, and a page erase sets them back to 1), and many MCU flash controllers go further and refuse to program a location that is not erased, flagging an error. Either way the bug would be a stuck or corrupted value on the device.\n\nWhy a fake, not a mock: a fake that imitates the flash's behavior catches this bug. A plain RAM array that stored whatever was written would have hidden it, and a mock that only counts calls would not notice either.",
+      "searchQuery": "fake flash driver unit test erase before write NOR flash bits 1 to 0",
+      "refs": [
+        "Unity test framework documentation (ThrowTheSwitch, GitHub)"
+      ]
+    },
+    {
+      "id": "test-tdd-ring-buffer-code",
+      "unit": "unit-testing-firmware",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "In test-driven development you first wrote a test that says a 4-byte ring buffer must accept 4 pushes. What does this program print, and what does the test tell you?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\n#define N 4\nstatic uint8_t buf[N];\nstatic unsigned head, tail;\nstatic int push(uint8_t b) {\n  unsigned next = (head + 1) % N;\n  if (next == tail) return 0;\n  buf[head] = b; head = next; return 1;\n}\nint main(void) {\n  int ok = 0;\n  for (uint8_t i = 0; i < 6; i++) ok += push(i);\n  printf(\"%d\\n\", ok);\n}\n```",
+      "body": "3; the test is red, because this \"keep one slot empty\" full check lets a 4-slot buffer hold only 3 bytes.\n\n**Test-driven development (TDD)** repeats a short loop: write a failing test (red), write the smallest code that passes (green), then clean up (refactor). Here the test records the requirement, capacity 4, and the first implementation fails it.\n\nFix: keep a separate count, or use free-running unsigned indices where full means `head - tail == N` (with $N$ a power of two, so `head % N` stays right when the index wraps). Then the same test turns green, and every later change is checked against it.\n\nWatch out: leaving one slot empty is a real design choice that avoids the head-equals-tail ambiguity. It is fine if the specification says capacity is $N-1$. TDD forces you to decide.",
+      "searchQuery": "test-driven development ring buffer red green refactor capacity one slot empty",
+      "refs": [
+        "Unity test framework documentation (ThrowTheSwitch, GitHub)"
+      ]
+    },
+    {
+      "id": "test-ci-exit-code-code",
+      "unit": "unit-testing-firmware",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A CI job runs `make test`, which builds and runs the Unity test program below. Why does one failing test turn the CI job red?\n\n```c\n#include \"unity.h\"\nvoid test_push_pop(void);    /* defined later in this file */\nvoid test_full_buffer(void);\nint main(void) {\n  UNITY_BEGIN();\n  RUN_TEST(test_push_pop);\n  RUN_TEST(test_full_buffer);\n  return UNITY_END();\n}\n```",
+      "body": "`UNITY_END()` returns the number of failed tests, so `main` exits with a nonzero status, and CI treats a nonzero exit code as a failed step.\n\nIn **continuous integration (CI)**, a server checks out your code, builds it and runs the tests automatically on every push, so a broken change is caught within minutes. A minimal GitHub Actions file looks like this:\n\n```yaml\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: make test\n```\n\nWatch out: the shell sees only the low 8 bits of the exit status, so exactly 256 failures would look like success. That is a rare edge case, but a reminder that the exit code is the contract between your test program and CI.",
+      "searchQuery": "Unity UNITY_END return failures exit code continuous integration firmware tests",
+      "refs": [
+        "Unity test framework documentation (ThrowTheSwitch, GitHub)",
+        "MIT Missing Semester 2026: Code Quality (continuous integration)"
+      ]
+    },
+    {
+      "id": "test-host-versus-hil-trade-off",
+      "unit": "unit-testing-firmware",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "For a sensor-fusion filter and a DMA-driven UART driver, which tests belong on the host PC and which need **hardware-in-the-loop (HIL)** testing?",
+      "body": "Run the filter (pure logic) as host unit tests on every push, and use HIL tests, where a real board is flashed and driven by a test rig, for the DMA and UART behavior.\n\nIn **HIL** testing a CI runner flashes a real board, stimulates its inputs (a signal generator, another UART, a relay) and reads its outputs. It exercises what a PC cannot: real interrupt timing, DMA, clocks, peripheral quirks and the real compiler for the target.\n\nHost tests run in milliseconds and need no hardware, but they run on a different machine: a 64-bit PC has different type sizes and alignment, and it has no real peripherals.\n\nThe cost of HIL is speed and upkeep. Boards hang, cables come loose, and only a few can be shared by a team, so it runs on merges or nightly rather than on every keystroke.\n\nTip: keep as much logic as possible out of drivers, so most code can be tested on the cheap host layer.",
+      "searchQuery": "hardware-in-the-loop testing firmware versus host unit tests trade-off CI",
+      "refs": [
+        "Unity test framework documentation (ThrowTheSwitch, GitHub)"
+      ]
+    },
+    {
+      "id": "misra-what-and-categories",
+      "unit": "static-analysis-misra",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **MISRA C**, and what do its **mandatory**, **required** and **advisory** categories mean?",
+      "body": "MISRA C is a published coding standard that restricts C to a safer subset for critical systems; mandatory rules may never be broken, required rules only through a formal deviation, and advisory rules are recommendations.\n\nThe guidelines (rules, plus directives that are harder to check automatically) target constructs that cause undefined, unspecified or implementation-defined behavior, or that are error-prone. Examples are ignoring return values, recursion, dynamic memory and sloppy type conversions. It began in the automotive industry and is common in medical, rail and aerospace code.\n\nWhy it matters: customers and certification schemes often require a compliance claim, and the rules double as a checklist for reviews.\n\nWatch out: compliance does not make code correct or safe. It only removes some classes of bugs, and the code still needs tests and design review.",
+      "searchQuery": "MISRA C mandatory required advisory rules categories deviation",
+      "refs": [
+        "MISRA C:2023, Guidelines for the use of the C language in critical systems"
+      ]
+    },
+    {
+      "id": "misra-static-analysis-tools",
+      "unit": "static-analysis-misra",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **static analysis**, and what do **cppcheck**, **clang-tidy** and GCC's `-fanalyzer` do with firmware source?",
+      "body": "Static analysis examines source code without running it to find likely bugs; cppcheck, clang-tidy and GCC's `-fanalyzer` are tools that report such findings, such as null dereferences, leaks, use-after-free and risky patterns.\n\ncppcheck works on source files directly and can also run a MISRA add-on. The add-on reports violations by rule number. To see the rule wording you supply your own copy of the texts, because they are copyrighted and cppcheck does not ship them. clang-tidy runs checks based on the compiler's own view of the code and usually reads the build's compile commands (a `compile_commands.json` file). GCC's `-fanalyzer` (GCC 10 and later) follows paths through C code to find problems such as double free and use of freed memory.\n\nTip: also build with strict warnings (`-Wall -Wextra -Wconversion`) and fail CI on any finding. Fix each one or suppress it with a comment that says why.\n\nWatch out: no tool proves a program correct. Each has false positives and misses, and full MISRA coverage from open-source tools alone is limited, so run several and keep human review.",
+      "searchQuery": "static analysis cppcheck clang-tidy gcc -fanalyzer embedded CI warnings",
+      "refs": [
+        "MIT Missing Semester 2026: Code Quality (linting)"
+      ]
+    },
+    {
+      "id": "misra-narrowing-essential-type-code",
+      "unit": "static-analysis-misra",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Which MISRA C rule does the assignment in this function break, and what is the compliant fix?\n\n```c\n#include <stdint.h>\nuint8_t scale(uint16_t raw) {\n  uint8_t out = raw >> 4;\n  return out;\n}\n```",
+      "body": "Rule 10.3: a value of a wider essential type (unsigned 16-bit) is assigned to a narrower one (`uint8_t`); fix it with an explicit cast after masking, `(uint8_t)((raw >> 4) & 0xFFU)`.\n\nMISRA's **essential type model** classifies expressions by category (Boolean, character, signed, unsigned, enum, floating) and width, ignoring C's silent integer promotions, and many rules compare these classes. Here `raw >> 4` keeps the essential type of `raw`, unsigned 16-bit, so storing it in 8 bits can lose the high bits without any sign.\n\nClang's `-Wconversion` flags the same line. The explicit cast does not fix the truncation by itself. It documents that you meant it, and the mask guarantees the value fits.\n\nWatch out: if `raw` is a 12-bit ADC value, `raw >> 4` is at most 255, so nothing is lost today. A comment or an assertion should say so.",
+      "searchQuery": "MISRA C rule 10.3 essential type narrowing assignment uint8_t cast",
+      "refs": [
+        "MISRA C:2023, Guidelines for the use of the C language in critical systems"
+      ]
+    },
+    {
+      "id": "misra-ignored-return-value-code",
+      "unit": "static-analysis-misra",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Which MISRA C rule does the call below break, and what are the compliant ways to fix it?\n\n```c\n#include <stddef.h>\n#include <stdint.h>\nint uart_send(const uint8_t *buf, size_t len); /* 0 = ok, -1 = timeout */\nint process(const uint8_t *buf, size_t len) {\n  uart_send(buf, len);\n  return 0;\n}\n```",
+      "body": "Rule 17.7 (required): the returned value must be used. Check it and pass the error on, or cast the call to `(void)` when ignoring it is deliberate.\n\nCompliant version: `int rc = uart_send(buf, len); return rc;`. Now a timeout can no longer disappear silently, and the caller can retry or log it. Keeping a single `return` at the end also satisfies advisory Rule 15.5 (one point of exit).\n\nWhy it matters: in firmware, unchecked return values are a common source of \"it works on the bench\" bugs. The send quietly fails, the data never leaves, and nothing in the code shows it.\n\nWatch out: `(void)` casts everywhere defeat the rule. Use one only where failure truly does not matter and say why in a comment, as with a deliberate best-effort log message.",
+      "searchQuery": "MISRA C rule 17.7 return value shall be used void cast error handling",
+      "refs": [
+        "MISRA C:2023, Guidelines for the use of the C language in critical systems"
+      ]
+    },
+    {
+      "id": "misra-dynamic-memory-deviation-trade-off",
+      "unit": "static-analysis-misra",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "MISRA C rule 21.3 forbids `malloc` and `free`. A module needs a buffer whose size is known only from a startup configuration. Do you use a static worst-case buffer, or allocate once at boot under a deviation?",
+      "body": "Prefer the static worst-case buffer; allocate once at boot only when the worst case does not fit in RAM, and then record a formal deviation.\n\nA static buffer has a fixed address, cannot fail at run time and costs no allocation time. The price is wasted RAM when typical use is far below the maximum.\n\nA **deviation record** is the written justification for knowingly breaking a required rule: the rule, where it is broken, the reason, the risk and how it is contained, and who approved it. Mandatory rules cannot be deviated from. Allocating once at startup and never freeing avoids fragmentation, but the allocation can still fail, so the boot code needs a safe response.\n\nWhy the rule exists: a heap can fragment, take a variable time to allocate and fail at run time, all of which are bad for code that must behave predictably for years.",
+      "searchQuery": "MISRA C 21.3 malloc free ban deviation record static allocation embedded",
+      "refs": [
+        "MISRA C:2023, Guidelines for the use of the C language in critical systems"
+      ]
+    },
+    {
+      "id": "boot-secure-boot-chain-of-trust",
+      "unit": "secure-boot-ota",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **secure boot**, and what are its **chain of trust** and **root of trust**?",
+      "body": "Secure boot makes each boot stage verify the next stage's signature before running it; the chain of trust starts at an immutable root of trust, such as ROM code plus a public key (or its hash) that cannot be changed.\n\nSigning uses a key pair: a private key that only the vendor holds makes signatures, and the matching public key can check them but cannot make new ones. **Image signing**: the vendor computes a hash of the firmware image (for example SHA-256) and signs the hash with the private key. **Signature verification**: the boot code recomputes the hash and checks the signature with the public key, and it refuses to run the image if either check fails. Chip ROM verifies the bootloader, the bootloader verifies the application, and each link vouches for the next.\n\nKey idea: the chain is only as strong as its first link. If the first-stage code or the key lives in flash an attacker can rewrite, the whole chain is worthless.\n\nWatch out: a valid signature proves who made an image and that it is unmodified. It does not hide the contents and does not prove the image is the latest one.",
+      "searchQuery": "secure boot chain of trust root of trust signature verification image signing",
+      "refs": [
+        "MCUboot documentation (design; imgtool image signing)",
+        "Yiu, Cortex-M23/M33, ch. 22 (Introduction to IoT security, PSA and PSA Certified)"
+      ]
+    },
+    {
+      "id": "boot-mcuboot-image-slots-ota",
+      "unit": "secure-boot-ota",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "In **MCUboot**, what are the **primary** and **secondary image slots**, and what is an **over-the-air (OTA) update**?",
+      "body": "The primary slot holds the image that runs; the secondary slot receives a new signed image, which for an over-the-air update is downloaded over a network, and the bootloader installs it into the primary slot.\n\nMCUboot is an open-source secure bootloader that sits at the start of flash. Each **image slot** is a reserved region of flash. An image is a header, the firmware, and type-length-value (TLV) records after it that hold its hash and signature, so MCUboot can check it before running it. This primary-runs layout is MCUboot's usual one; a few of its modes can run an image from either slot instead.\n\nAn **OTA update** is a firmware upgrade delivered wirelessly or over a network, for example over BLE or Wi-Fi. The application downloads the new image into the secondary slot, marks it pending and resets. MCUboot checks it and then swaps or copies it in.\n\nWhy it matters: the device never overwrites the code that is currently running, so a failed download leaves the old firmware intact.",
+      "searchQuery": "MCUboot primary slot secondary slot OTA update image download",
+      "refs": [
+        "MCUboot documentation (design; imgtool image signing)",
+        "White, Making Embedded Systems 2e, ch. 10 (Building Connected Devices)"
+      ]
+    },
+    {
+      "id": "boot-swap-overwrite-confirm",
+      "unit": "secure-boot-ota",
+      "kind": "concept",
+      "difficulty": 4,
+      "checkpoint": true,
+      "title": "How does an MCUboot **swap** upgrade differ from an **overwrite-only** upgrade, and what does image confirmation do?",
+      "body": "A swap exchanges the two slots, so the old image is kept and, in a test upgrade, swapped back if the new one is not confirmed; overwrite-only copies the new image over the old one, so there is no way back.\n\nIn a test upgrade the new image first runs on trial. (The application can instead request a permanent upgrade, which skips the trial and is never reverted.) When it has proved itself, say after connecting to the network, it calls the confirm function (`boot_set_confirmed()` in MCUboot's bootutil, or `boot_write_img_confirmed()` in Zephyr) and becomes permanent. If the device resets without confirmation, MCUboot swaps the old image back.\n\nSwap using scratch needs a scratch area at least as large as the biggest sector being swapped. Other swap variants (move and offset) need none. Overwrite-only is simpler and needs less flash, but a bad update cannot be rolled back.\n\nWatch out: confirm only after real self-tests. Confirming at the first line of `main` turns the rollback safety net into a formality.",
+      "searchQuery": "MCUboot swap versus overwrite-only test confirm revert upgrade",
+      "refs": [
+        "MCUboot documentation (design; imgtool image signing)"
+      ]
+    },
+    {
+      "id": "boot-imgtool-header-size-code",
+      "unit": "secure-boot-ota",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "With the `imgtool` command below, why must the application be linked to start at the slot's start address plus `0x200`?\n\n```bash\nimgtool keygen -k root-ec-p256.pem -t ecdsa-p256\nimgtool sign --key root-ec-p256.pem --header-size 0x200 --align 8 \\\n  --version 1.2.0 --slot-size 0x40000 app.bin app_signed.bin\n```",
+      "body": "The first 0x200 bytes of the slot are reserved for the MCUboot header, so the vector table must sit at slot start + 0x200, where the bootloader jumps to it.\n\nimgtool writes the header into that space. It expects the binary to already begin with `--header-size` bytes of zeros, which Zephyr's build adds for you; with other builds, add `--pad-header` and imgtool inserts them. Then it appends type-length-value (TLV) records holding the hash and the signature made with the private key.\n\nWhy 0x200: the vector table has to be aligned (see VTOR), and 0x200 leaves room for the 32-byte header while keeping a 512-byte alignment, enough for a table of up to 128 entries. A chip with more interrupts needs a larger header size, such as 0x400.\n\nKey idea: the private key in `root-ec-p256.pem` is what makes images trusted, so keep it out of the repository, in a hardware security module (a device that stores keys and signs without ever revealing them) or a protected CI secret. Only the public key goes into the bootloader. Leak the private key and anyone can sign firmware.",
+      "searchQuery": "imgtool sign header-size pad-header vector table offset MCUboot slot",
+      "refs": [
+        "MCUboot documentation (design; imgtool image signing)"
+      ],
+      "asOf": "2026-11-28"
+    },
+    {
+      "id": "boot-rollback-protection-counter-code",
+      "unit": "secure-boot-ota",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "An attacker re-flashes an old, correctly signed image with security counter 3 onto a device whose stored counter is 5. What does this check do, and why is the signature alone not enough?\n\n```c\n#include <stdbool.h>\n#include <stdint.h>\nbool accept(uint32_t img_counter, uint32_t stored_counter) {\n  return img_counter >= stored_counter;\n}\n```",
+      "body": "It rejects the image (3 < 5); the old image still has a valid signature, so blocking the downgrade takes a counter kept in tamper-resistant storage that can only go up.\n\n**Rollback protection** stops an attacker from installing an old, vulnerable firmware that the vendor really signed. MCUboot's hardware-based mode stores a security counter in the image (set with `imgtool sign --security-counter`, or `-s`). The bootloader compares it with a counter in trusted non-volatile storage, such as fuses or one-time-programmable (OTP) memory.\n\nMCUboot raises the stored value once the new image is accepted. After a test upgrade that is the first boot after the image has confirmed itself, so a revert is still possible until then. After a permanent swap or an overwrite-only upgrade it happens right after installation.\n\nThe counter can be kept separate from the version number, so you raise it only for releases that fix a security problem, and older releases with the same counter stay installable. The check uses `>=`, so an image with the same counter is accepted.\n\nWatch out: once the stored counter is raised, no image with a lower counter will boot, even if the new release turns out to be broken. Test before you confirm.",
+      "searchQuery": "MCUboot rollback protection security counter hardware anti-rollback imgtool",
+      "refs": [
+        "MCUboot documentation (design; imgtool image signing)"
+      ],
+      "asOf": "2026-11-28"
+    },
+    {
+      "id": "boot-flash-two-slots-problem",
+      "unit": "secure-boot-ota",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "An MCU has $1{,}024\\,\\mathrm{KiB}$ of flash in uniform $4\\,\\mathrm{KiB}$ sectors. MCUboot takes the first $32\\,\\mathrm{KiB}$, a swap-using-scratch upgrade needs a $16\\,\\mathrm{KiB}$ scratch area, and both slots must be the same size. What is the largest slot size?",
+      "body": "$488\\,\\mathrm{KiB}$ per slot.\n\nFlash left for the slots is $1024 - 32 - 16 = 976\\,\\mathrm{KiB}$. Two equal slots take half each: $976 / 2 = 488\\,\\mathrm{KiB}$, which is 122 whole sectors of $4\\,\\mathrm{KiB}$, so it fits the sector grid exactly. Your application gets slightly less than 488 KiB, because the image header, the hash and signature records and MCUboot's trailer at the end of the slot share that space.\n\nWhy it matters: the dual-slot design means the application gets under half of the flash, here about 47.7% ($488/1024$).\n\nWhy a larger scratch: MCUboot's design notes estimate upgrade life as erase cycles divided by (image size / scratch size). With 10,000 erase cycles and a 488 KiB image, a 16 KiB scratch allows about 328 upgrades and a 4 KiB scratch only about 82. The swap-using-move and swap-using-offset variants avoid the scratch area.",
+      "searchQuery": "MCUboot flash layout two slots scratch area size calculation bootloader",
+      "refs": [
+        "MCUboot documentation (design; imgtool image signing)"
+      ],
+      "asOf": "2026-11-28"
+    },
+    {
+      "id": "tz-trustzone-m-secure-nonsecure",
+      "unit": "trustzone-m",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **TrustZone-M**, and what are the **Secure state** and **Non-secure state**?",
+      "body": "TrustZone-M, an optional security extension of Armv8-M found in cores such as the Cortex-M33, splits one core and its memory into a Secure state for trusted code and keys and a Non-secure state for ordinary application code, with the split enforced in hardware.\n\nCode running in the **Secure state** can access both worlds. Code in the **Non-secure state** that touches Secure memory or peripherals causes a fault. The two states have their own banked stack pointers and their own vector tables, so an application bug cannot corrupt the trusted side's stack.\n\nWhy it matters: a bug or exploit in a large Non-secure application, such as a network stack, cannot read the keys that live on the Secure side.\n\nWatch out: TrustZone-M is not present on Cortex-M0+, M3, M4 or M7, and a chip maker may also leave it out of an Armv8-M part. Those parts rely on the MPU, vendor-specific protection or an external secure element instead.",
+      "searchQuery": "TrustZone-M Secure Non-secure state Armv8-M Cortex-M33 explained",
+      "refs": [
+        "Yiu, Cortex-M23/M33, ch. 7 (TrustZone support in the memory system)"
+      ]
+    },
+    {
+      "id": "tz-sau-idau-attribution",
+      "unit": "trustzone-m",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What do the **Security Attribution Unit (SAU)** and the **IDAU** do, and what are the three attributes they assign to memory?",
+      "body": "They label every address Secure, Non-secure or Non-secure callable (NSC); the SAU is configured by Secure software, the IDAU is defined by the chip maker, and the more secure label wins.\n\nThe **IDAU** (Implementation Defined Attribution Unit) is often a fixed address rule, though some chips set it from configuration fuses at boot. The two units are combined, with Secure above NSC above Non-secure. After reset the SAU marks everything Secure, so the Secure boot code must open up the memory the application needs. Typical setup: flash and RAM split into a Secure part, a Non-secure part for the application and a small NSC part for entry points.\n\n**Non-secure callable** memory is the only Secure-side code that Non-secure code may branch to, and only at an entry point marked by a special instruction (see the next card on gateways).\n\nTip: many chips also add system-level security controllers on top, because the SAU and IDAU check only the processor's own accesses, not those of DMA or other bus masters.",
+      "searchQuery": "SAU IDAU security attribution unit non-secure callable memory regions",
+      "refs": [
+        "Yiu, Cortex-M23/M33, ch. 7 (TrustZone support in the memory system)"
+      ]
+    },
+    {
+      "id": "tz-cmse-entry-veneer-code",
+      "unit": "trustzone-m",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Compiled with `-mcmse` for a Cortex-M33, what does the `cmse_nonsecure_entry` attribute make the toolchain produce so Non-secure code can call `secure_sign`?\n\n```c\n#include <arm_cmse.h>\n#include <stdint.h>\nextern int sign_hash(const uint8_t *h, uint8_t *sig);\n__attribute__((cmse_nonsecure_entry))\nint secure_sign(const uint8_t *hash, uint8_t *sig) {\n  if (!cmse_check_address_range((void *)hash, 32, CMSE_NONSECURE | CMSE_MPU_READ) ||\n      !cmse_check_address_range(sig, 64, CMSE_NONSECURE | CMSE_MPU_READWRITE))\n    return -1;\n  return sign_hash(hash, sig);\n}\n```",
+      "body": "A **secure gateway** veneer in non-secure-callable memory: an `SG` instruction followed by a branch to the real function, and a return that goes back to the Non-secure state.\n\nThe **secure gateway (SG)** instruction is the only instruction Non-secure code may land on in NSC memory. A jump into the middle of a Secure function fails, so Non-secure code can enter only at the entry points you published. The compiler makes the function return with `BXNS` and clears registers that might hold secrets first; the linker builds the veneer.\n\nThe two `cmse_check_address_range` calls verify that the Non-secure caller really has access to the buffers it passed. Without them, an attacker could hand the function a pointer into Secure memory and make it leak or overwrite a key.\n\nWatch out: always check pointers and lengths from the Non-secure side before using them. The Secure code can reach memory that its caller cannot.",
+      "searchQuery": "cmse_nonsecure_entry secure gateway SG veneer NSC Armv8-M",
+      "refs": [
+        "Yiu, Cortex-M23/M33, ch. 7 (TrustZone support in the memory system)",
+        "Yiu, Cortex-M23/M33, ch. 18 (Secure software development)"
+      ]
+    },
+    {
+      "id": "tz-tfm-key-isolation",
+      "unit": "trustzone-m",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is **Trusted Firmware-M (TF-M)**, and how does it keep keys and cryptography away from application code?",
+      "body": "TF-M is Arm's open-source reference Secure-state firmware for Armv8-M: it holds keys and runs crypto, storage and attestation services that Non-secure code can only request through PSA API calls and never reads the key bytes.\n\nPSA is Arm's Platform Security Architecture, which defines these standard security interfaces. Attestation means proving to a remote server which firmware the device is running.\n\nThe application calls functions such as `psa_sign_hash(key_id, ...)` with a key identifier. The request goes through a secure gateway into the Secure side, which signs with the key and returns only the signature. TF-M also includes a secure bootloader, which is MCUboot.\n\nWhy it matters: an attacker who takes over the application cannot copy the key out, even though the application can still ask for signatures.\n\nWatch out: isolation limits theft, not misuse. If the application is compromised, it can still request operations, so keep the services narrow and add policy checks, such as requiring a recent authenticated command.",
+      "searchQuery": "Trusted Firmware-M PSA crypto service key isolation secure partition",
+      "refs": [
+        "Yiu, Cortex-M23/M33, ch. 7 (TrustZone support in the memory system)",
+        "Yiu, Cortex-M23/M33, ch. 22"
+      ],
+      "asOf": "2026-11-28"
+    },
+    {
+      "id": "tz-mpu-unprivileged-region-code",
+      "unit": "trustzone-m",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "On a Cortex-M4 (Armv7-M MPU) with the TEX (type extension), shareable, cacheable and bufferable bits left 0, this code gives an unprivileged task access to RAM. What size is the region and what access does it grant?\n\n```c\nMPU->RNR  = 1;\nMPU->RBAR = 0x20001000u;  /* base, must be aligned to the region size */\nMPU->RASR = (1u << 28) | (3u << 24) | (9u << 1) | 1u;\n```",
+      "body": "$1\\,\\mathrm{KiB}$ (the SIZE field 9 gives $2^{9+1}$ bytes), with read/write access for both privileged and unprivileged code and execute-never set.\n\nRASR is $\\mathtt{0x13000013}$: bit 28 is XN (no instruction fetches), bits 26:24 = 3 mean full access, SIZE sits in bits 5:1, and bit 0 enables the region. The base address must be a multiple of the region size, and $\\mathtt{0x20001000}$ is a multiple of $1\\,\\mathrm{KiB}$.\n\nTo isolate a task on a part without TrustZone, run it with CONTROL.nPRIV = 1 (unprivileged), enable the MPU with the privileged default map as a background, and give the task regions only for its own code, stack and data, plus any peripheral it drives. Any other access raises a MemManage fault.\n\nWatch out: write MPU->CTRL last, then execute DSB and ISB, so the new settings take effect before the next instruction.",
+      "searchQuery": "Cortex-M MPU RASR region size AP unprivileged execute never register value",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e, ch. 11 (Memory Protection Unit)"
+      ]
+    },
+    {
+      "id": "tz-mpu-trustzone-secure-element-trade-off",
+      "unit": "trustzone-m",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "A device must protect a private key from compromised application code. When is the MPU enough, when TrustZone-M, and when a separate **secure element**?",
+      "body": "MPU: when everything except a small, trusted privileged kernel runs unprivileged; TrustZone-M: when the chip has it and any Non-secure code, kernel included, may be compromised; secure element: when physical attacks or certification matter.\n\nThe MPU is configured by privileged code, so a bug in any privileged code can switch it off. Interrupt handlers always run privileged, and the RTOS kernel and drivers usually do too. The MPU protects the key only if that privileged code is small and trusted.\n\nTrustZone-M enforces the split in hardware, so even a compromised Non-secure kernel cannot read Secure memory, and it needs no extra part. But the key still sits in the main chip's flash, so physical attacks, such as glitching the supply voltage, or a debug port left unlocked can still reach it.\n\nA **secure element** is a separate tamper-resistant chip, often on I2C, that stores keys and performs signing so the key never leaves it. It also resists physical attacks and may carry certifications. The costs are another part, board space, a bus to secure and a slower interface.\n\nTip: choose by the attacker you expect, not by the cheapest option.",
+      "searchQuery": "MPU versus TrustZone-M versus secure element key protection comparison",
+      "refs": [
+        "Yiu, Cortex-M23/M33, ch. 7 (TrustZone support in the memory system)",
+        "Yiu, Cortex-M3/M4 3e, ch. 11"
+      ]
+    }
+  ]
+}
