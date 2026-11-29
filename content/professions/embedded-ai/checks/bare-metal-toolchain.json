@@ -1,0 +1,233 @@
+{
+  "module": "bare-metal-toolchain",
+  "checker": "independent checker (Claude)",
+  "summary": {
+    "reviewed": 75,
+    "ok": 31,
+    "fixed": 38,
+    "dropped": 6,
+    "added": 6
+  },
+  "verdicts": [
+    {
+      "id": "bare-float-abi-flags-code",
+      "verdict": "dropped",
+      "note": "Repeated mcu-architecture/mcu-float-abi-flags-code (shipped): same Cortex-M4F question, same answer (hard), same soft/softfp/hard list. Replaced by bare-core-flags-at-link-code, which covers the same objective from the link side. Without the core flags, gcc links its default soft-float libraries and the link fails with 'uses VFP register arguments' (GCC manual: hard and soft ABIs are not link-compatible)."
+    },
+    {
+      "id": "bare-undefined-reference-not-compiler",
+      "verdict": "dropped",
+      "note": "Repeated c-1/c-link-error-code (shipped): its answer line (a link error, not a compile error) and its causes list are that card's answer and key idea. Replaced by bare-unused-function-flash-misconception, placed after the static-library card. Point: the linker keeps whole input sections, so unused non-static functions cost flash without -ffunction-sections and --gc-sections. Checked with clang: an unused static is not emitted even at -O0, and an unused global shares .text."
+    },
+    {
+      "id": "bare-weights-flash-vs-ram-tradeoff",
+      "verdict": "dropped",
+      "note": "Near-copy of mcu-architecture/mcu-weights-flash-or-sram-tradeoff (shipped): same choice and the same answer line. Replaced by bare-weights-internal-vs-qspi-tradeoff for the same weight-placement objective: internal flash versus memory-mapped QSPI."
+    },
+    {
+      "id": "bare-w1c-flag-clear-code",
+      "verdict": "dropped",
+      "note": "Repeated mcu-architecture/mcu-w1c-clear-flag-code (shipped). It also had the error that checker fixed there: it said a line that became pending after the read is read as 1 and cleared, but it reads as 0 and is left alone. Replaced by bare-w1c-shared-handler-code, which asks exactly that case for EXTI9_5. EXTI_PR rc_w1 and the vector positions were checked in RM0090 §12.2; the semantics were simulated and the code compiled for thumbv7em."
+    },
+    {
+      "id": "bare-bitfield-vs-masks-tradeoff",
+      "verdict": "dropped",
+      "note": "Same question and answer as c-2-memory/m-trade-off-bitfields-vs-masks (shipped). Replaced by bare-shadow-copy-vs-rmw-tradeoff for the unit's safe read-modify-write objective. It says to RMW a register that reads back what was written, and to keep a RAM shadow when the register is write-only or reads pin levels (Microchip's PORT vs LAT documentation). Its _Pos/_Msk gloss moved to bare-cmsis-port-blinky-code."
+    },
+    {
+      "id": "bare-gpio-af-usart-code",
+      "verdict": "dropped",
+      "note": "Same two lines (PA2, AF7) as mcu-architecture/mcu-alternate-function-code (shipped); only the blanks moved. Replaced by bare-gpio-i2c-open-drain-afrh-code: PB9 as I2C1_SDA, open-drain, pull-up and the AFRH shift. PB9 AF4 = I2C1_SDA was checked in the STM32F407 datasheet and the AFRH layout in RM0090 §8.4; the code compiled for thumbv7em."
+    },
+    {
+      "id": "bare-cross-compiler-definition",
+      "verdict": "fixed",
+      "note": "'An MCU has no operating system, no files and only kilobytes of memory' was stated as always true; many MCUs run an RTOS. Reworded to the real reason: too little memory, and no OS or file system that could host the tools."
+    },
+    {
+      "id": "bare-target-triple-definition",
+      "verdict": "fixed",
+      "note": "Called none the operating-system field. In GNU's cpu-vendor-os naming it is the vendor field (newlib mailing list, 2014). The answer now reads: architecture arm, vendor none, ABI eabi, and naming no OS means bare metal."
+    },
+    {
+      "id": "bare-size-flash-ram-problem",
+      "verdict": "fixed",
+      "note": "Said the stack and heap are never in the RAM figure. Linker scripts that reserve them as an empty section (such as STM32CubeIDE's ._user_heap_stack) make size count them in bss. Added the condition."
+    },
+    {
+      "id": "bare-symbol-table-definition",
+      "verdict": "fixed",
+      "note": "nm sorts by name by default, so the sample output was out of order; reordered it. The ref said CS:APP §7.3 Relocatable Object Files, but §7.3 is Object Files and §7.4 is Relocatable Object Files (checked)."
+    },
+    {
+      "id": "bare-relocation-definition",
+      "verdict": "fixed",
+      "note": "Said a bl is patched with the symbol's address; R_ARM_THM_CALL encodes an offset. The watch-out blamed 'relocation truncated to fit' on far calls, but GNU ld for Arm inserts stubs for out-of-range calls (ld manual, ARM section); the error comes from shorter-range references. Refs now §7.4 and §7.7."
+    },
+    {
+      "id": "bare-linker-four-jobs-concept",
+      "verdict": "fixed",
+      "note": "Put resolve third, after placing. That contradicts the library card, since resolution happens while inputs are scanned and decides which archive members join. Reordered to resolve, merge, place, patch. Refs now §7.2, §7.7 and §7.8."
+    },
+    {
+      "id": "bare-multiple-definition-header-code",
+      "verdict": "fixed",
+      "note": "Refs gave §7.3 as Relocatable Object Files; now §7.5 and §7.6.1 How Linkers Resolve Duplicate Symbol Names."
+    },
+    {
+      "id": "bare-weak-symbol-override-code",
+      "verdict": "fixed",
+      "note": "Said calling an unresolved weak reference 'is a fault', which depends on target and linker. Now: its address is 0, so code checks it (if (hook) hook();) before calling. Refs now §7.5 and §7.6.1."
+    },
+    {
+      "id": "bare-static-library-order-code",
+      "verdict": "fixed",
+      "note": "Refs pointed at §7.3 and §7.5; the library-order rule is in CS:APP §7.6.2 and §7.6.3 (checked)."
+    },
+    {
+      "id": "bare-map-file-read-code",
+      "verdict": "fixed",
+      "note": "The excerpt put .text at 0x08000000, where later cards say the vector table must sit; a board laid out that way would not boot. Added a 0x188-byte .isr_vector first and moved .text to 0x08000188. The question now asks about 0x080001ec; the sums were rechecked."
+    },
+    {
+      "id": "bare-linker-script-definition",
+      "verdict": "fixed",
+      "note": "Said ld's built-in script describes a process on an operating system; the arm-none-eabi default is a generic layout. Reworded."
+    },
+    {
+      "id": "bare-estack-symbol-code",
+      "verdict": "fixed",
+      "note": "Said the startup code puts _estack in the stack pointer, which contradicts the next unit's reset card: the core loads SP from word 0 of the vector table. Now says the startup file puts _estack in the table's first word."
+    },
+    {
+      "id": "bare-data-at-flash-code",
+      "verdict": "fixed",
+      "note": "Checkpoint. 'Nothing stored for them' was imprecise. Under the ld manual's LMA rules, without AT > FLASH the LMA equals the VMA in RAM, so the initial values exist only at RAM load addresses. Reworded."
+    },
+    {
+      "id": "bare-startup-code-definition",
+      "verdict": "fixed",
+      "note": "'The first code a chip runs' ignores boot ROMs. The fixed order was also stated as universal, but ST's current GCC startup file calls SystemInit before the .data copy (checked in cmsis-device-f4). Added both points."
+    },
+    {
+      "id": "bare-reset-sequence-concept",
+      "verdict": "fixed",
+      "note": "Loading from address 0 at reset holds for the Cortex-M3/M4, not for every Cortex-M: on Armv8-M parts such as the M33 the reset VTOR is implementation-defined. The prompt now names the M3/M4, and the body notes the M33."
+    },
+    {
+      "id": "bare-main-return-misconception",
+      "verdict": "fixed",
+      "note": "Said startup files usually end with for(;;); ST's follows bl main with a bare bx lr (checked). It also used 'super-loop' before that term's unit and suggested wfi without a loop. Reworded, and glossed wfi."
+    },
+    {
+      "id": "bare-skip-data-copy-code",
+      "verdict": "fixed",
+      "note": "Said the bug hides after a debugger restart. That needs RAM to already hold 5, because a debugger load writes .data only to its flash LMA. The card now states that condition: an earlier working build left the value."
+    },
+    {
+      "id": "bare-vtor-relocate-bootloader-code",
+      "verdict": "fixed",
+      "note": "'Disable interrupts before the jump' left out the catch: the application then starts with PRIMASK set and must re-enable. Now: stop the bootloader's interrupt sources, and if you mask globally the application must enable again. VTOR reset value 0 is now tied to the Cortex-M4."
+    },
+    {
+      "id": "bare-svd-device-header-definition",
+      "verdict": "fixed",
+      "note": "stm32f4xx.h is a family header, not one chip's; now 'one chip or chip family'."
+    },
+    {
+      "id": "bare-read-modify-write-hazard-concept",
+      "verdict": "fixed",
+      "note": "The remedy 'give each writer its own bits' contradicted the card's own example, where main (bit 5) and the ISR (bit 6) race. Replaced it with a single-writer rule. Also fixed the '(next card)' pointer, which landed on the MODER card, not BSRR."
+    },
+    {
+      "id": "bare-dsb-barrier-isr-code",
+      "verdict": "fixed",
+      "note": "The watch-out's 'most visible on faster cores' gave the wrong cause. Per Arm's Keil article 3928, the double entry comes from a write buffer outside the core (for example in a bus bridge), which a DSB cannot drain. There, read the register back. Rewritten."
+    },
+    {
+      "id": "bare-register-struct-gap-code",
+      "verdict": "fixed",
+      "note": "'On many chips' an access to a reserved offset 'triggers a bus fault' was unsupported. Now 'on some chips', plus the other reason to avoid it: a later revision may put a register there."
+    },
+    {
+      "id": "bare-open-drain-output-definition",
+      "verdict": "fixed",
+      "note": "A pull-up to a different supply gives level translation only if the pin tolerates that voltage; added the condition."
+    },
+    {
+      "id": "bare-gpio-pullup-input-code",
+      "verdict": "fixed",
+      "note": "A code card with no code. Added the two-line PUPDR/IDR snippet the question is about. Values unchanged: the PUPDR reset value 0 and the 30–50 kΩ pull-up were checked in RM0090 and the datasheet."
+    },
+    {
+      "id": "bare-five-volt-tolerant-tradeoff",
+      "verdict": "fixed",
+      "note": "Repeated the 1 kΩ/2 kΩ divider example from digital-logic/dl-5v-to-3v3-tradeoff and left the FT conditions vague. Now follows the STM32F407 datasheet: not FT in analog mode, pulls off above VDD + 0.3 V, absolute maximum VDD + 4 V (so 5 V into an unpowered MCU is already over it), and 4.0 V for non-FT pins."
+    },
+    {
+      "id": "bare-hal-ll-driver-definition",
+      "verdict": "fixed",
+      "note": "Its refs (Yiu §2.9, the CMSIS docs) do not cover vendor HAL or LL drivers; now cites ST UM1725."
+    },
+    {
+      "id": "bare-cmsis-dsp-nn-concept",
+      "verdict": "fixed",
+      "note": "Said both libraries work on fixed-point types, but CMSIS-DSP also has float32 (arm_fir_f32). 'Changes the speed more than any other single choice' was unsupported. Fixed both."
+    },
+    {
+      "id": "bare-cmsis-port-blinky-code",
+      "verdict": "fixed",
+      "note": "Claimed ST's header is generated from the SVD file, which can't be verified; now it says the header describes the same registers. Added the _Pos/_Msk gloss that only the dropped bit-field card gave. The same-machine-code claim was compiled with clang for thumbv7em: the output is identical."
+    },
+    {
+      "id": "bare-nvic-enableirq-code",
+      "verdict": "fixed",
+      "note": "The NVIC_SetPriority watch-out was muddled. CMSIS shifts a 0–15 value into the top 4 bits and masks to 8 bits, so 16 wraps to 0, the most urgent level (checked in core_cm4.h). Also mentioned BASEPRI next to the 'three switches'."
+    },
+    {
+      "id": "bare-vendor-hal-vs-rtos-drivers-tradeoff",
+      "verdict": "fixed",
+      "note": "Illustrated 'vendor HALs differ' by comparing ST's HAL with Zephyr's own API. Now it compares ST's HAL_GPIO_WritePin with NXP's GPIO_PinWrite, then gives Zephyr's gpio_pin_set."
+    },
+    {
+      "id": "bare-makefile-rule-definition",
+      "verdict": "fixed",
+      "note": "Cited the CMake tutorial for a Makefile rule, plus a cpq section that doesn't exist ('Minimal firmware (Makefile)'). Now cites GNU make manual ch. 4 and §10.5, and cpq's 'Makefile: build automation'."
+    },
+    {
+      "id": "bare-cmake-toolchain-file-concept",
+      "verdict": "fixed",
+      "note": "The answer said CMake would link and run a host test program. The check builds a target program, and STATIC_LIBRARY only stops it being linked (CMake docs). Corrected."
+    },
+    {
+      "id": "bare-makefile-incremental-code",
+      "verdict": "fixed",
+      "note": "'As the line above does' pointed at the -include line; it now names the fw.elf recipe. Refs fixed as on the rule card. The behavior was re-run with real make and a fake compiler that creates its outputs, and it matches."
+    },
+    {
+      "id": "bare-objcopy-flash-address-code",
+      "verdict": "fixed",
+      "note": "Flashing is not always done through the debug interface (bootloaders exist); added 'usually'. Replaced the nonexistent cpq section with the objcopy and OpenOCD docs, where the gap fill and the program syntax were checked."
+    },
+    {
+      "id": "bare-optimization-level-tradeoff",
+      "verdict": "fixed",
+      "note": "'Often run much faster at -O2' had no source; softened. The refs (cmake-toolchains, the Makefile section) don't cover optimization; now cites the GCC manual's optimization options."
+    },
+    {
+      "id": "bare-layered-architecture-concept",
+      "verdict": "fixed",
+      "note": "Presented one place for the BSP as the only one. In ST's STM32Cube, the BSP sits above the MCU drivers. Added that note; calls still only go down."
+    },
+    {
+      "id": "bare-static-private-state-code",
+      "verdict": "fixed",
+      "note": "'nm shows it as lowercase b' holds only if the variable is kept. At -O2 the write-only static is removed (checked). Added the condition."
+    },
+    {
+      "id": "bare-super-loop-vs-rtos-tradeoff",
+      "verdict": "fixed",
+      "note": "The example implied an RTOS would rescue a 50 ms flash write. On single-bank STM32F4 parts a flash write stalls all fetches, so nothing preempts it (RM0090 §3.6). The example is now a 50 ms display redraw."
+    }
+  ]
+}

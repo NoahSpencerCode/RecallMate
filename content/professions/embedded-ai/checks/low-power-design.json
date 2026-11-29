@@ -1,0 +1,229 @@
+{
+  "module": "low-power-design",
+  "checker": "independent checker (Claude)",
+  "verdicts": [
+    {
+      "id": "lp-power-budget-definition",
+      "verdict": "fixed",
+      "note": "Said effort on a small line is wasted and to attack the biggest line first. That contradicts lp-budget-table-problem, where the runner-up is the cheaper fix. Softened the wording."
+    },
+    {
+      "id": "lp-quiescent-current-definition",
+      "verdict": "fixed",
+      "note": "Said a basic LDO draws tens to hundreds of µA, but common parts such as the AMS1117 draw about 5 mA (checked in copies of its datasheet). The 3 µA + 50 µA example also gave away lp-ldo-quiescent-problem, so I replaced it with an AMS1117 battery-drain example."
+    },
+    {
+      "id": "lp-sensor-node-consumers",
+      "verdict": "fixed",
+      "note": "Defined sleep current as the whole device's draw, while the six-part list counts MCU sleep as just one part. Also fixed the circular 'an idle device is idle most of the time'."
+    },
+    {
+      "id": "lp-radio-current-magnitudes",
+      "verdict": "fixed",
+      "note": "The cited ESP32 datasheet lists 130 mA for BLE transmit and 95-100 mA for Wi-Fi receive, which contradicts 'BLE a few mA' and 'Wi-Fi tens of mA receiving' (checked in Espressif's HTML datasheet). Limited the prompt to low-power BLE chips, added the nRF52840 figures (4.8/4.6 mA, checked) and a watch-out about combo chips. Also removed the contradictory 'even before counting protocol overhead', explained dBm more fully and replaced the refs with the checked pages."
+    },
+    {
+      "id": "lp-ldo-quiescent-problem",
+      "verdict": "fixed",
+      "note": "Said an LDO's input current equals load plus quiescent current. That holds only at light load, because ground current rises with load. Added the condition."
+    },
+    {
+      "id": "lp-sleep-mode-definition",
+      "verdict": "fixed",
+      "note": "The tip called sleep mode 'the right default in the idle loop of any design', a rule of thumb stated as if it always holds. Reworded it and added the condition that the needed peripherals must still run in deeper modes."
+    },
+    {
+      "id": "lp-standby-mode-definition",
+      "verdict": "fixed",
+      "note": "Called a block of RAM 'SRAM retention', but the term names the feature, not the block. A reset-source flag alone may not tell a standby wake-up from a cold boot (STM32 uses a PWR standby flag), so it now says reset-source or standby flags."
+    },
+    {
+      "id": "lp-stop-mode-concept",
+      "verdict": "fixed",
+      "note": "Said parts wake on a 'slow' internal oscillator, but HSI and MSI are fast RC oscillators chosen because they start quickly. Added the restart time of the crystal and PLL. Entering stop also needs the vendor's power-control setting, not only SLEEPDEEP. 'Low-power UART' was used before its card, so it is now described in plain words."
+    },
+    {
+      "id": "lp-wfi-race-code",
+      "verdict": "fixed",
+      "note": "The answer said the interrupt 'is missed', but the ISR does run. What is lost is the wake-up: the core sleeps with ready already set. WFI waking with PRIMASK set was checked against the Arm generic user guide text (Microchip copy)."
+    },
+    {
+      "id": "lp-sleep-on-exit-code",
+      "verdict": "fixed",
+      "note": "The Cortex-M3 TRM says sleep-on-exit 'might return to base' (for example under debug) and that you must provide an idle loop, so 'code after WFI is dead' and 'removes the idle loop' were wrong. 'A handler cannot hand off' contradicted 'clear the bit'. SysTick_Config fails above about 167 MHz (24-bit reload), so I added that condition. The no-unstacking claim was confirmed in the TRM. Removed a duplicate ref. Recompiled for thumbv7m."
+    },
+    {
+      "id": "lp-wfe-event-code",
+      "verdict": "fixed",
+      "note": "Gave a stale event as the reason WFE suits flag loops. The real reason is that exception entry and return set the event register (Arm ARM rule cited in the QEMU patch, and the Nordic thread citing DDI0403E B1-561), so an ISR between the test and WFE cannot be slept through. Added Cortex-M3 erratum 563915 (r0p0-r2p0). The SEV/WFE/SEVONPEND claims were checked."
+    },
+    {
+      "id": "lp-stop-vs-standby-trade-off",
+      "verdict": "fixed",
+      "note": "'2 KB' breaks the kB/KiB notation, so changed it to 2 KiB. The key idea compared current x time (charge) with energy. 'Standby wins once an hour' was unsupported. Replaced it with a labeled assumed-number comparison (crossover at 200 s) and added the flash write-endurance problem of saving state every minute."
+    },
+    {
+      "id": "lp-wakeup-source-trade-off",
+      "verdict": "fixed",
+      "note": "A door is shut most of the day, so a contact closed by the magnet holds the line low and its pull-up leaks all day. The condition muddled this, so it now says to choose a switch that is open when the door is closed. 'Debounce in hardware' was too prescriptive. 'Reed switch' and 'low-power UART' were used undefined, so I explained them."
+    },
+    {
+      "id": "lp-wakeup-energy-definition",
+      "verdict": "fixed",
+      "note": "The key idea 'puts a floor under useful duty cycling' was unclear. It now says the energy sets a floor under average current that only fewer wake-ups can lower."
+    },
+    {
+      "id": "lp-average-current-formula",
+      "verdict": "fixed",
+      "note": "The watch-out warned that mA x ms is easily confused with µA x s, but both equal µC. 'Needs no assumption about waveform shape' contradicted the card's own constant-current condition. Rewrote both."
+    },
+    {
+      "id": "lp-sleep-dominates-problem",
+      "verdict": "fixed",
+      "note": "Said shortening the active phase gains 'almost nothing' below the crossover and that devices 'stop benefiting' at 0.1%. At the crossover, halving the active time still cuts the average by 25%. Changed to 'less and less'."
+    },
+    {
+      "id": "lp-cascade-concept",
+      "verdict": "fixed",
+      "note": "Said to judge the cascade by its false-alarm rate, then discussed missed events too. It now names both the false-alarm and miss rates."
+    },
+    {
+      "id": "lp-dvfs-definition",
+      "verdict": "fixed",
+      "note": "'Never choose a pair the datasheet does not list' was wrong: any clock up to the maximum for the voltage range is allowed. It now says to stay within that limit, and adds the rule to raise voltage before frequency and lower frequency before voltage."
+    },
+    {
+      "id": "lp-energy-per-operation-definition",
+      "verdict": "fixed",
+      "note": "'Only changes that reduce energy per operation save battery' ignored doing fewer operations. Qualified it as holding for a fixed amount of work."
+    },
+    {
+      "id": "lp-dynamic-power-formula",
+      "verdict": "fixed",
+      "note": "'Below it [the minimum voltage], further slowing...' describes an impossible state. The 0.5625 power factor holds only at the same f, so I said so."
+    },
+    {
+      "id": "lp-clock-gating-concept",
+      "verdict": "fixed",
+      "note": "Said gating removes a peripheral's current. Gating an ADC's clock does not stop its analog bias current, so the card now says to disable analog blocks too."
+    },
+    {
+      "id": "lp-operating-point-problem",
+      "verdict": "fixed",
+      "note": "'Gave back half the power saving' was wrong: power fell 72% and task energy fell 44%. Restated it as power falling to 28% while energy falls only to 56%. Numbers rechecked."
+    },
+    {
+      "id": "lp-race-to-sleep-problem",
+      "verdict": "fixed",
+      "note": "Used 'racing to sleep' before the next card introduces it, so I added a short definition. Numbers rechecked (3.909 and 4.358 mJ, tie at 10.51 mW)."
+    },
+    {
+      "id": "lp-race-to-sleep-trade-off",
+      "verdict": "fixed",
+      "note": "The flip conditions left out a common one: the 48 MHz setting needs a PLL whose own current is a large share of the run current. Added it."
+    },
+    {
+      "id": "lp-usable-capacity-definition",
+      "verdict": "fixed",
+      "note": "Defined usable capacity only up to the point the battery 'must be replaced', but the module also covers rechargeable Li-ion. Changed it to 'replaced or recharged'."
+    },
+    {
+      "id": "lp-coin-cell-capacity-misconception",
+      "verdict": "fixed",
+      "note": "Nearly repeated lp-usable-capacity-definition (rating conditions, cold, cut-off), so I refocused it on pulse sag across internal resistance. A fresh CR2032 is about 10 ohm (5-15 ohm curves) rising to tens of ohms, not 'tens of ohms' from new. Added a worked sag example."
+    },
+    {
+      "id": "lp-self-discharge-problem",
+      "verdict": "fixed",
+      "note": "Left out that a Li-ion pack's protection circuit adds a few percent per month (Battery University). 'Lithium primary' was not taught, so it now says non-rechargeable. Fixed a comma splice. Coin-cell rate of about 1% per year confirmed in the Energizer data."
+    },
+    {
+      "id": "lp-regulator-efficiency-problem",
+      "verdict": "fixed",
+      "note": "Said cell sag 'changes both numbers', but the LDO's life stays 100 h because its battery current is the load current. Only the buck's current changes. Rewrote the watch-out."
+    },
+    {
+      "id": "lp-coin-cell-sizing-problem",
+      "verdict": "fixed",
+      "note": "Called a charge in mAh the 'energy budget', which lp-battery-life-formula defines in mWh. Reworded. CR2032 (225-235 mAh) and CR2450 (620 mAh) figures confirmed."
+    },
+    {
+      "id": "lp-peak-current-problem",
+      "verdict": "fixed",
+      "note": "ESR was not taught, so I defined it. Rechecked the math: the exact RC solution needs about 108 µF, so '150 µF, conservative' is right."
+    },
+    {
+      "id": "lp-ldo-vs-buck-trade-off",
+      "verdict": "fixed",
+      "note": "A datasheet efficiency curve already includes quiescent current, so plugging it into the formula with I_Q added would count I_Q twice. Added a note."
+    },
+    {
+      "id": "lp-shunt-resistor-definition",
+      "verdict": "fixed",
+      "note": "'A voltmeter cannot resolve 10 µV' is false for bench DMMs, so it now says a handheld meter or an MCU's ADC. Explained the Kelvin connection, which was not taught."
+    },
+    {
+      "id": "lp-multimeter-misconception",
+      "verdict": "fixed",
+      "note": "Said a 20 mA burst drops 'a tenth of a volt or more' on the mA range. A Fluke 87V's mA range is 1.8 mV/mA (36 mV), and its µA range is 100 µV/µA (checked). Now gives 0.02-0.2 V on an mA range and volts on a µA range. 'Average over many seconds' was wrong. 'Power profiler' and 'oscilloscope' were used before they were defined."
+    },
+    {
+      "id": "lp-sleep-leak-problem",
+      "verdict": "fixed",
+      "note": "'Enable the pull only while the line is read' cannot work on a wake-up interrupt line, and two of the listed fixes were the same one. Replaced them with: clear the pending interrupt, use a push-pull output, or use a larger pull-up. Explained 'active-low'."
+    },
+    {
+      "id": "lp-profiler-vs-scope-trade-off",
+      "verdict": "fixed",
+      "note": "Credited SMUs with burst-speed auto-ranging, which only battery-drain models have. Said a scope is cheaper, though profilers cost about $100. Explained 'oscilloscope', which was not taught."
+    },
+    {
+      "id": "lp-sleep-processing-code",
+      "verdict": "fixed",
+      "note": "Entered stop mode inside the built-in port's sleep, which contradicts lp-tickless-config-code: the built-in port times the sleep with SysTick, which stops in stop mode (checked in port.c). The prompt now sets it in a custom low-power-timer port. The (t)=0 skip, PRIMASK masking and suspended scheduler were checked in port.c and tasks.c."
+    },
+    {
+      "id": "lp-zephyr-pm-code",
+      "verdict": "fixed",
+      "note": "Implied the app must set up timer wake-ups itself, but the PM subsystem programs the system timer for the next event (Zephyr docs). The app only adds other wake events. Explained 'minimum residency'. idle.c, the default policy and the TICKLESS_KERNEL default were checked on main."
+    },
+    {
+      "id": "lp-unused-pin-definition",
+      "verdict": "fixed",
+      "note": "Said a floating input 'drifts to' mid-supply, as if it always does. It can drift there. Reworded."
+    },
+    {
+      "id": "lp-peripheral-autonomy-concept",
+      "verdict": "fixed",
+      "note": "'The CPU is by far the largest consumer when active' contradicted the radio card. The timer-ADC-DMA chain runs in stop mode only on some parts. The 9600-baud LSE limit was confirmed in ST AN4991. Added that some LPUARTs start an internal oscillator on demand."
+    },
+    {
+      "id": "lp-unused-pins-code",
+      "verdict": "fixed",
+      "note": "'A floating pin cannot sit at a mid-rail voltage' was wrong: it can, and analog mode only stops it drawing current. 'Schmitt-trigger' and 'shoot-through' were not taught. Added PB3/PB4 as an example of debug pins after reset (checked) and stated that the port clock is enabled. Mask decoded in Python."
+    },
+    {
+      "id": "lp-busy-wait-code",
+      "verdict": "fixed",
+      "note": "The 'fix' wrapped WFI in a single if, so any other interrupt (a tick, say) returned before the conversion finished. Replaced it with a re-testing loop, with the ISR reading DR. Compiled for thumbv7m."
+    },
+    {
+      "id": "lp-adc-dma-wakes-code",
+      "verdict": "fixed",
+      "note": "The 7.8 per second answer holds only if no other interrupt (such as SysTick) is enabled, so I added that to the prompt."
+    },
+    {
+      "id": "lp-wake-word-trade-off",
+      "verdict": "fixed",
+      "note": "The answer said the reason is that 'a word lasts far longer than the 20 ms window'. The real reason is that the windows hear only 8% of the audio. Explained 'wake word', which was not taught."
+    }
+  ],
+  "summary": {
+    "reviewed": 60,
+    "ok": 17,
+    "fixed": 43,
+    "dropped": 0,
+    "added": 0,
+    "notes": "All arithmetic was recomputed in Python, and the Python trace snippet prints 24.02. All C snippets compiled with clang for thumbv7m against stub CMSIS headers (WFI race and fix, Sleep-on-Exit, SEV/WFE/WFE, MODER mask, busy-wait fix, DMA loop, a FreeRTOS pre/post-sleep port mock) and were disassembled where useful. Checked against sources: FreeRTOS.h (#error below 2), port.c, tasks.c and Kernel Book ch. 11 on main; Zephyr idle.c, policy_default.c, Kconfig and the PM docs; Yiu 3e ch. 9 section titles; WFI with PRIMASK and WFE wake rules (Arm generic user guide text via Microchip); Cortex-M3 TRM sleep-on-exit; erratum 563915; the ESP32 HTML datasheet and nRF52840 PS key features; AMS1117 Iq; CR2032 and CR2450 capacity and self-discharge; CR2032 internal resistance (secondary sources); Li-ion self-discharge (Battery University); STM32 LPUART LSE 9600 baud (AN4991); Fluke 87V burden voltage; STM32 PB3/PB4 debug pins. Not verified: the White, Warden & Situnayake, Harris & Harris and Scherz & Monk chapter pointers (taken from the brief), the MCU µA/MHz and deep-sleep ranges beyond spot checks, and the labeled assumed numbers."
+  }
+}

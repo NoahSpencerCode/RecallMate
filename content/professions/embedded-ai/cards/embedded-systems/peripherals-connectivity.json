@@ -1,0 +1,1054 @@
+{
+  "profession": "embedded-ai",
+  "module": "peripherals-connectivity",
+  "tier": 2,
+  "cards": [
+    {
+      "id": "periph-serial-vs-parallel",
+      "unit": "serial-fundamentals",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **serial communication**, and how does it differ from a parallel link?",
+      "body": "Serial communication sends data one bit after another over a single signal line (per direction); a parallel link sends several bits at the same moment on separate lines.\n\nWhy: at high clock rates the wires of a parallel bus do not all deliver their bits at exactly the same instant (this timing difference is called skew), and a wide bus costs many pins, long traces and a bulky cable. A serial link needs only a few wires and can be clocked much faster per wire.\n\nExample: an 8-bit parallel bus needs 8 data pins plus control pins. A UART (a simple two-wire serial link, taught next) needs just two pins for both directions.\n\nWatch out: serial does not mean slow. USB and Ethernet are serial links and are far faster than the old parallel printer port.",
+      "searchQuery": "serial vs parallel communication definition one bit at a time",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "Arm Education, Embedded Systems Essentials with Arm: Get Practical with Hardware (Introducing Serial Communication)"
+      ],
+      "tags": [
+        "serial-links"
+      ]
+    },
+    {
+      "id": "periph-duplex-definition",
+      "unit": "serial-fundamentals",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What are **full duplex** and **half duplex** on a serial link?",
+      "body": "Full duplex means both ends can send at the same time, usually over a separate line for each direction; half duplex means both ends can send, but only one at a time over a shared line, taking turns.\n\nExample: a UART with separate TX and RX wires is full duplex, and so is SPI (it has separate data lines in each direction). A single twisted pair used by several RS-485 nodes (RS-485 is covered later in this unit) is half duplex, and so is I2C, whose single data line SDA carries data in both directions.\n\nKey idea: duplex describes the physical link and how it is shared, not how fast it is. A half-duplex link needs a rule for who talks when, such as a controller that always starts each exchange.\n\nWatch out: on a half-duplex link a device must stop driving the line when it finishes, or it blocks everyone else.",
+      "searchQuery": "full duplex vs half duplex serial link definition",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "serial-links"
+      ]
+    },
+    {
+      "id": "periph-sync-vs-async",
+      "unit": "serial-fundamentals",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What is the difference between a **synchronous link** and an **asynchronous link**?",
+      "body": "A synchronous link sends a clock signal alongside the data and the receiver samples on its edges; an asynchronous link has no clock wire, so both ends agree on a bit rate in advance and the receiver re-times itself from edges in the signal, such as the start bit at the beginning of every UART byte.\n\nWhy: with a shared clock the receiver always knows exactly when each bit is valid, so the controller can pick any clock rate the devices support, and even change it. Without a clock wire the receiver has to time the bits with its own oscillator between those edges, so the two ends' clocks must match closely: within a few percent for a UART, which re-aligns on every byte (the UART unit works this out).\n\nExample: SPI (clock line SCLK) and I2C (clock line SCL) are synchronous. A UART has only TX and RX wires and is asynchronous.\n\nTip: if a link has a pin named CLK, SCK or SCL, it is synchronous. The price is one more wire.",
+      "searchQuery": "synchronous vs asynchronous serial communication clock line",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "serial-links"
+      ]
+    },
+    {
+      "id": "periph-bit-rate-throughput-problem",
+      "unit": "serial-fundamentals",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A synchronous link runs at a **bit rate** of 1 Mbit/s. Each frame carries 26 payload bytes plus 6 bytes of header and checksum, and frames follow each other with no gaps. (a) How long is one bit time? (b) What is the payload throughput in bytes per second?",
+      "body": "One bit time is 1 µs, and the payload throughput is 101,562.5 bytes per second (about 101.6 kB/s).\n\nBit rate is the number of bits per second on the wire, so bit time is its reciprocal: $1/(10^6\\,\\mathrm{s^{-1}}) = 1\\,\\mu\\mathrm{s}$.\n\nA frame is $26 + 6 = 32$ bytes $= 256$ bits, so it lasts 256 µs. It delivers 26 payload bytes, so payload throughput is $26 / 256\\,\\mu\\mathrm{s} = 101{,}562.5$ bytes/s. Equivalently, the raw 125,000 bytes/s times the efficiency $26/32 = 0.8125$.\n\nKey idea: the bit rate counts every bit on the wire, including framing overhead, so the useful payload rate is always lower.\n\nWatch out: real links also lose time to gaps between frames and to waiting for acknowledgments, so treat this figure as an upper bound.",
+      "searchQuery": "serial link bit time payload throughput framing overhead calculation",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "throughput"
+      ]
+    },
+    {
+      "id": "periph-rs485-vs-logic-level",
+      "unit": "serial-fundamentals",
+      "kind": "trade-off",
+      "difficulty": 3,
+      "title": "Two boards 30 m apart in a noisy factory must exchange data over a cable. Use plain logic-level wires (a 3.3 V UART) or **RS-485**, a standard that uses **differential signaling**?",
+      "body": "RS-485: differential signaling cancels noise that hits both wires and tolerates differences in ground level, which a 3.3 V logic-level link over 30 m in a factory cannot.\n\nDifferential signaling sends each bit as the voltage difference between two wires (called A and B) that are driven in opposite directions. Noise picked up along the cable lands on both wires almost equally, so the difference the receiver measures is barely changed. RS-485 receivers keep working while both wires sit anywhere from about −7 V to +12 V relative to their own ground (the common-mode range), and links commonly reach about 1,200 m at around 100 kbit/s.\n\nWhy logic levels fail: a logic-level signal is a voltage measured against ground, so both devices must share a ground connection. Over a long cable, current in the ground wire and nearby machinery shift one board's ground by volts relative to the other, which can push a 3.3 V signal past the noise margin.\n\nThe other side: RS-485 is only the electrical layer. You need a transceiver chip between the UART and the pair, a direction pin if the link is two-wire half duplex, termination at the cable ends and a protocol on top (Modbus RTU is a common one). For a few centimeters on the same board, plain logic levels are simpler and better.",
+      "searchQuery": "RS-485 differential signaling vs logic level UART long cable noise",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "TIA/EIA-485-A (RS-485) electrical standard"
+      ],
+      "tags": [
+        "serial-links"
+      ]
+    },
+    {
+      "id": "periph-uart-spi-i2c-choice",
+      "unit": "serial-fundamentals",
+      "kind": "trade-off",
+      "difficulty": 3,
+      "title": "An MCU must read an external flash chip at about 2 MB/s over a short trace. Which serial bus fits best: UART, SPI or I2C?",
+      "body": "SPI: it is synchronous with a clock up to tens of MHz and a dedicated data line in each direction, so it can move 2 MB/s (16 Mbit/s) and I2C and a UART cannot.\n\nI2C tops out at 1 Mbit/s in its fastest common mode, at most 125 kB/s even before protocol overhead, which is 16 times too slow here. A UART is asynchronous, commonly runs at 9,600 to 115,200 baud and rarely above a few Mbit/s, and connects exactly two devices.\n\nHow to choose, under the conditions each bus likes:\n- UART: a point-to-point link between two devices, such as a debug console or a GPS or radio module; two wires, no clock, no addressing.\n- SPI: fast transfers to flash, displays or ADCs; 3 shared wires plus one chip-select pin per device.\n- I2C: many slow devices (sensors, EEPROMs) on just 2 shared wires, each with its own address.\n\nWatch out: speed is not the only criterion. Pin count can force I2C when you have many devices and few free pins, even though SPI is faster.",
+      "searchQuery": "choose UART SPI or I2C bus speed pins devices comparison",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "Arm Education, Embedded Systems Essentials with Arm: Get Practical with Hardware (Introducing Serial Communication)"
+      ],
+      "tags": [
+        "serial-links"
+      ]
+    },
+    {
+      "id": "periph-uart-definition",
+      "unit": "uart",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **UART**, and how are the pins of two UARTs connected?",
+      "body": "A UART (universal asynchronous receiver-transmitter) is a peripheral that sends and receives bytes as timed bit streams on a TX wire and an RX wire with no clock line; connect each device's TX to the other's RX, and join their grounds.\n\nThe line sits high when idle. Both ends must be set to the same **baud rate**, the number of symbols per second on the line. On a UART each symbol is one bit, so a baud rate of 115,200 means 115,200 bits per second.\n\nWatch out: connecting TX to TX is the classic wiring mistake, and the symptom is silence. Swap the two wires. Also check that the voltage levels match: a 3.3 V MCU pin must not be wired straight to a 5 V output, unless the datasheet marks that pin 5 V-tolerant, and never to the larger voltages of an old PC serial port.",
+      "searchQuery": "UART definition TX RX crossover baud rate asynchronous serial",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "Valvano, Embedded Systems: Introduction to Arm Cortex-M Microcontrollers (Vol. 1), ch. 8"
+      ],
+      "tags": [
+        "uart"
+      ]
+    },
+    {
+      "id": "periph-uart-8n1-frame",
+      "unit": "uart",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "Draw a UART frame for **8N1**. Which data bit is sent first?",
+      "body": "The line idles high; the frame is one start bit (0), 8 data bits with the least significant bit first, no parity, and one stop bit (1), so 10 bits per byte.\n\nThe **start bit** is a falling edge that tells the receiver a byte begins. The **stop bit** returns the line to high so the next start edge is detectable. The **parity bit**, absent in 8N1 (No parity), is an optional extra bit that makes the number of 1s even or odd so the receiver can detect a single flipped bit; 8E1 (even parity) uses 11 bits.\n\nExample: the letter A is 0x41 = 0100 0001. Sent least significant bit first, the data bits are 1, 0, 0, 0, 0, 0, 1, 0, so the line shows: 0 | 1 0 0 0 0 0 1 0 | 1.\n\nMnemonic: 8N1 = 8 data bits, No parity, 1 stop bit.",
+      "searchQuery": "UART frame 8N1 start bit stop bit parity LSB first",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "uart"
+      ]
+    },
+    {
+      "id": "periph-uart-framing-vs-overrun",
+      "unit": "uart",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is this false: 'A UART framing error means the software was too slow to read a received byte'?",
+      "body": "A framing error means the receiver saw 0 where the stop bit should be, usually from a baud-rate mismatch, noise or a break; software that is too slow causes an overrun error instead.\n\nA **framing error** says the bit timing was wrong, so the frame cannot be trusted. Check the baud rate at both ends, the wiring and the ground.\n\nAn **overrun error** means a new byte finished arriving before the previous one was read out of the receive register, so one byte was lost. It is a software-timing problem: use an interrupt, a larger hardware FIFO or DMA, and keep the ISR short.\n\nExample: at 115,200 baud 8N1 a byte arrives every $10/115200 \\approx 86.8\\,\\mu\\mathrm{s}$. With a one-byte receive register, an ISR that is delayed longer than that loses data.\n\nTip: when firmware shows garbage characters, suspect framing errors (baud rate); when it shows missing characters in bursts, suspect overruns.",
+      "searchQuery": "UART framing error vs overrun error cause difference",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "uart"
+      ]
+    },
+    {
+      "id": "periph-uart-rx-isr-full-buffer-code",
+      "unit": "uart",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "On an STM32F4-style UART, the receive interrupt stays requested while the RXNE flag is set, and reading `DR` clears RXNE. The main loop empties this ring buffer but sometimes falls behind until the buffer is full. What happens then, and how do you fix the handler?\n\n```c\n#include <stdint.h>\n#define N 64\ntypedef struct { volatile uint32_t SR, DR; } uart_t;\n#define UART ((uart_t *)0x40004400u)          /* example address */\nstatic uint8_t buf[N];\nstatic volatile uint8_t head, tail;           /* ISR writes head, main loop writes tail */\nvoid UART_IRQHandler(void) {                  /* runs while RXNE is set */\n    uint8_t next = (uint8_t)((head + 1) % N);\n    if (next != tail) {                       /* room in the ring buffer? */\n        buf[head] = (uint8_t)UART->DR;        /* reading DR clears RXNE */\n        head = next;\n    }\n}\n```",
+      "body": "The firmware locks up: with the buffer full the handler returns without reading `DR`, so RXNE stays set and the interrupt runs again at once, forever, and the main loop never gets to make room. Read `DR` on every interrupt and drop the byte when there is no room.\n\nEach return from the handler finds the interrupt still pending, so the core goes straight back in. The main loop is the only code that empties the buffer, and it never runs again.\n\nThe fixed handler body, with a new counter `dropped`:\n\n```c\n(void)UART->SR;                           /* SR then DR also clears ORE */\nuint8_t b = (uint8_t)UART->DR;            /* always read: clears RXNE */\nuint8_t next = (uint8_t)((head + 1) % N);\nif (next != tail) { buf[head] = b; head = next; }\nelse dropped++;                           /* count the lost byte */\n```\n\nKey idea: an interrupt handler must always clear the condition that raised it, whatever state the software is in. A dropped byte is a recoverable error; a flag left set stops the whole firmware.\n\nWatch out: error flags can keep the interrupt requested too. On an STM32F4 an overrun (ORE) also raises this interrupt and clears only when `SR` is read before `DR`, which is why the fix reads `SR` first. Other UARTs use other sequences, so check the reference manual.",
+      "searchQuery": "UART receive interrupt RXNE not cleared full ring buffer interrupt storm",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "STM32F4 reference manual RM0090, USART status register (RXNE and ORE clearing)"
+      ],
+      "tags": [
+        "uart",
+        "ring-buffer"
+      ]
+    },
+    {
+      "id": "periph-uart-tx-complete-rs485-code",
+      "unit": "uart",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "This routine sends a reply on a half-duplex RS-485 link through an STM32F4-style UART, where TXE means the data register `DR` is empty and TC means transmission complete. The far end receives each reply with its last two bytes missing or garbled. What is wrong?\n\n```c\n#include <stdint.h>\ntypedef struct { volatile uint32_t SR, DR; } uart_t;\n#define UART ((uart_t *)0x40004400u)   /* example address */\n#define TXE (1u << 7)                  /* data register empty */\n#define TC  (1u << 6)                  /* transmission complete */\nvoid rs485_dir(int transmit);          /* drives the transceiver's direction pin */\nvoid rs485_send(const uint8_t *p, int n) {\n    rs485_dir(1);\n    for (int i = 0; i < n; i++) {\n        while (!(UART->SR & TXE)) { }\n        UART->DR = p[i];\n    }\n    rs485_dir(0);                      /* back to receive */\n}\n```",
+      "body": "It switches the transceiver back to receive while bytes are still on the wire: TXE only says `DR` has room, so when the loop ends the next-to-last byte has just started shifting out and the last one is still waiting in `DR`. Wait for TC before calling `rs485_dir(0)`.\n\nA UART transmitter has two stages: `DR` and a shift register that puts the bits on the line. TXE is set as soon as `DR` has been copied into the shift register, so the next byte can be queued while the current one is sent. TC is set only when the stop bit of the last byte has gone out and `DR` is empty.\n\nThe fix is one line before the direction change:\n\n```c\nwhile (!(UART->SR & TC)) { }       /* last stop bit sent */\n```\n\nAt 115,200 baud that wait lasts up to about two byte times, 174 µs.\n\nWatch out: the same rule applies before stopping the UART's clock or putting the MCU to sleep. Many newer MCUs can drive the RS-485 direction pin from the UART itself (a driver-enable output), which removes this timing problem.",
+      "searchQuery": "UART TXE vs TC transmission complete RS-485 direction pin last byte",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "STM32F4 reference manual RM0090, USART status register (TXE and TC)"
+      ],
+      "tags": [
+        "uart",
+        "serial-links"
+      ]
+    },
+    {
+      "id": "periph-uart-baud-tolerance-problem",
+      "unit": "uart",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A UART receiver finds the start edge, then samples each bit near its middle using its own clock. For an 8E1 frame (start bit, 8 data bits, parity bit, stop bit: 11 bits), and ignoring every other error, about how large a baud-rate mismatch between sender and receiver can the last sample, in the stop bit, tolerate?",
+      "body": "About ±4.8%: the stop-bit sample at 10.5 receiver bit times must land inside the stop bit, which spans 10 to 11 sender bit times.\n\nThe sender's frame starts at time 0: the start bit covers 0 to 1 bit times, the data bits 1 to 9, the parity bit 9 to 10 and the stop bit 10 to 11. With sender bit time $T_{tx}$ and receiver bit time $T_{rx}$ we need\n\n$$10\\,T_{tx} \\le 10.5\\,T_{rx} \\le 11\\,T_{tx}$$\n\nso $0.952 \\le T_{rx}/T_{tx} \\le 1.048$. For 8N1 (10 bits) the same reasoning gives $0.5/9.5 \\approx 5.3\\%$: each extra bit moves the last sample further from the start edge and shrinks the margin.\n\nWhy the practical limit is lower: the receiver finds the start edge only to within a fraction of a bit (up to 1/16 bit late with 16× oversampling), and edges on a real line are not sharp. STM32 reference manuals, for example, give about 3% to 4% for an 11-bit frame with 16× oversampling, depending on settings. A common rule of thumb keeps the total mismatch, the sum of both ends' errors, below roughly 2–3%.\n\nWatch out: a second stop bit usually does not tighten the budget, because many receivers, STM32's among them, check only the first stop bit.",
+      "searchQuery": "UART baud rate mismatch tolerance 8E1 stop bit sample percent",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "STM32F4 reference manual RM0090, USART receiver tolerance to clock deviation"
+      ],
+      "tags": [
+        "uart",
+        "baud-error"
+      ]
+    },
+    {
+      "id": "periph-uart-baud-divisor-problem",
+      "unit": "uart",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A UART with 16× oversampling generates its baud rate as $f_{clk} / (16\\,D)$ with an integer **baud-rate divisor** $D$. With $f_{clk} = 16\\,\\mathrm{MHz}$ and a target of 115,200 baud, which $D$ is best, and what is the baud-rate error?",
+      "body": "$D = 9$, giving 111,111 baud, an error of about −3.5%.\n\nThe ideal divisor is $16\\,000\\,000 / (16 \\times 115\\,200) = 8.68$. Only integers are allowed:\n- $D = 8$ gives 125,000 baud, error $+8.5\\%$.\n- $D = 9$ gives 111,111 baud, error $(111\\,111 - 115\\,200)/115\\,200 = -3.55\\%$.\n\nSo $D = 9$ is the closest, but 3.5% is already more than the 2–3% total mismatch usually considered safe (previous card), even before the other end's own clock error adds to it.\n\nWhy it matters: this is why UARTs often have a fractional divisor, with a few bits after the binary point. A divisor of 8.6875 (8 + 11/16) gives 115,108 baud, an error of only −0.08%. Another remedy is a UART-friendly crystal: at 14.7456 MHz, $D = 8$ gives exactly 115,200.\n\nTip: always compute the actual baud rate from the divisor you can program, not the one you wanted.",
+      "searchQuery": "UART baud rate divisor calculation 16x oversampling error percent",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "Valvano, Vol. 1, ch. 8"
+      ],
+      "tags": [
+        "uart",
+        "baud-error"
+      ]
+    },
+    {
+      "id": "periph-uart-throughput-115200",
+      "unit": "uart",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A UART runs at 115,200 baud, 8N1, with no gaps between bytes. What is the maximum payload throughput in bytes per second? (Number only.)",
+      "body": "11,520 bytes per second.\n\nEach byte occupies 10 bits on the wire (start bit, 8 data bits, stop bit), so $115\\,200 / 10 = 11\\,520$ bytes/s. Only 80% of the bits are payload.\n\nExample: 1 KiB (1,024 bytes) takes $1024 \\times 10 / 115\\,200 = 88.9\\,\\mathrm{ms}$. A 100-character log line takes about 8.7 ms, which matters if `printf` blocks on a polled UART inside a time-critical loop.\n\nWatch out: dividing by 8 instead of 10 is the usual mistake and overestimates the speed by 25%.",
+      "searchQuery": "UART 115200 baud 8N1 bytes per second throughput",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "answer": "11520",
+      "tags": [
+        "uart",
+        "throughput"
+      ]
+    },
+    {
+      "id": "periph-uart-printf-write-code",
+      "unit": "uart",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "A firmware retargets `printf` to a UART on a newlib-based Arm toolchain by providing `_write`, and newlib hands it the 3 bytes of `ok\\n`. This host demo calls `_write` directly, with `uart_putc` printing each byte as hex. Which values does `uart_putc` receive, in order?\n\n```c\n#include <stdio.h>\nstatic void uart_putc(char c) { printf(\"%02X \", (unsigned char)c); }\nint _write(int fd, const char *buf, int len) {\n    (void)fd;\n    for (int i = 0; i < len; i++) {\n        if (buf[i] == '\\n') uart_putc('\\r');\n        uart_putc(buf[i]);\n    }\n    return len;\n}\nint main(void) { _write(1, \"ok\\n\", 3); printf(\"\\n\"); }\n```",
+      "body": "`6F 6B 0D 0A`: the letters o and k, then a carriage return inserted before the line feed.\n\n**Printf retargeting** means supplying the low-level `_write` function that the C library calls to output bytes; the library's `printf` then formats text and sends it through your function to the UART. Without it, `printf` has nowhere to send characters.\n\nThe inserted `\\r` matters because serial terminals expect carriage return plus line feed (CR LF) to start a new line; a bare `\\n` only moves down and the next line starts at the column where the last ended.\n\nWatch out: return `len`, the number of bytes written, or the library thinks the write failed. Also, `stdout` is usually buffered, so text may not reach `_write` until a newline or a flush; call `fflush(stdout)` or use `setvbuf` if output seems to arrive late.",
+      "searchQuery": "printf retargeting _write UART newlib CR LF embedded",
+      "refs": [
+        "cpq, Bare-metal programming guide (GitHub): Redirect printf() to UART",
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "uart",
+        "printf"
+      ]
+    },
+    {
+      "id": "periph-spi-signals",
+      "unit": "spi",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "Name the four signals of an **SPI** bus and the direction of each.",
+      "body": "SCLK (clock, from the controller), MOSI/COPI (data from controller to peripheral), MISO/CIPO (data from peripheral to controller) and CS (chip select, from the controller, usually active low, one per peripheral).\n\nSPI (Serial Peripheral Interface) is a synchronous, full-duplex bus. The controller generates **SCLK** and drives **MOSI** (\"master out, slave in\", now also called COPI, controller out peripheral in); the selected peripheral drives **MISO** (CIPO). Pulling a peripheral's **chip select (CS)** low selects it; peripherals that are not selected stop driving MISO, so several can share the three common lines.\n\nWhy it is full duplex: the controller and the peripheral each contain a **shift register**. On every SCLK cycle each one shifts one bit out and one bit in, so after 8 clocks the two registers have swapped contents. Example: the controller sends 0xA5 while the peripheral sends 0x3C; afterwards the controller holds 0x3C and the peripheral holds 0xA5.\n\nWatch out: because bits move in both directions at once, every read is also a write. To read a byte you must clock out something, usually a dummy 0x00.",
+      "searchQuery": "SPI signals SCLK MOSI MISO chip select full duplex shift register",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "Arm Education, Embedded Systems Essentials with Arm: Get Practical with Hardware (Introducing Serial Communication): SPI"
+      ],
+      "tags": [
+        "spi"
+      ]
+    },
+    {
+      "id": "periph-spi-modes-cpol-cpha",
+      "unit": "spi",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What do **CPOL** and **CPHA** mean, and which values give SPI modes 0 to 3?",
+      "body": "CPOL is the idle level of SCLK (0 = low, 1 = high); CPHA = 0 samples data on the first (leading) clock edge and CPHA = 1 on the second (trailing) edge; the **SPI mode** number is 2·CPOL + CPHA.\n\n- Mode 0 (CPOL 0, CPHA 0): idles low, samples on the rising edge.\n- Mode 1 (CPOL 0, CPHA 1): idles low, samples on the falling edge.\n- Mode 2 (CPOL 1, CPHA 0): idles high, samples on the falling edge.\n- Mode 3 (CPOL 1, CPHA 1): idles high, samples on the rising edge.\n\nThe other edge of each clock cycle is when the sending side changes its data. Controller and peripheral must use the same mode, or each samples bits while they are changing.\n\nTip: read the mode off a device's timing diagram: look at where SCLK rests (CPOL), then whether data is sampled on the first edge after CS falls (CPHA = 0) or the second (CPHA = 1). Modes 0 and 3 are the most common.\n\nWatch out: the numbering is conventional but datasheets often give a diagram or CPOL/CPHA instead of a mode number, so check the edges, not just the number.",
+      "searchQuery": "SPI mode 0 1 2 3 CPOL CPHA clock polarity phase table",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "Arm Education, Embedded Systems Essentials with Arm: Get Practical with Hardware (Introducing Serial Communication): SPI"
+      ],
+      "tags": [
+        "spi"
+      ]
+    },
+    {
+      "id": "periph-spi-bitbang-mode-code",
+      "unit": "spi",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "A bit-banged SPI byte exchange sends MSB first. MISO is wired to MOSI (a loopback, modeled by the shared variable `line`) and SCLK idles low. What does the program print, and which SPI mode is this?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nstatic int line, sclk;                  /* MISO is wired to MOSI: both are 'line' */\nstatic void clk(int level) { sclk = level; }\nstatic uint8_t xfer(uint8_t out) {\n    uint8_t in = 0;\n    for (int i = 7; i >= 0; i--) {\n        line = (out >> i) & 1;          /* drive MOSI */\n        clk(1);\n        in = (uint8_t)((in << 1) | line);   /* sample MISO */\n        clk(0);\n    }\n    return in;\n}\nint main(void) { printf(\"0x%02X\\n\", xfer(0xA5)); }\n```",
+      "body": "`0xA5`, and it is SPI mode 0 (CPOL = 0, CPHA = 0).\n\nWith loopback the byte comes back unchanged. For the mode: `sclk` idles at 0 (the loop ends with `clk(0)`), so CPOL = 0. Each bit is driven onto MOSI before the rising edge and MISO is sampled right after it, so data is sampled on the first (rising) edge, CPHA = 0.\n\nKey idea: in mode 0 the first bit must already be valid before the first rising edge, which is why a mode 0 peripheral puts its first bit on MISO as soon as CS goes low.\n\nWatch out: this loop toggles the pins as fast as the CPU can, with no delays, so its clock rate and its setup and hold margins depend on the CPU speed and the compiler. Real bit-banging adds delays that keep SCLK below the device's maximum and meet its timing, or uses a hardware SPI peripheral.",
+      "searchQuery": "bit-banged SPI mode 0 CPOL CPHA code sample on rising edge",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "spi"
+      ]
+    },
+    {
+      "id": "periph-spi-register-read-code",
+      "unit": "spi",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "A sensor such as an LIS3DH-style accelerometer is read over SPI by sending the register address with bit 7 set, then clocking out one more byte. Its WHO_AM_I register at 0x0F holds 0x33. The stub `xfer` prints each byte sent. What does the program print?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nstatic uint8_t xfer(uint8_t out) {\n    printf(\"MOSI %02X\\n\", out);\n    return out == 0x8F ? 0x00 : 0x33;  /* nothing useful until it has seen the command */\n}\nint main(void) {\n    uint8_t reg = 0x0F;\n    (void)xfer(reg | 0x80);\n    uint8_t v = xfer(0x00);\n    printf(\"value 0x%02X\\n\", v);\n}\n```",
+      "body": "`MOSI 8F`, `MOSI 00`, `value 0x33`: the register's value arrives during the second byte.\n\nThe first byte, 0x0F | 0x80 = 0x8F, is the command: the high bit says \"read\" (a write leaves it clear). While those 8 bits go out, the sensor does not yet know what is wanted, so the byte it shifts back is meaningless and the code discards it. The dummy byte 0x00 then provides the 8 clocks during which the sensor shifts out the register's value.\n\nBoth bytes must be sent in one transaction, with CS held low between them. If CS goes high in the middle, the sensor forgets the command.\n\nWatch out: the meaning of the command bits belongs to the chip. Some also use another bit as an auto-increment flag for reading several registers in a row, so read the datasheet's SPI section.",
+      "searchQuery": "SPI sensor register read command bit 7 dummy byte WHO_AM_I",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "Arm Education, Embedded Systems Essentials with Arm: Get Practical with Hardware (Introducing Serial Communication): SPI"
+      ],
+      "tags": [
+        "spi"
+      ]
+    },
+    {
+      "id": "periph-spi-cr1-mode-code",
+      "unit": "spi",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On an STM32-style SPI peripheral whose control register `CR1` holds CPHA in bit 0 and CPOL in bit 1, this code switches to mode 3 while keeping the other bits. What does it print?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n    uint32_t cr1 = 0x0344;\n    unsigned mode = 3;\n    cr1 = (cr1 & ~0x3u) | (mode & 0x3u);\n    printf(\"0x%04X\\n\", (unsigned)cr1);\n}\n```",
+      "body": "`0x0347`: the two mode bits become 1 (CPOL = 1, CPHA = 1) and every other bit of 0x0344 is unchanged.\n\nBecause the mode number is 2·CPOL + CPHA and CPHA sits in bit 0 and CPOL in bit 1, the 2-bit field holds the mode number directly. The statement first clears the field with `& ~0x3u` and then ORs in the new value: a read-modify-write on a field.\n\nWatch out: OR-ing alone is wrong. Going from mode 3 to mode 0 with `cr1 |= 0` would leave both bits set. Always clear the field first.\n\nAlso change the mode only while the peripheral is disabled or idle (check your reference manual): altering CPOL while the bus is active can create a clock edge that the peripheral sees as a data bit.",
+      "searchQuery": "SPI CR1 register set mode CPOL CPHA read-modify-write mask",
+      "refs": [
+        "STM32 reference manual, SPI control register 1 (CR1) description (field layout varies by family)"
+      ],
+      "tags": [
+        "spi",
+        "registers"
+      ]
+    },
+    {
+      "id": "periph-spi-flash-write-enable-code",
+      "unit": "spi",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This function writes one byte to an SPI NOR flash chip (a 25-series part such as the Winbond W25Q family: write enable is 0x06, page program is 0x02 followed by a 24-bit address). The byte never gets programmed. What is wrong?\n\n```c\n#include <stdint.h>\nvoid cs_low(void); void cs_high(void); uint8_t xfer(uint8_t b);\nvoid flash_write_byte(uint32_t a, uint8_t v) {\n    cs_low();\n    xfer(0x06);                       /* write enable */\n    xfer(0x02);                       /* page program */\n    xfer(a >> 16); xfer(a >> 8); xfer(a);\n    xfer(v);\n    cs_high();\n}\n```",
+      "body": "CS must go high after the write-enable command and low again before the page-program command: the chip treats each CS-low period as one instruction and only latches write-enable when CS rises.\n\nOn these chips each instruction is a separate transaction. Holding CS low across both makes the chip see one long, malformed instruction (0x06 followed by garbage), so the write-enable latch is never set and the program command is ignored.\n\nThe fixed order:\n1. CS low, send 0x06, CS high.\n2. CS low, send 0x02, three address bytes, the data bytes, CS high.\n3. Poll the status register (command 0x05, BUSY bit) until the internal write finishes.\n\nWatch out: the final CS rising edge is what starts the internal programming, which takes much longer than the transfer. Do not read or write again until BUSY clears.",
+      "searchQuery": "SPI NOR flash write enable 0x06 page program chip select toggle",
+      "refs": [
+        "Winbond W25Q series datasheet, instruction set section"
+      ],
+      "tags": [
+        "spi"
+      ]
+    },
+    {
+      "id": "periph-spi-display-frame-time",
+      "unit": "spi",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A 240×240 display takes 16-bit pixels over SPI at SCLK = 40 MHz. Ignoring command bytes, gaps and chip-select time, how long does one full-frame update take, and what frame rate does that allow at best?",
+      "body": "23.04 ms per frame, so at most about 43 frames per second.\n\nA frame has $240 \\times 240 \\times 16 = 921\\,600$ bits (115,200 bytes). SPI sends one bit per SCLK cycle, and a cycle at 40 MHz lasts 25 ns, so the transfer time is $921\\,600 \\times 25\\,\\mathrm{ns} = 23.04\\,\\mathrm{ms}$ and $1/23.04\\,\\mathrm{ms} \\approx 43.4$ frames/s.\n\nKey idea: transfer time is simply bits divided by SCLK frequency.\n\nWatch out: this is an upper bound. The SPI clock is derived from the peripheral clock by a divider, so 40 MHz may not be available; the display controller and wiring have their own maximum clock; and the CPU must keep the transfer going, which is why such updates are normally done with DMA.",
+      "searchQuery": "SPI transfer time display 240x240 16-bit 40 MHz frame rate",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "spi",
+        "throughput"
+      ]
+    },
+    {
+      "id": "periph-spi-hardware-vs-bitbang",
+      "unit": "spi",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "To read a sensor at a 10 MHz SCLK once per millisecond, should firmware use the MCU's hardware SPI peripheral or bit-bang SPI with GPIO pins?",
+      "body": "Hardware SPI peripheral (preferably with an interrupt or DMA): at 10 MHz a bit lasts 100 ns, which leaves a bit-banged loop only a few CPU cycles per pin change.\n\nAt 48 MHz, 100 ns is under 5 cycles and at 100 MHz it is 10; a GPIO write plus loop overhead takes several cycles, and an interrupt arriving in the middle of a bit-banged byte stretches the clock. The peripheral produces a clean, constant SCLK on its own, and the CPU can sleep or do other work while it shifts.\n\nThe other side: bit-banging wins when no hardware SPI instance is free, when the needed pins are not routed to the peripheral, when a chip uses an odd protocol (for example 9-bit words or a shared data pin), or when the rate is slow and the code is rarely run. It costs CPU time, makes timing depend on compiler settings, and is hard to hand off to DMA.\n\nTip: if the pins are the problem, check whether pin multiplexing (alternate functions) can move the hardware SPI onto other pins before resorting to bit-banging.",
+      "searchQuery": "hardware SPI vs bit-banged SPI GPIO trade-off clock speed",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "spi"
+      ]
+    },
+    {
+      "id": "periph-i2c-bus-definition",
+      "unit": "i2c",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **I2C** bus: its wires, its roles and how devices are addressed?",
+      "body": "I2C (Inter-Integrated Circuit) is a two-wire synchronous bus, SDA (data) and SCL (clock), shared by one or more controllers and many targets, each target selected by a **7-bit address**.\n\nThe controller generates SCL and starts every transfer. After a start condition (the marker that begins a transfer; next card) it sends one address byte: the 7-bit address in the upper bits and a read/write bit in bit 0 (0 = controller writes, 1 = controller reads), so the byte on the wire is (address << 1) | R/W. Only the target whose address matches responds.\n\nOf the 128 possible addresses, 0x08 to 0x77 (112 of them) are usable; the rest are reserved. Chips fix their address, often with one or two pins to choose between a few values.\n\nWatch out: a datasheet quoting an 8-bit address such as 0xD0 includes the R/W bit; the 7-bit address is 0x68. Mixing the two up is a very common I2C bug. SDA is one wire, so I2C is half duplex.",
+      "searchQuery": "I2C bus SDA SCL 7-bit address controller target read write bit",
+      "refs": [
+        "NXP UM10204, I2C-bus specification and user manual",
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "i2c"
+      ]
+    },
+    {
+      "id": "periph-i2c-start-stop-ack",
+      "unit": "i2c",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "On an I2C bus, what are the **start condition**, the **stop condition** and **ACK/NACK**?",
+      "body": "Start: SDA falls while SCL is high. Stop: SDA rises while SCL is high. ACK: the receiver pulls SDA low during the 9th clock after a byte; NACK: it leaves SDA high.\n\nWhile SCL is high, SDA must stay steady because that is when the bit is read. SDA changes only while SCL is low, so an SDA change while SCL is high cannot be data and is used as a marker: start begins a transfer, stop ends it and frees the bus.\n\nEach byte is 8 bits, most significant bit first, followed by a 9th clock in which the receiver answers. ACK (\"got it\") is low; NACK is high.\n\nA NACK means different things: after the address byte it says no device answered or it is busy; after a data byte written by the controller, the target cannot accept more; and when the controller is reading, it NACKs the last byte to tell the target to stop sending.\n\nMnemonic: ACK pulls low, because a released line is high and high means silence.",
+      "searchQuery": "I2C start condition stop condition ACK NACK SDA SCL ninth clock",
+      "refs": [
+        "NXP UM10204, I2C-bus specification and user manual"
+      ],
+      "tags": [
+        "i2c"
+      ]
+    },
+    {
+      "id": "periph-i2c-open-drain-pullup",
+      "unit": "i2c",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "Why does an I2C bus need **pull-up resistors**, and what makes it an **open-drain bus**?",
+      "body": "Each device can only pull a line low (an open-drain output); a pull-up resistor makes the line high when nobody pulls, so any device can drive the line low and two devices can never short high against low.\n\nThe line is high only if every device lets go, so the bus works as a logical AND of all outputs. That makes ACK possible (the target pulls SDA low while the controller has released it), lets several controllers share the bus, and lets a target hold SCL low to make the controller wait; this is called **clock stretching**. Example: a sensor still converting a measurement holds SCL low until it is ready, and the controller must wait until SCL actually reads high before continuing.\n\nThe price is speed: a rising edge is an exponential charge of the bus capacitance through the pull-up, with time constant $RC$, which is much slower than a push-pull driver. A larger resistor saves current but slows the edges (the pull-up problem later in this unit works through the numbers).\n\nWatch out: with no pull-ups, the lines float and nothing works. Usually every bus needs just one pair of pull-ups, but several modules that each carry their own can end up in parallel, giving an unexpectedly low resistance.",
+      "searchQuery": "I2C open-drain pull-up resistors wired-AND clock stretching",
+      "refs": [
+        "NXP UM10204, I2C-bus specification and user manual",
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "i2c"
+      ]
+    },
+    {
+      "id": "periph-i2c-register-read-trace-code",
+      "unit": "i2c",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A controller reads 2 bytes starting at register 0x75 of a target whose 7-bit address is 0x68. The program computes the two address bytes it must send. What does it print, and what is the complete sequence on the bus?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n    uint8_t addr7 = 0x68;\n    uint8_t first  = (uint8_t)(addr7 << 1) | 0;  /* R/W = 0: write */\n    uint8_t second = (uint8_t)(addr7 << 1) | 1;  /* R/W = 1: read  */\n    printf(\"0x%02X 0x%02X\\n\", first, second);\n}\n```",
+      "body": "`0xD0 0xD1`; the bus sequence is S, 0xD0, ACK, 0x75, ACK, Sr, 0xD1, ACK, byte 1, ACK, byte 2, NACK, P.\n\nIn words: (1) a start (S), (2) the address with write bit, which the target ACKs, (3) the register number 0x75, ACKed, so the target sets its internal register pointer, (4) a **repeated start** (Sr), a new start condition without a stop in between, (5) the address again with the read bit, ACKed, (6) the target sends two bytes; the controller ACKs the first and NACKs the last, and (7) a stop (P).\n\nWhy a repeated start: the bus is never released between pointing at the register and reading it, so no other controller can step in and move the target's pointer. Direction changes need a new address byte, which is why the address is sent twice.\n\nWatch out: many targets also work if you send a stop and then a new start, but not all do, and on a bus with more than one controller another controller can take the bus in between. Follow the datasheet's diagram.",
+      "searchQuery": "I2C register read repeated start sequence address 0xD0 0xD1",
+      "refs": [
+        "NXP UM10204, I2C-bus specification and user manual",
+        "Arm Education, Get Practical with Hardware (Further Serial Communication: I2C)"
+      ],
+      "checkpoint": true,
+      "tags": [
+        "i2c"
+      ]
+    },
+    {
+      "id": "periph-i2c-bus-scan-code",
+      "unit": "i2c",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "A bus scan probes each address from 0x08 to 0x77 and prints the ones that ACK. Devices at 0x3C and 0x68 are present, and `ack` stands in for the real probe. What does the program print, and why does the loop skip 0x00–0x07 and 0x78–0x7F?\n\n```c\n#include <stdbool.h>\n#include <stdio.h>\nstatic bool ack(int a) { return a == 0x3C || a == 0x68; }\nint main(void) {\n    for (int a = 0x08; a <= 0x77; a++)\n        if (ack(a)) printf(\"0x%02X \", a);\n    printf(\"\\n\");\n}\n```",
+      "body": "`0x3C 0x68`; the skipped addresses are reserved by the I2C specification for special purposes.\n\nAddress 0x00 is the general call, the other low addresses are reserved for other bus formats, future use and high-speed mode, and 0x78–0x7F are reserved for 10-bit addressing and future use. Probing them could confuse real devices.\n\nTip: run a scan first when bringing up a board. Finding nothing at all points to power, wiring or missing pull-ups; finding the device at an unexpected address often means a pin-selected address or a 7-bit versus 8-bit mix-up.\n\nWatch out: two devices with the same address both ACK, so the scan shows only one entry, and reads return the AND of both answers. Fix it with an address-select pin, a second I2C bus, or a multiplexer chip that connects one device group at a time.",
+      "searchQuery": "I2C bus scan reserved addresses 0x08 0x77 address conflict",
+      "refs": [
+        "NXP UM10204, I2C-bus specification and user manual (reserved addresses)"
+      ],
+      "tags": [
+        "i2c"
+      ]
+    },
+    {
+      "id": "periph-i2c-ack-polling-code",
+      "unit": "i2c",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "An I2C EEPROM does not ACK its address while it is busy with an internal write. This loop polls it with at most 10 tries; the stub makes the target stay busy for the first 3 probes. What does the program print?\n\n```c\n#include <stdbool.h>\n#include <stdio.h>\nstatic int busy = 3;\nstatic bool addr_ack(void) { return busy-- <= 0; }\nint main(void) {\n    int tries = 0;\n    while (tries < 10) {\n        tries++;\n        if (addr_ack()) break;\n    }\n    printf(\"%d\\n\", tries);\n}\n```",
+      "body": "`4`: probes 1, 2 and 3 get a NACK, and probe 4 gets an ACK, so the loop stops.\n\nThis technique is called ACK polling: after a write, send just the target's address and see whether it ACKs. A NACK means \"busy, try again\"; an ACK means the internal write has finished. EEPROMs typically need a few milliseconds per write, and polling lets the code continue as soon as the chip is ready instead of waiting a fixed worst-case delay.\n\nKey idea: the bound of 10 tries is a timeout. A device that is broken or absent NACKs forever, and an unbounded loop would hang the firmware. After the bound the driver should report an error.\n\nWatch out: a real driver bounds the wait by elapsed time (the chip's datasheet gives a maximum write time), not by a probe count, because the time per probe depends on the bus speed.",
+      "searchQuery": "I2C EEPROM ACK polling write cycle NACK busy timeout",
+      "refs": [
+        "NXP UM10204, I2C-bus specification and user manual",
+        "24xx EEPROM datasheets (acknowledge polling)"
+      ],
+      "tags": [
+        "i2c",
+        "timeout"
+      ]
+    },
+    {
+      "id": "periph-i2c-pullup-value-problem",
+      "unit": "i2c",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A 3.3 V Fast-mode (400 kbit/s) I2C bus has 100 pF of total bus capacitance. Fast-mode requires a rise time (from 30% to 70% of the supply) of at most 300 ns, and a Fast-mode device is only guaranteed to hold the line at or below 0.4 V while sinking up to 3 mA. What range of pull-up resistance works, and is 2.2 kΩ inside it?",
+      "body": "About 0.97 kΩ to 3.5 kΩ, so 2.2 kΩ is inside the range.\n\nLower limit (the pulled-down line must stay below 0.4 V when a device sinks 3 mA): $R_{min} = (3.3 - 0.4)\\,\\mathrm{V} / 3\\,\\mathrm{mA} = 967\\,\\Omega$.\n\nUpper limit (the line must rise in time): the 30%-to-70% rise of an RC charge takes $0.8473\\,RC$, since $\\ln(0.7/0.3) = 0.8473$, so $R_{max} = 300\\,\\mathrm{ns} / (0.8473 \\times 100\\,\\mathrm{pF}) = 3.54\\,\\mathrm{k\\Omega}$.\n\nCheck 2.2 kΩ: rise time $0.8473 \\times 2200 \\times 100\\,\\mathrm{pF} = 186\\,\\mathrm{ns}$, under 300 ns, and when pulled low it draws $3.3/2200 = 1.5\\,\\mathrm{mA}$.\n\nWatch out: the window shrinks as capacitance grows. At the 400 pF Fast-mode maximum, $R_{max}$ falls to 885 Ω, below $R_{min}$ at 3.3 V, so no resistor works; reduce the capacitance (shorter wires, fewer devices) or run slower.",
+      "searchQuery": "I2C pull-up resistor value calculation rise time bus capacitance Fast-mode",
+      "refs": [
+        "NXP UM10204, I2C-bus specification and user manual (pull-up resistor sizing)",
+        "Texas Instruments SLVA689, I2C Bus Pull-Up Resistor Calculation"
+      ],
+      "tags": [
+        "i2c",
+        "pull-up"
+      ]
+    },
+    {
+      "id": "periph-i2c-stuck-bus-problem",
+      "unit": "i2c",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "After a watchdog reset in the middle of an I2C read, the MCU finds SDA held low and every new start condition fails; the target is still waiting for clock pulses to finish its byte. How do you free the bus, and how would you tell this from missing pull-ups?",
+      "body": "Switch SCL to an open-drain GPIO output and pulse it, up to 9 times, until SDA reads high, then send a stop and re-enable the I2C peripheral; missing pull-ups look different, with both lines low or floating even when idle.\n\nThe target is partway through a byte and is driving a 0 on SDA. It advances one bit per SCL pulse; after at most 8 data bits plus the ACK slot, i.e. 9 pulses, it releases SDA. Then a stop (SDA rising while SCL is high) returns every device to idle.\n\nDiagnose by measuring the idle levels of both lines, which should rest at the supply voltage:\n- SDA low, SCL high: a target stuck mid-byte, as here.\n- SCL low: a target holding the clock (stuck stretching) or a short.\n- Both lines drift or sit near 0 V with no activity: missing pull-ups, or a device without power pulling the lines down.\n- Both high, but the address gets no ACK: a wrong address (7-bit versus shifted) or a target held in reset.\n\nTip: put this recovery in the driver (see the last unit) so any timeout can call it.",
+      "searchQuery": "I2C bus stuck SDA low recovery nine clock pulses stop condition",
+      "refs": [
+        "NXP UM10204, I2C-bus specification and user manual (bus clear)"
+      ],
+      "tags": [
+        "i2c",
+        "bus-recovery"
+      ]
+    },
+    {
+      "id": "periph-i2c-speed-modes-tradeoff",
+      "unit": "i2c",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Three sensors sit on a short board, and the firmware reads 6 bytes from one of them at 100 Hz. Which I2C speed mode is the sensible default: Standard-mode (100 kbit/s), Fast-mode (400 kbit/s) or Fast-mode Plus (1 Mbit/s)?",
+      "body": "Fast-mode (400 kbit/s), provided all three sensors support it and the pull-ups give a rise time under 300 ns at the actual bus capacitance (see the pull-up problem).\n\nA 6-byte register read puts 9 bytes on the wire (address, register, address, 6 data bytes), at 9 bits each with the ACK, so 81 bits plus the start, repeated start and stop conditions. That takes roughly 0.2 ms at 400 kHz and 0.8 ms at 100 kHz. At 100 reads per second the bus is busy about 2% of the time in Fast-mode and 8% in Standard-mode.\n\nEach faster mode demands a shorter maximum rise time (about 1000 ns, 300 ns and 120 ns), so it needs stronger pull-ups (lower resistance) or less capacitance, and Fast-mode Plus devices must be able to sink 20 mA instead of 3 mA. Fast-mode Plus would save only about 0.12 ms per read here and costs a tighter electrical design.\n\nThe other side: Standard-mode is fine for slow bursts, long wires or high capacitance; Fast-mode Plus pays off when moving larger blocks, such as display data or a sensor FIFO dump.",
+      "searchQuery": "I2C Standard Fast Fast-mode Plus 100 400 1000 kbit/s choose speed",
+      "refs": [
+        "NXP UM10204, I2C-bus specification and user manual (bus speeds)"
+      ],
+      "tags": [
+        "i2c",
+        "throughput"
+      ]
+    },
+    {
+      "id": "periph-i2s-signals-definition",
+      "unit": "i2s-pdm-audio",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What are the three signals of an **I2S** link, and how is audio laid out on them?",
+      "body": "BCLK (bit clock), LRCLK or WS (word select: low = left channel, high = right; one full cycle per sample period) and SD (serial data, most significant bit first, starting one BCLK after each word-select edge).\n\nI2S (Inter-IC Sound, defined by Philips in 1986) is a one-way synchronous serial link made for digital audio. Whichever device is set up as the controller, often the MCU, generates both clocks, whether it sends or receives the data. One frame is a left slot followed by a right slot, and word select changes one bit clock before each slot's first bit. Sending the MSB first lets the receiver cope with different sample widths.\n\nExample: for 16 kHz stereo, LRCLK has a period of $1/16\\,\\mathrm{kHz} = 62.5\\,\\mu\\mathrm{s}$: 31.25 µs for the left slot, 31.25 µs for the right.\n\nWatch out: I2S is not I2C. It carries sample streams, not register accesses, and it has no addresses. Codecs often need a separate I2C or SPI link to configure them.",
+      "searchQuery": "I2S signals BCLK LRCLK word select serial data digital audio frame",
+      "refs": [
+        "Philips Semiconductors, I2S bus specification (1986)",
+        "Valvano, ECE445L (Fall 2026) lectures: sound generation"
+      ],
+      "tags": [
+        "audio"
+      ]
+    },
+    {
+      "id": "periph-pcm-sample-rate-definition",
+      "unit": "i2s-pdm-audio",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What are **PCM** audio and the **sample rate**?",
+      "body": "PCM (pulse-code modulation) represents sound as a sequence of integer samples of the signal's amplitude taken at equal time steps; the sample rate is the number of samples per second, in hertz.\n\nA common format for speech and keyword spotting is 16 kHz, 16-bit signed (two's complement) samples, mono. Music CDs use 44.1 kHz. The highest sound frequency that can be captured is below half the sample rate, so 16 kHz sampling keeps speech content up to 8 kHz.\n\nExample: the data rate of PCM is rate × bytes per sample × channels. For 16 kHz, 16-bit, mono: $16\\,000 \\times 2 \\times 1 = 32\\,000$ bytes/s.\n\nTip: when a feature extractor or model expects floats, a driver converts each `int16_t` sample to the range −1 to just under +1 by dividing by 32,768.",
+      "searchQuery": "PCM audio samples sample rate 16 kHz 16-bit definition",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 5 (Audio)"
+      ],
+      "tags": [
+        "audio"
+      ]
+    },
+    {
+      "id": "periph-pdm-microphone-definition",
+      "unit": "i2s-pdm-audio",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "How does a **PDM** digital MEMS microphone output sound?",
+      "body": "As a 1-bit stream at a high clock rate (typically around 1 to 3 MHz) whose density of 1s follows the sound pressure: mostly 1s on a strong positive swing, mostly 0s on a strong negative one.\n\nA **digital MEMS microphone** is a tiny silicon microphone with a converter built in. PDM (pulse-density modulation) is the converter's 1-bit output: the MCU supplies a clock and reads one data bit on each clock. Silence produces a pattern near 0101…, a loud tone produces runs of 1s and 0s whose density swings with the wave.\n\nTwo microphones can share one data line: a select pin makes one drive the line on the rising clock edge and the other on the falling edge, giving a stereo pair on two MCU pins.\n\nWhy it is popular: only clock and data pins are needed, there is no analog routing to pick up board noise, and the signal is already digital when it leaves the microphone. The cost is that the 1-bit stream must be filtered into usable samples first (next card).",
+      "searchQuery": "PDM microphone pulse density modulation 1-bit stream MEMS digital",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: DAC fundamentals"
+      ],
+      "tags": [
+        "audio",
+        "pdm"
+      ]
+    },
+    {
+      "id": "periph-pdm-decimation-concept",
+      "unit": "i2s-pdm-audio",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What does a **decimation filter** do to a PDM stream?",
+      "body": "It low-pass filters the high-rate 1-bit stream and then keeps only every N-th result, turning PDM into multi-bit PCM samples at a rate N times lower; N is the decimation factor.\n\nAveraging many 1-bit values recovers the amplitude: a window with 75% ones is a high positive value. The PDM converter pushes its quantization noise up to high frequencies, so a good low-pass filter removes that noise and the result has far more precision than 1 bit, typically 16 bits.\n\nExample: a 1.024 MHz PDM clock with decimation by 64 gives $1\\,024\\,000 / 64 = 16\\,000$ samples per second.\n\nWatch out: decimation is filter first, then drop samples. Dropping samples without filtering would fold the high-frequency noise down into the audio band. The filter normally runs in a hardware block (the MCU's PDM or DFSDM-style peripheral) or in a software routine such as a PDM-to-PCM library, which costs CPU time.",
+      "searchQuery": "PDM decimation filter low-pass downsample PCM conversion factor",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: DAC fundamentals"
+      ],
+      "tags": [
+        "audio",
+        "pdm"
+      ]
+    },
+    {
+      "id": "periph-i2s-bclk-problem",
+      "unit": "i2s-pdm-audio",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "An I2S link carries 16 kHz stereo audio with 16-bit slots. What BCLK frequency is needed? (Answer in kHz, number only.)",
+      "body": "512 kHz.\n\nBCLK has one cycle per bit, and every frame holds two slots (left and right) of 16 bits, and there are 16,000 frames per second:\n\n$$f_{BCLK} = f_s \\times \\text{slots} \\times \\text{bits per slot} = 16\\,000 \\times 2 \\times 16 = 512\\,000\\,\\mathrm{Hz}$$\n\nWatch out: the slot width belongs to the link, not the sample. Many codecs use 32-bit slots even for 16-bit or 24-bit samples; then BCLK would be $16\\,000 \\times 2 \\times 32 = 1.024$ MHz. Both ends must agree.\n\nAlso, a mono microphone still sits in one slot of a two-slot frame, so the clock arithmetic does not halve.",
+      "searchQuery": "I2S BCLK frequency calculation 16 kHz stereo 16-bit",
+      "refs": [
+        "Philips Semiconductors, I2S bus specification (1986)"
+      ],
+      "answer": "512",
+      "tags": [
+        "audio"
+      ]
+    },
+    {
+      "id": "periph-pdm-rate-problem",
+      "unit": "i2s-pdm-audio",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A PDM microphone is clocked at 2.048 MHz and its decimation filter uses a factor of 128. (a) What sample rate results? (b) How many bytes per second does the raw PDM stream carry, compared with 16-bit PCM at that rate?",
+      "body": "(a) 16 kHz; (b) 256,000 bytes/s of PDM versus 32,000 bytes/s of PCM, 8 times more.\n\n(a) The output rate is the clock divided by the decimation factor: $2\\,048\\,000 / 128 = 16\\,000$ Hz.\n\n(b) The PDM stream is 1 bit per clock: 2,048,000 bit/s $= 256\\,000$ bytes/s. 16-bit PCM at 16 kHz is $16\\,000 \\times 2 = 32\\,000$ bytes/s. The ratio is $128/16 = 8$.\n\nWhy it matters: the raw stream is big. A buffer holding 20 ms of raw PDM is 5,120 bytes against 640 bytes of PCM, so doing the decimation in hardware as the bits arrive keeps RAM and bus traffic small.",
+      "searchQuery": "PDM clock decimation factor sample rate raw data rate bytes",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 5 (Audio)"
+      ],
+      "tags": [
+        "audio",
+        "pdm",
+        "throughput"
+      ]
+    },
+    {
+      "id": "periph-pdm-dma-tradeoff",
+      "unit": "i2s-pdm-audio",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A battery-powered keyword spotter listens continuously at 16 kHz. Which front end suits it better: a PDM microphone filled into a buffer by DMA, or an analog microphone whose ADC is read in a timer interrupt for every sample?",
+      "body": "The PDM microphone with DMA: the PDM peripheral and DMA fill a buffer without the CPU, which can sleep and wake once per frame, for example every 20 ms, instead of once per sample.\n\nAn interrupt per sample means 16,000 wake-ups per second, each costing stacking, ISR code and a return. DMA fills a buffer of 320 samples (20 ms) and raises one interrupt, so the CPU wakes 50 times per second. With double buffering the CPU processes one half while the DMA fills the other, so no samples are missed.\n\nThe digital microphone also removes the analog front end: no bias network, amplifier or anti-aliasing filter, and no noise picked up on a long analog trace.\n\nThe other side: PDM needs a decimation filter, so the MCU needs a PDM peripheral or spends CPU on software filtering, and the microphone's clock runs continuously. An analog microphone with a timer-triggered ADC and DMA is also a sound design. What loses is the interrupt-per-sample.",
+      "searchQuery": "PDM microphone DMA keyword spotting battery vs ADC interrupt per sample",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: sound generation"
+      ],
+      "tags": [
+        "audio",
+        "dma"
+      ]
+    },
+    {
+      "id": "periph-can-physical-layer",
+      "unit": "can-bus",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "How is a **CAN bus** wired physically, and what does a **CAN transceiver** do?",
+      "body": "A twisted pair (CAN_H and CAN_L) with a 120 Ω **termination resistor** at each of its two ends; each node's CAN controller connects to the pair through a CAN transceiver that converts the controller's logic-level TX and RX into differential bus signals.\n\nCAN (Controller Area Network) is a multi-node bus used in vehicles and machines. This is the high-speed physical layer of ISO 11898-2, the usual one; a rarer fault-tolerant low-speed variant is terminated differently. Being differential, it rejects noise like RS-485 does. The terminators absorb the signal at the cable ends so it does not reflect back and corrupt bits.\n\nCheck: with all power off, an ohmmeter between CAN_H and CAN_L on a correctly terminated bus reads about 60 Ω, two 120 Ω resistors in parallel. About 120 Ω means one terminator is missing; near 0 Ω means a short.\n\nWatch out: put the terminators at the two ends of the line, not at every node. The topology is one line with short stubs, not a star.",
+      "searchQuery": "CAN bus twisted pair 120 ohm termination transceiver differential",
+      "refs": [
+        "ISO 11898-1 and ISO 11898-2 (CAN data link layer and high-speed physical layer)",
+        "Valvano, ECE445M (Spring 2026) course topics: CAN"
+      ],
+      "tags": [
+        "can"
+      ]
+    },
+    {
+      "id": "periph-can-frame-fields",
+      "unit": "can-bus",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What fields make up a classic CAN data frame, and what does the **data length code (DLC)** say?",
+      "body": "Start bit, identifier (11 bits in the base format), control bits that include the DLC, 0 to 8 data bytes, a 15-bit CRC checksum, an ACK slot and an end-of-frame marker; the DLC (4 bits) gives the number of data bytes.\n\nThe **identifier** names what the message means (for example \"engine speed\"), not who sends it or who should receive it, and it also sets the priority (lower value wins; next card). Every node sees every frame and uses hardware filters on the identifier to keep only the ones it needs.\n\nThe CRC lets receivers detect corrupted frames. The sender leaves the ACK slot recessive (logic 1, a level any other node can override); any node that received the frame correctly overwrites it with a dominant bit (logic 0), so the sender knows at least one node heard it. The next card explains the two levels.\n\nWatch out: in classic CAN, DLC values 9 to 15 still mean 8 bytes. In CAN FD, the faster variant at the end of this unit, they mean 12, 16, 20, 24, 32, 48 and 64 bytes.",
+      "searchQuery": "classic CAN frame fields identifier DLC data bytes CRC ACK slot",
+      "refs": [
+        "ISO 11898-1 (CAN data link layer and physical signalling)"
+      ],
+      "tags": [
+        "can"
+      ]
+    },
+    {
+      "id": "periph-can-arbitration",
+      "unit": "can-bus",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How does CAN **arbitration** decide which node wins when two nodes start sending at the same time?",
+      "body": "Each sender transmits its identifier bit by bit while watching the bus; a dominant 0 beats a recessive 1, so the node with the lowest identifier wins, and the losers stop and retry later without corrupting the frame.\n\nThe bus has two levels. **Dominant** is logic 0: the transceivers drive CAN_H to about 3.5 V and CAN_L to about 1.5 V, a difference of about 2 V. **Recessive** is logic 1: both lines rest near 2.5 V with a difference near 0. If one node sends dominant and another recessive, the bus shows dominant, as an AND of all senders.\n\nExample: 0x123 (binary 001 0010 0011) and 0x120 (001 0010 0000) are identical until the 10th identifier bit. There 0x123 sends 1 but sees 0 on the bus, so it drops out; 0x120 keeps going and its frame arrives intact.\n\nKey idea: arbitration is non-destructive, unlike an Ethernet-style collision. The winner loses no time, so give the most urgent messages the lowest identifiers.",
+      "searchQuery": "CAN arbitration dominant recessive lowest identifier wins bitwise",
+      "refs": [
+        "ISO 11898-1 (CAN data link layer and physical signalling)",
+        "Valvano, ECE445M (Spring 2026) course topics: CAN"
+      ],
+      "tags": [
+        "can"
+      ]
+    },
+    {
+      "id": "periph-can-frame-time-numbers",
+      "unit": "can-bus",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "About how long does a classic CAN frame with an 11-bit identifier and 8 data bytes occupy the bus at 500 kbit/s?",
+      "body": "About 216 µs for the 108 bits of the frame before bit stuffing, up to about 264 µs (132 bits) after worst-case stuffing.\n\nThe count: 19 bits from the start bit through the DLC, 64 data bits, a 15-bit CRC and 10 trailing bits (CRC delimiter, ACK slot, ACK delimiter, 7-bit end of frame) make 108 bits. At 500 kbit/s a bit is 2 µs, so 216 µs; at 1 Mbit/s the same frame takes 108 µs.\n\n**Bit stuffing**: after five equal bits in a row the sender inserts one opposite bit so the receivers see enough edges to stay in sync. It applies from the start bit through the CRC (98 bits here) and adds at most 24 bits.\n\nWhy it matters: with worst-case stuffing and the 3-bit gap between frames, a frame takes 135 bits, so the bus carries at least $1/(135 \\times 2\\,\\mu\\mathrm{s}) \\approx 3\\,700$ full frames per second at 500 kbit/s (about 4,500 with no stuffing), and only 64 of the 108 bits are payload, about 59%.",
+      "searchQuery": "classic CAN frame length bits 108 bit stuffing 500 kbit/s time",
+      "refs": [
+        "ISO 11898-1 (CAN data link layer and physical signalling)"
+      ],
+      "tags": [
+        "can",
+        "throughput"
+      ]
+    },
+    {
+      "id": "periph-can-vs-canfd-tradeoff",
+      "unit": "can-bus",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A node must send 48 bytes of sensor data every 10 ms over CAN. Should it use classic CAN or **CAN FD**?",
+      "body": "CAN FD, if every node and transceiver on the bus supports it: one frame carries up to 64 bytes and its data phase runs faster, while classic CAN needs six 8-byte frames.\n\nCAN FD (flexible data rate) keeps the arbitration scheme but allows payloads up to 64 bytes, and it can switch to a higher bit rate for the data phase; commonly 2 to 5 Mbit/s, depending on transceivers and wiring, while arbitration stays at the slower rate, up to 1 Mbit/s. A 48-byte payload fits one FD frame (DLC code 14). Classic CAN needs 6 frames of about 108 bits each (648 bits before stuffing), and the node must win arbitration 6 times.\n\nThe other side: a classic CAN controller flags an FD frame as an error and destroys it for everyone, so FD frames can be used only when every node is FD-capable (or FD-tolerant, meaning it ignores FD frames); on a mixed bus all nodes must stick to classic frames. Classic CAN is simpler and more widely supported, and it is enough when messages are 8 bytes or less.\n\nWatch out: higher data-phase rates need better wiring: stub lengths, termination and transceiver choice matter more.",
+      "searchQuery": "CAN FD vs classic CAN 64 bytes data phase bit rate switching choose",
+      "refs": [
+        "ISO 11898-1 (CAN data link layer and physical signalling)"
+      ],
+      "tags": [
+        "can"
+      ]
+    },
+    {
+      "id": "periph-can-vs-rs485-tradeoff",
+      "unit": "can-bus",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Six microcontroller nodes share one twisted pair in a machine, and any node may need to send at any time. Use CAN, or RS-485 with a UART protocol of your own design?",
+      "body": "CAN: arbitration, CRC checking, acknowledgment, retransmission and error handling are built into the hardware, while RS-485 gives only the electrical layer.\n\nWith RS-485 you must design everything above the wires: who may talk when (a simple answer is one controller that polls the others), addressing, collision handling and error detection. When any node can send at any time, collisions are the problem CAN's arbitration solves without losing the winning frame.\n\nThe other side: RS-485 suits setups with one polling controller, such as Modbus RTU; it needs only a UART and a cheap transceiver, supports longer cables at low rates (about 1,200 m) and larger payloads. CAN needs a CAN controller (many MCUs include one) and its payload is 8 bytes (64 with CAN FD).\n\nTip: pick CAN for event-driven traffic among peers; pick RS-485 for a polled controller-and-targets design or very long runs.",
+      "searchQuery": "CAN vs RS-485 multi-node bus arbitration error handling choose",
+      "refs": [
+        "ISO 11898-1 (CAN data link layer and physical signalling)",
+        "TIA/EIA-485-A (RS-485) electrical standard"
+      ],
+      "checkpoint": false,
+      "tags": [
+        "can",
+        "serial-links"
+      ]
+    },
+    {
+      "id": "periph-usb-host-device-roles",
+      "unit": "usb",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "In USB, what do the **USB host** and the **USB device** do, and who starts every transfer?",
+      "body": "The host (a PC, a phone, or an MCU in host mode) controls the bus and starts every transfer; a device (such as an MCU acting as a keyboard or serial port) only answers when the host polls it.\n\nUSB is asymmetric: a device can never send data on its own initiative. Even a keyboard that has a key press ready waits until the host asks, and the host asks at an interval the device announced.\n\nMost MCU projects use the chip as a device that plugs into a PC. Some MCUs also have a host mode, for example to read a flash drive, and some can switch roles (USB On-The-Go).\n\nWatch out: two host-only ports cannot talk over a plain cable; a PC-to-PC \"USB link cable\" contains a chip that acts as a device to both sides. And a pin-compatible connector does not make an MCU host-capable: check the datasheet.",
+      "searchQuery": "USB host vs USB device roles host starts every transfer polling",
+      "refs": [
+        "USB 2.0 Specification, ch. 9 (USB Device Framework)",
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "usb"
+      ]
+    },
+    {
+      "id": "periph-usb-device-class",
+      "unit": "usb",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a USB **device class**? Name four common ones.",
+      "body": "A device class is a standard behavior that operating systems already have a driver for; common ones are CDC-ACM (virtual serial port), HID (keyboard, mouse, gamepad), mass storage (flash drive) and audio.\n\nThe class codes in a device's descriptors (the data tables a device reports about itself; next card) tell the host which built-in driver to load, so the device needs no custom driver.\n\n- **CDC-ACM**: communications device class, abstract control model. It appears as a serial port (COM port on Windows, /dev/ttyACM0 on Linux), so an MCU can print debug text or talk to a PC without a UART adapter.\n- **HID** (human interface device): small \"reports\" of keys, mouse movement or buttons.\n- Mass storage: the MCU presents blocks of storage as a drive.\n- Audio: microphones and speakers streaming samples.\n\nWatch out: the baud rate a PC sets on a CDC-ACM port is only a request that the firmware may ignore; the data moves at USB speed.",
+      "searchQuery": "USB device class CDC-ACM HID mass storage audio built-in driver",
+      "refs": [
+        "USB 2.0 Specification, ch. 9 (USB Device Framework)"
+      ],
+      "tags": [
+        "usb"
+      ]
+    },
+    {
+      "id": "periph-usb-enumeration-concept",
+      "unit": "usb",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What happens during USB **enumeration**, and what are **descriptors** and **endpoints**?",
+      "body": "When a device is plugged in, the host resets it, assigns it an address and reads its descriptors (data tables that describe the device, its class and its endpoints) to decide which driver to load.\n\n**Descriptors** form a tree: the device descriptor (vendor and product IDs, class), configurations, interfaces within them, and the endpoint descriptors, plus text strings. **Endpoints** are numbered, one-direction data buffers on the device: IN endpoints carry data to the host and OUT endpoints from it. Endpoint 0 is a two-way control endpoint, and enumeration happens over it.\n\nExample: a CDC-ACM serial port has one interface pair with bulk IN and bulk OUT endpoints for the data and an interrupt endpoint for status.\n\nWatch out: the host expects timely answers during enumeration. If firmware is busy elsewhere and does not service the USB stack, the host reports an \"unknown device\" or a failed enumeration, one of the commonest USB bring-up problems.",
+      "searchQuery": "USB enumeration descriptors endpoints control endpoint 0 host reads device",
+      "refs": [
+        "USB 2.0 Specification, ch. 9 (USB Device Framework)",
+        "Arm Education, Get Practical with Hardware (Further Serial Communication: USB)"
+      ],
+      "tags": [
+        "usb"
+      ]
+    },
+    {
+      "id": "periph-usb-tinyusb-task-code",
+      "unit": "usb",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A firmware uses the TinyUSB device stack as a USB serial port (CDC-ACM) and echoes what the host sends, but the PC never lists a serial port. What call is missing from the main loop? (Excerpt: it also needs TinyUSB's configuration header, USB descriptors and a board support layer.)\n\n```c\n#include \"tusb.h\"\nvoid cdc_echo(void) {\n    if (tud_cdc_available()) {\n        uint8_t buf[64];\n        uint32_t n = tud_cdc_read(buf, sizeof buf);\n        tud_cdc_write(buf, n);\n        tud_cdc_write_flush();\n    }\n}\nint main(void) {\n    board_init();                  /* clocks and pins */\n    tusb_init();                   /* start the USB device stack */\n    for (;;) { cdc_echo(); }\n}\n```",
+      "body": "`tud_task()`: the device stack only processes USB events and enumeration when this function is called, so it must run in every pass of the main loop.\n\nTinyUSB's interrupt handler does little itself; it queues events, and `tud_task()` works through them: answering the host's requests during enumeration, completing transfers and calling your class callbacks. Without it, the host's first requests go unanswered and no serial port appears.\n\nThe loop becomes `for (;;) { tud_task(); cdc_echo(); }`.\n\nWatch out: `tud_cdc_write()` only copies into a transmit FIFO. TinyUSB starts the transfer by itself once at least a full packet (64 bytes at full speed) is waiting; anything shorter waits for `tud_cdc_write_flush()`. Also keep other work in the loop short, because a long delay between `tud_task()` calls can break enumeration.",
+      "searchQuery": "TinyUSB tud_task main loop CDC echo tud_cdc_write_flush",
+      "refs": [
+        "TinyUSB documentation and the cdc_msc example (https://github.com/hathach/tinyusb)"
+      ],
+      "asOf": "2026-11-28",
+      "tags": [
+        "usb"
+      ]
+    },
+    {
+      "id": "periph-usb-speed-numbers",
+      "unit": "usb",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "What are the signaling rates of USB **full speed** and **high speed**?",
+      "body": "Full speed signals at 12 Mbit/s and high speed at 480 Mbit/s, 40 times faster.\n\nUSB 2.0 also defines low speed at 1.5 Mbit/s. Many MCUs have only a full-speed interface; high speed usually needs an on-chip high-speed PHY or an external one.\n\nReal throughput is lower than the signaling rate because of packet overhead and sharing with other devices. On a full-speed bus, bulk transfers carry at most 19 packets of 64 bytes per 1 ms frame, about 1.2 MB/s (roughly 10 Mbit/s of the 12).\n\nExample: a stereo 16 kHz, 16-bit audio stream needs only 64 kB/s, a small slice of even a full-speed link.\n\nWatch out: \"USB 2.0\" on a box does not mean high speed; a USB 2.0 device may be full speed only. Do not confuse these rates with SuperSpeed (5 Gbit/s and up), which MCUs rarely have.",
+      "searchQuery": "USB full speed 12 Mbit/s high speed 480 Mbit/s bulk throughput",
+      "refs": [
+        "USB 2.0 Specification, ch. 5 (USB Data Flow Model)"
+      ],
+      "tags": [
+        "usb",
+        "throughput"
+      ]
+    },
+    {
+      "id": "periph-usb-stack-tradeoff",
+      "unit": "usb",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "For a CDC serial port, should firmware implement the USB device protocol by hand or use a stack such as **TinyUSB**?",
+      "body": "Use a stack: enumeration, descriptors, control requests and class protocols are many fiddly details, and TinyUSB supplies them so you provide descriptors and call `tud_task()`.\n\nTinyUSB is an open-source (MIT-licensed) USB host and device stack for embedded systems. It splits the work into hardware-independent protocol code and a small port layer for each MCU family's USB controller (endpoint buffers, interrupts), so the same application code runs on many chips.\n\nWriting it by hand means handling the standard requests exactly, getting timing and every error path right, and debugging against several host operating systems. That is a lot of work with little benefit for ordinary products.\n\nThe other side: a hand-written minimal device can make sense in a tiny bootloader where code size is critical, or when the hardware is not supported by any stack. The cost is yours: more bugs and no reuse.",
+      "searchQuery": "TinyUSB vs hand-written USB device stack embedded trade-off",
+      "refs": [
+        "TinyUSB documentation (https://docs.tinyusb.org)"
+      ],
+      "tags": [
+        "usb"
+      ]
+    },
+    {
+      "id": "periph-ble-roles-advertising",
+      "unit": "ble-wifi",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "In **Bluetooth Low Energy (BLE)**, what do the **peripheral** and **central** roles do, and what is **advertising**?",
+      "body": "A peripheral broadcasts small advertising packets on a few fixed channels so others can find it; a central scans, picks a peripheral and opens a connection; afterwards the two exchange data at agreed intervals.\n\nBLE is a 2.4 GHz radio standard (1 Mbit/s radio, with an optional 2 Mbit/s mode and slower long-range modes) built for small, infrequent data and long battery life. **Advertising** uses three dedicated channels (37, 38, 39); a legacy advertising packet carries up to 31 bytes of advertising data, usually a device name or service ID. Once connected, the central sets a connection interval, from 7.5 ms to 4 s (Bluetooth 6.2 adds shorter intervals, down to 375 µs, when both sides support them), and the radio sleeps between those events.\n\nExample: a heart-rate strap is the peripheral, advertising until a phone, the central, connects.\n\nWatch out: BLE is not \"classic\" Bluetooth; they are different radio protocols and are not interchangeable. The roles are about who starts connections, not about who holds the data.",
+      "searchQuery": "BLE peripheral central roles advertising channels connection interval",
+      "refs": [
+        "Bluetooth Core Specification, Vol. 1 (architecture overview)",
+        "Arm Education, Build Your First IoT Application on Arm (Connectivity of Things; Connectivity on the Internet)",
+        "Bluetooth SIG, Bluetooth Core 6.2 feature overview (https://www.bluetooth.com/bluetooth-core-6-2-feature-overview)"
+      ],
+      "asOf": "2026-11-28",
+      "tags": [
+        "ble"
+      ]
+    },
+    {
+      "id": "periph-ble-gatt-service-characteristic",
+      "unit": "ble-wifi",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "In BLE, what are **GATT**, a **service** and a **characteristic**?",
+      "body": "GATT (Generic Attribute Profile) organizes a device's data as services (groups of related data), each containing characteristics (one value plus properties such as read, write and notify), all identified by UUIDs.\n\nA UUID is a unique ID number; standard ones have short 16-bit forms and custom ones use 128 bits. A device that holds the data acts as the GATT server, and the device that reads it as the client; a BLE peripheral is usually the server.\n\nExample: the standard Heart Rate service (UUID 0x180D) contains the Heart Rate Measurement characteristic (0x2A37), which supports notify, and Body Sensor Location (0x2A38), which supports read.\n\nKey idea: with **notify**, once the client has enabled it, the server pushes each new value without being asked. That is cheaper than polling: each new value costs one packet instead of a read request plus a response, and no exchanges are spent on values that have not changed.",
+      "searchQuery": "BLE GATT service characteristic UUID notify read write heart rate",
+      "refs": [
+        "Bluetooth Core Specification, Vol. 1 (architecture overview)",
+        "Zephyr Heart-rate Monitor (Peripheral) sample documentation"
+      ],
+      "tags": [
+        "ble"
+      ]
+    },
+    {
+      "id": "periph-mqtt-definition",
+      "unit": "ble-wifi",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **MQTT**, and how does a device publish data with it over Wi-Fi?",
+      "body": "MQTT is a lightweight publish/subscribe protocol: a client connects over a network connection (TCP) to a broker, publishes messages to named topics, and the broker forwards them to every client subscribed to those topics.\n\nWi-Fi gives the device a network link, and MQTT rides on top of it. The device connects to its access point, opens a TCP connection to the broker (port 1883, or 8883 with encryption), sends a connect message, publishes, and may disconnect.\n\nExample: a sensor node publishes the text `open` to the topic `home/door/state`; a phone subscribed to `home/door/#` receives it, and neither knows the other's address.\n\nQuality of service (QoS) 0, 1 and 2 mean at most once, at least once and exactly once delivery.\n\nWatch out: connecting costs energy and time (joining Wi-Fi, TCP and encryption handshakes). A battery node usually connects, publishes and sleeps instead of staying connected.",
+      "searchQuery": "MQTT publish subscribe broker topic Wi-Fi IoT device QoS",
+      "refs": [
+        "Arm Education, Build Your First IoT Application on Arm (Connectivity of Things; Connectivity on the Internet)",
+        "White, Making Embedded Systems 2e, ch. 10 (Building Connected Devices)"
+      ],
+      "tags": [
+        "mqtt",
+        "wifi"
+      ]
+    },
+    {
+      "id": "periph-radio-duty-cycle-concept",
+      "unit": "ble-wifi",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is a radio's **duty cycle**, and why does it often dominate the average power of a battery IoT node?",
+      "body": "The radio duty cycle is the fraction of time the radio is on, transmitting or receiving; average current is about duty × radio current + (1 − duty) × sleep current.\n\nRadios draw milliamps (Wi-Fi often more than 100 mA when transmitting) while a sleeping MCU draws microamps, so in a node that sleeps between messages, the time the radio is on sets the average.\n\nExample (illustrative numbers): a radio drawing 15 mA is on for 3 ms once per second (duty 0.3%) and the node sleeps at 5 µA the rest of the time. The average is $0.003 \\times 15\\,\\mathrm{mA} + 0.997 \\times 0.005\\,\\mathrm{mA} \\approx 0.05\\,\\mathrm{mA}$, i.e. 50 µA, nearly all of it radio.\n\nWhy it matters: in a node like this, halving the time the radio is on nearly halves the average power. Send fewer, smaller messages, or send them less often.\n\nWatch out: connection setup, retries and listening for replies all count as radio-on time, and a sensor or model that runs continuously adds its own current on top.",
+      "searchQuery": "radio duty cycle average current battery IoT sleep transmit",
+      "refs": [
+        "Arm Education, Build Your First IoT Application on Arm (Connectivity of Things; Connectivity on the Internet)",
+        "White, Making Embedded Systems 2e, ch. 10 (Building Connected Devices)"
+      ],
+      "tags": [
+        "ble",
+        "power"
+      ]
+    },
+    {
+      "id": "periph-ble-heart-rate-pack-code",
+      "unit": "ble-wifi",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "In the BLE Heart Rate Measurement characteristic (the one the Zephyr heart-rate peripheral sample notifies), a flags byte comes first: bit 0 = 0 means an 8-bit rate follows, bit 0 = 1 means a 16-bit rate, sent low byte first. This `pack` sets no other flag bits. What does this program print for 72 bpm and 300 bpm?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nstatic int pack(uint16_t bpm, uint8_t *o) {\n    if (bpm <= 255) { o[0] = 0x00; o[1] = (uint8_t)bpm; return 2; }\n    o[0] = 0x01; o[1] = (uint8_t)(bpm & 0xFF); o[2] = (uint8_t)(bpm >> 8); return 3;\n}\nint main(void) {\n    uint8_t o[3];\n    for (uint16_t v = 72; v <= 300; v += 228) {\n        int n = pack(v, o);\n        for (int i = 0; i < n; i++) printf(\"%02X \", o[i]);\n        printf(\"\\n\");\n    }\n}\n```",
+      "body": "`00 48` for 72 bpm and `01 2C 01` for 300 bpm.\n\n72 fits in 8 bits (0x48), so the flags byte is 0x00 and one value byte follows. 300 is 0x012C, which needs 16 bits, so the flags byte is 0x01 and the value follows low byte first: 2C 01. Multi-byte fields in the standard BLE characteristics are little-endian.\n\nThe bytes are what the peripheral hands to the BLE stack as the notification payload; the receiver parses them with the same layout. Flag bits 1 and 2 report skin contact, and bits 3 and 4 announce optional fields after the rate (energy expended, RR intervals). Zephyr's sample, for example, always sends flags 0x06 (8-bit rate, contact supported and detected), so 72 bpm goes out as `06 48`.\n\nWatch out: sending the value as a native `uint16_t` without the flags byte, or in big-endian order, produces a valid-looking notification that every client misreads. The byte layout in the service specification is the contract.",
+      "searchQuery": "BLE heart rate measurement characteristic flags byte little-endian packing",
+      "refs": [
+        "Bluetooth SIG, Heart Rate Service specification (Heart Rate Measurement characteristic)",
+        "Zephyr Heart-rate Monitor (Peripheral) sample documentation",
+        "Zephyr source, subsys/bluetooth/services/hrs.c (bt_hrs_notify)"
+      ],
+      "asOf": "2026-11-28",
+      "tags": [
+        "ble",
+        "endianness"
+      ]
+    },
+    {
+      "id": "periph-stream-vs-result-datarate-problem",
+      "unit": "ble-wifi",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A keyword spotter hears 16 kHz, 16-bit mono audio. (a) At what data rate would it have to send the raw audio over a radio? (b) Instead it sends a 4-byte result four times per second. How many times less data is that?",
+      "body": "(a) 256 kbit/s; (b) 128 bit/s, which is 2,000 times less.\n\n(a) $16\\,000 \\times 16 = 256\\,000$ bit/s (32 kB/s).\n\n(b) $4\\,\\mathrm{B} \\times 4\\,\\mathrm{/s} = 16\\,\\mathrm{B/s} = 128$ bit/s, and $256\\,000 / 128 = 2000$.\n\nWhy it matters: radio energy scales with the time the radio is on, and the radio is on in proportion to the data sent. A continuous 256 kbit/s stream keeps the radio busy for a large share of every second, because a BLE link's usable throughput is often only a few hundred kbit/s in practice, so the duty cycle is high. Sending 128 bit/s of results needs a few milliseconds of radio per second at most.\n\nTip: on a battery node this ratio is often the strongest argument for running the model on the device; a later card in this unit weighs it against the model's own energy and the other factors.",
+      "searchQuery": "stream raw audio vs inference results data rate radio 256 kbit/s",
+      "refs": [
+        "Arm Education, Build Your First IoT Application on Arm (Connectivity of Things; Connectivity on the Internet)"
+      ],
+      "tags": [
+        "throughput",
+        "power"
+      ]
+    },
+    {
+      "id": "periph-wireless-choice-tradeoff",
+      "unit": "ble-wifi",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A small battery-powered sensor in an open field reports a few bytes every 10 minutes to a gateway 2 km away. Which wireless link fits best: BLE, **Wi-Fi**, Thread/Zigbee or **LoRaWAN**?",
+      "body": "LoRaWAN: it reaches kilometers at very low data rate and average power, while each link of the other three typically reaches tens of meters.\n\nHow the four compare:\n- BLE: about 1 Mbit/s, typically tens of meters (more in its slower long-range modes), very low power; good for phones and wearables.\n- Wi-Fi (IEEE 802.11, usually at 2.4 or 5 GHz): tens of Mbit/s or more, tens of meters indoors, the highest power; good for video, bulk data and direct internet access.\n- Thread/Zigbee (IEEE 802.15.4 at 2.4 GHz): 250 kbit/s in a mesh where nodes relay for each other; hops of tens of meters; good for home and building automation.\n- LoRaWAN: sub-GHz radio (868 MHz in Europe, 915 MHz in the US) at roughly 0.25 to 5.5 kbit/s on a 125 kHz channel in the European plan, kilometers of range, low average power; good for sparse, tiny messages.\n\nWhy: slower bits give the receiver more energy per bit, which buys range. The trade is data rate: LoRaWAN cannot stream audio.\n\nWatch out: the best link depends on payload and distance. A 1 MB firmware image would need hours of airtime at the slower LoRaWAN rates, so a node that needs large updates must get them another way, for example over BLE from a phone brought close to it.",
+      "searchQuery": "BLE vs Wi-Fi vs Zigbee Thread vs LoRaWAN range data rate power comparison",
+      "refs": [
+        "Arm Education, Build Your First IoT Application on Arm (Connectivity of Things; Connectivity on the Internet)",
+        "LoRa Alliance, LoRaWAN regional parameters (EU868 data rates)"
+      ],
+      "asOf": "2026-11-28",
+      "tags": [
+        "wireless"
+      ]
+    },
+    {
+      "id": "periph-on-device-vs-cloud-tradeoff",
+      "unit": "ble-wifi",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A battery-powered microphone node must detect a rare sound event. Should it run the model on the device and send only results, or stream raw audio to a cloud server that runs the model?",
+      "body": "On-device inference, under battery constraints: a few milliseconds of radio per event costs far less energy than keeping the radio busy for a continuous stream.\n\nRadio energy is set by time on air, which grows with the amount of data sent. Streaming 256 kbit/s keeps the radio at a high duty cycle (average current in the milliamps), while sending a few bytes only when an event occurs keeps it at a fraction of a percent. The model's compute adds energy, but a small keyword-spotting model runs in tens of milliseconds on an MCU, and it also removes network latency and keeps raw audio off the network (privacy).\n\nThe other side: streaming wins when the node has mains power, when the model is too large for the device, when you need the raw data to retrain or audit the model, or when the model changes so often that updating firmware is a burden. A common compromise is an always-on small model that wakes the radio to send a clip only when it is unsure.",
+      "searchQuery": "on-device inference vs cloud streaming radio energy battery IoT trade-off",
+      "refs": [
+        "Arm Education, Build Your First IoT Application on Arm (Connectivity of Things; Connectivity on the Internet)",
+        "White, Making Embedded Systems 2e, ch. 10 (Building Connected Devices)"
+      ],
+      "tags": [
+        "power",
+        "wireless"
+      ]
+    },
+    {
+      "id": "periph-who-am-i-definition",
+      "unit": "driver-patterns",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **WHO_AM_I register**, and why does a **device driver** read it at initialization?",
+      "body": "A read-only register holding a fixed ID value from the datasheet; the driver reads it first to confirm that the right chip answers on the right bus and address before it configures anything.\n\nA **device driver** is the module that owns one chip: it hides the register details behind functions such as init, read and configure. The first thing its init should do is read WHO_AM_I and compare.\n\nExample: an LIS3DH accelerometer returns 0x33 from register 0x0F. A different value means the wrong part, wrong SPI mode or I2C address, a wiring fault, or a chip that is not powered. The register is called WHO_AM_I, CHIP_ID, DEVID and so on depending on the vendor.\n\nTip: a missing SPI chip often reads 0xFF or 0x00 (MISO pulled high or held low), which is why a failed check should stop the driver instead of letting it send configuration to nothing.",
+      "searchQuery": "WHO_AM_I register chip ID check driver initialization sensor",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "STMicroelectronics LIS3DH datasheet (WHO_AM_I register)"
+      ],
+      "tags": [
+        "drivers"
+      ]
+    },
+    {
+      "id": "periph-driver-id-check-code",
+      "unit": "driver-patterns",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A SPI sensor driver expects WHO_AM_I (register 0x0F) to read 0x33. The sensor is missing and MISO is pulled high, so every read returns 0xFF. What does this program print, and why does the check matter?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\n#define WHO_AM_I 0x0F\n#define EXPECTED 0x33\nstatic uint8_t read_reg(uint8_t r) { (void)r; return 0xFF; }  /* no sensor: MISO high */\nstatic int sensor_init(void) {\n    if (read_reg(WHO_AM_I) != EXPECTED) return -1;\n    return 0;\n}\nint main(void) { printf(\"%d\\n\", sensor_init()); }\n```",
+      "body": "`-1`: 0xFF is not 0x33, so init reports a bad ID instead of carrying on.\n\nWithout the check, the driver would write its configuration into a chip that is not there and later read garbage as measurements, with no error anywhere. Returning an error code lets the caller log it, retry, or run without the sensor.\n\nKey idea: fail at the earliest point where the cause is visible. An ID mismatch pinpoints wiring, address, bus mode or power, which is much easier to debug than \"temperature reads 0\".\n\nWatch out: if a part's genuine ID is 0x00 or 0xFF, the check cannot tell it from a dead bus; also check the bus status (an I2C NACK, for example).",
+      "searchQuery": "driver WHO_AM_I check returns error floating MISO 0xFF sensor missing",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "drivers"
+      ]
+    },
+    {
+      "id": "periph-burst-read-convert-code",
+      "unit": "driver-patterns",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A hypothetical accelerometer returns X, Y and Z in a single 6-byte **burst read**: each axis is a 16-bit two's complement value, low byte first, at 16,384 counts per g. What does this program print?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n    uint8_t raw[6] = {0x00, 0x40, 0x00, 0xC0, 0x00, 0x00};  /* X, Y, Z */\n    for (int i = 0; i < 3; i++) {\n        int16_t v = (int16_t)(uint16_t)(raw[2 * i] | (raw[2 * i + 1] << 8));\n        printf(\"%.2f \", v / 16384.0);\n    }\n    printf(\"\\n\");\n}\n```",
+      "body": "`1.00 -1.00 0.00`.\n\nX is bytes 00 40: the low byte first gives 0x4000 = 16,384 counts = 1.00 g. Y is 00 C0, which is 0xC000; read as a signed 16-bit value that is $0xC000 - 65\\,536 = -16\\,384$, so −1.00 g. Z is 0.\n\nA **burst read** fetches several consecutive registers in one transaction. Many sensors need an auto-increment flag in the register address (a bit in the address byte; see the datasheet), and the address and register bytes are sent only once.\n\nWhy it matters: on a sensor that holds its output registers steady during a burst (many do, some only after a setting such as block data update), all three axes then belong to the same sample. Three separate reads could straddle an update and mix samples from different moments.\n\nWatch out: assemble the bytes as unsigned and then convert to `int16_t`. The conversion of an out-of-range value is implementation-defined in C, but GCC defines it as wrapping, which gives the intended two's complement result on Arm Cortex-M.",
+      "searchQuery": "sensor burst read multi-byte register convert int16 little-endian g",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "drivers",
+        "endianness"
+      ]
+    },
+    {
+      "id": "periph-timeout-recheck-after-deadline-code",
+      "unit": "driver-patterns",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "In this host model, `tick_ms` is a millisecond counter and the device is ready from t = 3 ms, but after each poll higher-priority work, such as interrupt handlers, delays the caller by 20 ms (the stub adds 20 to the counter). The driver allows 10 ms. What does the program print, and how do you fix `wait_ready`?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nstatic uint32_t tick_ms;                   /* millisecond counter */\nstatic int ready(void) {                   /* the device is ready from t = 3 ms */\n    int r = tick_ms >= 3;\n    tick_ms += 20;                         /* then other work delays the caller 20 ms */\n    return r;\n}\nstatic int wait_ready(uint32_t timeout_ms) {\n    uint32_t start = tick_ms;\n    while (!ready())\n        if ((uint32_t)(tick_ms - start) >= timeout_ms) return -1;\n    return 0;\n}\nint main(void) { printf(\"%d\\n\", wait_ready(10)); }\n```",
+      "body": "`-1`, a false timeout: the device was ready long before the time check, but the loop gave up on the clock alone. Check the device once more after the deadline: `if ((uint32_t)(tick_ms - start) >= timeout_ms) return ready() ? 0 : -1;`.\n\nThe first `ready()` sees the device busy at t = 0, and then the caller is held up until t = 20. The time check finds 20 ms gone, more than the 10 ms allowed, and returns −1 without looking again, although the device has been ready since t = 3. With the fix, the last look finds it ready and the program prints `0`, while a device that never becomes ready still gets `-1`.\n\nKey idea: a **timeout** bounds how long a driver waits for hardware, so a dead device cannot hang the firmware. Report a timeout only when the device is still not ready after the deadline has passed, because an interrupt can delay the waiting code at any point. The Linux kernel's `read_poll_timeout` helpers follow the same rule.\n\nWatch out: measure elapsed time with the wrap-safe `(uint32_t)(tick_ms - start)`, and take the limit from the datasheet's worst-case time plus a margin, not from the typical time.",
+      "searchQuery": "driver timeout false timeout check condition again after deadline polling",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)",
+        "Linux kernel source, include/linux/iopoll.h (read_poll_timeout)"
+      ],
+      "tags": [
+        "drivers",
+        "timeout"
+      ]
+    },
+    {
+      "id": "periph-bounded-retry-recovery-code",
+      "unit": "driver-patterns",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A driver retries a failing bus transfer at most 3 times and runs bus recovery after each failure. The transfer fails twice and then succeeds. What does this program print?\n\n```c\n#include <stdio.h>\nstatic int fails = 2;\nstatic int transfer(void) { return fails-- > 0 ? -1 : 0; }\nstatic void recover(void) { printf(\"recover\\n\"); }\nint main(void) {\n    for (int attempt = 1; attempt <= 3; attempt++) {\n        printf(\"attempt %d\\n\", attempt);\n        if (transfer() == 0) { printf(\"ok\\n\"); return 0; }\n        recover();\n    }\n    printf(\"give up\\n\");\n    return 1;\n}\n```",
+      "body": "`attempt 1`, `recover`, `attempt 2`, `recover`, `attempt 3`, `ok`.\n\nAttempts 1 and 2 fail, each followed by recovery; attempt 3 succeeds and the function returns before the \"give up\" line.\n\n**Bus error recovery** puts the bus back into a known idle state before trying again. For I2C that means clocking SCL up to 9 times and sending a stop; for SPI it means releasing CS and flushing any half-shifted byte; either way it may also mean re-initializing the peripheral.\n\nKey idea: retries must be bounded. Without the limit, a dead sensor would trap the firmware forever. After the last failure the driver returns an error so the application can degrade gracefully, for example by flagging the sensor as faulty.\n\nWatch out: retry only when repeating is safe. Re-reading a register that clears on read, or popping a FIFO, can lose data; repeating a write that already took effect may be harmful.",
+      "searchQuery": "bounded retries bus error recovery driver timeout I2C SPI retry loop",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "checkpoint": true,
+      "tags": [
+        "drivers",
+        "bus-recovery"
+      ]
+    },
+    {
+      "id": "periph-polling-interrupt-dma-tradeoff",
+      "unit": "driver-patterns",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Choose a transfer style for each peripheral: an I2C IMU read of 6 bytes at 100 Hz at 400 kbit/s, versus a continuous 16 kHz stereo 16-bit I2S microphone stream. Use a **polled transfer**, an **interrupt-driven transfer** or a **DMA transfer**?",
+      "body": "IMU: interrupt-driven (polled is acceptable if the CPU has nothing else to do); microphone stream: DMA with double buffering.\n\n- A polled transfer has the CPU wait in a loop until the peripheral finishes. It is the simplest, but it burns CPU time.\n- An interrupt-driven transfer lets the CPU do other work, and an ISR handles each byte or event.\n- A DMA transfer lets the DMA controller move whole blocks and interrupt once at the end.\n\nThe IMU's read takes about 0.2 ms, so at 100 Hz polling would spin the CPU about 2% of the time and block other work; interrupts free that time, and the data rate (600 B/s) is far too low to justify DMA complexity. The microphone moves $16\\,000 \\times 2 \\times 2 = 64\\,000$ bytes per second, a new 16-bit sample every 31 µs counting both channels: an interrupt per sample would keep the CPU from sleeping, so DMA fills buffers and interrupts once per frame.\n\nRule of thumb: let the data rate and the sleep requirement decide, not habit. Low rate and short: poll or interrupt; high rate or continuous: DMA.",
+      "searchQuery": "polling vs interrupt vs DMA peripheral transfer choose data rate",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ],
+      "tags": [
+        "drivers",
+        "dma"
+      ]
+    }
+  ]
+}

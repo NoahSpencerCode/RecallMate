@@ -1,0 +1,841 @@
+{
+  "profession": "embedded-ai",
+  "module": "interrupts-timers-dma",
+  "tier": 2,
+  "cards": [
+    {
+      "id": "interrupts-exception-definition",
+      "unit": "exceptions-and-nvic",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is an **exception** on a Cortex-M, and how are exception numbers and IRQ numbers related?",
+      "body": "An event that makes the core pause the running code and jump to a handler whose address is stored in the vector table; exception number = 16 + IRQ number for peripheral interrupt requests (IRQs), while numbers 1–15 are the system exceptions.\n\nThe system exceptions have fixed numbers on every Cortex-M3/M4: 1 Reset, 2 NMI, 3 HardFault, 4 MemManage, 5 BusFault, 6 UsageFault, 11 SVCall, 12 Debug Monitor, 14 PendSV and 15 SysTick (7–10 and 13 are reserved). An **interrupt request (IRQ)** is a request line from a peripheral. IRQ 0 is exception 16, IRQ 1 is exception 17, and so on.\n\nExample: on an STM32F407, TIM2 is IRQ 28, so it is exception 44. Its handler address sits at byte offset $4 \\times 44 = 176 = 0xB0$ in the vector table.\n\nWatch out: exception numbers 1–15 are the same on every chip, but IRQ numbers are chosen by the chip maker. Always take them from the device header (`TIM2_IRQn`), never from memory.",
+      "searchQuery": "Cortex-M exception number IRQ number 16 vector table system exceptions",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.1–7.2 (overview, exception types)"
+      ]
+    },
+    {
+      "id": "interrupts-nvic-definition",
+      "unit": "exceptions-and-nvic",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **Nested Vectored Interrupt Controller (NVIC)** and what does it keep for each IRQ?",
+      "body": "A block inside the Cortex-M core that keeps an enable bit, a pending bit, an active bit and a priority for every IRQ, and decides which exception the core runs next.\n\n\"Vectored\" means the core looks up the handler address in the vector table by itself, so no software has to find out which device interrupted. \"Nested\" means a more urgent interrupt can pause a running handler (details in the next unit).\n\nIts registers are memory-mapped in the System Control Space, and CMSIS wraps them in functions such as `NVIC_EnableIRQ()`, `NVIC_SetPriority()` and `NVIC_SetPendingIRQ()`.\n\nWatch out: the NVIC sits inside the core, but the interrupt source sits in the peripheral. Each peripheral has its own interrupt-enable bit and its own flag, and those are separate from the NVIC's bits.",
+      "searchQuery": "NVIC nested vectored interrupt controller Cortex-M what it does",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.3 (interrupt management)"
+      ]
+    },
+    {
+      "id": "interrupts-enabled-pending-active-concept",
+      "unit": "exceptions-and-nvic",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What do the **pending** and **active** states of an interrupt mean, and how do they differ from **enabled**?",
+      "body": "Pending: the request has been seen and is waiting to be served. Active: its handler has started and not yet returned. Enabled: the NVIC is allowed to start the handler.\n\nThe life of one IRQ: inactive, then pending when a request arrives, then active once it is enabled and more urgent than whatever is running. When the handler starts the hardware clears the NVIC pending bit; when the handler returns, the interrupt is inactive again.\n\nAn interrupt can be pending and active at the same time: if a new request arrives while its own handler is running, it becomes pending and the handler runs again after returning. A handler that was paused by a more urgent interrupt is still active.\n\nWatch out: if the peripheral's own flag is still set when the handler returns, the NVIC sets pending again at once and the handler runs again. This is why the handler must clear the peripheral's flag.",
+      "searchQuery": "NVIC interrupt states enabled pending active Cortex-M",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.6 Interrupt inputs and pending behaviors"
+      ]
+    },
+    {
+      "id": "interrupts-disabled-irq-lost-misconception",
+      "unit": "exceptions-and-nvic",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is it false that a request arriving while its IRQ is disabled in the NVIC is lost?",
+      "body": "The NVIC still sets the pending bit, so the handler runs as soon as the IRQ is enabled (if it is more urgent than whatever is running).\n\nDisabling an IRQ only stops the core from starting its handler; it does not stop the request from being recorded. This is useful when you mask an interrupt for a short time and don't want to lose the event.\n\nExample: a button interrupt arrives while the firmware is still initializing and the IRQ is disabled. The moment `NVIC_EnableIRQ()` runs, the handler fires, even though the press happened earlier.\n\nWatch out: there is only one pending bit per IRQ, so two requests while pending merge into one. If you must count every event, count them in the peripheral. And to ignore stale requests, clear the peripheral's flag and then call `NVIC_ClearPendingIRQ()` before enabling. Clearing only the NVIC bit does not help while the flag is still set, because the flag pends the IRQ again.",
+      "searchQuery": "NVIC pending bit set while interrupt disabled not lost Cortex-M",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.6 Interrupt inputs and pending behaviors"
+      ]
+    },
+    {
+      "id": "interrupts-vector-address-code",
+      "unit": "exceptions-and-nvic",
+      "kind": "code",
+      "difficulty": 3,
+      "answer": "0x08000058",
+      "acceptedAnswers": [
+        "08000058"
+      ],
+      "title": "On a 32-bit Cortex-M4 the vector table starts at `0x08000000` (VTOR). What does this print for EXTI0, which is IRQ 6 on an STM32F407?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n    uint32_t vtor = 0x08000000u;\n    int irq = 6;\n    uint32_t entry = vtor + 4u * (uint32_t)(16 + irq);\n    printf(\"0x%08X\\n\", (unsigned)entry);\n    return 0;\n}\n```",
+      "body": "0x08000058\n\nEach vector-table entry is one 4-byte word, and IRQ 6 is exception 16 + 6 = 22. So the entry is at offset $4 \\times 22 = 88 = 0x58$ from the start of the table.\n\nThe word stored there is the address of `EXTI0_IRQHandler` (with bit 0 set, because Cortex-M code is Thumb code).\n\nWhy: this is what \"vectored\" means. The hardware computes this address itself and loads the handler address from it, which is why the startup file must lay out the table in exactly this order.",
+      "searchQuery": "Cortex-M vector table entry address VTOR 4 times exception number",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.2 Exception types"
+      ]
+    },
+    {
+      "id": "interrupts-misspelled-handler-code",
+      "unit": "exceptions-and-nvic",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "On an STM32F407 whose startup file declares every handler as a weak alias of `Default_Handler` (an endless loop), TIM2's interrupt is enabled but this handler never runs. Why, and what is the fix?\n\n```c\nvoid TIM2_IRQHandle(void)\n{\n    TIM2->SR = ~TIM_SR_UIF;\n}\n```",
+      "body": "The name must match the vector-table symbol exactly: `TIM2_IRQHandler`. The misspelled function is just an unused function, and the vector still points to the weak `Default_Handler`.\n\nThe vector table holds the address of whatever symbol the linker resolves for `TIM2_IRQHandler`. A function with a different name overrides nothing, so the weak default (an endless loop) runs when the interrupt fires, and the firmware appears to hang.\n\nFix: rename it to `TIM2_IRQHandler`. In C++ also declare it `extern \"C\"`, or name mangling changes the symbol and the same silent failure happens.\n\nTip: by default neither the compiler nor the linker reports this, so check the map file or a debugger for which address the vector holds.",
+      "searchQuery": "ISR name must match vector table startup Default_Handler weak alias",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.2 Exception types",
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)"
+      ]
+    },
+    {
+      "id": "interrupts-flag-not-cleared-code",
+      "unit": "exceptions-and-nvic",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "On an STM32F407 an EXTI0 interrupt is enabled for the rising edge on a button pin. After the first press, `main` seems frozen while `presses` climbs fast even though the button is released. What is missing?\n\n```c\nvolatile uint32_t presses;\n\nvoid EXTI0_IRQHandler(void)\n{\n    presses++;\n}\n```",
+      "body": "The handler never clears the EXTI pending flag; add `EXTI->PR = EXTI_PR_PR0;` (write 1 to clear).\n\nThe flag in the peripheral is still set when the handler returns, so the NVIC sets the interrupt pending again immediately and the handler runs again, over and over. Everything less urgent, including `main`, is starved.\n\nWhy: the NVIC pending bit is cleared by hardware when the handler starts, but it is the peripheral flag that keeps the request alive. Only the code that knows the peripheral can clear it.\n\nWatch out: how a flag is cleared depends on the peripheral. EXTI's pending register clears a bit when you write 1, while the status flags of STM32 timers (`TIM2->SR`) clear when you write 0. Read the reference manual.",
+      "searchQuery": "clear interrupt flag in ISR EXTI pending register write 1 to clear",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.6 Interrupt inputs and pending behaviors",
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)"
+      ]
+    },
+    {
+      "id": "interrupts-enable-both-code",
+      "unit": "exceptions-and-nvic",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "On an STM32F407 the timer clock, `PSC` and `ARR` are already set up, `TIM2_IRQHandler` exists and interrupts are globally enabled (`PRIMASK` is 0). The timer counts but the handler never runs. Which single line is missing?\n\n```c\nvoid tim2_start(void)\n{\n    TIM2->DIER |= TIM_DIER_UIE;   /* update interrupt enable */\n    TIM2->CR1  |= TIM_CR1_CEN;    /* start counting */\n}\n```",
+      "body": "`NVIC_EnableIRQ(TIM2_IRQn);`\n\nAn interrupt has to be enabled at both ends. `TIM_DIER_UIE` lets the timer raise a request, and `NVIC_EnableIRQ()` lets the core act on it. With only the first, the request is latched as pending but never served.\n\nWhy: the two enables are independent switches in two different blocks. The peripheral decides whether a request exists; the NVIC decides whether the core responds.\n\nTip: enable the NVIC line last, after the peripheral is configured, and clear any stale flag first, so a leftover request cannot trigger a handler before the system is ready.",
+      "searchQuery": "enable interrupt peripheral and NVIC_EnableIRQ both required STM32 timer",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.8 Details of NVIC registers for interrupt control",
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)"
+      ]
+    },
+    {
+      "id": "interrupts-ipsr-irq-number-code",
+      "unit": "exceptions-and-nvic",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "On an STM32F407 (TIM2 is IRQ 28), what does this function return when called from inside `TIM2_IRQHandler`? Assume CMSIS's `__get_IPSR()` returns the IPSR register.\n\n```c\nint current_irq(void)\n{\n    return (int)(__get_IPSR() & 0x1FFu) - 16;\n}\n```",
+      "body": "28\n\nWhile a handler runs, the low 9 bits of IPSR hold the number of the active exception. In `TIM2_IRQHandler` that is 16 + 28 = 44, and subtracting 16 gives the IRQ number, 28.\n\nCalled from `SysTick_Handler` the result is 15 − 16 = −1, which is why CMSIS defines `SysTick_IRQn` as −1. Called from thread mode, IPSR is 0, so it returns −16.\n\nTip: IPSR is read-only, and reading it is the standard way for shared code (such as an error logger) to tell which handler it is running in.",
+      "searchQuery": "IPSR exception number current IRQ Cortex-M __get_IPSR minus 16",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.2 Exception types"
+      ]
+    },
+    {
+      "id": "priorities-priority-number-definition",
+      "unit": "priorities-and-nesting",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "On a Cortex-M, what does an interrupt's **priority** number mean, and how many of its bits does a chip implement?",
+      "body": "A lower number is more urgent; the priority is an 8-bit field of which a Cortex-M3/M4 chip implements only the top 3 to 8 bits (4 bits, or 16 levels, on an STM32F4).\n\nWhen every implemented bit is preempt priority (true at reset on an STM32F4; the next card covers the split), an interrupt can pause the handler of any interrupt with a larger priority number. An interrupt with an equal number never pauses it: it waits as pending. The unimplemented low bits read as 0, so with 4 implemented bits the raw values are `0x00`, `0x10`, ... `0xF0`. Cortex-M0/M0+ implement only 2 bits.\n\nReset, NMI and HardFault have fixed priorities of −3, −2 and −1, more urgent than anything you can configure, and every configurable interrupt starts at 0.\n\nWatch out: CMSIS calls such as `NVIC_SetPriority()` take the level (0 to 15 on an STM32F4), but the hardware register holds it in the top bits of its byte. Mixing up the two forms is a classic bug.",
+      "searchQuery": "Cortex-M interrupt priority lower number higher urgency implemented priority bits",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.4 Definitions of priority"
+      ]
+    },
+    {
+      "id": "priorities-grouping-definition",
+      "unit": "priorities-and-nesting",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **priority grouping** on a Cortex-M3/M4, and what do **preempt priority** and **subpriority** each decide?",
+      "body": "A 3-bit setting (AIRCR.PRIGROUP) that splits each priority value into an upper preempt priority and a lower subpriority; only the preempt priority decides whether one interrupt can pause another, and the subpriority only picks which of two pending interrupts with the same preempt priority is served first.\n\nIf two pending interrupts have the same preempt priority and the same subpriority, the one with the lower exception number runs first.\n\nExample: with 4 implemented bits and the split 2 + 2 (STM32 HAL's `NVIC_PRIORITYGROUP_2`, PRIGROUP = 5), there are 4 preempt levels with 4 subpriorities each. With `NVIC_PRIORITYGROUP_4` (PRIGROUP = 3) all 4 bits are preempt priority and there are no subpriorities.\n\nWatch out: a subpriority never causes preemption. A running handler is not paused by an interrupt that differs only in subpriority. Cortex-M0/M0+ have no grouping.",
+      "searchQuery": "Cortex-M priority grouping PRIGROUP preempt priority subpriority AIRCR",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.4 Definitions of priority"
+      ]
+    },
+    {
+      "id": "priorities-nesting-automatic-misconception",
+      "unit": "priorities-and-nesting",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is it false that a Cortex-M interrupt handler blocks all other interrupts unless it re-enables them?",
+      "body": "The NVIC nests interrupts automatically: while a handler runs, any request with a strictly lower preempt priority number preempts it, with no software help.\n\nOnly requests with an equal or larger preempt priority number wait. The core does not set `PRIMASK` when it enters a handler, so there is nothing to re-enable.\n\nExample: a UART handler at priority 2 is running when a motor timer at priority 1 fires. The core stacks the context, runs the timer handler, returns, and the UART handler carries on.\n\nWatch out: each nesting level pushes at least a 32-byte exception frame on the stack, plus the handler's locals. A worst-case nesting depth must fit in the stack you reserved.",
+      "searchQuery": "Cortex-M nested interrupts automatic NVIC higher priority preempts handler",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.1 Overview of nested interrupt handling"
+      ]
+    },
+    {
+      "id": "priorities-set-priority-raw-code",
+      "unit": "priorities-and-nesting",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "An STM32F4 implements 4 priority bits (`__NVIC_PRIO_BITS` is 4). After this call, what raw byte does `NVIC->IP[TIM2_IRQn]` hold?\n\n```c\nNVIC_SetPriority(TIM2_IRQn, 5);\nuint8_t raw = NVIC->IP[TIM2_IRQn];\n```",
+      "body": "0x50\n\nCMSIS shifts the level left by $8 - 4 = 4$ bits, so the implemented bits land in the top nibble: $5 \\ll 4 = 0x50$. `NVIC_GetPriority()` shifts back and returns 5.\n\nWhy it matters: other registers take the raw 8-bit form. `BASEPRI`, for example, must be given `0x50`, not 5, to mask level 5 and every less urgent level.\n\nWatch out: on a chip with 3 implemented bits the same call writes `5 << 5 = 0xA0`, so never hard-code the shift; use the CMSIS functions.",
+      "searchQuery": "NVIC_SetPriority CMSIS shift __NVIC_PRIO_BITS raw priority byte",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.4 Definitions of priority"
+      ]
+    },
+    {
+      "id": "priorities-nesting-order-code",
+      "unit": "priorities-and-nesting",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Priorities (smaller is more urgent): A = 2, B = 1, C = 2. Assume `NVIC_SetPendingIRQ()` takes effect immediately and `trace()` records its text. A starts from thread code. What is the order of the recorded text?\n\n```c\nvoid A_IRQHandler(void) {\n    trace(\"A1\");\n    NVIC_SetPendingIRQ(B_IRQn);\n    trace(\"A2\");\n    NVIC_SetPendingIRQ(C_IRQn);\n    trace(\"A3\");\n}\nvoid B_IRQHandler(void) { trace(\"B\"); }\nvoid C_IRQHandler(void) { trace(\"C\"); }\n```",
+      "body": "A1, B, A2, A3, C\n\nB has a smaller priority number than A, so it preempts A as soon as it is pending: it runs right after `A1`, and A resumes with `A2`. C has the same priority as A, so it only becomes pending; A cannot be paused by it and runs to the end (`A3`), and then C is served.\n\nKey idea: the rule is strictly \"more urgent preempts, equal waits\". Pending requests are served in priority order as soon as the running handler returns.\n\nWatch out: in real code, follow `NVIC_SetPendingIRQ()` with `__DSB()` and then `__ISB()` when the interrupt must be taken before the next statement.",
+      "searchQuery": "Cortex-M interrupt nesting order same priority waits higher preempts example",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.4 Definitions of priority"
+      ]
+    },
+    {
+      "id": "priorities-assign-uart-motor-button-tradeoff",
+      "unit": "priorities-and-nesting",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A Cortex-M4 firmware has three interrupts: a debounced push button, a UART receiver at 115,200 baud (8N1, one-byte data register, no FIFO or DMA, handler about 5 µs) and a 20 kHz motor control loop (handler about 10 µs). In what order of urgency do you assign priorities?",
+      "body": "Motor loop most urgent, then the UART receiver, then the button: rank by how little waiting each can tolerate, not by importance.\n\nNumbers: the control loop must run every 50 µs, so a 5 µs delay is 10% jitter in its period. A UART byte at 115,200 baud (10 bits) lasts about 87 µs before the next one overwrites the data register, so a 10 µs wait is harmless. A button changes at human speed, tens of milliseconds.\n\nIf the UART were more urgent, every byte would add about 5 µs of jitter to the loop. With the motor loop on top, the UART never waits long enough to lose a byte.\n\nOther side: if the loop tolerates jitter and a lost byte is costly (no flow control, long handlers), the UART may deserve the top spot. Recompute with your real handler times.",
+      "searchQuery": "assign interrupt priorities shortest deadline most urgent UART motor control button",
+      "refs": [
+        "Valvano, Vol. 1, ch. 9 (Interrupt Programming and Real-time Systems)",
+        "Yiu, Cortex-M3/M4 3e §7.4 Definitions of priority"
+      ]
+    },
+    {
+      "id": "priorities-primask-vs-basepri-tradeoff",
+      "unit": "priorities-and-nesting",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "On a Cortex-M4 a main-loop routine must briefly protect a variable shared only with the UART interrupt (raw priority `0x40`), while the motor interrupt (raw priority `0x00`) must stay responsive. Use PRIMASK or BASEPRI?",
+      "body": "BASEPRI set to `0x40`: it masks the UART interrupt (and anything less urgent) but lets the motor interrupt run.\n\nWith all implemented bits as preempt priority, `BASEPRI` blocks every interrupt whose raw priority value is equal to or larger than it (equal or less urgent). `PRIMASK` blocks all configurable interrupts, so the motor interrupt would wait out the whole critical section, adding latency and jitter.\n\nOther side: `PRIMASK` is simplest (one instruction, `cpsid i`) and the only choice on Cortex-M0/M0+, which have no `BASEPRI`. It is fine when the section lasts a few cycles and no interrupt cares.\n\nWatch out: writing 0 to `BASEPRI` disables masking, so save and restore the old value; and give it the raw byte, not the CMSIS level.",
+      "searchQuery": "BASEPRI vs PRIMASK critical section Cortex-M masking latency trade-off",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §7.10 Details of special registers for exception or interrupt masking"
+      ]
+    },
+    {
+      "id": "priorities-rtos-grouping-tradeoff",
+      "unit": "priorities-and-nesting",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A Cortex-M4 with 4 implemented priority bits runs FreeRTOS. Should all 4 bits be preempt priority, or split 2 preempt + 2 sub?",
+      "body": "All 4 bits as preempt priority (no subpriority bits): this is what the FreeRTOS Cortex-M ports expect.\n\nFreeRTOS, a small real-time operating system kernel, masks interrupts in its critical sections by writing `configMAX_SYSCALL_INTERRUPT_PRIORITY` to `BASEPRI`. Interrupts more urgent than that setting are never masked, and in return must not call the kernel. But `BASEPRI`, like preemption, looks only at the preempt part of a priority. With subpriority bits the mask is rounded to a whole preempt level, so an interrupt whose full value is more urgent than the setting can still be masked, and the simple rule no longer holds. With `configASSERT` enabled, the port checks the grouping when interrupts call kernel functions.\n\nOther side: a split gives a tie-break between simultaneous requests, and fewer preempt levels limit the nesting depth and so the worst-case stack use. On a bare-metal system without such masking logic, a 2 + 2 split is legitimate.\n\nTip: with STM32 HAL, call `HAL_NVIC_SetPriorityGrouping(NVIC_PRIORITYGROUP_4)` once at startup.",
+      "searchQuery": "FreeRTOS Cortex-M NVIC_PRIORITYGROUP_4 all bits preempt priority subpriority",
+      "refs": [
+        "FreeRTOS Kernel Book, §7.8 Interrupt Nesting (A Note to ARM Cortex-M and ARM GIC Users)",
+        "https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/main/portable/GCC/ARM_CM4F/port.c"
+      ]
+    },
+    {
+      "id": "isr-deferred-processing-definition",
+      "unit": "isr-design",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **deferred processing** in interrupt-driven firmware?",
+      "body": "Keeping the interrupt handler to the bare minimum (capture the data, clear the flag, set a flag or queue the data) and doing the real work later in the main loop or a task.\n\nWhy: while a handler runs, every interrupt of equal or lower urgency waits, and the handler's time adds to their latency. The shorter the handler, the less it delays them.\n\nExample: a UART handler reads one byte, pushes it into a ring buffer and returns. The main loop notices the buffer is non-empty and parses complete command lines.\n\nWatch out: deferral is not free. It adds a delay between the event and the work, needs a buffer or flag, and the deferred work must keep up with the events on average, or the buffer fills.",
+      "searchQuery": "deferred interrupt processing short ISR main loop flag ring buffer",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)",
+        "FreeRTOS Kernel Book, §7.3 Deferred Interrupt Processing"
+      ]
+    },
+    {
+      "id": "isr-unsafe-calls-concept",
+      "unit": "isr-design",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "Why do `printf`, `malloc` and blocking calls (waiting on a mutex or a delay) not belong in an interrupt handler?",
+      "body": "They are not ISR-safe: they can run for a long and unpredictable time, they can wait for something that cannot happen while the handler holds the CPU, and they use shared internal state that the interrupted code may be halfway through changing.\n\nA function is **reentrant** if it can be entered again before an earlier call has finished without corrupting anything. An **ISR-safe function** is reentrant, never blocks and has bounded run time.\n\nExample: if `main` is inside `malloc` updating the free list and an interrupt calls `malloc`, the second call sees a half-updated list and the heap is corrupted. If a handler waits for a mutex held by the task it interrupted, that task can never run to release it, so the system deadlocks.\n\nWatch out: `printf` is slow too. A 40-character line over a 115,200-baud UART takes about 3.5 ms, during which less urgent interrupts are held off. RTOSes offer special variants (such as `xQueueSendFromISR`) for handlers.",
+      "searchQuery": "why not printf malloc in ISR reentrancy ISR-safe function blocking",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)",
+        "FreeRTOS Kernel Book, §7.3 Deferred Interrupt Processing"
+      ]
+    },
+    {
+      "id": "isr-volatile-not-atomic-misconception",
+      "unit": "isr-design",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is it false that declaring a variable `volatile` makes it safe to share between an ISR and the main loop?",
+      "body": "`volatile` only forces the compiler to do every read and write; it does not make a multi-step access (such as `count++`, or reading a 64-bit value) indivisible.\n\n`count++` on a `volatile` variable still compiles to load, add, store. If the ISR runs between the load and the store, its update is overwritten and lost.\n\nExample: `count` is 5 and both sides run `count++`. The main loop loads 5, the ISR runs and stores 6, and then the main loop stores its own 5 + 1 = 6. Two increments happened, but `count` went up by one.\n\nWatch out: on a Cortex-M, a single aligned 32-bit (or smaller) load or store is atomic, so a lone flag written by one side and read by the other works with plain `volatile`. The trouble starts with read-modify-write operations and with values wider than one access.",
+      "searchQuery": "volatile not atomic ISR shared variable count++ read-modify-write lost update",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)",
+        "Valvano, ECE445L (Fall 2026) lectures: critical sections"
+      ]
+    },
+    {
+      "id": "isr-torn-read-code",
+      "unit": "isr-design",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On a 32-bit Cortex-M0+, `now()` very rarely returns a time off by about 4.29 billion ticks. Why, and how do you fix it?\n\n```c\nvolatile uint64_t ticks;   /* ticks++ in SysTick_Handler */\n\nuint64_t now(void)\n{\n    return ticks;\n}\n```",
+      "body": "The M0+ has no 64-bit load instruction, so the compiler reads `ticks` with two 32-bit loads; if the tick interrupt fires between them, the halves come from different counts (a torn read). Fix it with a critical section around the read.\n\nExample: `ticks` is `0x0000_0000_FFFF_FFFF` and the code loads the low word first, `0xFFFFFFFF`. The interrupt then makes `ticks` equal `0x0000_0001_0000_0000`, and the code loads the high word, 1. The result is `0x1_FFFF_FFFF`, about $2^{32}$ too large; loading the high word first gives a result about $2^{32}$ too small instead. It happens only when the interrupt lands between the two loads just as the low word carries, which is why it is rare and hard to find.\n\nFix:\n\n```c\nuint32_t s = __get_PRIMASK();\n__disable_irq();\nuint64_t t = ticks;\n__set_PRIMASK(s);\n```\n\nAnother fix is to read the high word, the low word and the high word again, and retry if the two high reads differ.\n\nWatch out: on a Cortex-M3 or M4 the compiler usually emits a single `ldrd`, which an interrupt abandons and restarts, so the same code may happen to work there. C does not promise that, so protect the read on every core.",
+      "searchQuery": "torn read 64-bit variable shared ISR Cortex-M two 32-bit loads critical section",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)",
+        "Valvano, ECE445L (Fall 2026) lectures: critical sections"
+      ]
+    },
+    {
+      "id": "isr-critical-section-restore-code",
+      "unit": "isr-design",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Interrupts are enabled when `inc_both()` is called. Which statement unexpectedly runs with interrupts enabled, and what is the fix?\n\n```c\nvoid helper(void) { __disable_irq(); shared++; __enable_irq(); }\n\nvoid inc_both(void)\n{\n    __disable_irq();\n    a++;\n    helper();\n    b++;\n    __enable_irq();\n}\n```",
+      "body": "`b++` runs unprotected: `helper()`'s `__enable_irq()` ends the outer critical section too. Fix: save `PRIMASK` on entry and restore it on exit instead of unconditionally enabling.\n\nInterrupt masking is a single global switch, not a counter, so sections do not nest by themselves. Restoring the saved state makes each section put things back exactly as it found them.\n\nFix:\n\n```c\nuint32_t s = __get_PRIMASK();   /* remember */\n__disable_irq();\n/* protected work */\n__set_PRIMASK(s);               /* put back */\n```\n\nWatch out: the same save-and-restore is needed in code that may be called from an interrupt handler, where the state is not known in advance. Keep every critical section short, because they add directly to interrupt latency.",
+      "searchQuery": "nested critical section save restore PRIMASK __disable_irq __enable_irq bug",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)",
+        "Valvano, ECE445L (Fall 2026) lectures: critical sections"
+      ]
+    },
+    {
+      "id": "isr-shared-counter-ring-code",
+      "unit": "isr-design",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A UART interrupt fills a ring buffer that the main loop empties. Occasionally the buffer loses track of how many bytes it holds. Which variable is the problem, and what is the fix?\n\n```c\n#define N 64\nstatic uint8_t buf[N];\nstatic volatile uint8_t head, tail, count;\nvoid USART2_IRQHandler(void) {   /* producer */\n    buf[head] = (uint8_t)USART2->DR;\n    head = (head + 1) % N;\n    count++;\n}\nint pop(void) {                   /* consumer, in main */\n    if (count == 0) return -1;\n    int c = buf[tail];\n    tail = (tail + 1) % N;\n    count--;\n    return c;\n}\n```",
+      "body": "`count` is written by both sides with a non-atomic read-modify-write, so an update can be lost. Drop it and derive the fill level from `head` and `tail`, each written by only one side.\n\nInterleaving: `count` is 5. In `pop`, `count--` loads 5. The interrupt runs `count++`, making it 6. `pop` stores 4. The buffer holds 5 bytes but `count` says 4.\n\nWith one writer per index (the ISR owns `head`, the main loop owns `tail`) no update can be lost: the buffer is empty when `head == tail`, and the number of bytes held is `(head - tail) & (N - 1)`, which stays right when the indices wrap because N is a power of two.\n\nWatch out: with `head == tail` meaning empty, the buffer holds at most N − 1 bytes, so the ISR must check `((head + 1) & (N - 1)) == tail` and drop (and count) a byte when the buffer is full.\n\nTip: this single-producer, single-consumer pattern needs no interrupt masking, which keeps latency low.",
+      "searchQuery": "ring buffer ISR producer consumer shared count race head tail single writer",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)",
+        "Valvano, ECE445L (Fall 2026) lectures: HW/SW synchronization"
+      ]
+    },
+    {
+      "id": "isr-flag-clear-order-code",
+      "unit": "isr-design",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Frames sometimes arrive while `process_frame()` is running, and one of them is never handled. What is the bug?\n\n```c\nvolatile bool rx_ready;\n\nvoid USART2_IRQHandler(void) { store_frame(); rx_ready = true; }\n\nint main(void) {\n    for (;;) {\n        if (rx_ready) {\n            process_frame();\n            rx_ready = false;\n        }\n    }\n}\n```",
+      "body": "`rx_ready = false` runs after the work, so a flag set by a frame that arrived during `process_frame()` is wiped and that frame is lost. Clear the flag before processing (or count the events or queue the frames).\n\nIf the main loop clears the flag first and then processes, a frame arriving during processing sets it again and is seen on the next pass.\n\nWatch out: clearing first is not enough if there is only one frame buffer, because the new frame can overwrite the data being processed. Use a queue or two buffers, so that the flag only says \"something to do\" and the data is safe.\n\nKey idea: a flag can only carry one event. If events can pile up, use a counter or a queue.",
+      "searchQuery": "ISR flag main loop clear before process lost event race condition embedded",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)"
+      ]
+    },
+    {
+      "id": "isr-do-in-isr-or-defer-tradeoff",
+      "unit": "isr-design",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A sensor interrupt arrives every 1 ms and its data needs about 300 µs of parsing. Other interrupts running at lower priority must respond within 50 µs. Do the parsing in the handler or defer it?",
+      "body": "Defer it: the handler copies the raw frame (about a microsecond) and sets a flag, and the main loop or a task does the 300 µs of parsing.\n\nDone in the handler, the parsing would block every less urgent interrupt for up to 300 µs, six times their 50 µs budget. Deferred, the blocking stays at a microsecond or two.\n\nOther side: when the work is tiny (clear a flag, write one register, a few cycles), do it in the handler. Deferral would add a flag, a buffer and delay for nothing. Also do it directly when the result must be ready before the next hardware event, such as loading the next value into a peripheral before its next cycle starts.\n\nWatch out: deferred work must finish within the 1 ms period, otherwise events pile up.",
+      "searchQuery": "do work in ISR or defer to main loop trade-off interrupt latency short handler",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)",
+        "FreeRTOS Kernel Book, §7.3 Deferred Interrupt Processing"
+      ]
+    },
+    {
+      "id": "isr-critical-section-vs-lockfree-tradeoff",
+      "unit": "isr-design",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A 1 kHz interrupt updates a 3-axis reading (three `int16_t`, 6 bytes) that the main loop reads now and then, on a 100 MHz Cortex-M4. Protect the copy with a critical section or use a sequence counter with retry?",
+      "body": "A short critical section: copying 6 bytes takes about ten cycles, around 0.1 µs, which is negligible next to any latency budget, and the code is simple and obviously correct.\n\nA sequence counter wins when the shared data is large or the copy is slow. The ISR (the only writer) makes the counter odd, writes the data and makes it even again. The reader copies the data and retries if the counter was odd or changed. Interrupts stay enabled the whole time, so a long copy adds no latency or jitter to more urgent interrupts.\n\nWatch out: the counter and the data must be accessed through `volatile` so the compiler keeps the order, and this simple form is safe only with a single writer on a single core.\n\nRule of thumb: mask when the protected code lasts about a microsecond or less; use a lock-free scheme when masking would hurt a latency budget.",
+      "searchQuery": "critical section vs sequence counter lock-free retry shared data ISR copy",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 5 (Interrupts)",
+        "Valvano, ECE445L (Fall 2026) lectures: critical sections"
+      ]
+    },
+    {
+      "id": "latency-interrupt-latency-definition",
+      "unit": "interrupt-latency",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **interrupt latency**, and what can add to it?",
+      "body": "The time from the moment an interrupt request is raised to the moment the first instruction of its handler starts executing.\n\nIt has a fixed part (the core's entry sequence, 12 cycles on a Cortex-M3/M4 with zero-wait-state memory) and a variable part that depends on what is happening when the request arrives:\n\n- a masked section (`PRIMASK` or `BASEPRI`) that is still running\n- a handler of equal or higher priority that is already running\n- an instruction or bus transfer that cannot be interrupted and has to finish first (a Cortex-M3/M4 restarts divides and resumes `LDM` and `STM` after the handler, to keep this short)\n- wait states on the flash or bus that holds the vector and the handler code\n\nExample: if a 3 µs critical section is running when a request arrives, the handler starts up to 3 µs plus the entry time later.\n\nWatch out: latency is not the handler's run time. How long the handler takes is a separate cost that delays other interrupts, not this one.",
+      "searchQuery": "interrupt latency definition Cortex-M request to first instruction of handler",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §8.3 Interrupt latency and exception handling optimization (§8.3.1–8.3.6)"
+      ]
+    },
+    {
+      "id": "latency-jitter-definition",
+      "unit": "interrupt-latency",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **jitter** in interrupt response?",
+      "body": "The variation of the interrupt latency from one event to the next, often quoted as the largest latency minus the smallest.\n\nJitter matters when the timing of the response is part of the result. If a handler starts an ADC sample every millisecond, a latency that wanders by 3 µs puts the sample at the wrong moment by up to that much.\n\nExample: for a full-scale 1 kHz sine, the steepest slope is $2\\pi f A \\approx 6283A$ per second, so a 3 µs timing error causes up to $6283 \\times 3\\,\\mu s \\approx 1.9\\%$ of the peak amplitude as a sampling error.\n\nTip: to remove jitter, take the interrupt out of the timing path. A timer can trigger the ADC or a DMA transfer directly, so the sample moment is fixed by hardware and the handler can run late without harm.",
+      "searchQuery": "interrupt jitter definition latency variation sampling error timer triggered ADC",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §8.3 Interrupt latency and exception handling optimization (§8.3.1–8.3.6)",
+        "Valvano, Vol. 1, ch. 9 (Interrupt Programming and Real-time Systems)"
+      ]
+    },
+    {
+      "id": "latency-stacking-frame-concept",
+      "unit": "interrupt-latency",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What does a Cortex-M core do automatically on exception entry, and what is the **exception stack frame**?",
+      "body": "It pushes R0–R3, R12, LR, the return address and xPSR (8 words, 32 bytes) onto the current stack, fetches the handler address from the vector table at the same time, and loads LR with a special EXC_RETURN code; the frame is popped on return.\n\nThis **stacking** saves exactly the registers a C function is allowed to clobber (the caller-saved ones), so a handler is an ordinary C function. A normal return through LR with the EXC_RETURN code makes the core pop the frame.\n\nThe frame, from the lowest address: R0, R1, R2, R3, R12, LR, return address, xPSR. The core may add a padding word to keep the stack 8-byte aligned.\n\nOn a Cortex-M4F or M7 whose interrupted code was using the FPU, the frame grows to 26 words (104 bytes): S0–S15, FPSCR and a reserved word are added. With **lazy stacking** (the reset default) the space is reserved but the FPU registers are written only if the handler itself executes a floating-point instruction, which keeps latency low for handlers that don't use the FPU.",
+      "searchQuery": "Cortex-M exception stack frame stacking R0-R3 R12 LR PC xPSR lazy stacking FPU",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §8.1.3 Stack frames",
+        "Yiu, Cortex-M3/M4 3e §8.3 Interrupt latency and exception handling optimization (§8.3.1–8.3.6)"
+      ]
+    },
+    {
+      "id": "latency-12-and-6-cycles-numbers",
+      "unit": "interrupt-latency",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "On a Cortex-M3/M4 with zero-wait-state memory, how many cycles does exception entry take, and how many does **tail-chaining** take?",
+      "body": "12 cycles for entry; 6 cycles for tail-chaining.\n\nTail-chaining: when a handler finishes and another interrupt is already pending, the core skips the unstacking and re-stacking and goes straight to the next handler.\n\nExample at 100 MHz: 12 cycles is 120 ns and 6 cycles is 60 ns.\n\nLate arrival works in the same spirit. If a more urgent request arrives while the core is still stacking for a less urgent one, the core finishes the shared stacking, fetches the vector of the more urgent one, and runs it first. The less urgent one is served afterwards by tail-chaining.\n\nWatch out: both figures assume zero-wait-state memory. Flash wait states stretch the vector fetch and the first instructions, and the time a peripheral's signal takes to reach the NVIC is not included.",
+      "searchQuery": "Cortex-M4 interrupt latency 12 cycles tail-chaining 6 cycles late arrival",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §8.3 Interrupt latency and exception handling optimization (§8.3.1–8.3.6)"
+      ]
+    },
+    {
+      "id": "latency-worst-case-response-problem",
+      "unit": "interrupt-latency",
+      "kind": "problem",
+      "difficulty": 4,
+      "checkpoint": true,
+      "title": "A Cortex-M4 runs at 100 MHz with zero-wait-state memory. Exception entry takes 12 cycles and return takes 12 cycles (ignore tail-chaining). Interrupt B (priority 1) has a 5.0 µs handler. Interrupt A (priority 0, more urgent) has a 2.0 µs handler and fires at most once while B is being served. The longest section with interrupts masked (`PRIMASK`) is 1.0 µs. Other interrupts are less urgent than B. What is the worst-case time from B's request until B's handler has executed its last instruction?",
+      "body": "8.36 µs\n\nAdd up the delays for the worst-case timing, where A arrives just after B's handler has started:\n\n1. Blocking by the masked section: 1.0 µs.\n2. B's entry: 12 cycles = 0.12 µs.\n3. A preempts B: entry 0.12 µs + handler 2.0 µs + return 0.12 µs = 2.24 µs.\n4. B's own handler: 5.0 µs.\n\nTotal: $1.0 + 0.12 + 2.24 + 5.0 = 8.36\\,\\mu s$.\n\nWhy this is the worst case: if A arrived before B's handler started, A would run first and B would start after A's return and its own entry: $1.0 + 0.12 + 2.0 + 0.12 + 0.12 + 5.0 = 8.36\\,\\mu s$, the same total, and tail-chaining (left out here) would only shorten it. Less urgent interrupts cost B nothing except possibly the masked sections they use, which are already counted.\n\nTip: the same method scales: response time = blocking + entry + preemption by every more urgent handler (times how often each can fire) + own handler time.",
+      "searchQuery": "worst-case interrupt response time calculation blocking preemption handler Cortex-M",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §8.3 Interrupt latency and exception handling optimization (§8.3.1–8.3.6)",
+        "Valvano, Vol. 1, ch. 9 (Interrupt Programming and Real-time Systems)"
+      ]
+    },
+    {
+      "id": "latency-nested-fpu-stack-problem",
+      "unit": "interrupt-latency",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A Cortex-M4F has the FPU enabled with lazy stacking on (the reset default). Thread code uses the FPU. Handler B, which does not use the FPU, is interrupted by the more urgent handler A, which does. Counting only the hardware exception frames (SP 8-byte aligned at each entry, ignore locals), how many bytes of stack do the two frames use?",
+      "body": "136 bytes: 104 for the thread's extended frame plus 32 for B's standard frame.\n\nThread to B: the thread was using the FPU, so the core pushes the extended frame of 26 words, $26 \\times 4 = 104$ bytes. On entering a handler the FPU-in-use state is cleared.\n\nB to A: B has not used the FPU, so its context is a standard 8-word frame of 32 bytes. When A executes its first floating-point instruction, lazy stacking writes the thread's FPU registers into the space already reserved in the first frame, so this uses no further stack.\n\nTotal: $104 + 32 = 136$ bytes.\n\nWatch out: if B had also used the FPU, A would push another extended frame and the total would be 208 bytes. Size the stack for the deepest nesting, with the extended frames.",
+      "searchQuery": "Cortex-M4F nested interrupt stack usage extended frame 104 bytes lazy stacking",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §8.1.3 Stack frames"
+      ]
+    },
+    {
+      "id": "latency-isr-in-ram-or-flash-tradeoff",
+      "unit": "interrupt-latency",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A Cortex-M4 runs at 168 MHz from flash that needs 5 wait states, with a small instruction cache that can miss. A 20 kHz control interrupt must have very low jitter. Run its code from flash or copy it to SRAM?",
+      "body": "Copy it to zero-wait-state SRAM when jitter matters more than the few hundred bytes of RAM it costs.\n\nFrom flash with a cache, the average speed is excellent, but a cache miss stalls the fetch for several cycles, so the same handler takes a different time on different runs. That variation is jitter. Code in zero-wait-state memory runs in a constant number of cycles.\n\nOther side: flash with a cache needs no RAM and no copy at startup, and its average time is just as good. On some chips code in RAM is fetched over the system bus and contends with data and DMA traffic, so measure before assuming it is faster.\n\nTip: put the handler, and any function it calls, in a dedicated section (for example `.ramfunc`) that the startup code copies into RAM, the same way it copies `.data`.",
+      "searchQuery": "interrupt handler in RAM vs flash wait states jitter deterministic ramfunc Cortex-M",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §8.3 Interrupt latency and exception handling optimization (§8.3.1–8.3.6)"
+      ]
+    },
+    {
+      "id": "timers-systick-definition",
+      "unit": "timers-systick",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **SysTick** on a Cortex-M3/M4, and what is a **tick**?",
+      "body": "A 24-bit down-counter inside the core that counts core-clock cycles (or a slower reference clock, if selected), reloads from `LOAD` when it reaches 0 and can raise exception 15 (`SysTick_Handler`); one **tick** is one such period, the unit of the system's time base.\n\nBecause it counts from `LOAD` down to 0 and then reloads, one period lasts `LOAD + 1` cycles. The registers are `CTRL` (enable, interrupt enable, clock source, COUNT flag), `LOAD` (reload value), `VAL` (current value) and `CALIB`.\n\nExample: the largest `LOAD` is `0xFFFFFF`, so the longest period is $2^{24}$ = 16,777,216 cycles, which is about 99.9 ms at 168 MHz.\n\nWhy it matters: SysTick is the same, at the same address, on every Cortex-M that has one (it is optional on some cores, such as the M0 and M0+, so check the datasheet), so an RTOS or a millisecond counter written for it works across vendors.",
+      "searchQuery": "SysTick timer Cortex-M 24-bit down counter reload tick exception 15",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §9.5 The SysTick timer"
+      ]
+    },
+    {
+      "id": "timers-hardware-timer-definition",
+      "unit": "timers-systick",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **hardware timer**, and what do its **prescaler (PSC)** and **auto-reload register (ARR)** do?",
+      "body": "A counter in a peripheral that counts clock pulses by itself, without CPU instructions: the prescaler divides the input clock by PSC + 1, and the counter counts up to ARR, wraps to 0 and raises an **update event**.\n\nThe wrap past ARR is the **timer overflow**. The update event can set a flag, raise an interrupt or trigger a DMA transfer. Each timer also has channels. With **output compare**, a match between the counter and a compare register changes a pin or raises an event. With **input capture**, an edge on a pin copies the counter value into a capture register.\n\nExample: with a 1 MHz counter clock (after the prescaler) and ARR = 999, the counter runs 0 to 999 and the update event comes every 1,000 counts, which is 1 ms.\n\nWatch out: a new PSC value takes effect only at the next update event. Writing the `UG` bit of `TIMx_EGR` forces an update so the value loads at once (on STM32 timers).",
+      "searchQuery": "hardware timer prescaler auto-reload update event overflow output compare input capture",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Arm Education, Embedded Systems Essentials with Arm: Get Started with the micro:bit (Timers and PWM Output)"
+      ]
+    },
+    {
+      "id": "timers-update-frequency-formula",
+      "unit": "timers-systick",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "For an up-counting timer that counts from 0 to ARR, with input clock $f_{clk}$ into the prescaler, what is the update-event frequency $f_{update}$ in terms of PSC and ARR?",
+      "body": "$$f_{update} = \\frac{f_{clk}}{(\\mathrm{PSC}+1)(\\mathrm{ARR}+1)}$$\n\nThe prescaler divides the clock by PSC + 1. The counter then takes ARR + 1 counts to go from 0 through ARR and wrap, because it includes the value 0 and the value ARR.\n\nExample: $f_{clk} = 84$ MHz, PSC = 8399, ARR = 9999 gives $84\\,\\mathrm{MHz}/(8400 \\times 10000) = 1$ Hz.\n\nWatch out: the \"+1\" terms are the classic off-by-one. Writing the target count itself into the register gives a timer that is slightly too slow. Also, PSC and ARR are limited by their register width (16 bits on most timers), and the formula is for up-counting: in center-aligned (up-down) counting, one full up-and-down cycle takes 2 × ARR counts.",
+      "searchQuery": "timer update frequency formula prescaler PSC+1 ARR+1 clock",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ]
+    },
+    {
+      "id": "timers-systick-registers-code",
+      "unit": "timers-systick",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On an STM32F4 with a 48 MHz core clock, SysTick's other clock source, the reference clock, is the core clock divided by 8. In `CTRL`, bit 0 enables the counter, bit 1 enables the interrupt and bit 2 selects the core clock instead of the reference clock. How often does `SysTick_Handler` run after this code?\n\n```c\nSysTick->LOAD = 48000u - 1u;\nSysTick->VAL  = 0u;\nSysTick->CTRL = 0x3u;\n```",
+      "body": "Every 8 ms (125 Hz).\n\n`CTRL = 0x3` sets the enable and interrupt-enable bits but leaves bit 2 clear, so SysTick counts the reference clock, $48\\,\\mathrm{MHz}/8 = 6$ MHz. One period is `LOAD + 1` = 48,000 counts, which takes $48000/6\\,\\mathrm{MHz} = 8$ ms.\n\nWith `CTRL = 0x7` the same `LOAD` gives the intended 1 ms tick. That is what CMSIS `SysTick_Config(SystemCoreClock / 1000)` writes: `ticks - 1` into `LOAD`, the lowest priority for SysTick, 0 into `VAL` and all three bits into `CTRL`.\n\nWatch out: the reference clock is chosen by the chip maker (the core clock divided by 8 on an STM32F4), so check the reference manual before leaving bit 2 clear. The other classic slip is `LOAD = 48000` instead of `48000 - 1`, which makes every period one count too long.",
+      "searchQuery": "SysTick CTRL CLKSOURCE bit reference clock HCLK divided by 8 STM32F4",
+      "refs": [
+        "Yiu, Cortex-M3/M4 3e §9.5 The SysTick timer",
+        "RM0090 (STM32F405/407/415/417 reference manual), RCC chapter (clock tree)"
+      ]
+    },
+    {
+      "id": "timers-elapsed-wraparound-code",
+      "unit": "timers-systick",
+      "kind": "code",
+      "difficulty": 4,
+      "answer": "5",
+      "title": "`uint32_t` is 32 bits. A free-running millisecond counter wraps from `0xFFFFFFFF` to 0. How many milliseconds has this code measured, and what does it print?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n    uint32_t start = 0xFFFFFFFEu;\n    uint32_t now   = 3u;\n    printf(\"%u\\n\", (unsigned)(now - start));\n    return 0;\n}\n```",
+      "body": "5\n\nUnsigned subtraction wraps modulo $2^{32}$, so $3 - \\mathtt{0xFFFFFFFE} = 5$ even though `now` is numerically smaller than `start`. The counter went 0xFFFFFFFE, 0xFFFFFFFF, 0, 1, 2, 3: five steps.\n\nRule: always compute elapsed time as `(uint32_t)(now - start)` and compare that with the timeout, as in `while ((uint32_t)(now - start) < 100u)`. This stays correct across a wrap as long as the interval is shorter than the counter's full range (a 32-bit millisecond counter wraps after about 49.7 days).\n\nWatch out: `now >= start + timeout` breaks at the wrap, because `start + timeout` overflows. With 16-bit counters, C promotes the operands to `int`, so cast the result back: `(uint16_t)(now - start)`.",
+      "searchQuery": "unsigned subtraction counter wrap-around elapsed time millisecond tick overflow",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ]
+    },
+    {
+      "id": "timers-input-capture-width-code",
+      "unit": "timers-systick",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A 16-bit timer free-runs from 0 to 65535 at 1 MHz (1 µs per count). Input capture latches the counter on each edge of a pulse: the rising edge gives 65000 and the falling edge gives 1000, after one wrap. What does this print, in µs?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n    uint16_t rise = 65000u, fall = 1000u;\n    uint16_t width = (uint16_t)(fall - rise);\n    printf(\"%u\\n\", (unsigned)width);\n    return 0;\n}\n```",
+      "body": "1536\n\nThe pulse lasted from count 65000 up to 65535, then 0 to 1000: $(65536 - 65000) + 1000 = 1536$ counts, which is 1536 µs. The 16-bit subtraction gives this directly, because $1000 - 65000 \\equiv 1536 \\pmod{65536}$.\n\nWhy it works: the same unsigned-wrap rule as for time stamps. It stays correct as long as the pulse is shorter than one full counter period, here 65.536 ms.\n\nWatch out: for longer pulses you must count the timer's overflows as well (count update events in an interrupt), or slow the timer down with a larger prescaler at the cost of resolution.",
+      "searchQuery": "input capture pulse width measurement 16-bit timer wraparound subtraction",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Valvano, ECE445L (Fall 2026) lectures: input capture"
+      ]
+    },
+    {
+      "id": "timers-psc-arr-for-2khz-problem",
+      "unit": "timers-systick",
+      "kind": "problem",
+      "difficulty": 4,
+      "answer": "499",
+      "title": "A 16-bit timer has a 72 MHz input clock and counts from 0 to ARR. You set PSC = 71 so the counter runs at 1 MHz. What ARR gives update events at exactly 2 kHz?",
+      "body": "499\n\nWith PSC = 71 the counter clock is $72\\,\\mathrm{MHz}/(71+1) = 1$ MHz. A 2 kHz update rate needs a period of 500 counts, so $\\mathrm{ARR} + 1 = 500$ and ARR = 499.\n\nCheck with the formula: $72\\,\\mathrm{MHz}/(72 \\times 500) = 2000$ Hz.\n\nTip: pick PSC first to get a convenient tick (1 MHz makes one count equal 1 µs), then compute ARR. If ARR would exceed 65535, raise PSC. For exact results the clock must divide evenly: here $72\\,\\mathrm{MHz}/(2\\,\\mathrm{kHz}) = 36000 = 72 \\times 500$.",
+      "searchQuery": "timer prescaler auto-reload calculation 72 MHz 2 kHz update frequency",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ]
+    },
+    {
+      "id": "timers-frequency-from-capture-problem",
+      "unit": "timers-systick",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A 16-bit timer free-runs at 1 MHz. Two successive rising edges of an input signal are captured at counts that differ by 2,500 (after handling any wrap). What is the signal's frequency, and how large is the worst-case error from the capture resolution?",
+      "body": "400 Hz, with an error of about ±0.04% (one count out of 2,500).\n\nThe period is 2,500 counts of 1 µs, so 2.5 ms, and $f = 1/2.5\\,\\mathrm{ms} = 400$ Hz. Both captures are rounded down to a whole count, so their difference is off by less than one count either way: about 1 µs out of 2,500 µs, which is $1/2500 = 0.04\\%$.\n\nWatch out: the relative error grows with frequency. A 100 kHz signal has a period of only 10 counts, so the same one-count error is about 10%. Measuring one period works well for low frequencies; for high frequencies count edges over a fixed gate time instead.\n\nTip: a faster timer clock (or a smaller prescaler) shrinks the error in proportion, as long as the period still fits the counter without overflow.",
+      "searchQuery": "frequency measurement input capture period resolution error one count timer",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Valvano, ECE445L (Fall 2026) lectures: input capture"
+      ]
+    },
+    {
+      "id": "timers-input-capture-vs-gpio-irq-tradeoff",
+      "unit": "timers-systick",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "You need to measure pulses of 100 µs to 5 ms on a 100 MHz Cortex-M4 whose other interrupts can delay a handler by up to about 20 µs. Use a GPIO edge interrupt that reads the timer, or the timer's input capture?",
+      "body": "Input capture: the hardware latches the counter at the moment of the edge, so the handler can run late (even 20 µs late) without changing the timestamp.\n\nWith a GPIO interrupt, the counter is read when the handler runs, so the entry latency and its jitter go straight into the measurement. A 20 µs jitter on a 100 µs pulse is a 20% error.\n\nOther side: input capture needs the signal on a pin wired to a timer channel (a fixed alternate function) and uses up a timer channel. A GPIO interrupt works on any pin, and is fine when the required accuracy is much coarser than the worst-case latency, for example timing a 5 ms pulse to within 1%, which is 50 µs.\n\nTip: with input capture you only need the interrupt to read the value before the next edge overwrites it, which is a loose deadline.",
+      "searchQuery": "input capture vs GPIO interrupt pulse width measurement jitter latency timestamp",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Valvano, ECE445L (Fall 2026) lectures: input capture"
+      ]
+    },
+    {
+      "id": "pwm-definition",
+      "unit": "pwm",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **pulse-width modulation (PWM)**, and what do **duty cycle** and **PWM frequency** mean?",
+      "body": "A digital signal that switches between high and low at a fixed frequency (the PWM frequency) while the fraction of each period spent high (the duty cycle) is varied to control the average power or voltage delivered.\n\nWith period $T = 1/f$ and high time $t_{on}$, the duty cycle is $D = t_{on}/T$. If the low level is 0 V, the average voltage is $D \\cdot V_{high}$.\n\nExample: a 3.3 V output at 25% duty averages 0.825 V. A 1 kHz output at 25% duty drives an LED at about a quarter of the average current of full on.\n\nWhy it matters: a pin can only be on or off, but a load that responds slowly (an LED seen by the eye, a motor's inertia, an RC filter) reacts to the average. The switch is either fully on or fully off, so little power is wasted in it.\n\nWatch out: the PWM frequency must be well above the speed at which the load reacts, or you see flicker or feel torque ripple.",
+      "searchQuery": "PWM duty cycle frequency definition average voltage microcontroller",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Valvano, ECE445L (Fall 2026) lectures: DC motors, PWM"
+      ]
+    },
+    {
+      "id": "pwm-duty-ccr-formula",
+      "unit": "pwm",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "For edge-aligned PWM on an up-counting timer in PWM mode 1 (output high while the counter is below the compare value), what is the duty cycle $D$ in terms of CCR and ARR?",
+      "body": "$$D = \\frac{\\mathrm{CCR}}{\\mathrm{ARR}+1}$$\n\nThe **capture/compare register (CCR)** holds the value the counter is compared with. The counter runs 0 to ARR, which is ARR + 1 counts per period, and the output is high while the counter is below CCR, which is CCR counts.\n\nExample: ARR = 999 and CCR = 250 give $D = 250/1000 = 25\\%$. CCR = 0 gives 0%, and CCR = ARR + 1 gives 100%.\n\nWatch out: the formula holds for edge-aligned, up-counting, PWM mode 1 with an active-high output. In PWM mode 2 the output is high when the counter is at or above CCR, so the duty is $1 - \\mathrm{CCR}/(\\mathrm{ARR}+1)$. An inverted output polarity flips it too.",
+      "searchQuery": "PWM duty cycle CCR ARR+1 formula compare register edge-aligned",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Arm Education, Embedded Systems Essentials with Arm: Get Started with the micro:bit (Analog I/O and PWM)"
+      ]
+    },
+    {
+      "id": "pwm-center-aligned-definition",
+      "unit": "pwm",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **center-aligned PWM**, and how does its frequency relate to ARR on an STM32 timer?",
+      "body": "PWM where the counter counts up to ARR and back down again, so each pulse is symmetric about the middle of the period; on STM32 timers the PWM period is 2 × ARR timer clocks, so $f_{PWM} = f_{timer}/(2\\,\\mathrm{ARR})$ with PSC = 0.\n\nThe output switches when the counter crosses the compare value on the way up and again on the way down. The duty is about CCR/ARR (to within one count).\n\nWhy it matters: symmetric pulses of several channels are centered on the same instant, which reduces switching noise in three-phase motor drives, and the counter's peak or valley is a stable moment to trigger an ADC sample. In edge-aligned PWM all pulses start together at the period boundary instead.\n\nWatch out: for the same timer clock and the same PWM frequency, center-aligned mode needs only half the ARR, and each CCR step moves both edges, so it has half as many duty steps: one bit less of resolution.",
+      "searchQuery": "center-aligned PWM up-down counter symmetric pulse STM32 frequency 2 ARR",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Valvano, ECE445L (Fall 2026) lectures: DC motors, PWM"
+      ]
+    },
+    {
+      "id": "pwm-resolution-bits-problem",
+      "unit": "pwm",
+      "kind": "problem",
+      "difficulty": 4,
+      "answer": "11",
+      "title": "A timer is clocked at 72 MHz and runs edge-aligned PWM at 20 kHz (PSC = 0). How many whole bits of duty-cycle resolution does it have?",
+      "body": "11\n\nThe **PWM resolution** is the number of distinct duty steps, which for edge-aligned PWM is ARR + 1. The period is $72\\,\\mathrm{MHz}/20\\,\\mathrm{kHz} = 3600$ counts, so ARR = 3599 and there are 3600 steps. That is $\\log_2 3600 \\approx 11.8$ bits, and since $2^{11} = 2048 \\le 3600 < 4096$, 11 whole bits are available.\n\nEach step is $1/3600 \\approx 0.028\\%$ of the period.\n\nKey idea: resolution in steps equals $f_{timer}/f_{PWM}$. Doubling the PWM frequency costs one bit. For 16 bits at 20 kHz you would need a timer clock of $2^{16} \\times 20\\,\\mathrm{kHz} \\approx 1.31$ GHz.",
+      "searchQuery": "PWM resolution bits timer clock divided by PWM frequency steps",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Arm Education, Embedded Systems Essentials with Arm: Get Started with the micro:bit (Analog I/O and PWM)"
+      ]
+    },
+    {
+      "id": "pwm-h-bridge-code",
+      "unit": "pwm",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "An **H-bridge** motor driver has two inputs wired to timer channels CH1 and CH2 (full scale 1000 counts, ARR = 999): PWM on CH1 with CH2 low drives the motor forward, and the reverse for CH2 with CH1 low. After `motor_set(-25)`, what are CCR1 and CCR2?\n\n```c\nvoid motor_set(int percent) {   /* -100 to 100 */\n    uint32_t duty = (uint32_t)(percent < 0 ? -percent : percent) * 10u;\n    TIM1->CCR1 = percent > 0 ? duty : 0u;\n    TIM1->CCR2 = percent < 0 ? duty : 0u;\n}\n```",
+      "body": "CCR1 = 0 and CCR2 = 250.\n\nThe magnitude 25 becomes $25 \\times 10 = 250$ counts, a 25% duty. Because the percentage is negative, the reverse input gets the PWM and the forward input stays low.\n\nAn H-bridge is four switches arranged in two legs around the motor, so current can be driven through it in either direction. Speed comes from the duty, direction from which input is active.\n\nWatch out: never turn on both switches of one leg at once (shoot-through): it shorts the supply. Use a driver chip with built-in protection. What the bridge does during the off part of the PWM (coast or brake) depends on the chip, so read its datasheet.",
+      "searchQuery": "H-bridge motor driver PWM direction speed two timer channels forward reverse",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: DC motors, PWM",
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ]
+    },
+    {
+      "id": "pwm-servo-pulse-code",
+      "unit": "pwm",
+      "kind": "code",
+      "difficulty": 4,
+      "answer": "1500",
+      "title": "A hobby servo expects a pulse every 20 ms (50 Hz) whose width, 1 to 2 ms, sets the angle. The timer counts at 1 MHz with ARR = 19999. What does `servo_ccr(90)` return?\n\n```c\nuint32_t servo_ccr(uint32_t angle_deg)   /* 0 to 180 */\n{\n    return 1000u + (angle_deg * 1000u) / 180u;\n}\n```",
+      "body": "1500\n\nAt 1 MHz one count is 1 µs, so ARR = 19999 gives a 20,000 µs period (50 Hz). The function maps 0° to 1000 counts (1.0 ms) and 180° to 2000 counts (2.0 ms). At 90°: $1000 + 90 \\times 1000/180 = 1500$, a 1.5 ms **servo pulse**, the usual center position.\n\nThe duty here is only $1500/20000 = 7.5\\%$: for a servo, the information is the pulse width, not the average voltage.\n\nWatch out: the 1–2 ms range is the nominal one. Many servos accept a wider range, and driving one past its mechanical stops makes it buzz and draw heavy current, so check the datasheet. The servo also needs the pulses to keep repeating to hold its position.",
+      "searchQuery": "hobby servo PWM 50 Hz 1 ms 2 ms pulse width angle timer compare value",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: DC motors, PWM",
+        "Valvano, ECE445L (Fall 2026) lectures: BLDC, servo and stepper motors"
+      ]
+    },
+    {
+      "id": "pwm-rc-filter-ripple-problem",
+      "unit": "pwm",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A 3.3 V PWM output at 20 kHz and 25% duty (0 V low) drives an unloaded RC low-pass filter with R = 10 kΩ and C = 100 nF. What is the steady-state DC output, and the peak-to-peak ripple (to the nearest mV)?",
+      "body": "0.825 V DC, with about 31 mV peak-to-peak ripple.\n\nThe DC output is the average: $0.25 \\times 3.3 = 0.825$ V. The time constant is $\\tau = RC = 1$ ms, much longer than the 50 µs period, so the output barely moves within one period and rises and falls in nearly straight lines. The ripple is about $V \\cdot D(1-D)\\,T/\\tau = 3.3 \\times 0.25 \\times 0.75 \\times 50\\,\\mu s / 1\\,ms \\approx 31$ mV (the exact exponential formula gives 30.94 mV).\n\nThe cutoff is $f_c = 1/(2\\pi RC) \\approx 159$ Hz, about 125 times lower than the PWM frequency.\n\nWatch out: the output impedance of this filter is 10 kΩ at DC, so any load that draws current pulls the DC level down (the loading effect). Buffer it with an op-amp follower. For a given filter the ripple falls in proportion as $f_{PWM}$ rises, which is a reason to use a high PWM frequency.",
+      "searchQuery": "PWM RC low-pass filter analog output ripple duty cycle time constant calculation",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)",
+        "Harris & Harris, DDCA RISC-V ed., ch. 9 (Embedded I/O Systems, online chapter)"
+      ]
+    },
+    {
+      "id": "pwm-frequency-choice-tradeoff",
+      "unit": "pwm",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A small brushed 12 V DC motor is driven through a MOSFET H-bridge from an 84 MHz timer. Should the PWM run near 1 kHz or near 20 kHz?",
+      "body": "Near 20 kHz, when quiet operation matters and the driver and MOSFETs can switch that fast without overheating.\n\nAt around 1 kHz the motor windings and the rotor vibrate at an audible frequency, giving an annoying whine. At 20 kHz the switching is above hearing, and the motor's inductance smooths the current better, so there is less ripple current and torque ripple. Resolution is still ample: $84\\,\\mathrm{MHz}/20\\,\\mathrm{kHz} = 4200$ steps (about 12 bits).\n\nOther side: every switching edge wastes some energy in the MOSFETs, so switching loss grows in proportion to the frequency. A low frequency such as 1 kHz has less switching loss and less EMI, and more duty resolution than a motor needs (42,000 steps on a 16-bit timer with PSC = 1), so it suits applications where the whine does not matter.\n\nTip: very high frequencies bring diminishing returns, because the driver's rise and fall times and its dead time (a short gap with both switches of a leg off, which prevents shoot-through) start to eat into the shortest usable pulse.",
+      "searchQuery": "choose PWM frequency motor audible noise switching loss resolution trade-off 20 kHz",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: DC motors, PWM",
+        "White, Making Embedded Systems 2e, ch. 4 (Outputs, Inputs, and Timers)"
+      ]
+    },
+    {
+      "id": "dma-channel-configuration-definition",
+      "unit": "dma-basics",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What does a **DMA channel** (called a **stream** on an STM32F4) need to be told before it can run?",
+      "body": "A source address, a destination address, a transfer count (the number of data items), whether each address increments after every item, and the data width of each item.\n\nThe direction says which side is the source: peripheral-to-memory (for example ADC results into an array), memory-to-peripheral (a buffer out to a UART) or memory-to-memory. On an STM32F4 you give a peripheral address, a memory address and a direction field. After every item the controller adds the item size to each address that is set to **increment**, and decrements the count. At zero the transfer is complete, and the channel stops (or restarts in circular mode).\n\nExample: ADC samples into an array. The source is the ADC data register (address fixed, no increment), the destination is the buffer (increment), the count is 64 and the width is 16 bits.\n\nWatch out: the **transfer count** counts items, not bytes. A count of 64 with 16-bit items moves 128 bytes, so the buffer must hold that many.",
+      "searchQuery": "DMA channel configuration source destination transfer count address increment data width",
+      "refs": [
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)",
+        "RM0090 (STM32F405/407/415/417 reference manual), DMA controller chapter"
+      ]
+    },
+    {
+      "id": "dma-request-definition",
+      "unit": "dma-basics",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **DMA request**, and how does a stream know which peripheral to serve?",
+      "body": "A signal from a peripheral that it has a data item ready or room for the next one (for example ADC conversion finished, UART byte received or UART transmit register empty); each stream listens to one request, chosen from a fixed set wired to that stream.\n\nOn an STM32F4 each stream can listen to one of 8 request channels, chosen in the `CHSEL` field of its control register, and the reference manual's mapping table says which peripheral is on which stream and channel. For example, ADC1 can use DMA2 stream 0, channel 0, and USART2's receiver is on DMA1 stream 5, channel 4.\n\nThe peripheral must also be told to generate requests, with a bit such as `ADC_CR2_DMA` or `USART_CR3_DMAR`. The CPU then plays no part in each transfer.\n\nWatch out: a wrong stream/channel pair is silent. The stream is enabled, but the requests of your peripheral never reach it and the count never moves.",
+      "searchQuery": "DMA request line peripheral trigger stream channel mapping STM32 CHSEL",
+      "refs": [
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)",
+        "RM0090 (STM32F405/407/415/417 reference manual), DMA controller chapter"
+      ]
+    },
+    {
+      "id": "dma-bus-arbitration-concept",
+      "unit": "dma-basics",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What happens when the CPU and a DMA channel want the same memory at the same time, and how are DMA channels ranked against each other?",
+      "body": "The bus matrix's **bus arbitration** lets only one master through at a time (often in round-robin order), so the other waits at least a cycle; and among DMA channels, a software priority level decides, then the lower stream number wins ties.\n\nDMA does not make memory free; it takes bandwidth. The CPU stalls only when it needs the same memory (the same bus slave) as an active DMA transfer in that cycle, and a heavy transfer can therefore lengthen interrupt latency by a few cycles.\n\nOn an STM32F4 the DMA controller has four software priority levels (low, medium, high, very high) per stream. Streams of equal level are ordered by stream number, lower first.\n\nTip: put DMA buffers in a different RAM block from the data the CPU uses most (on STM32F4, SRAM1 vs SRAM2 are different slaves), so they rarely collide.",
+      "searchQuery": "DMA bus arbitration CPU contention bus matrix round-robin DMA channel priority",
+      "refs": [
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)",
+        "RM0090 (STM32F405/407/415/417 reference manual), DMA controller chapter"
+      ]
+    },
+    {
+      "id": "dma-adc-memory-increment-code",
+      "unit": "dma-basics",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On an STM32F407, ADC1 requests go to DMA2 stream 0, channel 0 (so `CHSEL` = 0 and the direction bits are 0, peripheral-to-memory). The transfer runs, but all 64 samples end up in `buf[0]`. Which flag is missing from the `CR` write?\n\n```c\nstatic uint16_t buf[64];\n\nvoid adc_dma_start(void)\n{\n    DMA2_Stream0->PAR  = (uint32_t)&ADC1->DR;\n    DMA2_Stream0->M0AR = (uint32_t)buf;\n    DMA2_Stream0->NDTR = 64;\n    DMA2_Stream0->CR   = DMA_SxCR_PSIZE_0 | DMA_SxCR_MSIZE_0 | DMA_SxCR_EN;\n}\n```",
+      "body": "`DMA_SxCR_MINC`: memory address increment.\n\nWithout it the destination address stays at `buf` after every sample, so each sample overwrites the previous one. The peripheral side correctly has no increment flag (`PINC`), because the ADC data register is always at the same address.\n\nThe other bits: `PSIZE_0` and `MSIZE_0` select 16-bit items on both sides. `EN` starts the stream. The other fields can be changed only while the stream is disabled, so set them before or in the same write as `EN`, never after.\n\nWatch out: the item width on both sides must match the buffer's element type (here `uint16_t`). A mismatch moves the wrong number of bytes or packs the data in a way you did not expect.",
+      "searchQuery": "STM32 DMA ADC memory increment MINC buffer overwrite buf[0] peripheral to memory",
+      "refs": [
+        "RM0090 (STM32F405/407/415/417 reference manual), DMA controller chapter",
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)"
+      ]
+    },
+    {
+      "id": "dma-transfer-complete-error-code",
+      "unit": "dma-basics",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On an STM32F407 the stream-0 interrupt flags are in `DMA2->LISR` (read-only status), and writing 1 to a bit of `DMA2->LIFCR` clears the matching flag. What goes wrong if the two `LIFCR` writes are removed from this handler?\n\n```c\nvoid DMA2_Stream0_IRQHandler(void)\n{\n    uint32_t isr = DMA2->LISR;\n    if (isr & DMA_LISR_TEIF0) { DMA2->LIFCR = DMA_LIFCR_CTEIF0; error_count++; }\n    if (isr & DMA_LISR_TCIF0) { DMA2->LIFCR = DMA_LIFCR_CTCIF0; samples_ready = 1; }\n}\n```",
+      "body": "The flags stay set, so the interrupt fires again as soon as the handler returns and the handler runs endlessly.\n\nThe **transfer-complete interrupt** (TCIF) is raised when the count reaches 0; the transfer error flag (TEIF) is raised on a bus error. These flags are status bits that software cannot write directly. Each one is cleared by writing 1 to its own bit in the clear register.\n\nNote that this handler reads `LISR` once and then acts on the copy, and clears only the flags it handled. Both interrupts also have to be enabled in the stream's control register (`TCIE`, `TEIE`) and in the NVIC.\n\nWatch out: on a transfer error the hardware disables the stream. Recovering means clearing the flag, reconfiguring the stream and enabling it again, not just carrying on.",
+      "searchQuery": "DMA transfer complete interrupt clear flag LIFCR transfer error STM32 handler",
+      "refs": [
+        "RM0090 (STM32F405/407/415/417 reference manual), DMA controller chapter",
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)"
+      ]
+    },
+    {
+      "id": "dma-cache-clean-before-tx-code",
+      "unit": "dma-basics",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On a Cortex-M7 with the data cache enabled, DMA reads `tx` to send it out. The receiver gets stale bytes. Which CMSIS call belongs at the comment?\n\n```c\nstatic uint8_t tx[64] __attribute__((aligned(32)));\n\nvoid send(void)\n{\n    fill(tx);\n    /* ??? */\n    start_dma_tx(tx, sizeof tx);\n}\n```",
+      "body": "`SCB_CleanDCache_by_Addr((uint32_t *)tx, sizeof tx);`\n\nThe CPU's writes may still sit in the data cache (a write-back cache), while the DMA reads main RAM directly. **Cache coherency** means the cache and RAM agree; here they don't. Cleaning writes the dirty cache lines back to RAM so the DMA reads the new bytes.\n\nThe opposite direction is needed after a DMA receive: call `SCB_InvalidateDCache_by_Addr()` before the CPU reads the buffer, so it fetches the DMA's data from RAM instead of old cached copies.\n\nWatch out: the Cortex-M7's cache line is 32 bytes. Align the buffer to 32 bytes and make its size a multiple of 32. Otherwise an invalidate also discards neighboring variables' unwritten changes that share a line.",
+      "searchQuery": "Cortex-M7 DMA cache clean invalidate SCB_CleanDCache_by_Addr buffer alignment 32 bytes",
+      "refs": [
+        "Arm CMSIS-Core documentation: Cache Functions (SCB_CleanDCache_by_Addr, SCB_InvalidateDCache_by_Addr)",
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)"
+      ]
+    },
+    {
+      "id": "dma-vs-isr-per-byte-tradeoff",
+      "unit": "dma-basics",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A UART receives at 921,600 baud (8N1) on a 100 MHz Cortex-M4. Assume an interrupt per byte costs about 100 cycles, including entry, handler and return. Use a per-byte interrupt or DMA?",
+      "body": "DMA: the interrupt-per-byte approach would eat about 9% of the CPU just to move bytes.\n\nNumbers: 8N1 uses 10 bits per byte, so $921600/10 = 92{,}160$ bytes/s. At about 100 cycles each that is $92160 \\times 100 = 9.2 \\times 10^6$ cycles/s, 9.2% of 100 MHz, plus a hit to the latency of every other interrupt. With DMA, the controller moves the bytes into a buffer and the CPU is interrupted once per block, or when the line goes idle.\n\nOther side: at 9,600 baud the same method costs $960 \\times 100$ cycles/s, about 0.1%, so a simple interrupt handler is fine and avoids the setup, the buffer boundaries and the idle-line handling that DMA needs.\n\nTip: DMA also lets the CPU sleep between blocks, which saves power.",
+      "searchQuery": "DMA vs interrupt per byte UART high baud rate CPU load cycles trade-off",
+      "refs": [
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)",
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ]
+    },
+    {
+      "id": "dma-cacheable-vs-noncacheable-tradeoff",
+      "unit": "dma-basics",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "On a Cortex-M7 with the data cache on, a 4 KiB DMA receive buffer is read once by the CPU after each transfer. Make the buffer non-cacheable with the MPU, or keep it cacheable and invalidate around each transfer?",
+      "body": "Non-cacheable: with the MPU marking the region non-cacheable, DMA and CPU always see the same data, and there is no maintenance code to get wrong.\n\nIf the CPU reads each sample once, the cache helps little, because each line is fetched from RAM once either way. A non-cacheable region costs a slower access per read but nothing else, and no shared cache line can corrupt neighboring data.\n\nOther side: if the CPU processes the buffer many times (several passes of filtering, for example), the cache speeds up the repeated reads a lot. Then keep it cacheable, align the buffer and its size to 32 bytes and invalidate it after each DMA receive and clean it before each DMA send.\n\nWatch out: an MPU region must be a power of two in size (at least 32 bytes) and aligned to its size, so give DMA buffers their own aligned section (here 4 KiB on a 4 KiB boundary); anything else placed there also becomes non-cacheable.",
+      "searchQuery": "Cortex-M7 DMA buffer non-cacheable MPU region vs cache invalidate clean trade-off",
+      "refs": [
+        "Arm CMSIS-Core documentation: Cache Functions (SCB_CleanDCache_by_Addr, SCB_InvalidateDCache_by_Addr)",
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)"
+      ]
+    },
+    {
+      "id": "dbuf-double-buffering-definition",
+      "unit": "dma-double-buffering",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **double buffering** (a **ping-pong buffer**) in a data stream?",
+      "body": "Two buffers used in turns: while the hardware (DMA) fills one, the CPU processes the other, and then the roles swap.\n\nWhy it works: filling and processing overlap in time, so no data is lost while the CPU is busy. The one condition is that processing a buffer must take no longer than filling the other one.\n\nExample: with audio arriving continuously, the DMA writes samples into buffer A. When A is full the DMA moves on to B and signals the CPU, which processes A. When B is full, the roles swap again. This is **streaming**: data flows without a stop.\n\nWatch out: if processing is slower than filling, the DMA reaches a buffer the CPU is still reading and overwrites it. This is a buffer overrun, and it corrupts the data silently.",
+      "searchQuery": "double buffering ping-pong buffer DMA streaming overlap processing and filling",
+      "refs": [
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)",
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ]
+    },
+    {
+      "id": "dbuf-circular-half-transfer-concept",
+      "unit": "dma-double-buffering",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How do **circular DMA** and the **half-transfer interrupt** form a ping-pong buffer from one array?",
+      "body": "In circular mode the DMA reloads its address and count when the count reaches zero, so it keeps writing around one array; the half-transfer interrupt fires when the first half is full and the transfer-complete interrupt when the second half is full, so the two halves act as the ping and the pong.\n\nSequence for an array of $N$ items: the DMA fills items $0$ to $N/2 - 1$ and the half-transfer flag is set, so the CPU processes the first half while the DMA fills the second. When item $N - 1$ has been written the transfer-complete flag is set, the DMA wraps to item 0 and the CPU processes the second half.\n\nOn STM32 DMA, the control register bits are `CIRC` (circular), `HTIE` (half-transfer interrupt enable) and `TCIE` (transfer-complete interrupt enable).\n\nTip: the DMA never stops, so there is no gap between buffers to re-arm it. A non-circular transfer has to be restarted by software after each block, and samples arriving meanwhile are lost.",
+      "searchQuery": "circular DMA half-transfer transfer-complete interrupt ping-pong buffer STM32",
+      "refs": [
+        "RM0090 (STM32F405/407/415/417 reference manual), DMA controller chapter",
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)"
+      ]
+    },
+    {
+      "id": "dbuf-half-pointers-code",
+      "unit": "dma-double-buffering",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Circular DMA writes 512 samples into `buf` and raises the half-transfer (HT) flag in the middle and the transfer-complete (TC) flag at the end. Which pointers replace `A` and `B`?\n\n```c\n#define N 512\nstatic int16_t buf[N];\n\nvoid DMA2_Stream0_IRQHandler(void) {\n    if (DMA2->LISR & DMA_LISR_HTIF0) {\n        DMA2->LIFCR = DMA_LIFCR_CHTIF0;\n        process(A, N / 2);\n    }\n    if (DMA2->LISR & DMA_LISR_TCIF0) {\n        DMA2->LIFCR = DMA_LIFCR_CTCIF0;\n        process(B, N / 2);\n    }\n}\n```",
+      "body": "`A` is `buf` and `B` is `buf + N / 2`.\n\nThe half-transfer flag means the first half (items 0 to 255) has just been completed, and the DMA is now writing the second half. The transfer-complete flag means the second half (items 256 to 511) is done and the DMA has wrapped around to the first.\n\nWatch out: it is easy to swap them. When the half-transfer flag is raised, the half you may touch is the one the DMA just left, not the one it is writing now.\n\nTip: in real firmware `process()` should not run the whole keyword-spotting pipeline inside the handler. Have it store the pointer and set a flag, and let the main loop run feature extraction and inference (deferred processing).",
+      "searchQuery": "DMA half transfer complete callback which half buffer pointer offset ping-pong",
+      "refs": [
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)",
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ]
+    },
+    {
+      "id": "dbuf-ndtr-available-code",
+      "unit": "dma-double-buffering",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A circular UART-receive DMA buffer has `N = 64` bytes. The DMA's remaining-count register `NDTR` reads 40, and the reader's next index is `rd = 50`. How many unread bytes does this print?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\n#define N 64u\nint main(void) {\n    uint32_t ndtr = 40u, rd = 50u;\n    uint32_t wr = N - ndtr;   /* next index the DMA writes */\n    printf(\"%u\\n\", (unsigned)((wr - rd) % N));\n    return 0;\n}\n```",
+      "body": "38\n\n`NDTR` counts down the items still to be transferred in this lap, so the DMA's write index is $\\mathrm{wr} = N - \\mathrm{NDTR} = 24$. The reader is at 50, so the unread bytes run from 50 to 63 (14 bytes) and then from 0 to 23 (24 bytes), which is 38. The unsigned difference does the wrap: $24 - 50 \\equiv 38 \\pmod{64}$.\n\nWatch out: `(wr - rd) % N` is right only because 64 divides $2^{32}$. With N = 100 and the same `wr` = 24 and `rd` = 50, it gives 70 instead of 74. Use `(wr + N - rd) % N` for any N.\n\nWatch out: when `wr == rd` the result is 0, and it can mean \"empty\" or \"the DMA lapped the reader and everything is overwritten\". Poll often enough, or use the half-transfer interrupts, so the DMA cannot lap you.",
+      "searchQuery": "DMA NDTR circular buffer write index unread bytes modulo UART receive",
+      "refs": [
+        "RM0090 (STM32F405/407/415/417 reference manual), DMA controller chapter",
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)"
+      ]
+    },
+    {
+      "id": "dbuf-overrun-detect-code",
+      "unit": "dma-double-buffering",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "`half_ready()` runs from the DMA half/complete interrupts and `main_consumes()` is called when the main loop has finished with a half. What does this print?\n\n```c\n#include <stdio.h>\nstatic int pending, overruns;\nstatic void half_ready(void)    { if (pending) overruns++; pending = 1; }\nstatic void main_consumes(void) { pending = 0; }\nint main(void) {\n    half_ready(); main_consumes();\n    half_ready(); half_ready();\n    main_consumes();\n    half_ready();\n    printf(\"%d\\n\", overruns);\n    return 0;\n}\n```",
+      "body": "1\n\nA **buffer overrun** is when new data arrives before the old data was consumed. In the sequence, the second `half_ready()` of the pair comes while the previous half is still pending, so `overruns` is incremented once. The other calls find `pending` clear.\n\nOn real hardware that moment means the DMA is about to overwrite (or already has overwritten) a half the CPU has not finished with.\n\nRecovery options: count it and drop the stale half, skip a frame to catch up, or fix the cause by making processing faster or the halves longer. Keep the overrun counter visible in your debug output, because overruns are otherwise silent.\n\nKey idea: the deadline for a half is the next half interrupt, because that is when the DMA starts writing into it again. A flag still set at that moment is a cheap and reliable detector.",
+      "searchQuery": "DMA buffer overrun detection pending flag half transfer counter streaming",
+      "refs": [
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)",
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ]
+    },
+    {
+      "id": "dbuf-cpu-load-audio-problem",
+      "unit": "dma-double-buffering",
+      "kind": "problem",
+      "difficulty": 5,
+      "checkpoint": true,
+      "title": "Mono audio is sampled at 16 kHz with 16-bit samples into a circular DMA buffer made of two halves of 320 samples each (one 20 ms **audio frame** per half). Processing one half (features and a keyword-spotting model) takes 14 ms of CPU. What fraction of the CPU does this pipeline use, and does it meet the deadline?",
+      "body": "70%, and yes: each half must be processed within the 20 ms it takes to fill the other half.\n\nA half of 320 samples at 16,000 samples/s takes $320/16000 = 20$ ms to fill, so that is the deadline for processing the other half. The CPU is busy 14 ms of every 20 ms, which is $14/20 = 70\\%$, leaving 6 ms of slack for interrupts and everything else.\n\nIf processing grew past 20 ms, the DMA would start overwriting the half still being read, a buffer overrun, once every frame.\n\nWatch out: the 6 ms of slack is all that is left for everything else. Any interrupt or task that runs while a half is being processed adds to its 14 ms, and the total must still stay under 20 ms.\n\nTip: the audio frame (here 20 ms) is the pipeline's time unit. Choosing it sets the deadline, and with it the maximum allowed processing time.",
+      "searchQuery": "audio frame DMA half buffer processing deadline CPU load keyword spotting 16 kHz",
+      "refs": [
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)",
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ]
+    },
+    {
+      "id": "dbuf-latency-ram-problem",
+      "unit": "dma-double-buffering",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Audio at 16 kHz with 16-bit samples uses ping-pong halves of 512 samples. Processing one half takes 10 ms. What is the worst-case delay from capturing a sample to the end of the processing of the half that holds it, and how much RAM do the two halves use?",
+      "body": "42 ms, using 2,048 bytes.\n\nThe first sample of a half waits for the whole half to fill: $512/16000 = 32$ ms. Processing then takes another 10 ms, so the worst-case delay is $32 + 10 = 42$ ms. (The last sample of the half waits only the 10 ms.) The RAM is $2 \\times 512 \\times 2 = 2048$ bytes.\n\nTrade-off: smaller halves cut the latency and the RAM, but the fixed overhead of each processing round (interrupt, setup, feature windows) is then paid more often, and the deadline per half shrinks. Larger halves do the reverse.\n\nKey idea: the half size sets three things at once: the processing deadline (half length in time), the end-to-end delay (that time plus processing) and the RAM (two halves).",
+      "searchQuery": "ping-pong buffer size latency RAM audio samples half length worst-case delay",
+      "refs": [
+        "Valvano, Vol. 3, ch. 7 (High-Speed Interfacing)",
+        "White, Making Embedded Systems 2e, ch. 7 (Communicating with Peripherals)"
+      ]
+    }
+  ]
+}

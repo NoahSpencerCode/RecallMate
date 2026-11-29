@@ -1,0 +1,198 @@
+{
+  "module": "debug-test-secure-firmware",
+  "checker": "independent checker (Claude)",
+  "verdicts": [
+    {
+      "id": "bench-oscilloscope-rise-time-definition",
+      "verdict": "fixed",
+      "note": "The example was wrong. The I2C spec measures rise time from 30% to 70% of VDD (0.8473 RC), so 4.7 kOhm with 200 pF gives about 0.8 us, inside standard mode's 1 us limit. The 10-90% figure of 2.1 us was compared with a limit defined another way. Now uses 10 kOhm: 4.4 us for 10-90%, 1.7 us for 30-70%, which does exceed 1 us. Checked against TI and Microchip notes that quote UM10204."
+    },
+    {
+      "id": "gdb-halt-freezes-whole-chip-misconception",
+      "verdict": "fixed",
+      "note": "Claimed all time-based code sees a jump after a halt. The core's SysTick stops while the core is halted (Arm generic user guide text, quoted by Microchip). That also contradicted rtos-rtos-aware-debugging, which says a breakpoint stops the tick. The jump now applies only to peripheral timers and the RTC."
+    },
+    {
+      "id": "tz-mpu-trustzone-secure-element-trade-off",
+      "verdict": "fixed",
+      "note": "The MPU answer ('only to keep one trusted task from being corrupted') did not answer the key-protection question. Now: the MPU is enough when everything but a small trusted privileged kernel runs unprivileged, and handlers always run privileged. Replaced 'someone with a probe may reach it', since locked Secure debug blocks a probe, with physical attacks or a debug port left unlocked."
+    },
+    {
+      "id": "tz-mpu-unprivileged-region-code",
+      "verdict": "fixed",
+      "note": "The title called TEX 'texture'; it is the type extension field. The isolation recipe gave the unprivileged task regions only for its stack and data. With the privileged-only background map it also needs a region for its own code, and for any peripheral it drives. Recomputed RASR = 0x13000013."
+    },
+    {
+      "id": "boot-rollback-protection-counter-code",
+      "verdict": "fixed",
+      "note": "Said the counter is raised 'after a new image is confirmed'. MCUboot's loader.c does that only for test swaps; permanent swaps and overwrite-only upgrades raise it right after installing. Softened 'only a counter blocks the downgrade' and 'usually raised only for security fixes', and spelled out OTP."
+    },
+    {
+      "id": "debug-halting-breakpoints-watchpoints",
+      "verdict": "fixed",
+      "note": "'M0+ can have as few as 2 and 1' was not supportable: the M0+ is configurable from 0 to 4 breakpoints and 0 to 2 watchpoints, and real parts have 4/2 or 2/2 (KL25Z). Restated as at most 4 and 2, with some chips having 2 breakpoints. Single-stepping uses the core's step hardware, not a breakpoint; stepping over a call and run-to-cursor plant temporary breakpoints."
+    },
+    {
+      "id": "debug-openocd-gdb-port",
+      "verdict": "fixed",
+      "note": "The pyOCD tip used --target stm32f407vg, but pyOCD's built-in target list has no STM32F407. It needs `pyocd pack install` first. Port 3333 was confirmed in pyOCD's docs."
+    },
+    {
+      "id": "debug-itm-printf-code",
+      "verdict": "fixed",
+      "note": "Said only the debugger can enable ITM. Startup code can also enable the ITM, port 0 and the SWO output. Reworded so that debug tools 'usually' do it."
+    },
+    {
+      "id": "debug-printf-swo-rtt-uart-trade-off",
+      "verdict": "fixed",
+      "note": "'SWO runs in hardware, faster' and 'a lot of log data means SWO' are throughput claims I could not support, and 'UART is the only choice' overclaimed. Now SWO's real advantages: no RAM buffer, hardware timestamps and exception trace. RTT's 1 KiB default up buffer and pyOCD and OpenOCD RTT support were confirmed."
+    },
+    {
+      "id": "gdb-watch-variable-code",
+      "verdict": "fixed",
+      "note": "Said plain 'Watchpoint' means no comparator is free. GDB's manual says it means a hardware watchpoint could not be used for that expression, and that running out of comparators shows only on resume ('Could not insert watchpoint'). Also clarified that the core halts on every write and GDB reports only a changed value."
+    },
+    {
+      "id": "gdb-session-load-code",
+      "verdict": "fixed",
+      "note": "The answer said the other lines 'halt' the core, but `monitor reset halt` resets it too, and the first line starts GDB. Retagged the GDB session from bash to text."
+    },
+    {
+      "id": "gdb-examine-memory-registers-code",
+      "verdict": "fixed",
+      "note": "'Sets pin PA0 high' holds only if PA0 is an output and GPIOA's clock is on; it sets the output bit. Added both conditions. The addresses (0x40020000, ODR 0x14, BSRR 0x18) are correct."
+    },
+    {
+      "id": "fault-addr2line-decode-code",
+      "verdict": "fixed",
+      "note": "Stated that the stacked LR is the return address into the caller. That holds only if the faulting function has not called anything since entry (for example, a leaf function), because any BL overwrites LR. Added that condition."
+    },
+    {
+      "id": "fault-cfsr-layout",
+      "verdict": "fixed",
+      "note": "'Each set bit names one cause' is untrue for MMARVALID and BFARVALID, which only mark an address register as valid. Added the exception. Addresses and bit positions were rechecked."
+    },
+    {
+      "id": "fault-stack-painting-code",
+      "verdict": "fixed",
+      "note": "'If none remain, it has overflowed' was an overclaim: a stack that is exactly full shows the same thing. Now 'used all of its space and has probably overflowed'. Output 160 was recompiled and confirmed."
+    },
+    {
+      "id": "fault-stack-overflow-no-fault-misconception",
+      "verdict": "fixed",
+      "note": "Said any push into the guard sets DACCVIOL, but exception-entry stacking sets MSTKERR. The card also left out Armv8-M's MSPLIM and PSPLIM stack-limit registers (taught in mcu-architecture). It used 'lockup' without defining it. The flip-link claim was checked against its docs: the stack goes below .bss/.data and an overflow hits the RAM boundary, which faults."
+    },
+    {
+      "id": "fault-noinit-crash-record-code",
+      "verdict": "fixed",
+      "note": "'SRAM keeps its contents through a software, watchdog or pin reset' is not universal: some parts can erase all or part of SRAM on reset. Added a check-the-manual condition. Replaced the speculative orphan-section warning with a check of the map file."
+    },
+    {
+      "id": "bench-timing-pin-sample-rate-problem",
+      "verdict": "fixed",
+      "note": "'The 4x end only shows that a pulse exists' overstated it. At 2.7 MS/s the width is still measured, to about +/-25%. The 6.7 MS/s answer was recomputed."
+    },
+    {
+      "id": "bench-logic-analyzer-vs-scope-trade-off",
+      "verdict": "fixed",
+      "note": "Told you to switch to the scope 'when the edges look slow', which an analyzer cannot show. 'These all look fine as clean 0s and 1s' was an overclaim. Now 'can still look clean', because the analyzer's threshold differs from the chip's."
+    },
+    {
+      "id": "bench-scope-ground-lead-trade-off",
+      "verdict": "fixed",
+      "note": "Listed a 1 kHz PWM as a slow signal that is safe with a long ground lead, which credits ringing to the wrong cause. Ringing depends on edge speed, and a GPIO PWM has fast edges. The long lead is fine only when you need frequency and duty cycle. The LC math was recomputed."
+    },
+    {
+      "id": "test-unit-test-harness-unity",
+      "verdict": "fixed",
+      "note": "Said Unity is 'a single unity.c and unity.h'. Unity's README says the core is one C file and a pair of headers (unity.h and unity_internals.h)."
+    },
+    {
+      "id": "test-double-link-seam",
+      "verdict": "fixed",
+      "note": "The mock was defined as something that records calls, which is a spy in the usual taxonomy. Reworded neutrally: a mock lets the test check which calls were made and with which arguments."
+    },
+    {
+      "id": "test-fake-flash-erase-code",
+      "verdict": "fixed",
+      "note": "'Real flash behaves like this too' is true of raw NOR flash, but many MCU flash controllers refuse to program a location that is not erased and set an error flag (STM32 PGERR/PROGERR). Added that. Output 00 was recompiled and confirmed."
+    },
+    {
+      "id": "test-tdd-ring-buffer-code",
+      "verdict": "fixed",
+      "note": "Suggested free-running indices with full meaning head - tail == N, without the condition it needs: N must be a power of two so that head % N stays right when the unsigned index wraps. Output 3 was recompiled and confirmed."
+    },
+    {
+      "id": "test-ci-exit-code-code",
+      "verdict": "fixed",
+      "note": "The snippet was not compilable: no unity.h and undeclared tests. Added both. CI was defined as 'a server'; it is the practice of a server building and testing every push. Exit status 256 read as 0 was checked in sh."
+    },
+    {
+      "id": "misra-static-analysis-tools",
+      "verdict": "fixed",
+      "note": "Said cppcheck's MISRA add-on 'needs' the rule texts. It runs without them and reports rule numbers; the texts only add wording, since cppcheck cannot ship them. clang-tidy 'needs' compile commands was softened to 'usually reads' compile_commands.json."
+    },
+    {
+      "id": "misra-ignored-return-value-code",
+      "verdict": "fixed",
+      "note": "The 'compliant version' returned early in two places, which breaks MISRA C:2023 advisory Rule 15.5 (single point of exit, confirmed in MathWorks' MISRA C:2023 reference). Replaced it with a single return of rc. 'A main source' became 'a common source'."
+    },
+    {
+      "id": "misra-dynamic-memory-deviation-trade-off",
+      "verdict": "fixed",
+      "note": "Said a heap 'fails at run time' as if always. Now it 'can' fragment, take a variable time and fail."
+    },
+    {
+      "id": "boot-secure-boot-chain-of-trust",
+      "verdict": "fixed",
+      "note": "Used private key and public key without teaching them; neither appears in the brief or in earlier modules. Added a one-sentence key-pair definition."
+    },
+    {
+      "id": "boot-mcuboot-image-slots-ota",
+      "verdict": "fixed",
+      "note": "Called the hash and signature a 'signed trailer'. MCUboot's design docs call it the TLV area and keep 'image trailer' for the status data at the end of the slot, which card boot-flash-two-slots-problem uses. Also stated that primary-runs is the usual layout, since direct-XIP and RAM-load modes differ."
+    },
+    {
+      "id": "boot-swap-overwrite-confirm",
+      "verdict": "fixed",
+      "note": "Said a swap always restores the old image if the new one is not confirmed. That holds only for a test upgrade; a permanent request (boot_set_pending(1)) is never reverted, per bootutil_public.h. Added the condition. boot_set_confirmed() was confirmed in the current header."
+    },
+    {
+      "id": "boot-imgtool-header-size-code",
+      "verdict": "fixed",
+      "note": "'The linker script leaves the gap' is misleading: an objcopy .bin does not contain an unlinked gap. imgtool's docs say Zephyr's build prepends the zeroed header, or you use --pad-header. Replaced 'trailer' with TLV records. Stated that 0x200 suits a vector table of up to 128 entries, and defined hardware security module."
+    },
+    {
+      "id": "boot-flash-two-slots-problem",
+      "verdict": "fixed",
+      "note": "Said the image is under 488 KiB only because of the trailer. The header and the TLV records take space too. Arithmetic and the MCUboot wear formula num_upgrades = cycles / (image/scratch) were confirmed in the design docs: 328 and 82."
+    },
+    {
+      "id": "tz-trustzone-m-secure-nonsecure",
+      "verdict": "fixed",
+      "note": "Presented TrustZone-M as simply 'part of Armv8-M'. It is an optional security extension, so an Armv8-M chip can lack it. 'Must rely on the MPU or a secure element' left out vendor-specific protection."
+    },
+    {
+      "id": "tz-sau-idau-attribution",
+      "verdict": "fixed",
+      "note": "Never expanded IDAU, and called it 'fixed by the chip designer', though some chips (SAM L11) set it from fuses at boot. The tip's reason was wrong: peripherals are memory-mapped, so the SAU covers their addresses. Extra controllers are needed because the SAU and IDAU police only CPU accesses, not DMA (ST AN5347)."
+    },
+    {
+      "id": "tz-cmse-entry-veneer-code",
+      "verdict": "fixed",
+      "note": "'Secure code runs with more privilege' conflates the security state with privilege; now 'can reach memory its caller cannot'. Recompiled with clang -mcmse for Cortex-M33: the output has __acle_se_secure_sign, BXNS and register clearing. Added that the linker builds the veneer."
+    },
+    {
+      "id": "tz-tfm-key-isolation",
+      "verdict": "fixed",
+      "note": "Used PSA and attestation without defining them; neither is in the taught-terms list. Added a short definition of each."
+    }
+  ],
+  "summary": {
+    "reviewed": 50,
+    "ok": 13,
+    "fixed": 37,
+    "dropped": 0,
+    "added": 0
+  }
+}

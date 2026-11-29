@@ -1,0 +1,199 @@
+{
+  "module": "peripherals-connectivity",
+  "checker": "independent checker (Claude)",
+  "verdicts": [
+    {
+      "id": "periph-uart-rx-ring-buffer-code",
+      "verdict": "dropped",
+      "note": "Repeated earlier cards: N-1 capacity (dsa-ring-full-empty-problem) and the one-producer/one-consumer no-masking idea (dsa-spsc-ring-buffer-isr, isr-shared-counter-ring-code). Replaced by periph-uart-rx-isr-full-buffer-code, which covers the same objective with a UART-specific bug: a handler that skips the DR read when the buffer is full leaves RXNE set and locks the firmware in the interrupt. Compiled for host and Thumb, and a host model confirmed the lock-up and the fix."
+    },
+    {
+      "id": "periph-uart-tx-volatile-code",
+      "verdict": "dropped",
+      "note": "Fourth copy of the missing-volatile polling loop (m-code-polling-loop-fix, m-optimiser-assumes-memory-private, os-polling-uart-volatile). Replaced by periph-uart-tx-complete-rs485-code: switching an RS-485 transceiver back to receive on TXE instead of TC cuts off the last two bytes. Its old watch-out is now the lesson. STM32F4 TXE bit 7 and TC bit 6 checked, compiled for host and Thumb."
+    },
+    {
+      "id": "periph-timeout-wraparound-code",
+      "verdict": "dropped",
+      "note": "Repeated timers-elapsed-wraparound-code, whose watch-out already teaches the now >= start + timeout wrap bug. It also claimed the subtraction needs a timeout below 2^31, which is a condition of the signed-deadline form, not this one. Replaced by periph-timeout-recheck-after-deadline-code (false timeout when the waiter is delayed past the deadline; check the condition once more, as Linux read_poll_timeout does). Ran it: -1, 0 with the fix, -1 for a dead device."
+    },
+    {
+      "id": "periph-uart-baud-tolerance-problem",
+      "verdict": "fixed",
+      "note": "Difficulty 4 was outside the UART band [3, 3]. The 8N1 0.5/9.5 derivation was already in mcu-rc-vs-crystal-tradeoff, so it now asks for 8E1 (about 4.8%) and compares with 8N1. The tip said two stop bits tighten the tolerance, but STM32 and many receivers check only the first stop bit. 'Both ends' errors add' was given as a reason the limit is below 5%, but that 5% is already the combined mismatch. Added STM32's 3-4% figure for 11-bit frames. Moved ahead of the divisor card, which relies on it."
+    },
+    {
+      "id": "periph-uart-baud-divisor-problem",
+      "verdict": "fixed",
+      "note": "Said 3.5% is 'most of the error budget', which contradicts the tolerance card's 2-3% rule of thumb: it exceeds it. Also pointed forward to a later card. Now says it is over the safe budget before the other end's error adds, and points to the previous card."
+    },
+    {
+      "id": "periph-spi-bitbang-mode-code",
+      "verdict": "fixed",
+      "note": "Snippet was 17 lines (limit 15); shortened and re-run (0xA5). The watch-out was backwards: an undelayed loop is too fast for slow devices, not suitable only for them. Reworded the mode 0 key idea: the peripheral puts its first bit on MISO when CS falls."
+    },
+    {
+      "id": "periph-i2c-speed-modes-tradeoff",
+      "verdict": "fixed",
+      "note": "The answer's only electrical condition was 'capacitance under 400 pF'. The pull-up card shows Fast-mode fails at 400 pF and 3.3 V with 3 mA sinks, so the condition is now that the pull-ups meet the 300 ns rise time. 'Fm+ targets must sink 20 mA' became 'must be able to sink'. Rise times checked: 1000, 300 and 120 ns."
+    },
+    {
+      "id": "periph-can-frame-time-numbers",
+      "verdict": "fixed",
+      "note": "'At most about 3,700 frames per second' was backwards. 3,700 is the worst-case-stuffing figure, so it is the minimum, and about 4,500 fit with no stuffing. 108 bits, 24 stuff bits and 135 with intermission were checked against Vector and Linux CAN sources."
+    },
+    {
+      "id": "periph-can-vs-canfd-tradeoff",
+      "verdict": "fixed",
+      "note": "'A bus is either all FD-capable or classic only' was wrong: mixed buses work with classic frames only, and FD-tolerant classic nodes exist. '648 bits plus 6 arbitrations' implied extra bits, but arbitration is inside the 108. Data-phase 2-5 Mbit/s checked."
+    },
+    {
+      "id": "periph-ble-gatt-service-characteristic",
+      "verdict": "fixed",
+      "note": "Said notify saves energy because 'the radio only wakes when there is something new'. In a BLE connection both sides wake at every connection event anyway. The saving is one packet instead of a read request plus a response, and no exchanges for values that have not changed."
+    },
+    {
+      "id": "periph-ble-heart-rate-pack-code",
+      "verdict": "fixed",
+      "note": "Attributed this packing to the Zephyr sample. Zephyr's hrs.c always sends flags 0x06 (contact supported and detected) and the 8-bit format, so 72 bpm is 06 48 there. Also said the sensor-contact bits announce extra fields, but only bits 3 and 4 do. Little-endian now scoped to standard characteristics. Added the hrs.c ref and asOf."
+    },
+    {
+      "id": "periph-wireless-choice-tradeoff",
+      "verdict": "fixed",
+      "note": "LoRaWAN EU868 rates start at 250 bit/s (DR0), not 0.3 kbit/s, which matches the cited regional parameters (TTN table). Stated the band, typical ranges and BLE's long-range modes. The watch-out said a node 2 km away 'needs Wi-Fi' for updates, but Wi-Fi cannot reach it; reworded. 'Coin-cell' became 'battery-powered' because LoRa transmit current is hard for a coin cell. asOf updated."
+    },
+    {
+      "id": "periph-ble-roles-advertising",
+      "verdict": "fixed",
+      "note": "The 7.5 ms minimum connection interval is out of date: Bluetooth 6.2 (Nov 2025) adds optional shorter intervals down to 375 µs, checked on bluetooth.com. 31 bytes is advertising data, not the whole payload. Added the long-range modes, a ref and asOf."
+    },
+    {
+      "id": "periph-i2s-signals-definition",
+      "verdict": "fixed",
+      "note": "'The sender normally generates both clocks' is wrong: the I2S controller may be the transmitter, the receiver or a third device, and an MCU reading a microphone is the receiver. WS 'toggling once per sample period' really makes one full cycle per sample. Word-select timing made precise."
+    },
+    {
+      "id": "periph-polling-interrupt-dma-tradeoff",
+      "verdict": "fixed",
+      "note": "'A sample every 31 µs per channel' was wrong: each channel gets one every 62.5 µs, and 31 µs is the rate counting both channels."
+    },
+    {
+      "id": "periph-usb-tinyusb-task-code",
+      "verdict": "fixed",
+      "note": "The comment said board_init() starts the USB stack. In TinyUSB, board_init() sets clocks and pins, and tusb_init() starts the stack (checked in cdc_msc main.c and tusb.h), so tusb_init() was added. 'Flushed when the FIFO fills' was wrong: tu_edpt_stream_write sends once a full packet is queued. Excerpt note now names the config header and descriptors. Syntax-checked against a mock header only. asOf added."
+    },
+    {
+      "id": "periph-i2c-stuck-bus-problem",
+      "verdict": "fixed",
+      "note": "The prompt asks two things but the answer line gave only the recovery; it now also says how missing pull-ups look. SCL is pulsed as an open-drain output. The 'unpowered device' cause under 'both lines high' contradicted the previous bullet, where an unpowered device pulls the lines low; changed to a target held in reset."
+    },
+    {
+      "id": "periph-uart-definition",
+      "verdict": "fixed",
+      "note": "'A 3.3 V pin must not be wired to a 5 V output' left out the exception for 5 V-tolerant pins, a term already taught."
+    },
+    {
+      "id": "periph-sync-vs-async",
+      "verdict": "fixed",
+      "note": "'Re-aligns to a start marker at every byte' and 'clocks must match within a few percent' hold for UART start-stop links only, not for CAN later in this module or USB. Generalized, with the UART as the stated case. 'Any speed' now reads any rate the devices support."
+    },
+    {
+      "id": "periph-duplex-definition",
+      "verdict": "fixed",
+      "note": "The definition made a separate line per direction part of full duplex. That is the usual way, not the definition."
+    },
+    {
+      "id": "periph-rs485-vs-logic-level",
+      "verdict": "fixed",
+      "note": "British 'signalling' (title, body, searchQuery). The 1,200 m figure is an application figure at about 100 kbit/s, not part of the standard (checked in TI and ADI notes). Glossed common-mode range. Modbus RTU is not 'your own protocol'."
+    },
+    {
+      "id": "periph-uart-spi-i2c-choice",
+      "verdict": "fixed",
+      "note": "'About 125 kB/s at best' for I2C overstated it, since ACK clocks take it below that. Now 'at most 125 kB/s before overhead'. 'Usually 115,200 baud to a few Mbit/s' left out the common 9,600 baud."
+    },
+    {
+      "id": "periph-spi-hardware-vs-bitbang",
+      "verdict": "fixed",
+      "note": "'Cannot be run by DMA' overstated it: timer-driven DMA into GPIO registers is possible. Now 'hard to hand off to DMA'."
+    },
+    {
+      "id": "periph-i2c-bus-definition",
+      "verdict": "fixed",
+      "note": "Used 'start condition' a card before it is defined; glossed it. 'The most common I2C bug' was an unsupported superlative."
+    },
+    {
+      "id": "periph-i2c-register-read-trace-code",
+      "verdict": "fixed",
+      "note": "'Stop then start is unsafe on a shared bus' needs more than one controller; many targets alone are fine. Bus sequence and output re-run (0xD0 0xD1)."
+    },
+    {
+      "id": "periph-i2c-bus-scan-code",
+      "verdict": "fixed",
+      "note": "Said all low addresses are for special bus formats and Hs-mode, but 0000 011 is reserved for future use. Reserved table checked (TI SBAA565, ESAcademy)."
+    },
+    {
+      "id": "periph-i2c-pullup-value-problem",
+      "verdict": "fixed",
+      "note": "'Each device must sink at most 3 mA' read as a cap on the device. The 3 mA is what a Fast-mode device is guaranteed to sink at 0.4 V. Numbers recomputed (967 Ω, 3.54 kΩ, 186 ns, 885 Ω)."
+    },
+    {
+      "id": "periph-pcm-sample-rate-definition",
+      "verdict": "fixed",
+      "note": "'Models usually want floats' is not true for the int8 models this profession targets. Made conditional, and fixed the range to -1 to just under +1."
+    },
+    {
+      "id": "periph-pdm-dma-tradeoff",
+      "verdict": "fixed",
+      "note": "The answer assumed the hardware decimates, but the card's own other side allows software filtering. The answer line no longer assumes it."
+    },
+    {
+      "id": "periph-can-physical-layer",
+      "verdict": "fixed",
+      "note": "120 Ω at each end applies to high-speed CAN (ISO 11898-2); stated that condition. The fault-tolerant low-speed variant is terminated differently."
+    },
+    {
+      "id": "periph-can-frame-fields",
+      "verdict": "fixed",
+      "note": "Used dominant and recessive a card before they are defined, and CAN FD before its card. Glossed both."
+    },
+    {
+      "id": "periph-usb-host-device-roles",
+      "verdict": "fixed",
+      "note": "'Two hosts cannot be joined with a plain cable' is not true of USB-C dual-role ports; scoped it to host-only ports. 'A few MCUs' with OTG understated it."
+    },
+    {
+      "id": "periph-usb-device-class",
+      "verdict": "fixed",
+      "note": "Used 'descriptors' a card before they are defined; glossed it."
+    },
+    {
+      "id": "periph-radio-duty-cycle-concept",
+      "verdict": "fixed",
+      "note": "'Why does it dominate' stated a rule of thumb as always true. It holds when the rest of the node sleeps; now 'often', with that condition. Illustrative numbers recomputed (50 µA, 90% radio)."
+    },
+    {
+      "id": "periph-stream-vs-result-datarate-problem",
+      "verdict": "fixed",
+      "note": "'This ratio is usually what decides' overgeneralized, and BLE throughput 'is only a few hundred kbit/s' ignores 2M PHY links. Softened both. 256 kbit/s, 128 bit/s and 2000x recomputed."
+    },
+    {
+      "id": "periph-who-am-i-definition",
+      "verdict": "fixed",
+      "note": "'0x00 or 0xFF (a floating or pulled-up line)' was muddled: a floating line reads anything, and a missing I2C device NACKs. Now SPI MISO pulled high or low."
+    },
+    {
+      "id": "periph-burst-read-convert-code",
+      "verdict": "fixed",
+      "note": "'All three axes then belong to the same sample' holds only on sensors that latch outputs during a burst, and some need a setting such as block data update. 'Keeps the bus busy only once' was unclear. Output re-run: 1.00 -1.00 0.00."
+    }
+  ],
+  "summary": {
+    "reviewed": 65,
+    "ok": 28,
+    "fixed": 34,
+    "dropped": 3,
+    "added": 3,
+    "notes": "Every host-runnable C snippet was compiled with cc -std=c11 -Wall -Wextra -fsanitize=address,undefined and run, and all printed what the cards say. Compile-only fragments (SPI flash, both new UART handlers and the RS-485 fix) compiled for the host, and the new handlers also for thumbv7m with clang. The -O2 Thumb output confirmed the fixed RX handler reads SR then DR. A host model confirmed the receive-interrupt lock-up. The TinyUSB excerpt was only syntax-checked against a mock header. Its API and behavior were checked in TinyUSB source on GitHub: tusb_init macro, tud_task, the auto-transfer at one full packet, and deferred interrupts. All numbers were recomputed in Python. Checked on the web: W25Q128JV datasheet text (06h/02h/05h, /CS rules, tPP 0.4/3 ms), I2C rise times and the Fm+ 20 mA sink, the I2C reserved-address table, LoRaWAN EU868 DR0-DR7, CAN levels, 108/132/135-bit frames and 2-5 Mbit/s FD data rates, USB FS bulk 19x64 B, the Bluetooth 6.2 shorter connection intervals, the Zephyr hrs.c flags, RS-485 1,200 m at about 100 kbit/s, STM32 USART tolerance (3.75% for 10-bit and 3.41% for 11-bit frames) and the unchecked second stop bit, AVR/STM32 receive-flag clearing, and Linux iopoll.h. From memory, not opened: the LIS3DH WHO_AM_I value 0x33 (seen only in a third-party driver's docs), the SPI read bit, the STM32 SPI_CR1 bit layout, the RS-485 -7/+12 V range, BLE channels 37-39 and 31 bytes, the MQTT ports, and the White, Valvano and Arm Education chapter pointers (taken from the brief). The three RM0090 refs I added name register descriptions, not section numbers. Their content was checked through the same text in other STM32F4-family manuals and ST forum quotes, not in the RM0090 PDF itself."
+  }
+}

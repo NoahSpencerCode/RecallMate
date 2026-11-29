@@ -1,0 +1,767 @@
+{
+  "profession": "embedded-ai",
+  "module": "sensors-acquisition",
+  "tier": 2,
+  "cards": [
+    {
+      "id": "sensors-transfer-function-sensitivity-offset",
+      "unit": "sensor-models",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a sensor's **transfer function**, and what are its **sensitivity** and **offset (bias)** when it is modeled as a straight line?",
+      "body": "The rule mapping the measured quantity $x$ to the sensor output $y$; for a linear (strictly, affine) sensor $y = a\\,x + b$, where $a$ is the **sensitivity** (output change per unit of input) and $b$ is the **offset** (the output when $x = 0$).\n\nA **transducer** converts one kind of quantity into another, such as temperature into voltage. A sensor is a transducer whose output we read electrically, and its transfer function says what comes out for each value that goes in.\n\nExample: a temperature sensor with $V = 0.5\\,\\mathrm{V} + (10\\,\\mathrm{mV/^\\circ C})\\,T$ has sensitivity $10\\,\\mathrm{mV/^\\circ C}$ and offset $0.5\\,\\mathrm{V}$. At $0\\,^\\circ\\mathrm{C}$ it outputs $0.5\\,\\mathrm{V}$, not zero.\n\nWatch out: the straight line is only an approximation, valid within the sensor's working range and the conditions the datasheet states. Real sensors deviate from it somewhat (nonlinearity) and saturate outside their range.",
+      "searchQuery": "sensor transfer function sensitivity offset linear model",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)",
+        "Scherz & Monk, Practical Electronics for Inventors 4e, ch. 6 (Sensors)"
+      ]
+    },
+    {
+      "id": "sensors-range-dynamic-range",
+      "unit": "sensor-models",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What are a sensor's **range** and its **dynamic range**?",
+      "body": "The range is the span of inputs, from lowest to highest, that the sensor can measure within its specification; its dynamic range is that span divided by the smallest change it can resolve, often quoted in dB as $20\\log_{10}(\\text{span}/\\text{smallest step})$.\n\nThe smallest resolvable change is set by the sensor's resolution or noise floor, whichever is coarser.\n\nExample: an accelerometer with a $\\pm 2\\,g$ range spans $4\\,g$. If it resolves $1\\,\\mathrm{mg}$, the ratio is $4\\,g / 0.001\\,g = 4000$, so $20\\log_{10}(4000) \\approx 72\\,\\mathrm{dB}$.\n\nWatch out: conventions differ. Lee & Seshia divide the span, as here, but some datasheets divide the largest magnitude ($2\\,g$) instead, which gives $2000$, about $66\\,\\mathrm{dB}$. Check which one a figure uses.\n\nKey idea: a wide range says nothing about fine resolution. With a fixed number of output bits, a wider full-scale setting makes each step coarser, so small inputs are resolved less finely.",
+      "searchQuery": "sensor range versus dynamic range definition dB",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "sensors-accuracy-precision-resolution",
+      "unit": "sensor-models",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "How do a sensor's **accuracy**, **precision** and **resolution** differ?",
+      "body": "Accuracy is how close readings are to the true value, precision is how close repeated readings are to each other, and resolution is the smallest change in the input that the output can show.\n\nA sensor can be precise but inaccurate (a tight cluster of readings centered on the wrong value, for example from an uncorrected offset), or accurate on average but imprecise (scattered readings centered on the truth).\n\nExample: a kitchen scale that always reads $2\\,\\mathrm{g}$ high, varies by only $\\pm 0.1\\,\\mathrm{g}$ between weighings, and shows steps of $0.1\\,\\mathrm{g}$ has fine resolution and good precision but poor accuracy.\n\nKey idea: calibration can remove a consistent error (improving accuracy) but cannot remove random scatter, and quoting more digits improves neither accuracy nor precision.\n\nWatch out: Lee & Seshia use \"precision\" for the smallest difference between inputs whose readings can be told apart, which this card calls resolution. Check which meaning a text uses.",
+      "searchQuery": "sensor accuracy precision resolution difference",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)",
+        "Scherz & Monk, Practical Electronics for Inventors 4e, ch. 6 (Sensors)"
+      ]
+    },
+    {
+      "id": "sensors-raw-counts-to-g",
+      "unit": "sensor-models",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "At its $\\pm 2\\,g$ full-scale setting, a 16-bit accelerometer's datasheet gives a sensitivity of 16384 LSB per $g$. Assume 32-bit `int`. What does this print?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n  int16_t raw = 8192;  // 16384 LSB per g\n  printf(\"%d %d %.2f\\n\", raw / 16384 * 1000,\n         raw * 1000 / 16384, raw / 16384.0f);\n}\n```",
+      "body": "`0 500 0.50`\n\nDividing counts by the sensitivity gives $g$: $8192 / 16384 = 0.5\\,g$. The first expression divides two integers first, so $8192/16384$ truncates to $0$ and the result stays $0$. The second multiplies first, so $8\\,192\\,000 / 16384 = 500$ (in $\\mathrm{mg}$). The third uses floating point and gives $0.50$.\n\nKey idea: raw counts mean nothing until they are divided by the sensitivity (or multiplied by its inverse, $1/16384\\,g$ per count here). In integer code, multiply by the unit scale (here 1000 for mg) before dividing.\n\nWatch out: `int16_t` is promoted to `int`, so $8192 \\times 1000 = 8\\,192\\,000$ fits in a 32-bit `int`. On a platform with 16-bit `int` it would overflow.",
+      "searchQuery": "convert raw accelerometer counts to g LSB per g integer division",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "sensors-two-point-calibration",
+      "unit": "sensor-models",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "**Calibration** means measuring a sensor at known inputs to find its constants. A temperature sensor is modeled as $y = a\\,T + b$ in raw counts. It reads 410 counts at $0\\,^\\circ\\mathrm{C}$ and 1230 counts at $100\\,^\\circ\\mathrm{C}$. What temperature, in $^\\circ\\mathrm{C}$, does a raw reading of 902 counts mean? Give the number only.",
+      "body": "$60\\,^\\circ\\mathrm{C}$\n\nTwo reference points fix the two unknowns of a straight line.\n\n1. Sensitivity: $a = (1230 - 410)/(100 - 0) = 8.2$ counts per $^\\circ\\mathrm{C}$.\n2. Offset: at $T = 0$ the reading is $410$, so $b = 410$ counts.\n3. Invert the model: $T = (y - b)/a = (902 - 410)/8.2 = 60$.\n\nTip: calibrate with reference points near the ends of the range you will use. The line is then pinned down where errors would otherwise be largest, and a third point in the middle lets you check that the sensor really is linear.",
+      "searchQuery": "two point calibration linear sensor sensitivity offset",
+      "answer": "60",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "sensors-calibration-drift-misconception",
+      "unit": "sensor-models",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is it false that a sensor, once calibrated, stays correct for good?",
+      "body": "Because of **drift**: a sensor's offset and sensitivity change slowly with temperature, supply voltage and aging, so a calibration is valid only for the conditions and the time it was made.\n\nExample: a gyroscope that reads exactly $0\\,^\\circ/\\mathrm{s}$ at the bench can show a different constant bias after the board warms up inside an enclosure.\n\nWhy it matters: firmware often stores calibration constants in flash, then also re-zeros at start-up, tracks temperature to compensate, or re-calibrates when the device is known to be still.\n\nWatch out: drift is slow and systematic, so averaging many readings does not remove it. Only reference measurements or compensation do.",
+      "searchQuery": "sensor drift calibration offset temperature aging",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)",
+        "Scherz & Monk, Practical Electronics for Inventors 4e, ch. 6 (Sensors)"
+      ]
+    },
+    {
+      "id": "sensors-tmp36-volts-to-temperature",
+      "unit": "sensor-models",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A temperature sensor like the TMP36 follows $V = 0.5\\,\\mathrm{V} + (0.01\\,\\mathrm{V/^\\circ C})\\,T$ (the datasheet gives $10\\,\\mathrm{mV/^\\circ C}$ with $0.5\\,\\mathrm{V}$ at $0\\,^\\circ\\mathrm{C}$). Its output reads $0.350\\,\\mathrm{V}$. What is $T$ in $^\\circ\\mathrm{C}$? Give the number only.",
+      "body": "$-15\\,^\\circ\\mathrm{C}$\n\nInvert the transfer function: $T = (V - 0.5\\,\\mathrm{V})/(0.01\\,\\mathrm{V/^\\circ C}) = (0.350 - 0.500)/0.01 = -15$.\n\nThe offset exists so that a single-supply sensor can report negative temperatures with a positive voltage.\n\nWatch out: dropping the offset gives $0.350/0.01 = 35\\,^\\circ\\mathrm{C}$, a plausible-looking wrong answer. Always subtract the offset before dividing by the sensitivity.",
+      "searchQuery": "TMP36 voltage to temperature formula 500 mV offset",
+      "answer": "-15",
+      "refs": [
+        "Scherz & Monk, Practical Electronics for Inventors 4e, ch. 6 (Sensors)"
+      ]
+    },
+    {
+      "id": "sampling-definition-sample-rate",
+      "unit": "sampling-aliasing",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **sampling**, and what is the **sample rate** $f_s$?",
+      "body": "Sampling is measuring a continuous signal at evenly spaced instants; the sample rate $f_s$ is the number of samples per second, in Hz, so the spacing is $T_s = 1/f_s$.\n\nExample: audio sampled at $f_s = 16\\,\\mathrm{kHz}$ yields one sample every $1/16000\\,\\mathrm{s} = 62.5\\,\\mu\\mathrm{s}$.\n\nKey idea: between samples the system knows nothing about the signal. Whether the samples are enough to rebuild it depends on how fast the signal can change relative to $f_s$.\n\nWatch out: do not confuse the sample rate with the ADC's conversion speed. A fast converter can still be triggered at a slow, steady $f_s$ by a timer.",
+      "searchQuery": "sampling definition sample rate Hz samples per second",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 2 (Digital Sampling)",
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "sampling-aliasing-definition",
+      "unit": "sampling-aliasing",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **aliasing** in sampled data?",
+      "body": "A tone above half the sample rate shows up in the samples as a false tone at a lower frequency, because its samples are identical to that lower tone's samples.\n\nWhy: sampling at $f_s$ cannot tell $f$ from $f + f_s$, since $\\cos\\!\\big(2\\pi (f+f_s)\\,n/f_s\\big) = \\cos\\!\\big(2\\pi f n/f_s + 2\\pi n\\big) = \\cos\\!\\big(2\\pi f n/f_s\\big)$ for integer sample index $n$. The same holds for $f_s - f$, $2f_s \\pm f$ and so on.\n\nAnalogy: a wagon wheel in a film seems to turn slowly or backward because the camera takes too few pictures per revolution.\n\nWatch out: after sampling, an alias looks exactly like a genuine low-frequency signal. Nothing in the data marks it as fake.",
+      "searchQuery": "aliasing definition sampled data false low frequency tone",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 2 (Digital Sampling)",
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "sampling-nyquist-frequency-theorem",
+      "unit": "sampling-aliasing",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "What are the **Nyquist frequency** and the **Nyquist–Shannon sampling theorem** condition, in terms of $f_s$ and the highest frequency $f_{\\max}$ in the signal?",
+      "body": "$f_N = f_s/2$, and a signal can be rebuilt exactly from its samples if $f_s > 2 f_{\\max}$ (all its frequencies lie below $f_N$).\n\nThe theorem assumes a band-limited signal (no content at or above $f_N$) and ideal reconstruction from the samples.\n\nExample: speech sampled at $f_s = 16\\,\\mathrm{kHz}$ has $f_N = 8\\,\\mathrm{kHz}$, so content below $8\\,\\mathrm{kHz}$ is captured.\n\nWatch out: the inequality is strict. A sine at exactly $f_s/2$ can be sampled at its zero crossings and look like silence. Real designs sample comfortably above $2f_{\\max}$.",
+      "searchQuery": "Nyquist frequency half sample rate sampling theorem condition",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 2 (Digital Sampling)",
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "sampling-anti-alias-filter-before-adc",
+      "unit": "sampling-aliasing",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is it false that aliasing can be removed in software after the ADC has sampled the signal?",
+      "body": "Because once sampled, an alias is indistinguishable from a real low-frequency signal, so energy above $f_s/2$ must be removed before the ADC by an analog anti-aliasing filter.\n\nExample: a $50\\,\\mathrm{Hz}$ mains hum picked up by a sensor line and sampled at $f_s = 80\\,\\mathrm{Hz}$ appears as a $|50 - 80| = 30\\,\\mathrm{Hz}$ signal that no digital filter can tell apart from a real $30\\,\\mathrm{Hz}$ vibration.\n\nWhy it matters: any noise above $f_s/2$ (switching-regulator ripple, radio pickup) folds back below $f_s/2$, where it can land in the band you care about.\n\nTip: a simple RC low-pass (taught earlier) rolls off slowly, so pair it with a sample rate several times above the signal's bandwidth. That choice is the oversampling trade-off later in this unit.\n\nWatch out: a digital filter can prevent aliasing only when the rate is lowered later (filtering before decimating, as a PDM decimation filter does). It cannot undo aliasing that already happened at the ADC's own sample rate.",
+      "searchQuery": "anti-aliasing filter before ADC cannot fix aliasing in software",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 2 (Digital Sampling)",
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "sampling-alias-frequency-700hz",
+      "unit": "sampling-aliasing",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A $700\\,\\mathrm{Hz}$ tone is sampled at $f_s = 1000\\,\\mathrm{Hz}$. At what frequency, in Hz, does it appear in the sampled data? Give the number only.",
+      "body": "$300\\,\\mathrm{Hz}$\n\nThe tone is above $f_N = 500\\,\\mathrm{Hz}$, so it aliases. Fold it around the nearest multiple of $f_s$: $f_{\\text{alias}} = |f - k f_s|$ with the integer $k$ that gives a result at most $f_N$. Here $k = 1$ and $|700 - 1000| = 300$.\n\nCheck: a $300\\,\\mathrm{Hz}$ cosine and a $700\\,\\mathrm{Hz}$ cosine are equal at every instant $n/1000\\,\\mathrm{s}$, since $700 = 1000 - 300$ and the cosine is even.\n\nWatch out: the alias frequency is the folded value, not the difference $700 - 500 = 200$.",
+      "searchQuery": "alias frequency 700 Hz sampled at 1000 Hz",
+      "answer": "300",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 2 (Digital Sampling)"
+      ]
+    },
+    {
+      "id": "sampling-alias-frequency-21khz",
+      "unit": "sampling-aliasing",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "An ultrasonic tone at $21\\,\\mathrm{kHz}$ leaks into a microphone input that is sampled at $f_s = 16\\,\\mathrm{kHz}$ with no anti-aliasing filter. At what frequency, in kHz, does it appear in the data? Give the number only.",
+      "body": "$5\\,\\mathrm{kHz}$\n\nThe Nyquist frequency is $8\\,\\mathrm{kHz}$, so $21\\,\\mathrm{kHz}$ aliases. The nearest multiple of $f_s$ is $16\\,\\mathrm{kHz}$, so $f_{\\text{alias}} = |21 - 16| = 5\\,\\mathrm{kHz}$, which is below $8\\,\\mathrm{kHz}$ and therefore the answer.\n\nWhy it matters: $5\\,\\mathrm{kHz}$ is inside the speech band, so the model would hear a tone that was never audible.\n\nWatch out: always check that the folded result is at most $f_s/2$. If it is not, you used the wrong multiple $k$. For example, $|21 - 32| = 11\\,\\mathrm{kHz}$ exceeds $8\\,\\mathrm{kHz}$.",
+      "searchQuery": "alias frequency 21 kHz tone sampled at 16 kHz",
+      "answer": "5",
+      "checkpoint": true,
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 2 (Digital Sampling)"
+      ]
+    },
+    {
+      "id": "sampling-speech-16khz-vs-8khz",
+      "unit": "sampling-aliasing",
+      "kind": "trade-off",
+      "difficulty": 3,
+      "title": "For on-device speech recognition from a microphone, which sample rate wins under typical conditions: 16 kHz or the 8 kHz of old telephone lines?",
+      "body": "$16\\,\\mathrm{kHz}$ wins for recognition: it captures speech up to $8\\,\\mathrm{kHz}$, including the high-frequency detail of sounds such as \"s\" and \"f\", at the cost of twice the data.\n\nTelephone-style $8\\,\\mathrm{kHz}$ audio has $f_N = 4\\,\\mathrm{kHz}$, and in practice carries roughly $300$ to $3400\\,\\mathrm{Hz}$. It is intelligible, but fricatives blur.\n\nThe cost: with 16-bit mono samples, $16\\,\\mathrm{kHz}$ is $32\\,000\\,\\mathrm{B/s}$ and $8\\,\\mathrm{kHz}$ is $16\\,000\\,\\mathrm{B/s}$. Memory, DMA traffic and feature computation all double.\n\nWatch out: many keyword-spotting models are trained on $16\\,\\mathrm{kHz}$ audio. Feeding them $8\\,\\mathrm{kHz}$ data (or a different rate) without resampling silently shifts every frequency feature.",
+      "searchQuery": "speech sample rate 16 kHz versus 8 kHz trade-off",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 2 (Digital Sampling)"
+      ]
+    },
+    {
+      "id": "sampling-oversample-vibration-rc-filter",
+      "unit": "sampling-aliasing",
+      "kind": "trade-off",
+      "difficulty": 3,
+      "title": "A vibration sensor has content up to $2\\,\\mathrm{kHz}$ and you can afford only a first-order RC anti-aliasing filter with a $2\\,\\mathrm{kHz}$ cutoff. Is it better to sample just above $4\\,\\mathrm{kHz}$ or at about $10\\,\\mathrm{kHz}$ (**oversampling**: sampling well above twice the highest frequency of interest)?",
+      "body": "About $10\\,\\mathrm{kHz}$ wins when the MCU can afford the data: oversampling moves the folding point far above the band, where even a gentle RC filter has already attenuated the interference.\n\nAt $f_s = 10\\,\\mathrm{kHz}$ only content above $f_s - 2\\,\\mathrm{kHz} = 8\\,\\mathrm{kHz}$ can alias into the $0$ to $2\\,\\mathrm{kHz}$ band. A first-order filter with a $2\\,\\mathrm{kHz}$ cutoff has gain $1/\\sqrt{1+(8/2)^2} \\approx 0.24$ there, about $-12\\,\\mathrm{dB}$.\n\nAt $f_s \\approx 4.2\\,\\mathrm{kHz}$, content from $2.2\\,\\mathrm{kHz}$ aliases into the band, where that filter's gain is $1/\\sqrt{1+(2.2/2)^2} \\approx 0.67$, only about $-3.4\\,\\mathrm{dB}$. The filter gives almost no protection.\n\nThe cost is $2.5\\times$ more samples to store and process, which you can reduce later by filtering and decimating digitally.\n\nContrast: a room temperature that changes over minutes needs only about $1\\,\\mathrm{Hz}$. Rates are chosen from the signal's bandwidth, not by habit.",
+      "searchQuery": "oversampling anti-aliasing RC filter vibration sample rate trade-off",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 2 (Digital Sampling)",
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "adc-definition-resolution-bits",
+      "unit": "adc-resolution-rate",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What does an $N$-bit **analog-to-digital converter (ADC)** do, and what is its **resolution (bits)**?",
+      "body": "It turns an input voltage into an integer code from $0$ to $2^N - 1$; the resolution is the bit count $N$, so the input range is divided into $2^N$ steps.\n\nThis card assumes a single-ended, unsigned converter that measures $0$ V to its reference voltage.\n\nExample: a 12-bit ADC has $2^{12} = 4096$ codes ($0$ to $4095$); a 10-bit ADC has $1024$.\n\nWatch out: resolution in bits says how finely the range is divided, not how accurate the readings are. Noise, offset and gain errors can make the lowest bits meaningless.",
+      "searchQuery": "ADC analog to digital converter resolution bits 2^N codes",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 8 (Putting Together a System)",
+        "Valvano, ECE445L (Fall 2026) lectures: ADC techniques"
+      ]
+    },
+    {
+      "id": "adc-code-to-volts-lsb-formula",
+      "unit": "adc-resolution-rate",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "For an ideal $N$-bit unipolar ADC with **reference voltage** $V_{ref}$, how do you convert a code to volts, and how big is one **LSB**?",
+      "body": "$V = \\text{code}\\cdot V_{ref}/2^N$, and one LSB (the voltage step per code) is $V_{ref}/2^N$.\n\nThe reference voltage $V_{ref}$ sets the full-scale range: inputs from $0$ to $V_{ref}$ are split into $2^N$ steps of one LSB, coded $0$ to $2^N - 1$.\n\nExample: a 12-bit ADC with $V_{ref} = 3.3\\,\\mathrm{V}$ has an LSB of $3.3/4096 \\approx 0.806\\,\\mathrm{mV}$.\n\nWatch out: some vendor libraries divide by $2^N - 1$ so that the top code maps to exactly $V_{ref}$ (STM32's LL helper macros use $4095$ at 12 bits). The difference is $0.024\\%$ at 12 bits, but check which form your driver uses. Also, the ADC's result is only as good as $V_{ref}$: a noisy supply used as the reference puts that noise in every reading.",
+      "searchQuery": "ADC code to voltage formula Vref 2^N LSB size",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 8 (Putting Together a System)",
+        "Valvano, ECE445L (Fall 2026) lectures: ADC techniques"
+      ]
+    },
+    {
+      "id": "adc-12bit-code-to-volts-problem",
+      "unit": "adc-resolution-rate",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A 12-bit single-ended ADC has $V_{ref} = 3.3\\,\\mathrm{V}$ and returns code $2482$. What voltage, in volts to two decimals, is that? Give the number only.",
+      "body": "$2.00\\,\\mathrm{V}$\n\n$V = 2482 \\times 3.3 / 4096 = 1.9997\\,\\mathrm{V} \\approx 2.00\\,\\mathrm{V}$.\n\nEquivalently, $2482 \\times 0.806\\,\\mathrm{mV} \\approx 2.00\\,\\mathrm{V}$ using the LSB size $3.3/4096 = 0.806\\,\\mathrm{mV}$.\n\nWatch out: the conversion gives the voltage at the ADC pin. If a voltage divider or amplifier sits in front of it, undo its ratio or gain to get the original signal.",
+      "searchQuery": "12-bit ADC code 2482 Vref 3.3 V voltage calculation",
+      "answer": "2.00",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 8 (Putting Together a System)"
+      ]
+    },
+    {
+      "id": "adc-sar-definition",
+      "unit": "adc-resolution-rate",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "How does a **SAR ADC** (successive-approximation-register ADC) convert a sample?",
+      "body": "It does a binary search: an internal digital-to-analog converter (DAC) proposes a voltage, a comparator says whether the input is higher or lower, and each of $N$ steps fixes one bit, from the MSB down.\n\nEach step sets the next bit to 1, compares, and keeps the bit only if the DAC voltage does not exceed the input. A conversion therefore takes about $N$ comparison cycles after the sampling time.\n\nExample: 4-bit, $V_{ref} = 3.2\\,\\mathrm{V}$ (LSB $0.2\\,\\mathrm{V}$), input $2.1\\,\\mathrm{V}$. Try $1000_2$ ($1.6\\,\\mathrm{V}$): keep. $1100_2$ ($2.4\\,\\mathrm{V}$): clear. $1010_2$ ($2.0\\,\\mathrm{V}$): keep. $1011_2$ ($2.2\\,\\mathrm{V}$): clear. Result: $1010_2 = 10$, i.e., $2.0\\,\\mathrm{V}$.\n\nWhy it matters: this is the converter inside most microcontrollers. It needs no filter after the converter and its conversion time is predictable.",
+      "searchQuery": "SAR ADC successive approximation binary search comparator DAC",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 8 (Putting Together a System)",
+        "Valvano, ECE445L (Fall 2026) lectures: ADC techniques"
+      ]
+    },
+    {
+      "id": "adc-sample-hold-source-impedance",
+      "unit": "adc-resolution-rate",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why does a sensor's **source impedance** matter at an ADC pin, and what do the **sample-and-hold** capacitor and the **sampling time** have to do with it?",
+      "body": "During the sampling time the ADC connects a small hold capacitor to the pin, and the source must charge it through its own resistance; if the sampling time is too short for this RC circuit to settle to within ½ LSB, the code is wrong.\n\nThe sample-and-hold stage freezes the input on that capacitor so the converter can work on a steady voltage. Settling follows an exponential with $\\tau = R_{\\text{total}} C_{\\text{hold}}$, and settling to ½ LSB at $N$ bits after a full-scale step (the worst case) needs $t \\approx \\tau \\ln(2^{N+1})$, about $9\\tau$ for 12 bits.\n\nExample (assumed values): $R_{\\text{total}} = 50\\,\\mathrm{k\\Omega}$ and $C_{\\text{hold}} = 5\\,\\mathrm{pF}$ give $\\tau = 250\\,\\mathrm{ns}$, so the sampling time must be at least $9 \\times 250\\,\\mathrm{ns} \\approx 2.3\\,\\mathrm{\\mu s}$.\n\nWatch out: when several channels are scanned, an under-settled sample still carries charge from the previous channel, so readings couple between channels.\n\nTip: lengthen the sampling-time setting, or put a voltage follower (buffer) in front of the pin so the source impedance is low.",
+      "searchQuery": "ADC source impedance sample and hold capacitor sampling time settling",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 8 (Putting Together a System)",
+        "Valvano, ECE445L (Fall 2026) lectures: ADC techniques"
+      ]
+    },
+    {
+      "id": "adc-scan-channels-throughput",
+      "unit": "adc-resolution-rate",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A hypothetical 12-bit SAR ADC runs from a $12\\,\\mathrm{MHz}$ ADC clock. One conversion takes 3 cycles of sampling plus 12 cycles for the bits, and one converter is shared by 4 channels read in turn. What is the sample rate per channel, in kS/s? Give the number only.",
+      "body": "$200\\,\\mathrm{kS/s}$\n\nOne conversion takes $3 + 12 = 15$ cycles, which is $15/12\\,\\mathrm{MHz} = 1.25\\,\\mathrm{\\mu s}$. One converter therefore does $1/1.25\\,\\mathrm{\\mu s} = 800\\,\\mathrm{kS/s}$ in total.\n\nShared between 4 channels, each channel gets $800/4 = 200\\,\\mathrm{kS/s}$.\n\nWatch out: an ADC's quoted maximum rate is for one converter. Multiplexing divides it among the channels, and a longer sampling time for a high-impedance source lowers it further.",
+      "searchQuery": "ADC multiplexed channels sample rate per channel conversion time",
+      "answer": "200",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 8 (Putting Together a System)"
+      ]
+    },
+    {
+      "id": "adc-sar-vs-sigma-delta-vs-flash",
+      "unit": "adc-resolution-rate",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "For a slow, high-precision reading such as a load cell at 10 samples per second, which ADC architecture wins: SAR, **sigma-delta** or flash?",
+      "body": "Sigma-delta wins: it trades speed for resolution, reaching 16 to 24 bits at low output rates, at the cost of filter delay.\n\nA **sigma-delta ADC** samples far above its output rate with a coarse (often 1-bit) converter inside a feedback loop that pushes its rounding error up to high frequencies. A digital decimation filter then removes that error and lowers the rate.\n\nThe other two:\n- **SAR:** the general-purpose choice in MCUs, usually 10 to 16 bits there (standalone precision parts reach 20 bits or more), kS/s to MS/s, low power, and one-snapshot samples with no filter delay.\n- **Flash:** compares the input to $2^N - 1$ levels at once with that many comparators. It is the fastest (hundreds of MS/s and up) but typically limited to about 8 bits, because the comparator count, and with it size and power, doubles with each added bit.\n\nWatch out: a sigma-delta converter's output arrives through a digital filter, so a step in the input shows up several output periods later. That delay matters in control loops.",
+      "searchQuery": "SAR vs sigma-delta vs flash ADC comparison speed resolution power",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 8 (Putting Together a System)",
+        "Valvano, ECE445L (Fall 2026) lectures: ADC techniques"
+      ]
+    },
+    {
+      "id": "adc-timer-trigger-arr-code",
+      "unit": "adc-resolution-rate",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A hypothetical MCU timer runs from a $48\\,\\mathrm{MHz}$ clock and its update event starts each ADC conversion. The timer's tick rate is $48\\,\\mathrm{MHz}/(\\text{PSC}+1)$ and an update event occurs every $\\text{ARR}+1$ ticks. What value must replace `____` so the ADC samples at exactly $16\\,\\mathrm{kHz}$?\n\n```c\n#include <stdint.h>\ntypedef struct { volatile uint32_t PSC, ARR, CR; } Tim;\ntypedef struct { volatile uint32_t CR; } Adc;\n#define ADC_EXTTRIG_TIM (1u << 8)\nvoid start_sampling(Tim *tim, Adc *adc) {\n  tim->PSC = 0;                // tick = 48 MHz / (PSC + 1)\n  tim->ARR = ____;             // update event every ARR + 1 ticks\n  tim->CR = 1;                 // enable counter\n  adc->CR |= ADC_EXTTRIG_TIM;  // convert on each timer update event\n}\n```",
+      "body": "`2999`\n\nThe trigger rate is $f = 48\\,\\mathrm{MHz} / \\big((\\text{PSC}+1)(\\text{ARR}+1)\\big)$. With PSC $= 0$ we need $\\text{ARR}+1 = 48\\,000\\,000/16\\,000 = 3000$, so ARR $= 2999$.\n\nWhy it matters: a hardware timer trigger (timer-triggered conversion) starts every conversion at a spacing fixed by the timer clock, with no interrupt latency or software jitter. A software loop that starts conversions would wobble.\n\nWatch out: the off-by-one. ARR $= 3000$ gives $48\\,\\mathrm{MHz}/3001 \\approx 15\\,995\\,\\mathrm{Hz}$, which is slightly off and drifts against any clock derived from $16\\,\\mathrm{kHz}$.\n\nThe register layout is invented for this card (PSC and ARR borrow STM32's names). On a real MCU, the same idea needs the timer's trigger-output setting and the ADC's external-trigger selection, usually with DMA to collect the codes.",
+      "searchQuery": "timer triggered ADC conversion PSC ARR sample rate calculation",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 8 (Putting Together a System)"
+      ]
+    },
+    {
+      "id": "adc-codes-to-q15-code",
+      "unit": "adc-resolution-rate",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A 12-bit unsigned ADC code of $2048$ means \"zero\" for a signal centered in the range. The code is converted to a signed Q15 value. Assume 32-bit `int`. What does this print?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n  uint16_t raw = 3000;\n  int16_t q15 = (int16_t)(((int32_t)raw - 2048) * 16);\n  printf(\"%d %.4f\\n\", q15, q15 / 32768.0);\n}\n```",
+      "body": "`15232 0.4648`\n\nSubtracting the mid-scale code $2048$ centers the signal on zero: $3000 - 2048 = 952$. Multiplying by $16$ (a left shift by 4) stretches the 12-bit span to 16 bits, so $\\pm 2048$ becomes about $\\pm 32768$. The result is $15232$, and dividing by $2^{15}$ gives the Q15 value $0.4648$.\n\nCheck the range: code $0$ gives $-32768$ and code $4095$ gives $2047 \\times 16 = 32752$, so nothing overflows.\n\nWatch out: shifting a negative value left is undefined behavior in C, so multiply by $16$ as written (or use unsigned arithmetic) instead of writing `<< 4`. The `(int32_t)` cast keeps the subtraction safe on a platform with 16-bit `int`.",
+      "searchQuery": "ADC 12-bit code to Q15 fixed point subtract midscale",
+      "refs": [
+        "White, Making Embedded Systems 2e, ch. 8 (Putting Together a System)"
+      ]
+    },
+    {
+      "id": "quant-error-half-lsb",
+      "unit": "quantization-noise-snr",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **quantization error** in an ideal $N$-bit ADC, and how large can it be?",
+      "body": "The difference between the true input voltage and the voltage that the output code represents; for an ideal rounding ADC with the input in range, it stays within $\\pm\\tfrac{1}{2}$ LSB.\n\n**Quantization** is replacing a continuous value by the nearest of $2^N$ allowed levels. The input between two levels cannot be told apart, so the error is unavoidable.\n\nExample: with an LSB of $1\\,\\mathrm{mV}$, an input of $2.3\\,\\mathrm{mV}$ becomes code 2 ($2\\,\\mathrm{mV}$), an error of $0.3\\,\\mathrm{mV}$, which is below $0.5\\,\\mathrm{mV}$.\n\nWatch out: a converter that truncates (always rounds down) has errors between $0$ and $1$ LSB, so it carries an average offset of ½ LSB. Inputs beyond full scale clip, and that error is not counted here.",
+      "searchQuery": "quantization error half LSB ideal ADC",
+      "refs": [
+        "Analog Devices tutorial MT-001 (Kester), 'Taking the Mystery out of the Infamous Formula, SNR = 6.02N + 1.76 dB'",
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "quant-noise-rms-lsb-over-sqrt12",
+      "unit": "quantization-noise-snr",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Treating quantization error as random **quantization noise**, what is its RMS value for an LSB of size $q$?",
+      "body": "$q/\\sqrt{12} \\approx 0.289\\,q$\n\nThis assumes the error is uniformly distributed between $-q/2$ and $+q/2$, which holds when the signal is large and busy enough to cross many LSBs.\n\nWhy: the mean square of a uniform error is $\\frac{1}{q}\\int_{-q/2}^{q/2} e^2\\,de = q^2/12$, and the RMS is its square root.\n\nExample: a 12-bit ADC with $V_{ref} = 3.3\\,\\mathrm{V}$ has $q \\approx 0.806\\,\\mathrm{mV}$, so its quantization noise is about $0.806/\\sqrt{12} \\approx 0.23\\,\\mathrm{mV}$ RMS.\n\nWatch out: for a tiny or constant input the error is not noise-like. It is a fixed offset, and the model does not apply.",
+      "searchQuery": "quantization noise RMS LSB over sqrt 12 uniform distribution",
+      "refs": [
+        "Analog Devices tutorial MT-001 (Kester), 'Taking the Mystery out of the Infamous Formula, SNR = 6.02N + 1.76 dB'",
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "quant-snr-6p02n-plus-1p76",
+      "unit": "quantization-noise-snr",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "What is the **signal-to-noise ratio (SNR)** of an ideal $N$-bit ADC for a full-scale sine wave?",
+      "body": "$\\mathrm{SNR} \\approx 6.02\\,N + 1.76\\,\\mathrm{dB}$\n\nSNR is the ratio of signal power to noise power, in dB. The formula holds for an ideal converter whose only noise is quantization noise, spread over $0$ to $f_s/2$, driven by a sine that just fills the input range.\n\nWhy: the sine's RMS is $2^N q/(2\\sqrt{2})$ and the noise's RMS is $q/\\sqrt{12}$. Their ratio is $2^N\\sqrt{3/2}$, and $20\\log_{10}$ of it is $6.02N + 1.76$.\n\nExample: 12 bits gives $74.0\\,\\mathrm{dB}$ and 16 bits gives $98.1\\,\\mathrm{dB}$.\n\nWatch out: a signal below full scale loses dB for dB. A sine $20\\,\\mathrm{dB}$ under full scale has an SNR $20\\,\\mathrm{dB}$ lower, the same as losing $3.3$ bits.",
+      "searchQuery": "ideal ADC SNR 6.02N + 1.76 dB full scale sine",
+      "refs": [
+        "Analog Devices tutorial MT-001 (Kester), 'Taking the Mystery out of the Infamous Formula, SNR = 6.02N + 1.76 dB'"
+      ]
+    },
+    {
+      "id": "quant-oversampling-averaging-bit-gain",
+      "unit": "quantization-noise-snr",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How do **oversampling** and **averaging** buy extra resolution, and how much does $4^k$-fold oversampling gain?",
+      "body": "Averaging $4^k$ samples of a noisy signal cuts the noise by $2^k$ and gains about $k$ extra bits; 4× oversampling gives about 1 bit, if the noise is white.\n\nAveraging $M$ samples with uncorrelated noise reduces the noise by $\\sqrt{M}$. With $M = 4$ that is a factor of 2, or $6\\,\\mathrm{dB}$, which is one bit of resolution.\n\nExample: to turn a 12-bit ADC into a 14-bit one, sum $4^2 = 16$ samples (the sum of 16 values up to $4095$ is at most $65\\,520$, which fits in 16 bits), then shift right by $2$ (not by $4$) to keep the two extra bits.\n\nThe cost is speed: the output rate falls by $4^k$ and the signal must change slowly over the averaging window.\n\nWatch out: this reduces noise only. It cannot fix offset, gain error or nonlinearity of the converter.",
+      "searchQuery": "oversampling averaging extra bit resolution 4x white noise",
+      "checkpoint": true,
+      "refs": [
+        "Analog Devices tutorial MT-001 (Kester), 'Taking the Mystery out of the Infamous Formula, SNR = 6.02N + 1.76 dB'",
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "quant-averaging-needs-noise-misconception",
+      "unit": "quantization-noise-snr",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it false that averaging 4 ADC readings always adds one bit of resolution?",
+      "body": "Because it works only when noise of about an LSB or more randomizes the rounding; with a steady input and much less noise, the readings repeat the same code and averaging gains little or nothing.\n\nExample: a constant input of $1.3$ LSB with no noise always reads code 1. The average of any number of readings is $1$, so the $0.3$ LSB error stays. If noise of about an LSB is present, the codes flip between 1 and 2 and the average moves toward $1.3$.\n\nTip: if the input is too clean, add deliberate noise (dither) of about an LSB before the ADC. The averaging then recovers the fractional part.\n\nWatch out: the noise must also be uncorrelated from sample to sample. Interference at a fixed frequency (such as mains hum) does not average away like white noise.",
+      "searchQuery": "averaging ADC readings needs noise dither extra bit misconception",
+      "refs": [
+        "Analog Devices tutorial MT-001 (Kester), 'Taking the Mystery out of the Infamous Formula, SNR = 6.02N + 1.76 dB'"
+      ]
+    },
+    {
+      "id": "quant-enob-from-sinad",
+      "unit": "quantization-noise-snr",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "**SINAD** is the ratio of signal power to the combined noise and distortion power, in dB. The **effective number of bits (ENOB)** is $(\\mathrm{SINAD} - 1.76)/6.02$. A 12-bit ADC measured with a full-scale sine reports SINAD $= 62\\,\\mathrm{dB}$. What is its ENOB, in bits to one decimal? Give the number only.",
+      "body": "$10.0$ bits\n\n$\\mathrm{ENOB} = (62 - 1.76)/6.02 \\approx 10.0$.\n\nAn ideal 12-bit ADC would give $74.0\\,\\mathrm{dB}$, so this one behaves like a 10-bit converter: thermal noise, reference noise and distortion have eaten about 2 bits.\n\nWhy it matters: ENOB is the honest resolution to design with. Datasheet \"bits\" are the number of codes, while ENOB says how many of them carry signal.\n\nWatch out: the formula assumes SINAD was measured with a full-scale input. At lower input levels, add the shortfall in dB back first.",
+      "searchQuery": "ENOB from SINAD formula 62 dB 12-bit ADC effective number of bits",
+      "answer": "10.0",
+      "refs": [
+        "Analog Devices tutorial MT-001 (Kester), 'Taking the Mystery out of the Infamous Formula, SNR = 6.02N + 1.76 dB'",
+        "Analog Devices tutorial MT-003 (Kester), 'Understand SINAD, ENOB, SNR, THD, THD + N, and SFDR so You Don't Get Lost in the Noise Floor'"
+      ]
+    },
+    {
+      "id": "quant-dynamic-range-12-vs-16-bit",
+      "unit": "quantization-noise-snr",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Compute the dynamic range, as $20\\log_{10}(2^N)$ (full scale divided by one LSB), of a 12-bit and a 16-bit converter. How many dB more does the 16-bit one give?",
+      "body": "12-bit: $\\approx 72.2\\,\\mathrm{dB}$; 16-bit: $\\approx 96.3\\,\\mathrm{dB}$; the 16-bit converter gives about $24\\,\\mathrm{dB}$ more.\n\nUsing $20\\log_{10}(2^N) = N \\cdot 20\\log_{10}2 \\approx 6.02\\,N\\,\\mathrm{dB}$:\n- $N = 12$: $72.25\\,\\mathrm{dB}$.\n- $N = 16$: $96.33\\,\\mathrm{dB}$.\n- Difference: $4$ bits $\\times 6.02 = 24.1\\,\\mathrm{dB}$, an amplitude ratio of $2^4 = 16$.\n\nWatch out: this is the ideal ratio of full scale to one LSB, with noise ignored. Real dynamic range is limited by the noise floor (use ENOB), and it differs from the $6.02N+1.76$ SNR figure, which refers to the RMS of a sine.",
+      "searchQuery": "dynamic range 12-bit vs 16-bit ADC dB 6.02 per bit",
+      "refs": [
+        "Analog Devices tutorial MT-001 (Kester), 'Taking the Mystery out of the Infamous Formula, SNR = 6.02N + 1.76 dB'"
+      ]
+    },
+    {
+      "id": "quant-oversample-vs-external-adc",
+      "unit": "quantization-noise-snr",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A slow temperature signal needs 14 bits, and the MCU has a 12-bit ADC. Which wins: oversampling the internal ADC 16× or adding an external 16-bit ADC?",
+      "body": "Oversampling and averaging 16× wins when the signal is slow, the ADC's own noise is around an LSB or more, and spare CPU time and power exist; otherwise add the external converter.\n\nOversampling needs no extra part and costs only $16\\times$ the conversions: at $100\\,\\mathrm{kS/s}$ the ADC yields $6.25\\,\\mathrm{kS/s}$ of 14-bit results, plenty for temperature.\n\nThe other side: an external 16-bit ADC gives true accuracy gains (better linearity, reference and offset), works for fast signals, and does not need the noise that averaging relies on. It costs board area, a bus and a part.\n\nWatch out: oversampling improves resolution, not accuracy. The 14-bit result still carries the 12-bit converter's offset, gain error and nonlinearity.",
+      "searchQuery": "oversampling versus external ADC extra bits trade-off",
+      "refs": [
+        "Analog Devices tutorial MT-001 (Kester), 'Taking the Mystery out of the Infamous Formula, SNR = 6.02N + 1.76 dB'",
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "cond-signal-conditioning-definition",
+      "unit": "signal-conditioning",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **signal conditioning**, for example for a $0$ to $100\\,\\mathrm{mV}$ sensor feeding a $3.3\\,\\mathrm{V}$ ADC?",
+      "body": "The analog circuitry between a sensor and the ADC that scales, offsets and filters the signal so it fills the ADC's input range without leaving it.\n\nExample: a sensor spanning $0$ to $100\\,\\mathrm{mV}$ on a $3.3\\,\\mathrm{V}$ ADC needs a gain of about 30. A non-inverting amplifier has gain $1 + R_f/R_g$, so $R_g = 1\\,\\mathrm{k\\Omega}$ and $R_f = 28.7\\,\\mathrm{k\\Omega}$ (a standard value) give $29.7$, turning $100\\,\\mathrm{mV}$ into $2.97\\,\\mathrm{V}$ and leaving margin. A summing or level-shift stage adds an offset when the signal is bipolar.\n\nThe general form is $V_{ADC} = G\\,V_{sensor} + V_{offset}$. An RC filter in front of the ADC supplies the anti-aliasing step.\n\nWatch out: gain amplifies the sensor's noise and offset too. A real op-amp output also cannot reach exactly $0\\,\\mathrm{V}$ or the supply: even a rail-to-rail part stops millivolts to tens of millivolts short, more under heavy load, so the lowest and highest codes may be lost.",
+      "searchQuery": "signal conditioning op-amp scale offset ADC input range",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: operational amplifiers; analog filters; resistance bridges; instrumentation amp",
+        "Scherz & Monk, Practical Electronics for Inventors 4e, ch. 8 (Operational Amplifiers) and ch. 9 (Filters)"
+      ]
+    },
+    {
+      "id": "cond-wheatstone-bridge-in-amp",
+      "unit": "signal-conditioning",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **Wheatstone bridge**, and why is an **instrumentation amplifier** used to read it?",
+      "body": "A bridge of four resistors that turns a tiny resistance change into a small difference voltage between its two midpoints; an instrumentation amplifier amplifies that difference accurately while rejecting the voltage both midpoints share.\n\nExample: a **strain gauge** (a resistor whose value changes when it is stretched) with gauge factor 2 ($\\Delta R/R$ is twice the strain) under $1000\\,\\mu\\varepsilon$ (a strain of $0.1\\%$) changes by $\\Delta R/R = 0.2\\%$. In a quarter bridge (one active gauge, three fixed resistors of value $R$) excited at $3.3\\,\\mathrm{V}$, the output is $V_{ex}\\,\\Delta R/(4R + 2\\Delta R) \\approx 1.65\\,\\mathrm{mV}$, riding on a shared level of about $1.65\\,\\mathrm{V}$.\n\nAn **instrumentation amplifier** has high input impedance (so it does not load the bridge) and strong rejection of the shared level, and its gain is set by one resistor. Gain around 1000 brings the $1.65\\,\\mathrm{mV}$ up to about $1.65\\,\\mathrm{V}$.\n\nWatch out: a plain op-amp difference stage built from four resistors needs those resistors matched very closely to reject the shared level, and its inputs load the bridge.",
+      "searchQuery": "Wheatstone bridge strain gauge instrumentation amplifier common-mode",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: operational amplifiers; analog filters; resistance bridges; instrumentation amp",
+        "Scherz & Monk, Practical Electronics for Inventors 4e, ch. 8 (Operational Amplifiers) and ch. 9 (Filters)"
+      ]
+    },
+    {
+      "id": "cond-moving-average-code",
+      "unit": "signal-conditioning",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A moving-average filter of length $N = 4$ keeps the last four samples and a running sum. All samples are $400$, and the buffer starts zeroed. Assume 32-bit `int`. What does this print?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n  uint16_t buf[4] = {0}, in = 400;\n  int32_t sum = 0;\n  for (int n = 0; n < 4; n++) {\n    sum += in - buf[n & 3];\n    buf[n & 3] = in;\n    printf(\"%d \", (int)(sum >> 2));\n  }\n}\n```",
+      "body": "`100 200 300 400 `\n\nA **moving-average filter** outputs the mean of the last $N$ samples. Instead of re-adding all $N$ values, the code subtracts the oldest and adds the newest: $\\text{sum} \\mathrel{+}= \\text{new} - \\text{oldest}$. Dividing by 4 is a shift right by 2.\n\nBecause the buffer starts at zero, the outputs ramp up over the first $N$ samples (the start-up transient): after one sample the sum is $400$, giving $100$, and so on until all four slots hold $400$.\n\nWatch out: size the sum for the worst case, $N \\times$ the largest sample. With 16-bit samples, a 16-bit sum overflows after only a few samples. Use a 32-bit sum.",
+      "searchQuery": "moving average filter fixed point C running sum shift",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: operational amplifiers; analog filters; resistance bridges; instrumentation amp",
+        "Scherz & Monk, Practical Electronics for Inventors 4e, ch. 8 (Operational Amplifiers) and ch. 9 (Filters)"
+      ]
+    },
+    {
+      "id": "cond-exponential-smoothing-dead-band",
+      "unit": "signal-conditioning",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "**Exponential smoothing** updates $y \\leftarrow y + (x - y)/8$. It is an **IIR filter** (infinite impulse response): the output feeds back into the next output. With `int32_t y` starting at $0$ and a constant input $x = 100$, what does this print? Assume an arithmetic right shift for negative values.\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n  int32_t y = 0;\n  for (int n = 0; n < 100; n++) y += (100 - y) >> 3;\n  printf(\"%d\\n\", (int)y);\n}\n```",
+      "body": "`93`\n\nEach step moves $y$ one eighth of the way to $x$. But once $x - y < 8$, the shift $(x-y) >> 3$ gives $0$, so $y$ stalls at $93$, up to $2^3 - 1 = 7$ counts short of the target.\n\nThe error is one-sided: for a falling input, the difference is negative and an arithmetic shift rounds toward $-\\infty$, so $-1 >> 3 = -1$ and $y$ does reach the target exactly.\n\nFix: keep the state with $k = 3$ extra fractional bits. With `s += x - (s >> 3); y = s >> 3;` the state converges to $s = 800$ and $y = 100$.\n\nWatch out: right-shifting a negative signed value is implementation-defined in C. GCC and Clang for Arm shift arithmetically, but do not rely on it for portable code.",
+      "searchQuery": "exponential smoothing fixed point right shift dead band IIR filter",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: operational amplifiers; analog filters; resistance bridges; instrumentation amp",
+        "Scherz & Monk, Practical Electronics for Inventors 4e, ch. 8 (Operational Amplifiers) and ch. 9 (Filters)"
+      ]
+    },
+    {
+      "id": "cond-moving-average-vs-exponential",
+      "unit": "signal-conditioning",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "Moving-average filter or exponential smoothing, for smoothing white noise on a sensor in a small MCU? (**Filter delay** is how late the output lags the input.)",
+      "body": "Exponential smoothing wins when RAM and cycles are tight: for the same white-noise reduction and the same low-frequency delay, it needs one state variable instead of $N$ stored samples.\n\nCompare exponential smoothing $y \\leftarrow y + \\alpha(x - y)$ with $\\alpha = 1/8$ and a moving average of $N = 15$:\n- Noise reduction (RMS, white noise): $\\sqrt{\\alpha/(2-\\alpha)} = \\sqrt{1/15}$, and $1/\\sqrt{15}$ for the average, both $\\approx 0.26$.\n- Delay at low frequencies: $(1-\\alpha)/\\alpha = 7$ samples, and $(N-1)/2 = 7$ samples.\n\nThe other side: the moving average forgets a sample exactly $N$ steps later (finite memory, no lingering tail) and has exact zeros at $f_s/N$ and its multiples. With $f_s = 500\\,\\mathrm{Hz}$ and $N = 10$, it nulls $50\\,\\mathrm{Hz}$ hum completely.\n\nWatch out: these equalities hold for white noise and for delay measured at low frequency. The step responses still differ in shape.",
+      "searchQuery": "moving average vs exponential smoothing filter delay noise memory",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: operational amplifiers; analog filters; resistance bridges; instrumentation amp",
+        "Scherz & Monk, Practical Electronics for Inventors 4e, ch. 8 (Operational Amplifiers) and ch. 9 (Filters)"
+      ]
+    },
+    {
+      "id": "cond-smoothing-strength-vs-delay",
+      "unit": "signal-conditioning",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A room-temperature sensor sampled at $10\\,\\mathrm{Hz}$ has $0.5\\,^\\circ\\mathrm{C}$ RMS white noise, and the room changes by at most $0.01\\,^\\circ\\mathrm{C/s}$. For a display, is exponential smoothing $y \\leftarrow y + \\alpha(x - y)$ with $\\alpha = 1/32$ or with $\\alpha = 1/2$ better?",
+      "body": "$\\alpha = 1/32$ wins here: it cuts the noise to $0.5\\sqrt{1/63} \\approx 0.06\\,^\\circ\\mathrm{C}$ RMS, and its lag of $(1-\\alpha)/\\alpha = 31$ samples ($3.1\\,\\mathrm{s}$) costs at most $0.01 \\times 3.1 \\approx 0.03\\,^\\circ\\mathrm{C}$ during a ramp.\n\nWith $\\alpha = 1/2$ the noise only falls to $0.5\\sqrt{0.5/1.5} \\approx 0.29\\,^\\circ\\mathrm{C}$ RMS, though the lag is just one sample ($0.1\\,\\mathrm{s}$).\n\nKey idea: noise falls by about $\\sqrt{\\alpha/(2-\\alpha)}$ while delay grows as $(1-\\alpha)/\\alpha$. Pick the strongest filter whose lag the application tolerates.\n\nWatch out: the answer flips for a control loop. A temperature or motor-speed loop that acts on a signal $3\\,\\mathrm{s}$ old can oscillate or react late, so there you accept more noise for less delay.",
+      "searchQuery": "smoothing filter strength noise reduction versus delay trade-off alpha",
+      "refs": [
+        "Valvano, ECE445L (Fall 2026) lectures: operational amplifiers; analog filters; resistance bridges; instrumentation amp",
+        "Scherz & Monk, Practical Electronics for Inventors 4e, ch. 8 (Operational Amplifiers) and ch. 9 (Filters)"
+      ]
+    },
+    {
+      "id": "imu-accel-gyro-mag-measure",
+      "unit": "imus",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What do a MEMS **accelerometer**, a **gyroscope** and a **magnetometer** each measure, and what is an **inertial measurement unit (IMU)**?",
+      "body": "The accelerometer measures specific force (acceleration relative to free fall, so about $+1\\,g$ upward at rest), the gyroscope measures angular rate (in $^\\circ/\\mathrm{s}$), and the magnetometer measures the magnetic field (a compass); an IMU packages two or three of these sensors.\n\n**MEMS** (micro-electro-mechanical systems) sensors are tiny moving silicon structures: a proof mass on springs for acceleration, a vibrating structure for rotation.\n\nExample: lying flat on a table, a $z$-up accelerometer reads about $(0, 0, +1)\\,g$; in free fall it reads $(0, 0, 0)$. A 6-axis IMU has an accelerometer and a gyroscope; a 9-axis one adds a magnetometer.\n\nWatch out: an accelerometer cannot tell gravity from motion. Shaking and tilting both change its output, and the magnetometer is disturbed by nearby iron, steel and electric currents.",
+      "searchQuery": "IMU accelerometer gyroscope magnetometer measure specific force angular rate",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "imu-output-data-rate",
+      "unit": "imus",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **output data rate (ODR)** of an IMU, and how does it relate to your sample rate?",
+      "body": "The rate, in Hz, at which the sensor produces new samples; it is your sample rate, and on many parts the built-in low-pass filter's bandwidth is set as a fraction of it.\n\nReading faster than the ODR just returns repeated samples. Setting it higher costs power and data, so choose from the motion's bandwidth: walking and similar human movement has most of its energy at low frequencies, so tens of Hz is often enough.\n\nWhy it matters: that internal filter is the IMU's anti-aliasing step. On parts where it tracks the ODR, lowering the ODR also narrows the band it passes.\n\nWatch out: not every part ties the filter to the ODR, and the ratio differs between parts and modes. On the MPU-6050 the filter (`DLPF_CFG`) and the sample-rate divider are set separately, so a low ODR with a wide filter lets vibration alias. Look up both settings instead of assuming $\\mathrm{ODR}/2$.",
+      "searchQuery": "IMU output data rate ODR sample rate bandwidth setting",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "imu-raw-to-dps-code",
+      "unit": "imus",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A gyroscope outputs a signed 16-bit value over a **full-scale range** (the largest rate it can report, here $\\pm 250\\,^\\circ/\\mathrm{s}$). Assume 32-bit `int` and IEEE float. What does this print?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n  int16_t raw = -16384;\n  float fs = 250.0f;  // full-scale range, deg/s\n  printf(\"%.1f\\n\", raw * (fs / 32768.0f));\n}\n```",
+      "body": "`-125.0`\n\nThe code assumes the signed 16-bit span $\\pm 32768$ counts maps to $\\pm\\text{FS}$, as on InvenSense's MPU-6050, so the sensitivity is $32768/\\text{FS}$ LSB per $^\\circ/\\mathrm{s}$ ($131.07$ here, which that datasheet rounds to $131$). Then $-16384 \\times 250/32768 = -125\\,^\\circ/\\mathrm{s}$.\n\nTrade-off hidden in the range setting: halving the full-scale range doubles the sensitivity (finer steps), but readings beyond the range clip.\n\nExample: the same code at $\\pm 2000\\,^\\circ/\\mathrm{s}$ means $-1000\\,^\\circ/\\mathrm{s}$. A raw number is meaningless until you know which range was configured.\n\nWatch out: not every part maps full scale to $32768$ counts. ST's LSM6DSO quotes $8.75$ millidegrees per second per LSB (about $114$ LSB per $^\\circ/\\mathrm{s}$) at $\\pm 250\\,^\\circ/\\mathrm{s}$, leaving headroom above the range. Take the sensitivity from the datasheet, and read the range back or set it at start-up so the constant matches the hardware.",
+      "searchQuery": "IMU raw counts to degrees per second full scale range LSB",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "imu-tilt-from-accelerometer-code",
+      "unit": "imus",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "An accelerometer at rest reports $a_x = 0.5\\,g$, $a_y = 0$, $a_z = 0.866\\,g$. The tilt of the $x$ axis above the horizontal is $\\theta = \\operatorname{atan2}(a_x, \\sqrt{a_y^2 + a_z^2})$. What does this print?\n\n```c\n#include <math.h>\n#include <stdio.h>\nint main(void) {\n  float ax = 0.5f, ay = 0.0f, az = 0.866f;\n  printf(\"%.1f\\n\", atan2f(ax, sqrtf(ay * ay + az * az)) * 57.29578f);\n}\n```",
+      "body": "`30.0`\n\nAt rest the accelerometer sees only gravity, a $1\\,g$ vector pointing up. If the $x$ axis is tilted up by $\\theta$ from horizontal, its reading is $\\sin\\theta\\,g$, so $\\sin\\theta = 0.5$ and $\\theta = 30^\\circ$. The `atan2` form works without normalizing the readings. Multiplying by $180/\\pi \\approx 57.29578$ converts radians to degrees.\n\nWatch out: this only works when the sensor is not accelerating. Walking, vibration or a turning vehicle add acceleration on top of gravity and corrupt the angle. Also, gravity does not change when you rotate about the vertical axis, so an accelerometer cannot give the heading (yaw).\n\nLink with `-lm` when compiling on a host.",
+      "searchQuery": "tilt angle from accelerometer atan2 gravity pitch roll",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "imu-gyro-drift-problem",
+      "unit": "imus",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A gyroscope has a constant uncorrected bias of $0.5\\,^\\circ/\\mathrm{s}$. Firmware integrates its rate every $10\\,\\mathrm{ms}$ to get an angle while the board sits still. How large is the angle error, in degrees, after $60\\,\\mathrm{s}$? Give the number only.",
+      "body": "$30^\\circ$\n\nIntegration adds the bias to the angle at every step: error $= 0.5\\,^\\circ/\\mathrm{s} \\times 60\\,\\mathrm{s} = 30^\\circ$. The $10\\,\\mathrm{ms}$ step does not matter, since $6000$ steps of $0.005^\\circ$ also sum to $30^\\circ$.\n\n**Gyro drift** is this growth of angle error: a small bias in the rate accumulates without limit, and the bias itself wanders with temperature and time.\n\nWhy it matters: the gyro is excellent over a fraction of a second and useless alone over minutes. That is why it is blended with a sensor that knows where \"down\" is, as in the next cards.\n\nWatch out: subtracting a bias measured at start-up reduces the error but cannot stop it, because the bias keeps changing.",
+      "searchQuery": "gyro drift bias integration angle error constant bias",
+      "answer": "30",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "imu-complementary-filter-code",
+      "unit": "imus",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A **complementary filter** blends a gyroscope (good for fast changes, but it drifts) with an accelerometer angle (noisy, but anchored to gravity). One update step starts at $10^\\circ$, with the gyro at $20\\,^\\circ/\\mathrm{s}$, $dt = 10\\,\\mathrm{ms}$, accelerometer angle $12^\\circ$ and $\\alpha = 0.98$. What does this print?\n\n```c\n#include <stdio.h>\nint main(void) {\n  float angle = 10.0f, gyro = 20.0f, dt = 0.01f, acc = 12.0f, a = 0.98f;\n  angle = a * (angle + gyro * dt) + (1.0f - a) * acc;\n  printf(\"%.3f\\n\", angle);\n}\n```",
+      "body": "`10.236`\n\nThe update is $\\text{angle} = \\alpha(\\text{angle} + \\omega\\,dt) + (1-\\alpha)\\,\\theta_{acc}$. The gyro prediction is $10 + 20 \\times 0.01 = 10.2$. Then $0.98 \\times 10.2 + 0.02 \\times 12 = 9.996 + 0.24 = 10.236$.\n\nKey idea: the filter passes the gyro's short-term changes and slowly pulls the angle toward the accelerometer's long-term reference, so drift stays bounded instead of growing, and the accelerometer's noise is kept out at fast timescales. A constant gyro bias still leaves a small fixed angle error.\n\nWatch out: it assumes a single-axis angle in degrees (or radians, consistently) and an accelerometer that mostly sees gravity. During hard acceleration the accelerometer term pulls the estimate the wrong way.",
+      "searchQuery": "complementary filter gyro accelerometer fusion angle estimate",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "imu-complementary-time-constant",
+      "unit": "imus",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "For the complementary filter $\\text{angle} = \\alpha(\\text{angle} + \\omega\\,dt) + (1-\\alpha)\\,\\theta_{acc}$ the crossover time constant is $\\tau = \\alpha\\,dt/(1-\\alpha)$. With $\\alpha = 0.98$ and $dt = 10\\,\\mathrm{ms}$, what is $\\tau$ in seconds? Give the number only.",
+      "body": "$0.49\\,\\mathrm{s}$\n\n$\\tau = 0.98 \\times 0.010 / 0.02 = 0.49\\,\\mathrm{s}$.\n\nReading it: changes faster than about $\\tau$ come mostly from the gyro, and anything slower is pulled toward the accelerometer. A tilt held for several seconds is therefore corrected to the accelerometer value, while a quick flick is tracked by the gyro.\n\nTip: raise $\\alpha$ for a larger $\\tau$ (trusting the gyro longer, and rejecting more vibration noise from the accelerometer). Lower it for faster drift correction.\n\nWatch out: the formula holds for a fixed $dt$, so keep the update period steady (for example by using a data-ready interrupt).",
+      "searchQuery": "complementary filter time constant alpha dt formula",
+      "answer": "0.49",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "imu-polling-vs-drdy-vs-fifo",
+      "unit": "imus",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "A battery-powered activity-recognition node reads a 100 Hz IMU over I2C. Compare polling, a **data-ready interrupt** (a pin the IMU pulses when a new sample exists) and the **sensor FIFO** (an on-chip buffer of samples with a watermark interrupt). Which wins?",
+      "body": "The FIFO with a watermark interrupt wins for batch work like activity recognition: the MCU sleeps, wakes every $N$ samples for one burst read, and loses no samples as long as it wakes before the FIFO fills.\n\nWith a watermark of 50 samples at $100\\,\\mathrm{Hz}$ the MCU wakes every $0.5\\,\\mathrm{s}$ instead of 100 times per second. If the FIFO holds six 16-bit values per sample, each burst reads $50 \\times 12 = 600\\,\\mathrm{B}$.\n\nThe other two:\n- **Data-ready interrupt:** lowest latency and exact sample timing, so it is best for control loops (balancing, stabilization) where each sample must be handled at once.\n- **Polling:** simplest, but it can read the same sample twice or skip one, keeps the CPU awake and wastes power.\n\nWatch out: the FIFO has finite depth. If the MCU is late servicing the watermark, samples are lost: the oldest are overwritten in a streaming mode, or new ones are dropped in a stop-when-full mode. Size the watermark and the worst-case latency together.",
+      "searchQuery": "IMU FIFO watermark vs data-ready interrupt vs polling power",
+      "refs": [
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "mic-frame-window-hop",
+      "unit": "microphones-audio-frontend",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What are an **audio frame** (**window**) and the **hop length** in audio feature extraction?",
+      "body": "A frame (window) is a short block of consecutive samples analyzed together, and the hop length is the number of samples between the starts of successive frames, so frames overlap when the hop is shorter than the window.\n\nWith sample rate $f_s$, window time $t_w$ and hop time $t_h$: window length $L = f_s t_w$ and hop $H = f_s t_h$ samples.\n\nExample: at $16\\,\\mathrm{kHz}$, a $30\\,\\mathrm{ms}$ window is $L = 480$ samples and a $20\\,\\mathrm{ms}$ hop is $H = 320$ samples, so neighboring frames share $160$ samples ($10\\,\\mathrm{ms}$).\n\nWhy: speech changes over tens of milliseconds, so it is treated as steady within one short frame. Overlap keeps a sound that straddles a boundary from being cut in half.\n\nWatch out: \"frame\" means different things in different places. On an I2S link a frame is one left plus one right slot, and in the DMA double-buffering pipeline an audio frame was the block delivered per buffer half (such as $20\\,\\mathrm{ms}$, which matches the hop here). A feature window can span more than one such block.",
+      "searchQuery": "audio frame window hop length samples overlap 16 kHz",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 5 (Audio)"
+      ]
+    },
+    {
+      "id": "mic-dc-offset",
+      "unit": "microphones-audio-frontend",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **DC offset** in an audio signal, and why remove it?",
+      "body": "A constant (or very slow) bias added to every sample, so the waveform does not center on zero.\n\nIt comes from microphone bias, amplifier input bias and the ADC's mid-scale convention (silence reads near code $2048$ on an unsigned 12-bit ADC).\n\nWhy remove it: it uses up headroom so loud sounds clip sooner, a gain stage multiplies it along with the signal, and it adds a false constant component to the features (the lowest frequency bin).\n\nFix: subtract the average, or run a high-pass filter with a cutoff well below speech (about $20\\,\\mathrm{Hz}$ or lower). Remove it before applying gain.\n\nWatch out: estimating the average over a window that is too short removes real low-frequency content, and one that is too long is slow to follow a bias that changes.",
+      "searchQuery": "audio DC offset removal high-pass filter microphone ADC",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 5 (Audio)"
+      ]
+    },
+    {
+      "id": "mic-sensitivity-aop-snr",
+      "unit": "microphones-audio-frontend",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "A digital MEMS microphone's datasheet lists sensitivity $-26\\,\\mathrm{dBFS}$ at $94\\,\\mathrm{dB\\ SPL}$ and an **acoustic overload point** of $120\\,\\mathrm{dB\\ SPL}$. What do these mean, and at what level would its output reach full scale if it stayed linear?",
+      "body": "A $1\\,\\mathrm{kHz}$, $94\\,\\mathrm{dB\\ SPL}$ ($1\\,\\mathrm{Pa}$) tone reads $26\\,\\mathrm{dB}$ below digital full scale, so 0 dBFS would be reached at $94 + 26 = 120\\,\\mathrm{dB\\ SPL}$; the AOP is the level where distortion reaches 10%, here the same $120\\,\\mathrm{dB\\ SPL}$.\n\n**dB SPL** is sound pressure level in dB relative to $20\\,\\mu\\mathrm{Pa}$, roughly the quietest sound a person can hear. **Sensitivity (dBFS)** says how large the digital output is for that standard $94\\,\\mathrm{dB\\ SPL}$ tone; analog microphones state it in dBV (dB relative to $1\\,\\mathrm{V}$ for the same tone). At the **acoustic overload point (AOP)** distortion reaches 10%, so the microphone is already audibly distorting there.\n\nKey idea: $+6\\,\\mathrm{dB}$ of sound level doubles the amplitude, so $100\\,\\mathrm{dB\\ SPL}$ gives $-20\\,\\mathrm{dBFS}$.\n\nWhy it matters: SNR is also quoted against the $94\\,\\mathrm{dB\\ SPL}$ level. An SNR of $65\\,\\mathrm{dB}$ means the noise equals a sound of about $29\\,\\mathrm{dB\\ SPL}$.\n\nWatch out: full scale and AOP are separate specs that sometimes coincide. Check both, since a loud source close to the microphone can pass the AOP.",
+      "searchQuery": "MEMS microphone sensitivity dBFS 94 dB SPL acoustic overload point",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 5 (Audio)"
+      ]
+    },
+    {
+      "id": "mic-electret-vs-analog-vs-digital-mems",
+      "unit": "microphones-audio-frontend",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "For a battery-powered keyword-spotting node whose MCU has an I2S or PDM peripheral and a microphone close to the chip, which microphone type wins: analog **electret**, analog **MEMS** or digital MEMS?",
+      "body": "Digital MEMS (PDM or I2S) wins: the signal is digital at the microphone, so there is no analog gain, bias or filter to design and no analog noise picked up on the traces.\n\nThe three types:\n- **Electret microphone:** a capacitor microphone whose electret layer (on the diaphragm or the back plate) holds a permanent charge, with a built-in buffer transistor. It is cheap and sensitive but large, needs a bias resistor and an amplifier, and most parts cannot go through reflow soldering because the heat damages them, so they are hand-soldered or wired.\n- **Analog MEMS microphone:** a silicon microphone with an on-chip amplifier. It is small and reflow-solderable, but its output is a small signal riding on a DC bias, so it needs an ADC channel, anti-aliasing and gain.\n- **Digital MEMS microphone:** adds an on-chip converter. A PDM part sends a 1-bit stream at a clock of around a megahertz or more, which a decimation filter turns into 16 kHz samples; an I2S part sends PCM words.\n\nWatch out: analog wins when the board already has a good audio codec (a chip with audio converters and amplifiers) or ADC, or the microphone sits far from the MCU. A digital stream over a long cable needs care with clock integrity.",
+      "searchQuery": "electret vs analog MEMS vs digital MEMS microphone PDM I2S comparison",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 5 (Audio)",
+        "Lee & Seshia, Introduction to Embedded Systems 2e, ch. 7 (Sensors and Actuators)"
+      ]
+    },
+    {
+      "id": "mic-dc-removal-gain-saturate-code",
+      "unit": "microphones-audio-frontend",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "16-bit microphone samples have an estimated DC offset of $1000$. Each sample has the offset subtracted and is then multiplied by a Q8.8 gain of $\\mathtt{0x200}$ ($2.0$), with saturation. Assume 32-bit `int`. What does this print for the samples $30000$ and $5000$?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nstatic int16_t sat16(int32_t v) {\n  return v > 32767 ? 32767 : (v < -32768 ? -32768 : (int16_t)v);\n}\nint main(void) {\n  int32_t dc = 1000, gain_q8 = 0x200, x[2] = {30000, 5000};\n  for (int i = 0; i < 2; i++)\n    printf(\"%d \", sat16(((x[i] - dc) * gain_q8) >> 8));\n}\n```",
+      "body": "`32767 8000 `\n\nFor $x = 30000$: $(29000 \\times 512) >> 8 = 58000$, which exceeds the 16-bit range, so `sat16` clips it to $32767$. For $x = 5000$: $(4000 \\times 512) >> 8 = 8000$.\n\nThe gain is applied in a 32-bit intermediate, then clamped. Q8.8 means $\\mathtt{0x100} = 1.0$, so $\\mathtt{0x200} = 2.0$.\n\nWhy: loud speech must not wrap around. Without the clamp, converting $58000$ to `int16_t` wraps to $-7536$ (the conversion is implementation-defined in C; GCC and Clang wrap), a loud crack instead of mere clipping.\n\nWatch out: remove the DC offset before applying gain, or the gain multiplies the offset too. Choose the gain so that normal loud speech peaks well below full scale.",
+      "searchQuery": "audio DC removal gain Q8.8 saturate int16 clipping code",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 5 (Audio)"
+      ]
+    },
+    {
+      "id": "mic-frames-per-second-problem",
+      "unit": "microphones-audio-frontend",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "One second of 16 kHz audio ($16\\,000$ samples) is split into frames with a $30\\,\\mathrm{ms}$ window and a $20\\,\\mathrm{ms}$ hop, with no padding at the end. How many full frames result? Give the number only.",
+      "body": "$49$ frames\n\nThe window is $L = 480$ samples and the hop is $H = 320$. The number of full frames is $1 + \\lfloor (N - L)/H \\rfloor = 1 + \\lfloor 15520/320 \\rfloor = 1 + \\lfloor 48.5 \\rfloor = 49$.\n\nThe last frame ends at sample $480 + 48 \\times 320 = 15840$, so the final $160$ samples of the second do not fill a frame and are left over.\n\nWatch out: counting $16000/320 = 50$ ignores that the first frame needs a full window before the hop begins.",
+      "searchQuery": "audio frames per second 30 ms window 20 ms hop 16 kHz 49 frames",
+      "answer": "49",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 5 (Audio)"
+      ]
+    },
+    {
+      "id": "mic-buffer-memory-problem",
+      "unit": "microphones-audio-frontend",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "How many bytes does 1 s of 16 kHz, 16-bit mono audio occupy, and how many times smaller is a $49 \\times 40$ feature map stored as one `int8` per value?",
+      "body": "$32\\,000\\,\\mathrm{B}$ versus $1960\\,\\mathrm{B}$, about $16\\times$ smaller.\n\nAudio: $16\\,000\\ \\text{samples} \\times 2\\,\\mathrm{B} = 32\\,000\\,\\mathrm{B}$ ($31.25\\,\\mathrm{KiB}$). Features: $49 \\times 40 = 1960$ values $\\times 1\\,\\mathrm{B} = 1960\\,\\mathrm{B}$. The ratio is $32000/1960 \\approx 16.3$.\n\nWhy it matters: many MCUs have only tens to a few hundred KiB of SRAM. Keeping raw audio for long wastes it, so firmware computes features frame by frame and stores only those.\n\nWatch out: a ring buffer receiving DMA data needs extra room for the frame being filled while the previous frame is processed, so budget the DMA buffers on top of this.",
+      "searchQuery": "audio buffer memory 16 kHz 16-bit 1 second bytes feature map int8",
+      "refs": [
+        "Valvano, Real-Time Interfacing ebook (ECE445L), ch. 5 (Audio)"
+      ]
+    },
+    {
+      "id": "cam-cmos-sensor-bayer-filter",
+      "unit": "cameras-isp",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "How does a **CMOS image sensor** with a **Bayer filter** capture a color image?",
+      "body": "A grid of light-sensitive pixels turns light into voltages that are read out and digitized, and a mosaic of red, green and blue filters over the pixels (the Bayer filter) makes each pixel record only one color.\n\nThe usual Bayer pattern repeats a $2 \\times 2$ tile of one red, two green and one blue pixel, so half the pixels are green, a quarter red and a quarter blue. Green gets extra weight because the eye's brightness sensitivity peaks in green.\n\nBefore any processing, the sensor's output is a raw Bayer image with one value per pixel, often 8 to 12 bits. Some camera modules process this on board and output finished images instead.\n\nExample: a $640 \\times 480$ sensor outputs $307\\,200$ raw values, not $307\\,200$ complete RGB pixels. The two missing colors at each pixel have to be estimated later.\n\nWatch out: shown directly, raw Bayer data looks like a grayscale image with a fine checkerboard texture and no color. It needs processing before it is a normal color picture.",
+      "searchQuery": "CMOS image sensor Bayer filter RGGB pixels one color per pixel",
+      "refs": [
+        "Ramanath, Snyder, Yoo & Drew 2005, 'Color image processing pipeline', IEEE Signal Processing Magazine",
+        "Arm Education, Machine Learning at the Edge on Arm (Computer Vision and Models)"
+      ]
+    },
+    {
+      "id": "cam-isp-stages",
+      "unit": "cameras-isp",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What does an **image signal processor (ISP)** do, and what are its main stages?",
+      "body": "It turns raw Bayer sensor data into a usable image: black-level subtraction, white balance, demosaicing, color correction, gamma correction, noise reduction and scaling (a common order; it differs between designs).\n\n- **Black level:** subtract the output the sensor gives in the dark.\n- **White balance:** scale the red, green and blue channels so that gray objects look gray under the scene's light. It is often applied to the raw data, before demosaicing.\n- **Demosaicing:** interpolate the two missing colors at every pixel from its neighbors.\n- **Color correction:** a $3\\times 3$ matrix that maps the sensor's color response to standard RGB.\n- **Gamma correction:** a nonlinear curve (roughly $x^{1/2.2}$) that compensates for the display's response and spends more codes on dark tones, where the eye notices small steps most.\n- **Noise reduction and scaling:** smooth noise and resize to the output size.\n\nWhy it matters: MCUs often have no ISP, so firmware either gets a ready-made output from the camera module or works on raw or grayscale data.",
+      "searchQuery": "image signal processor ISP stages demosaicing white balance gamma",
+      "refs": [
+        "Ramanath, Snyder, Yoo & Drew 2005, 'Color image processing pipeline', IEEE Signal Processing Magazine"
+      ]
+    },
+    {
+      "id": "cam-rolling-vs-global-shutter",
+      "unit": "cameras-isp",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the difference between a **rolling shutter** and a **global shutter**?",
+      "body": "A rolling shutter exposes and reads the rows one after another, so different rows see slightly different moments; a global shutter exposes all pixels at the same time.\n\nExample: if reading a $480$-row frame takes $30\\,\\mathrm{ms}$ top to bottom, the bottom row is exposed $30\\,\\mathrm{ms}$ after the top. A vertical bar moving sideways looks slanted, and a fast propeller looks bent.\n\nA global shutter needs extra storage at each pixel to hold the exposed value until readout, which makes the pixel larger and the sensor costlier.\n\nWhy it matters: for a slowly changing scene, such as presence detection, a rolling shutter is fine. For fast-moving objects or a moving camera, choose a global shutter or compensate in software.\n\nWatch out: rolling-shutter skew is a timing effect, not a focus or resolution problem, and a higher frame rate alone does not remove it unless the row readout is faster.",
+      "searchQuery": "rolling shutter vs global shutter CMOS skew exposure rows",
+      "refs": [
+        "Arm Education, Machine Learning at the Edge on Arm (Computer Vision and Models)"
+      ]
+    },
+    {
+      "id": "cam-frame-buffer-qvga-rgb565",
+      "unit": "cameras-isp",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A **frame buffer** is the RAM that holds one whole image. A QVGA ($320 \\times 240$) camera delivers RGB565 pixels (2 bytes each) at 30 frames per second. How big is one frame buffer, and what is the data rate, in MB/s with $1\\,\\mathrm{MB} = 10^6\\,\\mathrm{B}$?",
+      "body": "$153\\,600\\,\\mathrm{B}$ per frame and $4.608\\,\\mathrm{MB/s}$\n\nPixels per frame: $320 \\times 240 = 76\\,800$. At $2\\,\\mathrm{B}$ each: $153\\,600\\,\\mathrm{B}$ ($150\\,\\mathrm{KiB}$). At 30 frames per second: $153\\,600 \\times 30 = 4\\,608\\,000\\,\\mathrm{B/s}$, which is $36.9\\,\\mathrm{Mb/s}$.\n\nWhy it matters: $150\\,\\mathrm{KiB}$ is more than the internal SRAM of many Cortex-M parts, so such frames often go to external RAM, and the transfer must be moved by DMA. Double buffering would need two of them.\n\nCompare: a $96 \\times 96$ grayscale frame at one byte per pixel is only $9216\\,\\mathrm{B}$.",
+      "searchQuery": "QVGA RGB565 frame buffer size bandwidth 30 fps",
+      "refs": [
+        "Arm Education, Machine Learning at the Edge on Arm (Computer Vision and Models)"
+      ]
+    },
+    {
+      "id": "cam-rgb565-pack-code",
+      "unit": "cameras-isp",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "**RGB565** packs a pixel into 16 bits: 5 bits red, 6 bits green, 5 bits blue. What does this print for an 8-bit-per-channel pixel $(255, 128, 64)$?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n  uint8_t r = 255, g = 128, b = 64;\n  uint16_t p = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));\n  printf(\"0x%04X\\n\", p);\n}\n```",
+      "body": "`0xFC08`\n\nEach channel is cut down to its top bits and placed in its field: red $255 >> 3 = 31$ goes in bits 15 to 11 ($31 \\ll 11 = 0xF800$), green $128 >> 2 = 32$ goes in bits 10 to 5 ($0x0400$), and blue $64 >> 3 = 8$ goes in bits 4 to 0 ($0x0008$). Their OR is $0xFC08$.\n\nWhy green gets 6 bits: the eye is most sensitive to green, so the format spends its spare bit there. RGB565 needs 2 bytes per pixel instead of the 3 of 24-bit color (a third less memory) but allows only $65\\,536$ colors.\n\nWatch out: byte order. A little-endian MCU stores $0xFC08$ as `08 FC`, while many displays expect the high byte `FC` first on the wire, so a byte swap is a common bug.",
+      "searchQuery": "RGB565 pack 8-bit RGB 5-6-5 bit shift code",
+      "refs": [
+        "Arm Education, Machine Learning at the Edge on Arm (Computer Vision and Models)"
+      ]
+    },
+    {
+      "id": "cam-dcmi-vs-mipi-csi2",
+      "unit": "cameras-isp",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "Which camera interface fits a typical Cortex-M MCU with a low-resolution sensor: a parallel interface such as DCMI, or **MIPI CSI-2**? What does CSI-2 buy, and what does it cost?",
+      "body": "A parallel interface such as DCMI fits the Cortex-M and the low-resolution sensor: it is simple, and the MCU has a receiver for it. MIPI CSI-2 suits megapixel sensors on application processors.\n\n- **Parallel (DCMI-style):** DCMI is the digital camera interface on STM32 parts: 8 to 14 data lines plus a pixel clock and line and frame sync signals. It uses many pins and is limited to pixel clocks of tens of MHz, but needs no special decoder.\n- **MIPI CSI-2:** the MIPI Alliance's camera serial interface. With the usual D-PHY it uses a clock lane plus one to four differential data lanes, each carrying about $1$ to $2.5\\,\\mathrm{Gb/s}$ on common parts (newer PHY versions go higher), so it needs few pins and carries high resolutions and frame rates. The cost is a CSI-2 receiver on the chip (standard on application processors, found only on some high-end MCUs), plus careful differential routing.\n\nExample: QVGA at 30 frames per second is only about $37\\,\\mathrm{Mb/s}$ of RGB565, easily handled by a parallel bus. A $12$-megapixel sensor at 30 frames per second with 10-bit raw pixels produces about $3.6\\,\\mathrm{Gb/s}$, which needs two or more CSI-2 lanes.\n\nWatch out: the winner depends on the chip. Check whether your MCU or SoC has the receiver before choosing a sensor.",
+      "searchQuery": "DCMI parallel camera interface vs MIPI CSI-2 microcontroller trade-off",
+      "refs": [
+        "Arm Education, Machine Learning at the Edge on Arm (Computer Vision and Models)"
+      ],
+      "asOf": "2026-11-28"
+    },
+    {
+      "id": "cam-small-grayscale-input-96x96",
+      "unit": "cameras-isp",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "Why do tiny vision models on microcontrollers take small grayscale inputs such as $96 \\times 96$ instead of a full-color VGA ($640 \\times 480$) frame, and what is lost?",
+      "body": "Because input memory, activation memory and compute all grow with the pixel count (the input and the first layer also with the channel count), so a $96 \\times 96$ grayscale input is 100 times smaller than a VGA color frame; the loss is fine detail and color cues.\n\nInput size: $96 \\times 96 \\times 1\\,\\mathrm{B} = 9216\\,\\mathrm{B}$, versus $640 \\times 480 \\times 3\\,\\mathrm{B} = 921\\,600\\,\\mathrm{B}$, exactly $100$ times more. For the same network, activation memory and the later layers' work scale with the pixel count alone (about $33$ times here), while the factor of 3 for color affects only the input and the first layer. Activations are what fill the SRAM.\n\nWhen it wins: tasks where the object is large and the question is coarse, such as person present or not, work well at $96 \\times 96$ grayscale (the person-detection example of TensorFlow Lite Micro, now LiteRT for Microcontrollers, does this).\n\nWhen it loses: reading text, spotting small defects or telling colored objects apart needs more pixels or color, so the budget must grow with the task.\n\nWatch out: downscaling is done before the model, by the camera's scaler or in firmware. Do it with averaging, not by dropping pixels, or fine patterns alias.",
+      "searchQuery": "tiny vision model 96x96 grayscale input microcontroller memory trade-off",
+      "refs": [
+        "Arm Education, Machine Learning at the Edge on Arm (Computer Vision and Models)"
+      ],
+      "asOf": "2026-11-28"
+    }
+  ]
+}
