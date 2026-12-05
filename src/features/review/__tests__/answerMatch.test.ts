@@ -14,6 +14,9 @@ describe('normalizeAnswer', () => {
     ['½', '1/2'],
     ['O(n log n)', 'o(nlogn)'],
     ['git switch -c', 'gitswitch-c'],
+    ['B♭', 'bb'],
+    ['F♯m7♭5', 'f#m7b5'],
+    ['E𝄫', 'ebb'],
   ])('%s → %s', (input, expected) => {
     expect(normalizeAnswer(input)).toBe(expected);
   });

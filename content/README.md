@@ -76,8 +76,26 @@ Titles, bodies and `answerDisplay` support:
 | `$\\ce{…}$` | Chemistry (mhchem): `$\\ce{H2SO4}$`, `$\\ce{Fe^3+}$`, `$\\ce{2H2 + O2 -> 2H2O}$`, `$\\ce{CH3COOH <=> CH3COO- + H+}$` |
 | `` `…` `` | Inline code: `` `git stash` ``, `` `SELECT * FROM users` `` |
 | ` ```lang ` … ` ``` ` | A code block of up to 8 lines |
+| ` ```chord ` … ` ``` ` | Guitar chord boxes, drawn as diagrams (see below) |
+| ` ```tab ` … ` ``` ` | Guitar tablature, shown in a monospace box: six lines, high E on top (`e|---0---|`) |
 | `**…**` | A highlighted key term |
 | `\\$` | A literal dollar sign |
+
+A ` ```chord ` block lists each string from the low E (6th) to the high E (1st):
+
+````
+```chord
+name: C
+frets: x 3 2 0 1 0
+fingers: - 3 2 - 1 -
+```
+````
+
+- `frets` is required: `x` for a muted string, `0` for an open one, or a fret number. Single-digit shapes can drop the spaces (`x32010`); write `8 10 10 9 8 8` when a fret has two digits.
+- `fingers` (`-`, `1`–`4` or `T` for the thumb) and `name` are optional. A barre is drawn when one finger holds the same fret on two or more strings.
+- The box starts at the nut when every note fits in the first four frets; otherwise it starts at the lowest fretted note and shows a "5fr" label. `base: 5` sets it by hand.
+- Several chords in one block, separated by a blank line, sit side by side, which suits a progression.
+- Leave `name` out when the card asks the learner to name the chord. Where only one line of text fits (list previews, the question shown above the answer), a chord shows as its frets: `(x32010)`.
 
 - Put every formula, variable, expression and number-with-units in math: `$x$`, `$9.8\\,\\mathrm{m/s^2}$`, `$25\\,^\\circ\\mathrm{C}$`. Prose stays outside math.
 - In the JSON file every backslash is doubled: `"$\\frac{a}{b}$"`, and a newline is `\n` (a blank line is `\n\n`). The examples above are written that way.

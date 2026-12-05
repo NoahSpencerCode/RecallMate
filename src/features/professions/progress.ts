@@ -1,4 +1,5 @@
-// The 0 → PhD bar: pure math, kept apart from the drawing so it can be tested.
+// The bar from zero to a profession’s goal (PhD, or Pro for a craft): pure math,
+// kept apart from the drawing so it can be tested.
 import { daysBetween, type ISODate } from '@/lib/dates';
 
 import type { TierDetail } from './api';

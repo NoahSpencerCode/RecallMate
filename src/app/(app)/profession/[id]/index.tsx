@@ -18,7 +18,7 @@ import { Text } from '@/components/Text';
 import { useToast } from '@/components/Toast';
 import { CurriculumMap } from '@/features/professions/CurriculumMap';
 import { useProfession, useProfessionDetail, useResetProfession, useStartProfession } from '@/features/professions/hooks';
-import { professionLook } from '@/features/professions/looks';
+import { goalNote, professionGoal, professionLook } from '@/features/professions/looks';
 import {
   barSegments,
   barTotals,
@@ -49,6 +49,8 @@ export default function ProfessionPage() {
 
   const profession = overview.profession;
   const look = professionLook(profession);
+  const goal = professionGoal(profession);
+  const note = goalNote(profession);
   const tiers = detail.data?.tiers ?? [];
   const segments = barSegments(tiersFromDetail(tiers));
   const totals = barTotals(segments);
@@ -187,7 +189,7 @@ export default function ProfessionPage() {
                   <Icon name={look.icon} size={34} color="#FFFFFF" />
                 </View>
                 <Text variant="label" color="rgba(255,255,255,0.9)">
-                  Profession · zero to PhD
+                  {`Profession · zero to ${goal}`}
                 </Text>
                 <Text variant="hero" color="#FFFFFF">
                   {profession.name}
@@ -208,7 +210,7 @@ export default function ProfessionPage() {
         <View style={[styles.body, { paddingHorizontal: isWide ? spacing.xxxl : spacing.xl }]}>
           <Card accent={look.color}>
             <View style={styles.progressHead}>
-              <Text variant="subheading">{enrolled ? `${percent} of the way to PhD` : 'Your road to PhD'}</Text>
+              <Text variant="subheading">{enrolled ? `${percent} of the way to ${goal}` : `Your road to ${goal}`}</Text>
               {enrolled && current ? (
                 <Text variant="small" tone="muted">
                   {profession?.next ? `Card ${profession.next.rank.toLocaleString()} of ${profession.planned_cards.toLocaleString()} · ` : ''}
@@ -225,7 +227,7 @@ export default function ProfessionPage() {
                 segments={segments}
                 color={look.color}
                 labels
-                accessibilityLabel={`${percent} of the way to PhD${current ? `, ${current.name}` : ''}`}
+                accessibilityLabel={`${percent} of the way to ${goal}${current ? `, ${current.name}` : ''}`}
                 style={styles.bar}
               />
             ) : (
@@ -265,7 +267,7 @@ export default function ProfessionPage() {
                 icon="speedometer"
                 text={
                   pace?.days
-                    ? `At your pace (${pace.perDay >= 10 ? Math.round(pace.perDay) : pace.perDay.toFixed(1)} a day) you’d reach PhD in ${describeDuration(pace.days)}.`
+                    ? `At your pace (${pace.perDay >= 10 ? Math.round(pace.perDay) : pace.perDay.toFixed(1)} a day) you’d reach ${goal} in ${describeDuration(pace.days)}.`
                     : 'Open a few cards a day and a pace estimate shows up here.'
                 }
               />
@@ -288,15 +290,15 @@ export default function ProfessionPage() {
               <Text variant="heading">About</Text>
               <Card>
                 <Text variant="body">{profession.description}</Text>
-                <View style={[styles.note, { backgroundColor: colors.surfaceSunken }]}>
-                  <Icon name="school-outline" size={20} color={look.color} />
-                  <Text variant="small" tone="muted" style={styles.flex}>
-                    <Text variant="smallStrong">What “PhD level” means here. </Text>
-                    By the last card you’ll know what a PhD candidate who has passed the field’s qualifying exams
-                    knows, and you’ll be able to read current research. A PhD also requires original research, which
-                    no set of cards can give you.
-                  </Text>
-                </View>
+                {note ? (
+                  <View style={[styles.note, { backgroundColor: colors.surfaceSunken }]}>
+                    <Icon name="school-outline" size={20} color={look.color} />
+                    <Text variant="small" tone="muted" style={styles.flex}>
+                      <Text variant="smallStrong">{`${note.title} `}</Text>
+                      {note.text}
+                    </Text>
+                  </View>
+                ) : null}
               </Card>
               {enrolled ? (
                 <View style={styles.settings}>

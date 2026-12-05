@@ -11,14 +11,15 @@ import { fonts, radii, spacing, useTheme } from '@/theme';
 
 import type { ProfessionSummary } from './api';
 import { useProfessionDetail } from './hooks';
-import { professionLook } from './looks';
+import { professionGoal, professionLook } from './looks';
 import { barSegments, barTotals, formatPercent, tiersFromDetail } from './progress';
 
-/** A profession on the Professions tab: its look, pitch and, once started, a small 0 → PhD bar. */
+/** A profession on the Professions tab: its look, pitch and, once started, a small bar from zero to its goal. */
 export function ProfessionTile({ profession }: { profession: ProfessionSummary }) {
   const { colors } = useTheme();
   const today = useToday();
   const look = professionLook(profession);
+  const goal = professionGoal(profession);
   const detail = useProfessionDetail(profession.id, today);
   const segments = detail.data ? barSegments(tiersFromDetail(detail.data.tiers)) : [];
   const done = barTotals(segments).done;
@@ -26,7 +27,7 @@ export function ProfessionTile({ profession }: { profession: ProfessionSummary }
   const started = profession.enrolled;
 
   const status = !started
-    ? `${profession.planned_cards.toLocaleString()} cards, from zero to PhD`
+    ? `${profession.planned_cards.toLocaleString()} cards, from zero to ${goal}`
     : profession.due_today > 0
       ? `${profession.due_today} due`
       : 'Ready for new cards';
@@ -37,7 +38,7 @@ export function ProfessionTile({ profession }: { profession: ProfessionSummary }
       scaleTo={0.97}
       accessibilityRole="button"
       accessibilityLabel={`${profession.name}. ${profession.tagline}. ${
-        started ? `${percent} to PhD. ${status}.` : 'Not started.'
+        started ? `${percent} to ${goal}. ${status}.` : 'Not started.'
       }`}
       style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border, borderBottomColor: look.color }]}>
       <LinearGradient colors={look.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.band}>
@@ -55,12 +56,12 @@ export function ProfessionTile({ profession }: { profession: ProfessionSummary }
       </LinearGradient>
       <View style={styles.body}>
         {started && segments.length ? (
-          <MilestoneBar segments={segments} color={look.color} height={10} accessibilityLabel={`${percent} to PhD`} />
+          <MilestoneBar segments={segments} color={look.color} height={10} accessibilityLabel={`${percent} to ${goal}`} />
         ) : null}
         <View style={styles.footer}>
           <Text style={{ fontFamily: fonts.bold, fontSize: 13 }} tone={started ? 'default' : 'subtle'} numberOfLines={1}>
             {started
-              ? `${percent} to PhD · ${profession.opened.toLocaleString()} ${profession.opened === 1 ? 'card' : 'cards'} opened`
+              ? `${percent} to ${goal} · ${profession.opened.toLocaleString()} ${profession.opened === 1 ? 'card' : 'cards'} opened`
               : status}
           </Text>
           {started ? (

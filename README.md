@@ -13,9 +13,9 @@ Runs on iOS, Android and the web from one Expo codebase. Web: https://recallmate
 ## Features
 
 - **Fibonacci scheduling.** A new card is due the next day; each correct review pushes it further out: 1, 1, 2, 3, 5, 8, 13… days. A miss resets it to tomorrow. Due dates are calendar days in your own timezone, so a card due today is reviewable all day.
-- **Typed-answer checking.** Cards can require an exact answer. You get 3 tries (with a shake on each miss); a one-letter slip earns a free retry instead of a strike. Formatting doesn't matter (`x²` = `x^2`, `π` = `pi`, case and spacing are ignored), meaning does.
+- **Typed-answer checking.** Cards can require an exact answer. You get 3 tries (with a shake on each miss); a one-letter slip earns a free retry instead of a strike. Formatting doesn't matter (`x²` = `x^2`, `π` = `pi`, `B♭` = `Bb`, case and spacing are ignored), meaning does.
 - **59 study packs of 100 cards (5,900 in all)** written for college courses across 16 subjects: Calculus, Trigonometry, Linear Algebra, Differential Equations, Biology, Anatomy & Physiology, Microbiology, Engineering, Software, Machine Learning, Discrete Math, Chemistry, Organic Chemistry, Biochemistry, Physics and Statistics. Math and chemistry are typeset like a textbook (KaTeX) and code is set in a monospace font. Adding a pack drip-feeds new cards (5 or 10 a day, or all at once) so reviews never pile up.
-- **Professions**: whole fields as one long path of cards, from zero to PhD-level knowledge, starting with Mathematics and Embedded AI Engineering. Learners open cards one at a time into their stack (as many as they like, once nothing is due), follow a 0 → PhD progress bar with milestones, can place out of tiers they already know with a short self-check, and can report a card that's wrong.
+- **Professions**: whole fields as one long path of cards, from zero to the top: PhD-level knowledge for Mathematics and Embedded AI Engineering, professional level for Guitar. Learners open cards one at a time into their stack (as many as they like, once nothing is due), follow a progress bar with milestones from zero to the goal, can place out of tiers they already know with a short self-check, and can report a card that's wrong.
 - **Library** with instant search and filters by status (due, new, learning, mastered) and source. Every card is editable.
 - **Progress**, on Today: daily streaks, 30-day accuracy, a 12-week activity heatmap, a 7-day forecast and your card mix.
 - **Bold, animated UI**: chunky tactile buttons, 3D card flips, confetti, springy layout transitions, light and dark themes, and a desktop sidebar layout. Respects the system's reduce-motion setting.
@@ -30,7 +30,7 @@ Runs on iOS, Android and the web from one Expo codebase. Web: https://recallmate
 | Animation | Reanimated 4, react-native-svg, expo-linear-gradient, expo-haptics |
 | Data | Supabase (Postgres + Auth), TanStack Query for caching |
 | Security | Postgres Row Level Security: users can only ever read or change their own cards and reviews |
-| Tests | Jest (scheduling, dates, answer matching, review queue, the 0 → PhD bar, placement, content checks), pgTAP (RLS, scheduler, packs, professions, stats) |
+| Tests | Jest (scheduling, dates, answer matching, review queue, the progress bar, chord diagrams, placement, content checks), pgTAP (RLS, scheduler, packs, professions, stats) |
 
 ## Getting started
 

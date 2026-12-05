@@ -1,10 +1,11 @@
 # Professions
 
 A profession is one long, ordered path of cards that takes a learner who isn't
-in school from zero to the knowledge of a PhD candidate in that field: someone
-who has passed the qualifying exams and can read current research. Learners open
-cards one at a time into their review stack; the order of this content *is* the
-course.
+in school from zero to the top of a field. For an academic field the goal is
+the knowledge of a PhD candidate: someone who has passed the qualifying exams
+and can read current research. For a craft such as guitar it is what a working
+professional knows (`"goal": "Pro"`). Learners open cards one at a time into
+their review stack; the order of this content *is* the course.
 
 This guide is for everyone who writes or checks profession cards, people and
 agents alike. Card text uses the same markup and the same answer/explanation
@@ -35,9 +36,15 @@ content/professions/<profession>/
   "accent": "#6C4DFF",
   "gradient": ["#7B61FF", "#B44DFF"],
   "position": 0,
-  "notation": ["ℕ = {0, 1, 2, …}", "…"]
+  "notation": ["ℕ = {0, 1, 2, …}", "…"],
+  "goal": "PhD",
+  "goalNote": "Optional, at most 1,000 characters: what reaching the goal means, shown under About."
 }
 ```
+
+`goal` is the label at the end of the progress bar ("PhD" when left out; Guitar
+uses "Pro"). Without a `goalNote`, a "PhD" profession shows the app's standard
+note on what PhD level means; any other goal should bring its own.
 
 `icon` is a [MaterialCommunityIcons](https://pictogrammers.com/library/mdi/) name.
 The look lives in content, so a new profession needs no app change.
@@ -78,7 +85,7 @@ units are taught module by module.
 | --- | --- |
 | `id` | kebab-case, at most 80 characters, unique in the profession and descriptive (`dominated-convergence-theorem`, not `card-17`). Learners' progress points at it: **never rename, reuse or delete an id once shipped.** To withdraw a card, set `"retired": true` and keep it in the file. |
 | `unit` | A unit slug from this module in `curriculum.json`. |
-| `kind` | One of `definition`, `concept`, `theorem`, `proof-idea`, `example`, `counterexample`, `problem`, `formula`, `code`, `numbers`, `trade-off`, `landmark`, `misconception`. It shows as a tag on the card. Follow the unit's planned mix. |
+| `kind` | One of `definition`, `concept`, `theorem`, `proof-idea`, `example`, `counterexample`, `problem`, `formula`, `code`, `numbers`, `trade-off`, `landmark`, `misconception`, `technique`. It shows as a tag on the card. Follow the unit's planned mix. |
 | `difficulty` | 1–10 on one scale for the whole profession. Stay inside the unit's band and rise through the module. |
 | `checkpoint` | `true` on 1–2 capstone cards per module: cards that prove the module was learned. Placement checks draw from these. Every tier needs at least 10. |
 | `title` | The front. One precise question with one right answer. At most 600 characters (1,500 for `problem` and `code`, which carry a problem statement or a snippet). |
@@ -140,6 +147,21 @@ the same thing on every card.
   a vendor claim, and set `asOf`.
 - `misconception`: state the wrong belief in the prompt ("Why is … false?") and
   correct it on the answer line.
+- `technique` (crafts such as guitar): how to perform a physical skill. The
+  answer line gives the core movement or cue; the explanation covers what it
+  should feel and sound like, the typical faults and how to fix them, and how to
+  practice it (slowly, with a metronome, in short sessions). Never promise that
+  reading replaces practice.
+
+**Music cards (Guitar).** Follow the profession's notation sheet:
+- Chord shapes go in ` ```chord ` blocks and tablature in ` ```tab ` blocks (see
+  [`../README.md`](../README.md), "Markup").
+- Use ♯ and ♭ in prose. Typed answers match "Bb" with "B♭" and "F#" with "F♯",
+  so only enharmonic spellings need `acceptedAnswers`.
+- Spell notes, chords and scales correctly for the key: G♯ in E major, not A♭.
+- Name songs and recordings by title, artist and year. Never quote lyrics, and
+  never transcribe more than a few notes of a copyrighted melody or riff. Write
+  your own exercises, or use traditional and public-domain tunes.
 
 **Never invent anything.** No made-up theorem names, numbers, citations or
 dates. If you can't verify something, leave it out. Landmark and frontier cards
@@ -175,6 +197,9 @@ MODULE=real-analysis-1 npx jest curriculum.mathematics     # check one module (s
 npx jest curriculum                                        # check everything
 npm run professions:stats -- mathematics                   # written vs plan, kind mix, difficulty
 npm run professions:sample -- mathematics --count 40       # random cards for a spot check
+node scripts/professions/print-sample.mjs sample.json     # …printed for reading
+npm run professions:spelling -- mathematics --list        # British spellings learners would see
+node scripts/professions/fix-cards.mjs fixes.json         # exact-text fixes from an audit
 npm run professions:build -- --profession mathematics --tiers 0 --out supabase/migrations/<timestamp>_mathematics_t0.sql
 ```
 

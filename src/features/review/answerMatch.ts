@@ -1,6 +1,6 @@
 /**
  * Typed-answer checking. Forgiving about formatting, strict about meaning:
- * case, spacing, "*" vs "·", π vs pi, x² vs x^2, a leading "the" and how a
+ * case, spacing, "*" vs "·", π vs pi, ♭ vs b and ♯ vs # (B♭ = Bb), x² vs x^2, a leading "the" and how a
  * number is written (1,5 / 1.5, .5 / 0.50) don't matter, but anything else does. A one-letter slip in a word answer is
  * reported as "close" (the student gets a free retry) rather than accepted,
  * because many science terms differ by one letter (amide/amine,
@@ -19,6 +19,8 @@ const REPLACEMENTS: [string, string][] = [
   ['−', '-'], ['–', '-'], ['—', '-'], ['×', ''], ['·', ''], ['⋅', ''],
   ['÷', '/'], ['π', 'pi'], ['√', 'sqrt'], ['θ', 'theta'], ['∞', 'inf'],
   ['infinity', 'inf'], ['⁄', '/'], ['’', "'"], ['‘', "'"], ['“', '"'], ['”', '"'],
+  // Music: note names typed as Bb or F# match B♭ and F♯.
+  ['𝄪', '##'], ['𝄫', 'bb'], ['♯', '#'], ['♭', 'b'], ['♮', ''],
 ];
 
 export function normalizeAnswer(text: string): string {

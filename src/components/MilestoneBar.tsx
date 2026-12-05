@@ -14,7 +14,7 @@ type MilestoneBarProps = {
   height?: number;
   /** Print the milestone names under the bar. */
   labels?: boolean;
-  /** Spoken summary, e.g. "38 percent to PhD, Undergraduate core". */
+  /** Spoken summary, e.g. "38 percent to PhD, Undergraduate core" or "12 percent to Pro, First steps". */
   accessibilityLabel: string;
   style?: StyleProp<ViewStyle>;
 };

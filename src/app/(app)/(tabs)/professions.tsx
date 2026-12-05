@@ -29,12 +29,12 @@ const STEPS: { icon: IconName; color: string; title: string; text: string }[] = 
   {
     icon: 'stairs-up',
     color: palette.orange,
-    title: 'Climb to PhD',
+    title: 'Climb to the top',
     text: 'Your bar fills milestone by milestone as you open and master cards.',
   },
 ];
 
-/** The Professions tab: whole fields, each one long path of cards from zero to PhD. */
+/** The Professions tab: whole fields, each one long path of cards from zero to its goal (PhD, or Pro for a craft). */
 export default function Professions() {
   const { colors } = useTheme();
   const isWide = useIsWide();
@@ -58,8 +58,8 @@ export default function Professions() {
       <Animated.View entering={FadeInDown.springify().damping(16)} style={styles.intro}>
         <Text variant="title">Professions</Text>
         <Text variant="body" tone="muted">
-          Learn a whole field, from zero to PhD. Open cards one at a time, as many as you like; review what’s due
-          first.
+          Learn a whole field from zero to expert level. Open cards one at a time, as many as you like; review
+          what’s due first.
         </Text>
       </Animated.View>
 

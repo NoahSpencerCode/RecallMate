@@ -15,7 +15,8 @@ export type CardKind =
   | 'numbers'
   | 'trade-off'
   | 'landmark'
-  | 'misconception';
+  | 'misconception'
+  | 'technique';
 
 /** One profession and where the signed-in learner stands in it (get_profession_overview). */
 export type ProfessionSummary = {
@@ -26,6 +27,10 @@ export type ProfessionSummary = {
   icon: string;
   accent: string;
   gradient: [string, string];
+  /** The finish line on the bar: "PhD" for academic fields, "Pro" for a craft like guitar. */
+  goal?: string | null;
+  /** What reaching the goal means, shown under About; null for the default PhD note. */
+  goal_note?: string | null;
   planned_cards: number;
   released_cards: number;
   enrolled: boolean;

@@ -225,14 +225,14 @@ isOneToOne: false
                   ]
                 },"professions": {
                   Row: {
-                    "accent": string,"description": string,"gradient": (string)[],"icon": string,"id": string,"name": string,"planned_cards": number,"position": number,"tagline": string
+                    "accent": string,"description": string,"goal": string,"goal_note": string | null,"gradient": (string)[],"icon": string,"id": string,"name": string,"planned_cards": number,"position": number,"tagline": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accent": string,"description": string,"gradient": (string)[],"icon": string,"id": string,"name": string,"planned_cards": number,"position"?: number,"tagline": string
+                    "accent": string,"description": string,"goal"?: string,"goal_note"?: string | null,"gradient": (string)[],"icon": string,"id": string,"name": string,"planned_cards": number,"position"?: number,"tagline": string
                   }
                   Update: {
-                    "accent"?: string,"description"?: string,"gradient"?: (string)[],"icon"?: string,"id"?: string,"name"?: string,"planned_cards"?: number,"position"?: number,"tagline"?: string
+                    "accent"?: string,"description"?: string,"goal"?: string,"goal_note"?: string | null,"gradient"?: (string)[],"icon"?: string,"id"?: string,"name"?: string,"planned_cards"?: number,"position"?: number,"tagline"?: string
                   }
                   Relationships: [
                     

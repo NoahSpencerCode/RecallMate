@@ -3,9 +3,11 @@ import { Platform, ScrollView, StyleSheet, View, type TextStyle } from 'react-na
 
 import { Icon, type IconName } from '@/components/Icon';
 import { Text, type TextProps, type TextVariant } from '@/components/Text';
+import { chordText, parseChords } from '@/lib/chords';
 import { parseBlocks, parseRich, plainText, type CalloutKind, type RichSegment } from '@/lib/rich';
 import { fonts, palette, radii, spacing, useTheme } from '@/theme';
 
+import { ChordDiagrams } from './ChordDiagram';
 import { MathSpan } from './MathSpan';
 
 type RichTextProps = Omit<TextProps, 'children'> & {
@@ -66,6 +68,8 @@ export function RichText({ children, inline = false, style, accessibilityLabel, 
         const display = allowDisplay && segments.length > 1 && aloneOnLine(segments, i);
         return <MathSpan key={i} tex={display ? `\\displaystyle ${segment.tex}` : segment.tex} />;
       }
+      // A chord box can't sit in a line of text, so one-line contexts show its frets: "(x32010)".
+      if (segment.lang === 'chord') return chordText(segment.code);
       const code = segment.block ? segment.code.replace(/\s*\n\s*/g, ' ') : segment.code;
       return (
         <Text key={i} style={[styles.codeInline, { backgroundColor: colors.surfaceSunken, color: colors.text }]}>
@@ -126,7 +130,9 @@ export function RichText({ children, inline = false, style, accessibilityLabel, 
                 <MathSpan tex={block.tex} display />
               </View>
             );
-          case 'code':
+          case 'code': {
+            const chords = block.lang === 'chord' ? parseChords(block.code) : null;
+            if (chords?.ok) return <ChordDiagrams key={i} chords={chords.chords} />;
             return (
               <View key={i} style={[styles.codeBlock, { backgroundColor: colors.surfaceSunken, borderColor: colors.border }]}>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -136,6 +142,7 @@ export function RichText({ children, inline = false, style, accessibilityLabel, 
                 </ScrollView>
               </View>
             );
+          }
         }
       })}
     </View>
@@ -147,11 +154,18 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   codeInline: {
     fontFamily: fonts.mono,
+    // Show code exactly as typed: no "!=" → "≠" ligatures, and TAB lines like "G|-0-" stay intact.
+    fontVariant: ['no-common-ligatures', 'no-contextual'],
     borderRadius: 6,
     ...(Platform.OS === 'web' ? ({ paddingHorizontal: 5, paddingVertical: 1, fontSize: '0.9em' } as object) : null),
   },
   codeBlock: { borderRadius: radii.md, borderWidth: 1, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  codeBlockText: { fontFamily: fonts.mono, fontSize: 14, lineHeight: 21 },
+  codeBlockText: {
+    fontFamily: fonts.mono,
+    fontVariant: ['no-common-ligatures', 'no-contextual'],
+    fontSize: 14,
+    lineHeight: 21,
+  },
   callout: {
     borderLeftWidth: 4,
     borderRadius: radii.md,
