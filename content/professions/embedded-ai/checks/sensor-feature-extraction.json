@@ -1,0 +1,159 @@
+{
+  "module": "sensor-feature-extraction",
+  "checker": "independent checker (Claude)",
+  "summary": {
+    "reviewed": 50,
+    "ok": 21,
+    "fixed": 27,
+    "dropped": 2,
+    "added": 2,
+    "notes": "All 7 snippets were extracted from the final file and run: Python 3.9.6 with NumPy 2.0.2, and C with cc -std=c11 -Wall -Wextra -Wformat=2 -fsanitize=address,undefined (also clean under -Wformat-signedness). Every output matches its card. The C results assume the stated 32-bit int, which the grayscale sum (up to 65,280) needs. Every number was recomputed in Python, including the mel edges (44.37, 91.56 and 7481.4 Hz), frame counts, buffer sizes, the 0.1608 average, the 1/(-ln 0.9) time constant, and a sweep of all 16.7 million RGB values for the integer grayscale error. Checked against primary sources: the micro_speech README (30 ms, 20 ms, 40 channels, 49 frames, int8, four classes); the TF v2.4.0 recognize_commands.h and .cc (defaults 1000/200/1500/3, scores shifted by 128, suppression of the same label only); the mlcommons/tiny KWS code (kws_util.py defaults of 30 ms, 20 ms and 10 MFCCs; get_dataset.py with 40 mel bins); the MLPerf Tiny paper text (Table 1, §4.3, feature extraction excluded); the Edge Impulse MFE, MFCC, image and spectral-analysis docs and the motion tutorial; the TFLM person_detection training notes ([-1, 1] scaling, grayscale); the UCI HAR dataset page (50 Hz, 2.56 s windows, 0.3 Hz gravity split); the tf.signal.stft and librosa.stft return shapes; the Kaldi pre-emphasis default of 0.97; and Smith ch. 2 on peak-to-peak and RMS. Not verified: the Warden & Situnayake and Smith ch. 22 chapter pointers (taken from the brief). Overlap left as planned: sfx-image-buffer-bytes repeats the 27,648 B and 110,592 B of linear-algebra/linear-feature-map-bytes-numbers (not shipped), because the brief's objective names those numbers. Whichever module ships second should reframe its card."
+  },
+  "verdicts": [
+    {
+      "id": "sfx-stft-definition",
+      "verdict": "fixed",
+      "note": "The watch-out said skipping the window 'causes spectral leakage in every spectrum'. That implies a window prevents leakage, which contradicts signals-dsp/dsp-windowing-removes-leakage-misconception. It now says no window means a rectangular window, whose high side lobes let a strong tone leak into distant bins and bury weak ones."
+    },
+    {
+      "id": "sfx-spectrogram-definition",
+      "verdict": "fixed",
+      "note": "The answer line fixed one orientation (rows are frames), but the watch-out said tools disagree. It now says one axis is time and one is frequency, with frames as rows in this module. The watch-out used the MFE block a unit before MFE is taught, and its example was misleading: Edge Impulse documents a column-major filters × frames matrix, which in memory runs frame by frame. It was replaced with tf.signal.stft (frames × bins) versus librosa.stft (bins × frames), both checked in their API docs."
+    },
+    {
+      "id": "sfx-time-frequency-tradeoff",
+      "verdict": "fixed",
+      "note": "The 1/T resolution (33 Hz for a 30 ms frame) holds only for a rectangular window, but STFT frames are windowed. signals-dsp/dsp-frequency-resolution-formula says a Hann window needs about 2/T, so the Hann figures were added (about 67 Hz and 400 Hz)."
+    },
+    {
+      "id": "sfx-log-magnitude",
+      "verdict": "fixed",
+      "note": "'In dB both are on the same page' was an unclear idiom. It now reads 'they become 60 and 0, numbers of similar size'."
+    },
+    {
+      "id": "sfx-fft-bins-512",
+      "verdict": "fixed",
+      "note": "Used 'mel filtering' before the mel scale is taught (next unit). Reworded as grouping the bins into fewer frequency channels."
+    },
+    {
+      "id": "sfx-micro-speech-input-size",
+      "verdict": "fixed",
+      "note": "TFLM was never expanded (earlier modules only say 'TensorFlow Lite Micro'), so the title now spells it out. '49 frames per second' was wrong: a 20 ms stride gives 50 frames per second, and 49 full frames fit in one 1 s input. The tip said the small input is why a keyword model can run on an MCU, which credits the wrong cause; it now only says the input fits easily. Re-checked against the current README."
+    },
+    {
+      "id": "sfx-spectrogram-shape-memory",
+      "verdict": "fixed",
+      "note": "Used 'mel filtering' a unit early and gave memory as the only cause ('That is why'). It now says 'one reason' and describes grouping the 257 bins into a few dozen channels. The numbers were recomputed: 61 × 257 = 15,677 values, 62,708 B, and 128 samples left unused."
+    },
+    {
+      "id": "sfx-mel-scale-definition",
+      "verdict": "fixed",
+      "note": "'Can barely tell 7000 Hz from 7100 Hz' was an unsourced pitch-discrimination claim, and discrimination thresholds are not what the mel scale describes. It now compares perceived step size: 100 to 200 Hz (an octave, about 133 mel) against 7000 to 7100 Hz (about 15 mel)."
+    },
+    {
+      "id": "sfx-mfcc-definition",
+      "verdict": "fixed",
+      "note": "This MFCC card cited the MFE block. Changed to the Edge Impulse MFCC block, whose page supports the 'about 13 coefficients' claim."
+    },
+    {
+      "id": "sfx-mfe-pipeline",
+      "verdict": "fixed",
+      "note": "This is now the first card to mention Edge Impulse (the reference moved off sfx-spectrogram-definition), so it glosses what Edge Impulse is. 'Removes background hiss' now reads 'suppresses quiet background noise', closer to the docs ('clips the MFE output for noise reduction')."
+    },
+    {
+      "id": "sfx-mfcc-vs-mfe",
+      "verdict": "fixed",
+      "note": "The answer line credited the docs with 'especially with convolutional models', but neither the MFE nor the MFCC page (nor the audio feature-extraction page or the 2021 blog post) mentions convolutional networks. The answer line now gives only the documented guidance: MFCC is the reference for speech, and MFE is mostly for non-voice sounds the ear can tell apart. The CNN point stays as a stated rationale. 'MFCC can do well on some non-voice sounds' was changed to the docs' 'some non-human voice use cases'."
+    },
+    {
+      "id": "sfx-pre-emphasis-formula",
+      "verdict": "fixed",
+      "note": "The watch-out ('is not DC removal') read as contradicting the card's own 0.03 gain at 0 Hz. It now says pre-emphasis shrinks a DC offset to 3% but does not remove it. Added a source for the typical 0.97 (Kaldi's default, confirmed via the Kaldi option listing and torchaudio's Kaldi-compliance docs). Dropped the MFE-block reference, since that page says nothing about pre-emphasis."
+    },
+    {
+      "id": "sfx-mlperf-kws-input",
+      "verdict": "fixed",
+      "note": "Wrong framing: it claimed the 'usual 40 ms window'. The MLPerf Tiny reference code (mlcommons/tiny kws_util.py) defaults to a 30 ms window, a 20 ms stride and 10 MFCCs from 40 mel bins (get_dataset.py), the same framing as micro_speech, and still gives 49 frames. The MicroNets reference used for the 40 ms claim was replaced with the repo, and the paper ref now names §4.3. 'Pre-computed features for its open division' used untaught jargon; it now says the benchmark feeds the device pre-computed features, as its input files do. 'Log-mel values' for micro_speech became 'filterbank values'."
+    },
+    {
+      "id": "sfx-code-mel-roundtrip",
+      "verdict": "fixed",
+      "note": "The tip said a wrong log base or swapped 700 and 2595 'breaks the round trip immediately'. That is only true when one function has the error: the same mistake in both still round-trips. The tip now says a round trip catches mismatches only, and adds the 1000 Hz ≈ 1000 mel anchor check."
+    },
+    {
+      "id": "sfx-code-dct-flat-spectrum",
+      "verdict": "fixed",
+      "note": "'Differ by a constant factor' is not quite right: orthonormal and plain DCT-II scale coefficient 0 differently from the rest. It now says a fixed factor per coefficient."
+    },
+    {
+      "id": "sfx-downsampling-aliasing",
+      "verdict": "fixed",
+      "note": "'Patterns at least two new pixels wide' reads as stripes two pixels wide, but the limit is a period of two new pixels (one light, one dark). Reworded."
+    },
+    {
+      "id": "sfx-camera-frame-vs-input",
+      "verdict": "fixed",
+      "note": "Repeated sensors-acquisition/cam-frame-buffer-qvga-rgb565 (shipped): the same 320×240 RGB565 frame, the same 153,600 B answer and the same SRAM point. It now uses a QQVGA (160×120) capture: 38,400 B, about 1.4 times the 27,648 B input, with 66,048 B for both together. The QVGA figure stays only as a comparison. 'RGB888' (not taught) became 'a model trained on 8-bit RGB'."
+    },
+    {
+      "id": "sfx-code-uint8-to-int8",
+      "verdict": "fixed",
+      "note": "The watch-out said widening first 'cannot go wrong when the offset changes'. With another zero-point, the int16 results can leave [-128, 127] and still wrap when cast to int8. It now says to clip before casting. Output re-run under NumPy 2.0.2."
+    },
+    {
+      "id": "sfx-code-int-grayscale",
+      "verdict": "fixed",
+      "note": "'Up to 1 below the float formula' is wrong. A sweep of all RGB values shows the integer result runs about 0.5 below on average, by up to 1.44, because the 77/150/29 weights are also off. A 'constant shift' is also wrong: the gap varies from pixel to pixel. Added that adding 128 before the shift removes the bias. Changed %u to %d, since the promoted argument is int. Output is unchanged: 76 149 28 255."
+    },
+    {
+      "id": "sfx-training-serving-skew",
+      "verdict": "fixed",
+      "note": "The tip fed the device's already-preprocessed bytes through the training code, so it compared the models and not the preprocessing. 'Matching outputs prove the whole path agrees' was false. It now runs a raw frame through the training preprocessing and compares bytes. The BGR example now says it applies when training used OpenCV, and 'saturates' became 'inputs 255 times too large'."
+    },
+    {
+      "id": "sfx-accelerometer-definition",
+      "verdict": "dropped",
+      "note": "Repeated sensors-acquisition/imu-accel-gyro-mag-measure (shipped): the same reading at rest (about +1 g up), the same flat-on-table example and the same point that gravity can't be told apart from motion. Replaced by sfx-imu-gesture-channels-definition, which covers the same objective (accelerometer and gyroscope axes, units and typical gesture sample rates) as feature data. It covers the six channels, gravity only in the accelerometer channels, per-channel scaling and 50 Hz in UCI HAR (checked on the UCI page)."
+    },
+    {
+      "id": "sfx-gyroscope-definition",
+      "verdict": "dropped",
+      "note": "Repeated sensors-acquisition/imu-accel-gyro-mag-measure (angular rate in °/s, and a 6-axis IMU as accelerometer plus gyroscope) and imu-gyro-drift-problem (drift in its watch-out), both shipped. Its 'reads zero at rest' also clashed with its own offset point. The gyroscope part of the objective is now covered by sfx-imu-gesture-channels-definition. The slot went to sfx-peak-to-peak-definition, a unit term that had no card of its own. It covers max minus min, why a constant offset cancels (unless the device tilts) and why one spike dominates. Checked against Smith ch. 2."
+    },
+    {
+      "id": "sfx-spectral-analysis-output",
+      "verdict": "fixed",
+      "note": "The block has FFT and wavelet analysis types, and the card describes only FFT, so the title now says so. From the docs, added that the mean is subtracted first (so its RMS equals the standard deviation), that frames overlap by half, that the log10 option is on by default, why DC is dropped and that the Nyquist bin is kept. The 12-feature example now names its bin (1.95 to 5.86 Hz), which makes the count derivable."
+    },
+    {
+      "id": "sfx-gravity-removal",
+      "verdict": "fixed",
+      "note": "'A few tenths of a hertz is common for hand motions' had no source. It now cites UCI HAR, which separates gravity at 0.3 Hz (checked on the dataset page), and drops the unsupported 'hand motions' qualifier."
+    },
+    {
+      "id": "sfx-rms-formula",
+      "verdict": "fixed",
+      "note": "Removed the peak-to-peak sentence, which is now taught by sfx-peak-to-peak-definition (one idea per card), and took 'peak-to-peak' out of the search query. Added Smith ch. 2, which states RMS equals the standard deviation when there is no DC."
+    },
+    {
+      "id": "sfx-suppression-window",
+      "verdict": "fixed",
+      "note": "Checked in TF v2.4.0 recognize_commands.cc: suppression only blocks a repeat of the same label, and a different command can fire at once. So the watch-out ('miss a second command said right after the first') was wrong for the cited recognizer. It now says the same command said twice. Refs now point to the source files that hold the defaults (1000 ms, 200/255 after the +128 shift, 1500 ms, 3) instead of the README, which does not mention them."
+    },
+    {
+      "id": "sfx-inference-rate-numbers",
+      "verdict": "fixed",
+      "note": "'Can miss very short sounds' is wrong: with a 1 s window every short sound still sits whole in more than 20 windows at a 40 ms stride. What halves is the number of scores per event for averaging. 'Halves the compute load' became 'halves the number of model runs', since incremental features cost the same per second."
+    },
+    {
+      "id": "sfx-imu-window-rate-problem",
+      "verdict": "fixed",
+      "note": "Two of its three answers (125 samples per axis, 5 new samples per stride) and its whole-number-stride watch-out repeated sfx-edge-impulse-motion-settings. It now asks only the streaming quantities: 12.5 windows/s, 96% shared and an 80 ms deadline. The new watch-out says the 96% overlap costs 25 times the computation of back-to-back windows."
+    },
+    {
+      "id": "sfx-averaging-too-long-problem",
+      "verdict": "fixed",
+      "note": "'No threshold above 0.144 can ever be reached' contradicted the card's own 0.1608 average. It now splits the average into 0.144 from the keyword and 0.0168 from the background, and shows that reaching 0.8 would need the other 42 scores to average about 0.78."
+    }
+  ]
+}

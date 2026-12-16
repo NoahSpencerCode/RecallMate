@@ -1,0 +1,109 @@
+{
+  "module": "numerical-computing",
+  "checker": "independent checker (Claude)",
+  "verdicts": [
+    {
+      "id": "numerical-relative-rounding-error-definition",
+      "verdict": "fixed",
+      "note": "Said a FP16 result near 2,000 has 'the same' relative error as one near 1 (2.5e-4 vs 4.9e-4); only the bound is the same."
+    },
+    {
+      "id": "numerical-accumulation-error-concept",
+      "verdict": "fixed",
+      "note": "Said terms are lost once the ulp exceeds them; it takes less than half an ulp (2^24 + 1.5 rounds up to 2^24 + 2 in FP32). Answer line omitted the fixes. Replaced the repeated 2^24 example with a checked FP16 one: summing 0.1 stalls at 256."
+    },
+    {
+      "id": "numerical-condition-number-definition",
+      "verdict": "fixed",
+      "note": "'A perfect algorithm still returns inaccurate answers' read as a contradiction; now explains that even an exact algorithm magnifies the rounding already in A and b up to kappa times."
+    },
+    {
+      "id": "numerical-subtraction-exact-misconception",
+      "verdict": "fixed",
+      "note": "Said each FP32 input near 10000 is accurate to 5 parts per billion; it is about 5 parts in 1e8 (50 ppb), a factor of 10 off. Added the actual FP32 difference, 0.1005859 (0.6% off)."
+    },
+    {
+      "id": "numerical-code-variance-cancellation",
+      "verdict": "fixed",
+      "note": "Prompt asked for the correct variance while stating it; reworded to give it as context."
+    },
+    {
+      "id": "numerical-overflow-underflow-concept",
+      "verdict": "fixed",
+      "note": "Said any result below the smallest subnormal rounds to 0; only results below half of it do (the -103.97 threshold the card then uses)."
+    },
+    {
+      "id": "numerical-stable-softmax-definition",
+      "verdict": "fixed",
+      "note": "Example used logits (1000, 1001, 1002) and gave the stable probabilities, which is half the answer to the next code card; now (100, 103) -> (0.047, 0.953)."
+    },
+    {
+      "id": "numerical-code-naive-vs-stable-softmax",
+      "verdict": "fixed",
+      "note": "Prompt said 'the first line is the naive version' though the program prints one line; now names the variables `naive` and `e`."
+    },
+    {
+      "id": "numerical-log-softmax-misconception",
+      "verdict": "fixed",
+      "note": "Example (logits 80, -30: loss 110, naive inf) was exactly the answer of numerical-code-fused-vs-naive-loss; now (20, -100): loss 120, naive inf (checked in NumPy)."
+    },
+    {
+      "id": "numerical-im2col-definition",
+      "verdict": "fixed",
+      "note": "Never tied C_out rows to output channels and 'filters', the word the checkpoint problem uses; added."
+    },
+    {
+      "id": "numerical-im2col-memory-blowup-concept",
+      "verdict": "fixed",
+      "note": "Unverified tip said partial expansion trades 'a little speed'; the CMSIS-NN paper says expanding about 2 columns at a time keeps the matrix-multiply speedup. Named CMSIS-NN and cited the paper."
+    },
+    {
+      "id": "numerical-gemm-why-fast-concept",
+      "verdict": "fixed",
+      "note": "'About n operations for every value' is off by about 3x (n^3 MACs on 3n^2 values); answer line now states that."
+    },
+    {
+      "id": "numerical-im2col-macs-numbers",
+      "verdict": "fixed",
+      "note": "Prompt said 'that same layer', which cannot be read alone in review; restated the layer. 'Extra memory traffic, and nothing else' contradicted the memory blow-up cards. GEMM K = 576 clashed with kernel K = 3 on the same card."
+    },
+    {
+      "id": "numerical-problem-im2col-stride-memory",
+      "verdict": "fixed",
+      "note": "Implied the weights fill SRAM, but on MCUs they usually live in flash; now says the buffer alone takes 88% of a 128 KiB SRAM."
+    },
+    {
+      "id": "numerical-winograd-f4x4-numbers",
+      "verdict": "fixed",
+      "note": "Said the layer-wide saving depends on channel counts, which is false for multiply counts; restated as transform cost plus partly wasted edge tiles."
+    },
+    {
+      "id": "numerical-fft-winograd-direct-concept",
+      "verdict": "fixed",
+      "note": "Gave the wrong reason Winograd is limited to small stride-1 kernels ('each kernel size needs its own transforms'); now cites the growth of constants, additions and error (Lavin & Gray §4.3) and the stride-1 assumption."
+    },
+    {
+      "id": "numerical-winograd-int8-misconception",
+      "verdict": "fixed",
+      "note": "The int8 claim had no supporting ref (Lavin & Gray test only fp32 and fp16 data); added Fernandez-Marques et al., MLSys 2020, whose abstract makes this point. The 10-bit range of B^T d B was checked by hand."
+    },
+    {
+      "id": "numerical-problem-winograd-layer-count",
+      "verdict": "fixed",
+      "note": "'Products for one tile position' was ambiguous, and '2.25x is a ceiling on the multiply saving' is wrong because that saving is exact. Now names the 16 transform-domain GEMMs (64x64 times 64x784) and calls 2.25x a limit on the speedup."
+    },
+    {
+      "id": "numerical-code-winograd-1d",
+      "verdict": "fixed",
+      "note": "Kernel (1, 0, -1) made m2 = m3 = 0, so the printed check could not catch an error in half the algorithm. Changed to g = (1, 2, 3); output [17.0, 34.0] [17.0, 34.0], run."
+    }
+  ],
+  "summary": {
+    "reviewed": 30,
+    "ok": 11,
+    "fixed": 19,
+    "dropped": 0,
+    "added": 0,
+    "notes": "All 5 Python snippets rerun (Python 3.9 / NumPy 2.0.2); outputs match, and the float32 variance result (-8.0) was also reproduced by step-by-step float32 emulation. Recomputed epsilons, exact-integer limits, the FP32 0.1-sum (9998.557), exp overflow and underflow thresholds, im2col shapes, sizes and MACs, and Winograd counts. Lavin & Gray checked on arXiv: F(2,3) formulas, transform matrices, (m+r-1)^2 count, F(4x4,3x3) = 36 vs 144, larger tiles less accurate, 16 batched GEMMs. CMSIS-NN partial im2col (about 2 columns) checked in the CMSIS-NN paper and docs. Goodfellow §4.1 (Overflow and Underflow) and §4.2 (Poor Conditioning) confirmed; Goldberg, Sze and Chetlur are cited at paper level only."
+  }
+}

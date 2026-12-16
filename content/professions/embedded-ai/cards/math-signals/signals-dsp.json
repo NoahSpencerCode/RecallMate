@@ -1,0 +1,1383 @@
+{
+  "profession": "embedded-ai",
+  "module": "signals-dsp",
+  "tier": 3,
+  "cards": [
+    {
+      "id": "dsp-continuous-vs-discrete-time-signal",
+      "unit": "sampling-and-quantization",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the difference between a **continuous-time signal** $x(t)$ and a **discrete-time signal** $x[n]$?",
+      "body": "A continuous-time signal has a value at every instant $t$; a discrete-time signal is a sequence of numbers $x[n]$ indexed by integers $n$.\n\nRound brackets $x(t)$ mean \"a value for every real $t$\" and square brackets $x[n]$ mean \"one number per integer $n$\". This module uses that notation throughout.\n\nWhy: A voltage from a sensor is continuous in time, but a processor can only hold a list of numbers, so sampling turns $x(t)$ into $x[n]$.\n\nWatch out: A discrete-time signal is not yet a digital signal. Its values can still be any real numbers; they become digital only after quantization rounds them to a finite set of codes.",
+      "searchQuery": "continuous-time vs discrete-time signal x(t) x[n]",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 1"
+      ]
+    },
+    {
+      "id": "dsp-sampling-rate-and-sample-period",
+      "unit": "sampling-and-quantization",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What are the **sampling rate** $f_s$ and the **sample period** $T_s$, and how is $x[n]$ related to $x(t)$?",
+      "body": "$T_s = 1/f_s$ and $x[n] = x(nT_s)$: the sampling rate $f_s$ is the number of samples per second and the sample period $T_s$ is the time between two samples.\n\nThe sampling rate is measured in hertz (samples per second). The $n$-th sample is the signal's value at time $t = nT_s$.\n\nExample: An accelerometer read at $f_s = 100\\,\\mathrm{Hz}$ has $T_s = 10\\,\\mathrm{ms}$, so $x[25]$ is the reading taken at $t = 25\\cdot 10\\,\\mathrm{ms} = 0.25\\,\\mathrm{s}$, and one second holds $100$ samples.\n\nKey idea: Samples carry no time stamps. The index $n$ and the one number $f_s$ are all you need to recover when each sample was taken (counting from the first one), which is why the rate must be kept with the data.",
+      "searchQuery": "sampling rate sample period Ts = 1/fs x[n] = x(nTs)",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 7"
+      ]
+    },
+    {
+      "id": "dsp-fixed-point-samples-q15",
+      "unit": "sampling-and-quantization",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "How is a 16-bit audio sample stored as a **fixed-point sample**, and what real value does the code $-16384$ stand for?",
+      "body": "A signed 16-bit integer (two's complement) read as Q15, so the real value is $\\text{code}/2^{15}$ and $-16384$ means $-0.5$.\n\nThe full range of codes, $-32768$ to $32767$, maps to $-1.0$ up to $1 - 2^{-15} \\approx 0.99997$. One step (one LSB) is $2^{-15} \\approx 3.05\\times 10^{-5}$ of full scale.\n\nWhy: Fixed-point samples let a microcontroller without a floating-point unit filter and transform signals with integer multiplies and shifts. The scale factor lives in your head (or the code's comments), not in the data.\n\nWatch out: The $+1.0$ end is missing. Positive full scale is $32767/32768$, so a signal that peaks at exactly $+1.0$ must be clipped or scaled down by a hair.",
+      "searchQuery": "fixed-point samples Q15 int16 audio scale",
+      "tags": [
+        "number-formats"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 4"
+      ]
+    },
+    {
+      "id": "dsp-two-discretizations",
+      "unit": "sampling-and-quantization",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "Sampling an analog signal discretizes it in two different ways. What are they, and which error does each one cause?",
+      "body": "Sampling in time (choosing $f_s$) can cause aliasing; quantizing in amplitude (choosing the number of bits $N$) adds quantization noise.\n\nThe two choices are independent knobs. A fast 8-bit converter has plenty of time resolution but coarse amplitude steps; a slow 24-bit converter is the opposite.\n\nWhy: They need different cures. Aliasing is prevented before the ADC by limiting bandwidth and choosing $f_s$ high enough. Quantization noise is reduced only by more bits (or by averaging many noisy samples).\n\nWatch out: Adding bits never repairs aliasing, and a higher $f_s$ never repairs coarse amplitude steps (though oversampling plus averaging can trade rate for bits).",
+      "searchQuery": "sampling versus quantization two kinds of error aliasing quantization noise",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3"
+      ]
+    },
+    {
+      "id": "dsp-quantization-noise-model-limits",
+      "unit": "sampling-and-quantization",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "When is it reasonable to treat **quantization noise** as random noise with power $q^2/12$ (where $q$ is one LSB), and when does that model fail?",
+      "body": "It holds when the signal is busy and spans many LSBs (several $q$ or more), so the rounding error behaves like an unrelated, evenly spread value in $\\pm q/2$; it fails for tiny or very simple signals.\n\nIf a signal moves by less than about one LSB, or is a slow ramp or a constant, the error follows the signal. It then shows up as distortion (steps and repeating patterns) rather than as a smooth noise floor.\n\nWhy: The $q^2/12$ figure is the mean square of a value spread evenly over $[-q/2,\\,q/2]$. That spread only happens when the signal sweeps across many quantization levels.\n\nTip: Adding a little random noise (dither) before quantizing makes the error behave like noise again, at the cost of a slightly higher noise floor.",
+      "searchQuery": "quantization noise model uniform error q squared over 12 when valid dither",
+      "tags": [
+        "quantization"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3"
+      ]
+    },
+    {
+      "id": "dsp-db-to-amplitude-and-power-ratio",
+      "unit": "sampling-and-quantization",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "Turn a level of $L$ **decibels (dB)** back into a ratio: what **amplitude ratio** and what **power ratio** does it stand for?",
+      "body": "Amplitude ratio $10^{L/20}$ and power ratio $10^{L/10}$.\n\nThese undo $L = 20\\log_{10}(A_2/A_1)$ and $L = 10\\log_{10}(P_2/P_1)$: divide by 20 or by 10, then raise 10 to that power.\n\nExample: A filter that attenuates a tone by $60\\,\\mathrm{dB}$ ($L = -60$) leaves $10^{-3}$ of its amplitude and $10^{-6}$ of its power. An SNR of $74\\,\\mathrm{dB}$ is an RMS amplitude ratio of $10^{3.7} \\approx 5000$.\n\nWatch out: One dB value is one ratio seen two ways. $-20\\,\\mathrm{dB}$ means amplitude $\\times 0.1$ and power $\\times 0.01$, never amplitude $\\times 0.01$.\n\nTip: In amplitude, every $20\\,\\mathrm{dB}$ is a factor of $10$ and every $6\\,\\mathrm{dB}$ about a factor of $2$, so $-46\\,\\mathrm{dB}$ is about $1/200$.",
+      "searchQuery": "convert decibels to amplitude ratio 10^(L/20) and power ratio 10^(L/10)",
+      "tags": [
+        "decibels"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14"
+      ]
+    },
+    {
+      "id": "dsp-snr-from-quantization-noise-power",
+      "unit": "sampling-and-quantization",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "An ideal $N$-bit ADC has step $q$, so quantization noise power $q^2/12$, and a full-scale sine has amplitude $A = 2^{N-1}q$. What is the signal-to-noise power ratio, and what is it in dB?",
+      "body": "$\\mathrm{SNR} = \\tfrac{3}{2}\\,2^{2N}$, which is $6.02\\,N + 1.76\\ \\mathrm{dB}$.\n\nA sine of amplitude $A$ has mean power $A^2/2$, so $P_\\text{sig} = 2^{2N-2}q^2/2 = 2^{2N-3}q^2$. Dividing by $q^2/12$ gives $12\\cdot 2^{2N-3} = 1.5\\cdot 2^{2N}$.\n\nIn dB: $10\\log_{10}(1.5) = 1.76$ and $10\\log_{10}(2^{2N}) = 20N\\log_{10}2 = 6.02N$.\n\nWatch out: This holds only for a full-scale sine, an ideal converter, and noise counted over the whole band from 0 to $f_s/2$. A signal at 10% of full scale loses $20\\,\\mathrm{dB}$.",
+      "searchQuery": "SNR ideal ADC derivation 6.02N + 1.76 dB full-scale sine",
+      "tags": [
+        "quantization",
+        "decibels"
+      ],
+      "refs": [
+        "Analog Devices tutorial MT-001, Taking the Mystery out of the Infamous Formula SNR = 6.02N + 1.76 dB",
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3"
+      ]
+    },
+    {
+      "id": "dsp-ideal-snr-8-12-16-bit",
+      "unit": "sampling-and-quantization",
+      "kind": "numbers",
+      "difficulty": 3,
+      "title": "What is the ideal quantization-limited SNR, in dB, of an 8-bit, a 12-bit and a 16-bit ADC?",
+      "body": "About $49.9\\,\\mathrm{dB}$, $74.0\\,\\mathrm{dB}$ and $98.1\\,\\mathrm{dB}$.\n\nThese come from $6.02N + 1.76$ and hold for an ideal converter measuring a full-scale sine, with noise counted over $0$ to $f_s/2$.\n\nWhy it matters: Real converters fall short because of thermal noise, clock jitter and distortion. Their measured SINAD turns back into bits as $\\mathrm{ENOB} = (\\mathrm{SINAD} - 1.76)/6.02$, and a \"12-bit\" MCU ADC typically delivers only about 10 to 11 effective bits.\n\nTip: Each bit is worth about $6\\,\\mathrm{dB}$, so $16$ bits is roughly $96\\,\\mathrm{dB}$ plus a small constant: a quick mental check.",
+      "searchQuery": "ideal ADC SNR 8 12 16 bit dB values",
+      "tags": [
+        "quantization",
+        "decibels"
+      ],
+      "refs": [
+        "Analog Devices tutorial MT-001",
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3"
+      ]
+    },
+    {
+      "id": "dsp-bits-needed-for-90db",
+      "unit": "sampling-and-quantization",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A recording chain needs an ideal quantization-limited SNR of at least $90\\,\\mathrm{dB}$ for a full-scale sine. What is the smallest whole number of ADC bits $N$?",
+      "body": "$N = 15$\n\nSolve $6.02N + 1.76 \\ge 90$: $N \\ge (90 - 1.76)/6.02 = 14.66$. Bits come in whole numbers, so round up to 15.\n\nCheck: $N = 14$ gives $6.02\\cdot 14 + 1.76 = 86.0\\,\\mathrm{dB}$, too low; $N = 15$ gives $92.1\\,\\mathrm{dB}$.\n\nWatch out: Rounding to the nearest integer would give 15 here but gives the wrong answer whenever the fraction is below one half. Always round up. In practice, real converters fall short of ideal, so you would choose a part whose ENOB, not its nominal bits, meets the target.",
+      "searchQuery": "bits needed for 90 dB SNR ideal ADC",
+      "tags": [
+        "quantization"
+      ],
+      "refs": [
+        "Analog Devices tutorial MT-001"
+      ]
+    },
+    {
+      "id": "dsp-samples-per-window-problem",
+      "unit": "sampling-and-quantization",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A gesture model takes windows of $128$ samples from a sensor sampled at $f_s = 50\\,\\mathrm{Hz}$. How long is one window in seconds, and how many complete, non-overlapping windows fit in one minute? Give both numbers.",
+      "body": "$2.56\\,\\mathrm{s}$ per window and $23$ complete windows per minute.\n\nWindow length is the sample count times the sample period: $128\\cdot T_s = 128/50 = 2.56\\,\\mathrm{s}$.\n\nIn $60\\,\\mathrm{s}$ there are $60/2.56 = 23.4$ windows, and only whole windows count, so $23$. The same $60\\,\\mathrm{s}$ also holds exactly $60\\cdot 50 = 3000$ samples, and $23\\cdot 128 = 2944$ of them are used.\n\nTip: Convert between samples and seconds with $f_s$ first, then divide. Mixing up which one you have (samples or seconds) is the most common slip.",
+      "searchQuery": "samples per window sampling rate window duration problem",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3"
+      ]
+    },
+    {
+      "id": "dsp-nyquist-frequency-vs-rate",
+      "unit": "nyquist-and-aliasing",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the difference between the **Nyquist frequency** and the **Nyquist rate**?",
+      "body": "The Nyquist frequency is $f_s/2$, a property of the sampler; the Nyquist rate is $2B$, a property of the signal ($B$ being its highest frequency).\n\nFor a given sampling rate $f_s$, every tone below $f_s/2$ is captured without ambiguity, while a tone above it is mistaken for one below. For a given signal with highest frequency $B$, you must sample faster than $2B$.\n\nExample: A sampler running at $8\\,\\mathrm{kHz}$ has a Nyquist frequency of $4\\,\\mathrm{kHz}$. A signal with content up to $4\\,\\mathrm{kHz}$ has a Nyquist rate of $8\\,\\mathrm{kHz}$.\n\nWatch out: The two names are often swapped in datasheets and forum posts. If a number is \"twice something\", it is a rate; if it is \"half the sampling rate\", it is a frequency.",
+      "searchQuery": "Nyquist frequency fs/2 versus Nyquist rate 2B",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 7"
+      ]
+    },
+    {
+      "id": "dsp-aliasing-folds-frequency-axis",
+      "unit": "nyquist-and-aliasing",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "Define **aliasing** as a folding of the frequency axis: after sampling at $f_s$, where does a tone of any frequency $f$ end up?",
+      "body": "Sampling folds the frequency axis like an accordion at every multiple of $f_s/2$, so every tone lands somewhere in $0$ to $f_s/2$; aliasing is a tone from above $f_s/2$ landing on a lower frequency this way.\n\nGoing up from $0$, frequencies map straight through up to $f_s/2$, then run backwards down to $0$ at $f_s$, forwards again up to $3f_s/2$, and so on. So for any $f$ from $0$ to $f_s/2$, the tones at $f$, $f_s - f$, $f_s + f$, $2f_s - f$, $2f_s + f$, … all land on the same point.\n\nExample: At $f_s = 10\\,\\mathrm{kHz}$ the folds are at $5$, $10$, $15$ and $20\\,\\mathrm{kHz}$, so $6\\,\\mathrm{kHz}$ lands on $4$, $11\\,\\mathrm{kHz}$ on $1$, $14\\,\\mathrm{kHz}$ on $4$ and $21\\,\\mathrm{kHz}$ on $1\\,\\mathrm{kHz}$.\n\nKey idea: The fold gives the same answer as $f_\\text{alias} = |f - kf_s|$ for the nearest multiple $kf_s$, but it shows at a glance which whole bands pile onto the band you care about. That is why $f_s/2$ is also called the folding frequency.",
+      "searchQuery": "aliasing folding frequency axis accordion fs/2 folding frequency",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 7"
+      ]
+    },
+    {
+      "id": "dsp-mirror-alias-negates-phase",
+      "unit": "nyquist-and-aliasing",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "A tone at $f_s - f$ (between $f_s/2$ and $f_s$) aliases onto $f$. What happens to its **phase**, and why?",
+      "body": "Its phase is negated: $\\cos\\!\\big(2\\pi (f_s - f)\\,n/f_s + \\varphi\\big) = \\cos(2\\pi f n/f_s - \\varphi)$ for every integer $n$, so a sine's samples flip sign while a zero-phase cosine's do not change.\n\nPer sample, the tone at $f_s - f$ advances by one full turn minus $2\\pi f/f_s$. The samples cannot see the full turn, so it looks like a tone at $f$ turning backwards, with its starting angle mirrored.\n\nExample: At $f_s = 10\\,\\mathrm{kHz}$, a $9\\,\\mathrm{kHz}$ cosine with phase $+30^\\circ$ gives exactly the samples of a $1\\,\\mathrm{kHz}$ cosine with phase $-30^\\circ$.\n\nWhy it matters: Shifting by a whole $f_s$ (to $f_s + f$) keeps the phase, but mirroring (to $f_s - f$) negates it. A mirror alias is wrong in phase as well as in frequency, like a wagon wheel in a film that seems to turn backwards.",
+      "searchQuery": "mirror alias fs minus f phase negated sine sign flip",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 7"
+      ]
+    },
+    {
+      "id": "dsp-downsampling-needs-lowpass",
+      "unit": "nyquist-and-aliasing",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What is **downsampling (decimation)** by a factor $M$, and why must a digital low-pass filter come first?",
+      "body": "Downsampling keeps every $M$-th sample, giving a new rate $f_s/M$; the signal must first be low-pass filtered to below the new Nyquist frequency $f_s/(2M)$ or the removed band folds back as aliasing.\n\nDropping samples is itself a new sampling step. Anything between $f_s/(2M)$ and $f_s/2$ would land inside the new band as aliases.\n\nExample: Going from $16\\,\\mathrm{kHz}$ to $8\\,\\mathrm{kHz}$ ($M = 2$): low-pass below $4\\,\\mathrm{kHz}$ first, then keep every second sample.\n\nTip: Only every $M$-th filter output is kept, so a filter without feedback (such as a moving average) can compute just those outputs and save a factor of $M$ in work. A filter that feeds back its own outputs must still run at the full rate.",
+      "searchQuery": "downsampling decimation low-pass filter before keeping every Mth sample",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 7"
+      ]
+    },
+    {
+      "id": "dsp-sampling-theorem-statement",
+      "unit": "nyquist-and-aliasing",
+      "kind": "theorem",
+      "difficulty": 3,
+      "title": "State the **Nyquist–Shannon sampling theorem**.",
+      "body": "If $x(t)$ has no frequency content above $B$ and is sampled at $f_s > 2B$, then $x(t)$ is completely determined by its samples and equals $\\sum_n x[n]\\,\\mathrm{sinc}(f_s t - n)$.\n\nHere $\\mathrm{sinc}(u) = \\sin(\\pi u)/(\\pi u)$. The formula is an ideal low-pass interpolator: each sample contributes one scaled sinc pulse, and the pulses add up to the original curve.\n\nWhy it matters: It tells you that sampling in time loses nothing when the bandwidth is limited, so, quantization aside, processing the samples is as good as processing the analog signal.\n\nWatch out: The hypotheses are the whole point. Real signals are never perfectly band-limited, which is why a filter in front of the ADC is part of every design.",
+      "searchQuery": "Nyquist-Shannon sampling theorem statement band-limited reconstruct sinc",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 7"
+      ]
+    },
+    {
+      "id": "dsp-exactly-twice-is-enough-misconception",
+      "unit": "nyquist-and-aliasing",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is it false that sampling at exactly twice a signal's highest frequency is enough in practice?",
+      "body": "The theorem needs $f_s$ strictly greater than $2B$ ($B$ being the highest frequency), and a real anti-aliasing filter needs room to roll off above the band, so practical designs sample comfortably above $2B$.\n\nAt exactly $f_s = 2f$, a sine $A\\sin(2\\pi f t + \\varphi)$ gives samples $A\\sin\\varphi\\,(-1)^n$. Their size depends on the unknown phase, and they are all zero if a sample lands on each zero crossing.\n\nWhy: A filter cannot drop from \"pass\" to \"block\" at a single frequency. It needs a gap above the top of the signal band for its slope, and the wider the gap, the simpler the filter.\n\nExample: CD audio covers $20\\,\\mathrm{kHz}$ and samples at $44.1\\,\\mathrm{kHz}$, only $2.2$ times the band, which leaves $2.05\\,\\mathrm{kHz}$ below $f_s/2$ and calls for a very steep filter. A sensor with only a simple RC filter needs a much larger ratio.",
+      "searchQuery": "sampling exactly twice highest frequency not enough misconception transition band",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 7"
+      ]
+    },
+    {
+      "id": "dsp-alias-13khz-at-8khz",
+      "unit": "nyquist-and-aliasing",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A $13\\,\\mathrm{kHz}$ tone is sampled at $f_s = 8\\,\\mathrm{kHz}$. At what frequency, in kHz, does it appear in the sampled data?",
+      "body": "$3\\,\\mathrm{kHz}$\n\nSubtract the nearest multiple of $f_s$: the nearest is $2f_s = 16\\,\\mathrm{kHz}$, so $f_\\text{alias} = |13 - 16| = 3\\,\\mathrm{kHz}$. This is below the Nyquist frequency of $4\\,\\mathrm{kHz}$, as it must be.\n\nCheck: Subtracting only one $f_s$ gives $5\\,\\mathrm{kHz}$, which is still above $4\\,\\mathrm{kHz}$ and so not yet a valid alias.\n\nWatch out: Always confirm the result is at most $f_s/2$. If it is not, you used the wrong multiple of $f_s$.",
+      "searchQuery": "alias frequency 13 kHz tone sampled at 8 kHz",
+      "answer": "3",
+      "answerDisplay": "$3\\,\\mathrm{kHz}$",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 7"
+      ]
+    },
+    {
+      "id": "dsp-motor-harmonic-aliases-onto-fundamental",
+      "unit": "nyquist-and-aliasing",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A motor spins at $3000\\,\\mathrm{rpm}$ ($50\\,\\mathrm{Hz}$) and a vibration sensor also sees its 3rd harmonic. The sensor is sampled at $f_s = 200\\,\\mathrm{Hz}$ with no anti-aliasing filter. At what frequency, in Hz, does the 3rd harmonic appear?",
+      "body": "$50\\,\\mathrm{Hz}$, exactly on top of the fundamental.\n\nThe 3rd harmonic is at $150\\,\\mathrm{Hz}$, above the Nyquist frequency of $100\\,\\mathrm{Hz}$. Its alias is $|150 - 200| = 50\\,\\mathrm{Hz}$.\n\nWhy it matters: The aliased harmonic lands on the fundamental and combines with it (adding or partly canceling, depending on phase), so the measured $50\\,\\mathrm{Hz}$ amplitude is wrong, and nothing in the data hints at the problem.\n\nTip: When a spectrum shows a surprising peak, compute where the known strong frequencies (mains, motor speed and harmonics, switching regulators) would alias at your $f_s$ before trusting it.",
+      "searchQuery": "harmonic aliasing 150 Hz sampled at 200 Hz appears at 50 Hz",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 7"
+      ]
+    },
+    {
+      "id": "dsp-standard-audio-sample-rates",
+      "unit": "nyquist-and-aliasing",
+      "kind": "numbers",
+      "difficulty": 3,
+      "title": "What sampling rates do telephone speech, speech-recognition front ends and CD audio use, and what Nyquist frequency does each give?",
+      "body": "$8\\,\\mathrm{kHz}$ (Nyquist $4\\,\\mathrm{kHz}$) for telephone speech, $16\\,\\mathrm{kHz}$ ($8\\,\\mathrm{kHz}$) for most speech and keyword-spotting models, and $44.1\\,\\mathrm{kHz}$ ($22.05\\,\\mathrm{kHz}$) for CD audio.\n\nTelephone speech carries about $300$ to $3400\\,\\mathrm{Hz}$. Most speech detail useful to a recognizer lies below $8\\,\\mathrm{kHz}$. CD audio covers the roughly $20\\,\\mathrm{kHz}$ limit of human hearing.\n\nExample: A $16\\,\\mathrm{kHz}$ keyword-spotting pipeline fed from a $48\\,\\mathrm{kHz}$ microphone must decimate by $M = 3$, after a low-pass filter below $8\\,\\mathrm{kHz}$.\n\nTip: Higher rates cost memory and compute linearly: $16\\,\\mathrm{kHz}$ in 16 bits is $32\\,\\mathrm{kB}$ per second.",
+      "searchQuery": "standard sample rates telephone 8 kHz speech 16 kHz CD 44.1 kHz Nyquist",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "ITU-T G.711 (8 kHz telephony)",
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3"
+      ]
+    },
+    {
+      "id": "dsp-code-alias-sign-flip",
+      "unit": "nyquist-and-aliasing",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What does this print? Explain what it shows.\n\n```python\nimport numpy as np\nfs = 10000\nn = np.arange(20)\nfast = np.sin(2*np.pi*7000*n/fs)\nslow = np.sin(2*np.pi*3000*n/fs)\nprint(np.allclose(fast, -slow))\n```",
+      "body": "`True`: sampled at $10\\,\\mathrm{kHz}$, the $7\\,\\mathrm{kHz}$ tone gives exactly the samples of a negated $3\\,\\mathrm{kHz}$ tone.\n\nThe alias frequency is $|7 - 10| = 3\\,\\mathrm{kHz}$. Since $7000 = 10000 - 3000$, the phase at sample $n$ is $2\\pi(1 - 0.3)n = 2\\pi n - 2\\pi(0.3)n$, and $\\sin(2\\pi n - \\theta) = -\\sin\\theta$ gives the minus sign.\n\nWhy it matters: A model trained on the $3\\,\\mathrm{kHz}$ pattern would see the $7\\,\\mathrm{kHz}$ interference as real signal, only inverted.\n\nTip: Printing `np.allclose` is the quick way to test any identity between sampled signals. Use a tolerance, never `==`, on floats.",
+      "searchQuery": "python numpy aliasing demo sine 7 kHz sampled at 10 kHz",
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 7"
+      ]
+    },
+    {
+      "id": "dsp-min-fs-for-filter-stopband",
+      "unit": "nyquist-and-aliasing",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A sensor signal of interest extends to $f_\\text{max} = 4\\,\\mathrm{kHz}$. Your anti-aliasing filter only reaches its full attenuation above $f_\\text{stop} = 5\\,\\mathrm{kHz}$. What is the lowest sampling rate, in kHz, for which nothing the filter fails to block can alias into the $0$ to $4\\,\\mathrm{kHz}$ band?",
+      "body": "$f_s = 9\\,\\mathrm{kHz}$\n\nA frequency $f$ between $f_s/2$ and $f_s$ folds down to $f_s - f$, so the highest frequency the filter does not fully block, $f_\\text{stop}$, lands lowest, at $f_s - f_\\text{stop}$. Keep that at or above the band: $f_s - f_\\text{stop} \\ge f_\\text{max}$, so $f_s \\ge f_\\text{stop} + f_\\text{max} = 9\\,\\mathrm{kHz}$.\n\nKey idea: The part of the filter's transition band (from $f_\\text{max}$ to $f_\\text{stop}$) that lies above $f_s/2$ folds back around $f_s/2$. Its mirror image must stay above the band of interest, which is why the usable bandwidth sits below $f_s/2$.\n\nWatch out: Using $f_s = 2f_\\text{max} = 8\\,\\mathrm{kHz}$ would put a $5\\,\\mathrm{kHz}$ interferer at $3\\,\\mathrm{kHz}$, inside the band of interest.",
+      "searchQuery": "minimum sampling rate anti-aliasing filter stopband edge fs >= fstop + fmax",
+      "checkpoint": true,
+      "tags": [
+        "sampling"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 3",
+        "Oppenheim & Willsky, Signals and Systems, ch. 7"
+      ]
+    },
+    {
+      "id": "dsp-lti-system-definition",
+      "unit": "lti-systems-and-convolution",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What makes a system a **linear time-invariant (LTI) system**?",
+      "body": "It is linear (inputs $x_1, x_2$ give outputs $y_1, y_2$, and $a x_1 + b x_2$ gives $a y_1 + b y_2$) and time-invariant (delaying the input by $d$ samples just delays the output by $d$ samples).\n\nLinearity means scaling and adding inputs scales and adds outputs. Time invariance means the system's behavior does not change with the clock.\n\nExample: A moving average is LTI. Squaring each sample, $y[n] = x[n]^2$, is time-invariant but not linear. Multiplying by a ramp, $y[n] = n\\,x[n]$, is linear but not time-invariant.\n\nWhy it matters: Most filters in sensor processing are designed to be LTI, because the whole system is then described by one sequence of numbers, its impulse response.",
+      "searchQuery": "linear time-invariant LTI system definition superposition shift invariance",
+      "tags": [
+        "lti"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2"
+      ]
+    },
+    {
+      "id": "dsp-impulse-response-definition",
+      "unit": "lti-systems-and-convolution",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **impulse response** $h[n]$ of a discrete-time system?",
+      "body": "The output of the system when the input is the unit impulse $\\delta[n]$, which is $1$ at $n = 0$ and $0$ at every other $n$.\n\nFor a system that is not LTI, the response can change with when the impulse arrives or how big it is, so no single impulse response describes the system. For an LTI system it describes everything.\n\nExample: A 3-point moving average gives the impulse response $h = [\\tfrac13, \\tfrac13, \\tfrac13]$: one input blip produces three equal output samples.\n\nTip: To find a filter's impulse response in practice, start it from rest (every stored value zero), feed it a single sample of $1$ followed by zeros, and record the output.",
+      "searchQuery": "impulse response definition unit impulse delta[n] system output",
+      "tags": [
+        "lti"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2"
+      ]
+    },
+    {
+      "id": "dsp-convolution-definition-kernel",
+      "unit": "lti-systems-and-convolution",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **convolution**, and what is the **kernel**?",
+      "body": "Convolution $y = x * h$ makes each output sample a weighted sum of nearby input samples, with the weights applied in time-reversed (flipped) order; the list of weights $h$ is the kernel (also called the filter or the impulse response).\n\nPicture it as sliding the flipped kernel along the input: at each position, multiply the overlapping pairs and add them up to get one output sample.\n\nWhy: For an LTI system the kernel is exactly the system's impulse response, so \"filtering a signal\" and \"convolving it with the filter's impulse response\" are the same thing.\n\nWatch out: The symbol $*$ here means convolution, not multiplication.",
+      "searchQuery": "convolution definition kernel weights y[n] = sum h[k] x[n-k]",
+      "tags": [
+        "lti"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2"
+      ]
+    },
+    {
+      "id": "dsp-impulse-response-describes-lti",
+      "unit": "lti-systems-and-convolution",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "Why is an LTI system completely described by its impulse response?",
+      "body": "Any input is a sum of scaled, shifted impulses, $x[n] = \\sum_k x[k]\\,\\delta[n-k]$; linearity and time invariance turn each into a scaled, shifted copy of $h$, and the outputs add up.\n\nAn impulse at time $k$ with height $x[k]$ produces the output $x[k]\\,h[n-k]$ (time invariance gives the shift, linearity gives the scale). Summing over $k$ gives the convolution formula.\n\nKey idea: Once you know $h$, you can predict the response to any input. No other measurement of the system is needed.\n\nWatch out: This relies on both properties. A nonlinear system (such as one that clips) is not described by any impulse response.",
+      "searchQuery": "why LTI system described by impulse response sum of shifted impulses superposition",
+      "tags": [
+        "lti"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2"
+      ]
+    },
+    {
+      "id": "dsp-convolution-formula-sum",
+      "unit": "lti-systems-and-convolution",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "Write the discrete convolution sum for a kernel $h$ of length $M$ (indices $0$ to $M-1$) applied to a signal $x[n]$.",
+      "body": "$y[n] = \\sum_{k=0}^{M-1} h[k]\\,x[n-k]$\n\nTo get one output sample, flip the kernel, line it up so $h[0]$ sits on $x[n]$, multiply the overlapping pairs and add them up.\n\nExample: For $x = [1,3,2]$ and $h=[2,1]$: $y[1] = h[0]x[1] + h[1]x[0] = 2\\cdot 3 + 1\\cdot 1 = 7$.\n\nWatch out: Samples outside the signal, such as $x[-1]$ before a length-$N$ signal or $x[N]$ after it, count as zero, so the first and last $M-1$ outputs use only part of the kernel.",
+      "searchQuery": "discrete convolution sum formula y[n] sum h[k] x[n-k]",
+      "tags": [
+        "lti"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2"
+      ]
+    },
+    {
+      "id": "dsp-convolution-length-and-macs",
+      "unit": "lti-systems-and-convolution",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "Convolving a signal of $N$ samples with a kernel of $M$ samples: how long is the full output, and how many MACs does the direct method need?",
+      "body": "The output has $N + M - 1$ samples and the direct method needs $N\\cdot M$ MACs.\n\nEvery input sample meets every kernel weight exactly once, giving $N\\cdot M$ products. The extra $M-1$ output samples are the tail where the kernel still overlaps the end of the signal (the \"ring-down\").\n\nExample: For $N = 100$ and $M = 5$ there are $104$ outputs and $500$ MACs.\n\nWhy it matters: MAC count is the first cost estimate for any filter on an MCU. At $2$ operations per MAC (as counted in this course) $500$ MACs is $1000$ operations.",
+      "searchQuery": "convolution output length N+M-1 and N times M multiply-accumulates",
+      "tags": [
+        "lti"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2"
+      ]
+    },
+    {
+      "id": "dsp-conv-by-hand-problem",
+      "unit": "lti-systems-and-convolution",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Compute the full convolution of $x = [2, 1, 3]$ with $h = [1, 2]$.",
+      "body": "$y = [2,\\ 5,\\ 5,\\ 6]$\n\nThe length is $3 + 2 - 1 = 4$. Using $y[n] = \\sum_k h[k]x[n-k]$:\n\n- $y[0] = 1\\cdot 2 = 2$\n- $y[1] = 1\\cdot 1 + 2\\cdot 2 = 5$\n- $y[2] = 1\\cdot 3 + 2\\cdot 1 = 5$\n- $y[3] = 2\\cdot 3 = 6$\n\nTip: A quick check: the sum of all outputs equals the sum of $x$ times the sum of $h$. Here $2+5+5+6 = 18 = 6\\cdot 3$. A mismatch means an arithmetic slip.",
+      "searchQuery": "convolution by hand example [2,1,3] with [1,2]",
+      "tags": [
+        "lti"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2"
+      ]
+    },
+    {
+      "id": "dsp-conv-cost-512-frame-65-tap",
+      "unit": "lti-systems-and-convolution",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A frame of $512$ samples is filtered by a $65$-tap FIR filter using direct convolution. How many output samples does the full convolution give, and how many MACs does it need?",
+      "body": "$576$ output samples and $33{,}280$ MACs.\n\nOutput length: $N + M - 1 = 512 + 65 - 1 = 576$. MACs: $N\\cdot M = 512\\cdot 65 = 33{,}280$.\n\nExample: At $16\\,\\mathrm{kHz}$ there are $31.25$ such frames per second, so the filter costs about $1.04$ million MACs per second. On a core that does one MAC per cycle that is about $1\\%$ of a $100\\,\\mathrm{MHz}$ clock.\n\nWatch out: If you only keep the $512$ outputs aligned with the input, you still compute (or deliberately discard) the tail. Streaming filters carry the tail into the next frame instead of dropping it.",
+      "searchQuery": "direct convolution cost 512 samples 65 tap FIR MACs output length",
+      "tags": [
+        "lti"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2"
+      ]
+    },
+    {
+      "id": "dsp-deep-learning-conv-is-correlation",
+      "unit": "lti-systems-and-convolution",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is it false that a deep-learning 'convolution' layer computes mathematical convolution?",
+      "body": "It computes **cross-correlation**: $y[n] = \\sum_k w[k]\\,x[n+k]$ slides the kernel along the signal without flipping it.\n\nTrue convolution flips the kernel first. Because the layer's weights are learned, the flip makes no practical difference: training simply learns the flipped weights.\n\nExample: With weights $[1, 0, -1]$, cross-correlation computes $x[n] - x[n+2]$ while convolution computes $x[n] - x[n-2]$. On a rising ramp the first gives $-2$ everywhere and the second $+2$: the same weights detect the edge with opposite signs.\n\nWatch out: This matters when you import filter coefficients between a DSP library and an ML framework, or compare outputs with numpy. Reverse the kernel on one side or the other.",
+      "searchQuery": "deep learning convolution is cross-correlation kernel flip",
+      "tags": [
+        "lti"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2",
+        "https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv1d.html"
+      ]
+    },
+    {
+      "id": "dsp-code-loop-convolution",
+      "unit": "lti-systems-and-convolution",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What does this print?\n\n```python\ndef conv(x, h):\n    y = [0] * (len(x) + len(h) - 1)\n    for i in range(len(x)):\n        for j in range(len(h)):\n            y[i + j] += x[i] * h[j]\n    return y\n\nprint(conv([2, 4, 6, 8], [0.5, 0.5]))\n```",
+      "body": "`[1.0, 3.0, 5.0, 7.0, 4.0]`\n\nEach input $x[i]$ adds a scaled copy of $h$ starting at output index $i$ (\"scatter\" form). This is the same sum as the formula, with the loops organized by input sample.\n\nThe kernel $[0.5, 0.5]$ is a 2-point moving average: the outputs are the averages of neighboring inputs ($(2+4)/2 = 3$ and so on), plus half-weighted ends ($1$ and $4$) where only one input overlaps.\n\nTip: `numpy.convolve([2,4,6,8],[0.5,0.5])` returns the same values; use it as a check on any hand-written loop.",
+      "searchQuery": "python loop convolution moving average kernel [0.5,0.5] output",
+      "tags": [
+        "lti"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2"
+      ]
+    },
+    {
+      "id": "dsp-code-convolve-vs-correlate",
+      "unit": "lti-systems-and-convolution",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What do the two lines print?\n\n```python\nimport numpy as np\nx = np.array([0, 0, 1, 0, 0.])\nk = np.array([1, 2, 3.])\nprint(np.convolve(x, k, 'same'))\nprint(np.correlate(x, k, 'same'))\n```",
+      "body": "`[0. 1. 2. 3. 0.]` and then `[0. 3. 2. 1. 0.]`\n\nFor an impulse input, convolution copies the kernel in its original order, while correlation produces it reversed. The `'same'` mode keeps the output the length of `x`.\n\nWhy it matters: Frameworks' \"convolution\" layers behave like the second line. A kernel that works there must be flipped to run through the first.\n\nKey idea: A symmetric kernel such as $[1,2,1]$ gives identical results either way, so the mix-up only shows with asymmetric kernels (edge detectors, delays).",
+      "searchQuery": "numpy convolve versus correlate same mode impulse kernel flip",
+      "tags": [
+        "lti"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2"
+      ]
+    },
+    {
+      "id": "dsp-code-q15-fir-mac",
+      "unit": "lti-systems-and-convolution",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "On a 32-bit MCU (32-bit `int`), what does this print three times, and why is the accumulator `int32_t`?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n    int16_t x[4] = {30000, 30000, 30000, 30000};\n    int16_t h[2] = {16384, 16384};   /* 0.5, 0.5 in Q15 */\n    for (int n = 1; n < 4; n++) {\n        int32_t acc = 0;\n        for (int k = 0; k < 2; k++) acc += (int32_t)h[k] * x[n - k];\n        printf(\"%d\\n\", (int)(acc >> 15));\n    }\n}\n```",
+      "body": "It prints `30000` three times: each product is $16384\\cdot 30000 = 491{,}520{,}000$, the sum is $983{,}040{,}000$, and shifting right by 15 returns it to the sample scale.\n\nEach product of two 16-bit numbers needs up to 32 bits, and a sum of products needs a little more, so the accumulator is wider than the data. A 16-bit accumulator would overflow on the first multiply.\n\nWhy: Two Q15 numbers multiply into a Q30 result, and the `>> 15` turns the Q30 sum back into Q15.\n\nWatch out: With a longer kernel the sum can pass $2^{31}$. Check the worst case $\\sum|h[k]|\\cdot 32768$ or add guard bits.",
+      "searchQuery": "C Q15 FIR multiply accumulate int32 accumulator shift 15",
+      "tags": [
+        "lti",
+        "number-formats"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 5-7",
+        "Oppenheim & Willsky, Signals and Systems, ch. 2",
+        "CMSIS-DSP documentation, FIR filters"
+      ]
+    },
+    {
+      "id": "dsp-complex-exponential-euler",
+      "unit": "fourier-series-and-dft",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **complex exponential** $e^{j\\theta}$, and what does **Euler's formula** say about it?",
+      "body": "Euler's formula: $e^{j\\theta} = \\cos\\theta + j\\sin\\theta$, where $j$ is the imaginary unit with $j^2 = -1$; so $e^{j\\theta}$ is a point on the unit circle at angle $\\theta$.\n\nA complex number has a real part and an imaginary part, so it can be drawn as a point on a plane. Its length is the magnitude and the angle from the real axis is its phase.\n\nExample: $e^{j\\pi} = \\cos\\pi + j\\sin\\pi = -1$. As $\\theta$ increases, $e^{j\\theta}$ spins counterclockwise; $e^{j2\\pi f n/f_s}$ is a \"spinning arrow\" with $f$ turns per second.\n\nWhy it matters: A cosine is the sum of two counter-rotating arrows, $\\cos\\theta = \\tfrac12\\big(e^{j\\theta} + e^{-j\\theta}\\big)$. Working with spinning arrows makes shifting and scaling sinusoids simple multiplication.",
+      "searchQuery": "complex exponential Euler's formula e^(j theta) cos plus j sin unit circle",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-dft-definition",
+      "unit": "fourier-series-and-dft",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Write the **discrete Fourier transform (DFT)** of $N$ samples $x[0],\\dots,x[N-1]$ and say what each output measures.",
+      "body": "$X[k] = \\sum_{n=0}^{N-1} x[n]\\,e^{-j2\\pi kn/N}$ for $k = 0,\\dots,N-1$.\n\n$X[k]$ is the correlation of the signal with a complex sinusoid that completes exactly $k$ cycles over the $N$ samples: multiply sample by sample, then add.\n\nEach index $k$ is called a **frequency bin**. If the signal contains that bin's frequency, the products add up in step and $|X[k]|$ is large; a sinusoid that completes a different whole number of cycles in the frame cancels out exactly. $X[0]$ is just the sum of the samples, the DC term.\n\nKey idea: The $N$ complex sinusoids are mutually orthogonal, so the signal can be rebuilt exactly with the inverse transform, $x[n] = \\tfrac1N\\sum_k X[k]\\,e^{+j2\\pi kn/N}$. The DFT treats the $N$ samples as one period of a repeating signal and finds its harmonics, the discrete counterpart of a Fourier series.\n\nTip: NumPy's `np.fft.fft` computes exactly this sum, and `np.fft.rfft` does it for real input. Both use the fast Fourier transform (FFT), a quicker algorithm with the same result.",
+      "searchQuery": "discrete Fourier transform definition X[k] sum x[n] e^(-j2 pi k n / N)",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-magnitude-and-phase",
+      "unit": "fourier-series-and-dft",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What do the **magnitude and phase** of a DFT output $X[k]$ tell you?",
+      "body": "$|X[k]|$ says how much of frequency bin $k$ is present, and $\\angle X[k]$ says where in its cycle that sinusoid starts (its time shift).\n\nFor $X[k] = a + jb$, the magnitude is $\\sqrt{a^2 + b^2}$ and the phase is $\\mathrm{atan2}(b, a)$.\n\nExample: For $x[n] = \\sin(2\\pi\\cdot 3\\,n/16)$, $N = 16$: $|X[3]| = 8$ and $\\angle X[3] = -90^\\circ$, because a sine is a cosine delayed by a quarter turn.\n\nTip: Features for sound and vibration models are usually built from magnitudes only; phase is discarded because it depends on exactly when the frame happens to start.",
+      "searchQuery": "DFT magnitude and phase sqrt(a^2+b^2) atan2 bin",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-conjugate-symmetry-real-signal",
+      "unit": "fourier-series-and-dft",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why is the DFT of a real signal **conjugate-symmetric**, and how many unique bins does that leave for $N$ even?",
+      "body": "For real $x[n]$, $X[N-k] = X[k]^*$ (the complex conjugate), so only the $N/2 + 1$ bins $k = 0,\\dots,N/2$ carry information.\n\nThe terms for $k$ and $N-k$ use sinusoids spinning in opposite directions, $e^{-j2\\pi kn/N}$ and $e^{+j2\\pi kn/N}$ (since $e^{-j2\\pi(N-k)n/N} = e^{+j2\\pi kn/N}$). When $x$ is real, these two sums are conjugates of each other.\n\nExample: For $N = 4$ and $x = [1,2,3,4]$: $X[1] = -2+2j$ and $X[3] = -2-2j$. Bins $0$ and $N/2$ are always purely real. For $N = 512$ there are $257$ unique bins.\n\nWhy it matters: Real-input software computes only the first half, saving about half the time and memory.",
+      "searchQuery": "conjugate symmetry DFT real signal N/2+1 unique bins",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-parseval-theorem",
+      "unit": "fourier-series-and-dft",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State **Parseval's theorem** for the $N$-point DFT.",
+      "body": "For any length-$N$ sequence $x[n]$ with DFT $X[k]$ as defined above: $\\sum_{n=0}^{N-1}|x[n]|^2 = \\dfrac1N\\sum_{k=0}^{N-1}|X[k]|^2$.\n\nThe energy in the time domain equals the energy in the frequency domain, up to the factor $1/N$ that comes from the unscaled forward transform.\n\nExample: For $x = [1,2,3,4]$: $\\sum|x|^2 = 30$, and $|X|^2 = [100, 8, 4, 8]$ sums to $120$, and $120/4 = 30$.\n\nWhy it matters: It lets you measure the power of a band by summing bins, and it checks code: if a hand-written FFT breaks Parseval's relation, it is wrong.\n\nWatch out: With the real FFT you hold only $N/2+1$ bins, so double the bins from $1$ to $N/2-1$ before summing.",
+      "searchQuery": "Parseval's theorem DFT energy time domain equals frequency domain 1/N",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-bin-frequency-formula",
+      "unit": "fourier-series-and-dft",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "For an $N$-point DFT of data sampled at $f_s$, what is the frequency of bin $k$ and the spacing between bins?",
+      "body": "$f_k = k\\,f_s/N$, so adjacent bins are $f_s/N$ apart.\n\nFor a real signal, only bins $0$ to $N/2$ are used, covering $0$ to $f_s/2$. Bins above $N/2$ stand for negative frequencies, $f_k = (k-N)f_s/N$.\n\nExample: With $f_s = 16\\,\\mathrm{kHz}$ and $N = 512$ the spacing is $31.25\\,\\mathrm{Hz}$ and bin $32$ is at $1000\\,\\mathrm{Hz}$.\n\nKey idea: The spacing is $1/T$, where $T = N/f_s$ is the duration of the frame. Longer frames give finer bins; changing $f_s$ alone with the same $N$ changes the spacing too.",
+      "searchQuery": "DFT bin frequency k fs / N bin spacing formula",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-onbin-sine-amplitude-formula",
+      "unit": "fourier-series-and-dft",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "A real sine of amplitude $A$ completes exactly $k_0$ cycles in an $N$-sample frame ($0 < k_0 < N/2$). What is $|X[k_0]|$, and how do you recover $A$?",
+      "body": "$|X[k_0]| = AN/2$, so $A = 2|X[k_0]|/N$.\n\nThe sine is two spinning arrows of length $A/2$, one at $+k_0$ and one at $-k_0$ (bin $N-k_0$). The DFT adds $N$ aligned samples of the arrow at the matching bin and gives $N\\cdot A/2$.\n\nExample: $A = 2$, $N = 128$ gives a peak of $128$ at its bin, and $2\\cdot 128/128 = 2$ recovers $A$.\n\nWatch out: The $N/2$ factor is for the plain unscaled DFT used here. Libraries differ: some scale by $1/N$ or $1/\\sqrt N$, so check the convention before comparing amplitudes across tools. Also, this holds only when the frequency lands exactly on a bin.",
+      "searchQuery": "amplitude of sine in DFT bin A N / 2 scaling",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-dft-n4-by-hand",
+      "unit": "fourier-series-and-dft",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Compute the 4-point DFT of $x = [1, 0, -1, 0]$.",
+      "body": "$X = [0,\\ 2,\\ 0,\\ 2]$\n\nWith $N = 4$ the exponentials are powers of $-j$: $e^{-j2\\pi kn/4} = (-j)^{kn}$. Only $x[0] = 1$ and $x[2] = -1$ are non-zero, so $X[k] = 1 - (-j)^{2k} = 1 - (-1)^k$.\n\nThat gives $X[0] = 0$, $X[1] = 2$, $X[2] = 0$ and $X[3] = 2$.\n\nCheck: $x[n] = \\cos(\\pi n/2)$ is a cosine at exactly bin $1$ with $A = 1$, so the formula $AN/2$ predicts $|X[1]| = 2$; conjugate symmetry puts the mirror at $X[3]$.",
+      "searchQuery": "4-point DFT of [1,0,-1,0] by hand",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-peak-bin-to-hertz",
+      "unit": "fourier-series-and-dft",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A $512$-point FFT of audio sampled at $16\\,\\mathrm{kHz}$ has its largest peak in bin $48$. What frequency, in Hz, does that bin represent?",
+      "body": "$1500\\,\\mathrm{Hz}$\n\n$f_k = k f_s/N = 48\\cdot 16000/512 = 48\\cdot 31.25 = 1500\\,\\mathrm{Hz}$.\n\nTip: Compute the bin spacing first ($f_s/N = 31.25\\,\\mathrm{Hz}$) and then multiply by the bin number. It makes the units hard to get wrong.\n\nWatch out: A peak in bin $k$ only says the true frequency is within about half a bin ($\\pm 15.6\\,\\mathrm{Hz}$ here) of $1500\\,\\mathrm{Hz}$ unless the tone sits exactly on the bin.",
+      "searchQuery": "FFT peak bin 48 N=512 fs=16 kHz frequency in Hz",
+      "answer": "1500",
+      "answerDisplay": "$1500\\,\\mathrm{Hz}$",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-code-rfft-peak",
+      "unit": "fourier-series-and-dft",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nN = 64\nn = np.arange(N)\nx = np.sin(2*np.pi*5*n/N)\nX = np.abs(np.fft.rfft(x))\nprint(X.argmax(), round(X.max(), 3), len(X))\n```",
+      "body": "`5 32.0 33`\n\nThe sine completes exactly $5$ cycles in the frame, so the peak is in bin $5$ with height $AN/2 = 1\\cdot 64/2 = 32$.\n\n`np.fft.rfft` returns only the non-negative-frequency half, $N/2 + 1 = 33$ values. The peak is the same height as it would be in the full FFT, since the mirrored bin is simply left out.\n\nTip: `np.abs` of the output gives the magnitude spectrum. Divide by $N/2$ to read the amplitude of a sine directly.",
+      "searchQuery": "numpy rfft magnitude spectrum peak bin sine 5 cycles 64 samples",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-code-rfftfreq-axis",
+      "unit": "fourier-series-and-dft",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print, and what does each value mean?\n\n```python\nimport numpy as np\nf = np.fft.rfftfreq(8, d=1/8000)\nprint(f.tolist())\n```",
+      "body": "`[0.0, 1000.0, 2000.0, 3000.0, 4000.0]`: the frequency in Hz of each of the $N/2+1 = 5$ bins of an 8-point real FFT sampled at $8\\,\\mathrm{kHz}$.\n\nThe spacing is $f_s/N = 1000\\,\\mathrm{Hz}$ and the last bin, $k = N/2$, sits at the Nyquist frequency $4000\\,\\mathrm{Hz}$.\n\nWatch out: The second argument is the sample period $d = 1/f_s$, not the rate. Passing $8000$ gives a frequency axis that is wrong by a factor of $f_s^2$ and no error message.\n\nTip: Build the frequency axis once with `rfftfreq` instead of computing $k f_s/N$ by hand; plots then show Hz.",
+      "searchQuery": "numpy rfftfreq frequency axis d sample period bins",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-code-dft-matrix",
+      "unit": "fourier-series-and-dft",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print? (The sum is a matrix product with the DFT matrix.)\n\n```python\nimport numpy as np\nx = np.array([1, 1, 0, 0])\nN = len(x)\nn = np.arange(N)\nk = n.reshape(-1, 1)\nW = np.exp(-2j*np.pi*k*n/N)\nX = W @ x\nprint(np.round(np.abs(X), 2).tolist())\nprint(np.allclose(X, np.fft.fft(x)))\n```",
+      "body": "`[2.0, 1.41, 0.0, 1.41]` and then `True`.\n\nRow $k$ of `W` is the complex sinusoid for bin $k$, so `W @ x` is $N$ dot products, one per bin. This is the DFT definition computed directly, costing $N^2$ complex MACs.\n\nThe values are $X = [2,\\ 1-j,\\ 0,\\ 1+j]$, with magnitudes $2$, $\\sqrt2 \\approx 1.41$, $0$ and $1.41$. Note the conjugate symmetry: bins $1$ and $3$ are conjugates, so their magnitudes match.\n\nWhy it matters: This is a correct but slow DFT. `np.fft.fft` gets the same numbers with far fewer operations, using the FFT.",
+      "searchQuery": "numpy DFT matrix multiply compare with np.fft.fft",
+      "tags": [
+        "fourier"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 8, 30-31",
+        "Oppenheim & Willsky, Signals and Systems, ch. 3 and 5"
+      ]
+    },
+    {
+      "id": "dsp-fft-definition",
+      "unit": "fft-algorithm",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **fast Fourier transform (FFT)**, and how does its result compare with the DFT's?",
+      "body": "The FFT is any algorithm that computes the DFT in about $N\\log_2 N$ operations instead of $N^2$, and its output is the same as the DFT's (up to rounding), not an approximation.\n\nIt works by reusing partial results: many of the products in the DFT sum are repeated, and the FFT computes each one once.\n\nWhy it matters: The $N\\log N$ cost is what makes spectra practical on a microcontroller. A $4096$-point transform takes about $25{,}000$ complex multiplications instead of about $17$ million complex multiply-adds.\n\nWatch out: \"FFT\" names a family of algorithms. The classic one, radix-2, needs $N$ to be a power of two; other sizes need other algorithms or padding.",
+      "searchQuery": "fast Fourier transform definition N log N same result as DFT",
+      "tags": [
+        "fft"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 12",
+        "Oppenheim & Willsky, Signals and Systems, ch. 5"
+      ]
+    },
+    {
+      "id": "dsp-butterfly-operation",
+      "unit": "fft-algorithm",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is a **butterfly** in the FFT, and how many are there in an $N$-point radix-2 FFT?",
+      "body": "A butterfly takes two values $a, b$ and a twiddle factor $W$, and outputs $a + Wb$ and $a - Wb$; there are $N/2$ per stage and $\\log_2 N$ stages, so $(N/2)\\log_2 N$ in total.\n\nEach butterfly costs one complex multiplication ($Wb$) and two complex additions, and it replaces its two inputs in place with its two outputs, so no extra array is needed. The name comes from the criss-cross shape of the data-flow diagram.\n\nHere $W = e^{-j2\\pi k/N}$ is called the twiddle factor, a constant that depends only on position.\n\nExample: For $N = 8$ there are $3$ stages of $4$ butterflies, $12$ in all.",
+      "searchQuery": "FFT butterfly operation twiddle factor a+Wb a-Wb number of butterflies",
+      "tags": [
+        "fft"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 12",
+        "Oppenheim & Willsky, Signals and Systems, ch. 5"
+      ]
+    },
+    {
+      "id": "dsp-zero-padding-no-resolution",
+      "unit": "fft-algorithm",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What does **zero-padding** a frame before the FFT do, and what does it not do?",
+      "body": "Zero-padding (appending zeros to the $N$ samples) interpolates the spectrum, giving closer bin spacing $f_s/N_\\text{pad}$, but it adds no frequency resolution: two tones the unpadded frame could not separate stay inseparable.\n\nThe data and its duration $T = N/f_s$ decide how finely tones can be told apart. Zeros add no information; they just sample the same underlying spectrum at more points.\n\nWhy it matters: Padding is useful to reach a power-of-two length, to sample the spectrum between coarse bins so a single peak's frequency can be read more precisely, and to make room for fast convolution with the FFT.\n\nWatch out: Padding smooths the plot and shows the true shape of each peak, but it never splits two close tones apart. The real fix for resolving close tones is to record a longer frame.",
+      "searchQuery": "zero-padding FFT interpolates spectrum does not increase frequency resolution",
+      "tags": [
+        "fft"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 12",
+        "Oppenheim & Willsky, Signals and Systems, ch. 5"
+      ]
+    },
+    {
+      "id": "dsp-fft-vs-dft-cost-512",
+      "unit": "fft-algorithm",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "How many times fewer operations does an FFT need than a direct DFT for $N = 512$, counting growth terms $N^2$ versus $N\\log_2 N$?",
+      "body": "About $57\\times$ fewer: $N^2/(N\\log_2 N) = 512/9 \\approx 56.9$.\n\nThe direct DFT does $N^2 = 262{,}144$ complex multiply-adds. The FFT's growth term is $N\\log_2 N = 4608$.\n\nWatch out: This is a ratio of operation counts, not of run time. Counted exactly, radix-2 uses $(N/2)\\log_2 N = 2304$ butterflies, each with one complex multiplication, so the multiplication ratio is about $114\\times$. The real speed-up on a given MCU also depends on memory access, twiddle table size and code overhead.\n\nTip: The ratio $N/\\log_2 N$ grows with size: about $57\\times$ at $512$, $102\\times$ at $1024$ and $186\\times$ at $2048$.",
+      "searchQuery": "FFT versus DFT operation count N=512 57 times N log2 N",
+      "tags": [
+        "fft"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 12",
+        "Oppenheim & Willsky, Signals and Systems, ch. 5"
+      ]
+    },
+    {
+      "id": "dsp-rfft-output-size-512",
+      "unit": "fft-algorithm",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "A **real FFT (RFFT)** takes $N$ real samples. How many complex output bins does it give for $N = 512$, and how many bytes is that in `float32`?",
+      "body": "$257$ complex bins, which is $257\\cdot 8 = 2056$ bytes in `float32` (4 bytes real plus 4 bytes imaginary).\n\nBy conjugate symmetry a real signal's spectrum has only $N/2 + 1$ unique bins, and a real FFT computes just those. It does it in roughly half the time and memory of a complex FFT of the same length fed with zero imaginary parts.\n\nExample: The $512$ input samples take $2048$ bytes as `float32`, so the output is almost exactly the same size as the input: no hidden doubling.\n\nTip: Some libraries pack the output more tightly (for example, storing the purely real Nyquist term in the unused imaginary slot of bin $0$). Read the library's output layout before indexing.",
+      "searchQuery": "real FFT RFFT output bins N/2+1 512 samples 257 float32 bytes",
+      "tags": [
+        "fft"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 12",
+        "Oppenheim & Willsky, Signals and Systems, ch. 5"
+      ]
+    },
+    {
+      "id": "dsp-proof-idea-radix2-split",
+      "unit": "fft-algorithm",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Give the idea behind **radix-2 Cooley–Tukey**: how does an $N$-point DFT split into two $N/2$-point DFTs?",
+      "body": "Split the sum into even- and odd-numbered samples; each half is itself a DFT of size $N/2$, and the two are recombined with a twiddle factor.\n\n1. Write $X[k] = \\sum_m x[2m]\\,e^{-j2\\pi k(2m)/N} + \\sum_m x[2m+1]\\,e^{-j2\\pi k(2m+1)/N}$ for $m = 0,\\dots,N/2-1$.\n2. Since $e^{-j2\\pi k(2m)/N} = e^{-j2\\pi km/(N/2)}$, the first sum is the $N/2$-point DFT of the even samples, $E[k]$. The odd sum is the same with an extra factor $W^k = e^{-j2\\pi k/N}$ outside: $W^kO[k]$.\n3. So $X[k] = E[k] + W^k O[k]$.\n4. $E$ and $O$ repeat every $N/2$ bins, and $W^{k+N/2} = -W^k$, so $X[k+N/2] = E[k] - W^kO[k]$: two outputs from one multiplication (a butterfly).\n5. Repeat on each half until size $1$ (a $1$-point DFT is the sample itself), which takes $\\log_2 N$ levels of $N/2$ butterflies.\n\nWhy it works: Each level halves the problem and costs only $N/2$ butterflies, giving $(N/2)\\log_2 N$ in total.",
+      "searchQuery": "Cooley-Tukey radix-2 decimation in time even odd split proof idea",
+      "tags": [
+        "fft"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 12",
+        "Oppenheim & Willsky, Signals and Systems, ch. 5",
+        "Cooley & Tukey, An algorithm for the machine calculation of complex Fourier series, Math. Comp. 19 (1965)"
+      ]
+    },
+    {
+      "id": "dsp-butterfly-count-1024",
+      "unit": "fft-algorithm",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "How many butterflies does a $1024$-point radix-2 FFT perform in total, and how many stages is that?",
+      "body": "$5120$ butterflies in $10$ stages.\n\n$\\log_2 1024 = 10$ stages, each with $N/2 = 512$ butterflies, so $512\\cdot 10 = 5120$.\n\nCheck against the direct DFT: it needs $1024^2 = 1{,}048{,}576$ complex multiply-adds, about $205$ times as many.\n\nTip: At $4$ real multiplies per complex multiplication, $5120$ butterflies is at most $20{,}480$ real multiplies (fewer in practice, since some twiddle factors are $1$ or $-j$ and cost nothing).",
+      "searchQuery": "1024-point FFT number of butterflies stages N/2 log2 N",
+      "tags": [
+        "fft"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 12",
+        "Oppenheim & Willsky, Signals and Systems, ch. 5"
+      ]
+    },
+    {
+      "id": "dsp-zero-pad-bin-spacing-problem",
+      "unit": "fft-algorithm",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A frame of $256$ samples at $f_s = 8\\,\\mathrm{kHz}$ is zero-padded to $1024$ points before the FFT. What is the new bin spacing, in Hz? Give the exact value.",
+      "body": "$7.8125\\,\\mathrm{Hz}$\n\n$f_s/N_\\text{pad} = 8000/1024 = 7.8125\\,\\mathrm{Hz}$, four times finer than the unpadded $8000/256 = 31.25\\,\\mathrm{Hz}$.\n\nWatch out: The frame's true resolving power is still set by its $32\\,\\mathrm{ms}$ duration, about $31.25\\,\\mathrm{Hz}$. Two tones $15\\,\\mathrm{Hz}$ apart stay merged into one hump even though the padded plot has several points across it.",
+      "searchQuery": "zero padding 256 to 1024 samples 8 kHz new bin spacing",
+      "answer": "7.8125",
+      "acceptedAnswers": [
+        "125/16"
+      ],
+      "answerDisplay": "$7.8125\\,\\mathrm{Hz}$",
+      "tags": [
+        "fft"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 12",
+        "Oppenheim & Willsky, Signals and Systems, ch. 5"
+      ]
+    },
+    {
+      "id": "dsp-code-recursive-fft",
+      "unit": "fft-algorithm",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print, and why does the last line of `fft` return $E+t$ followed by $E-t$?\n\n```python\nimport numpy as np\ndef fft(x):\n    N = len(x)\n    if N == 1:\n        return x\n    E, O = fft(x[0::2]), fft(x[1::2])\n    t = np.exp(-2j*np.pi*np.arange(N//2)/N) * O\n    return np.concatenate([E + t, E - t])\nx = np.random.default_rng(0).standard_normal(8)\nprint(np.allclose(fft(x), np.fft.fft(x)))\n```",
+      "body": "`True`: this is a complete radix-2 FFT, and it agrees with NumPy's.\n\n`t` holds the twiddled odd-half DFT, $W^kO[k]$. The first half of the output is $X[k] = E[k] + t[k]$ for $k < N/2$, and the second half is $X[k+N/2] = E[k] - t[k]$: one butterfly per $k$.\n\nWatch out: This version allocates new arrays at every level and recurses, so it is for understanding only. Real FFTs work in place on one array, with a bit-reversed input order, and use a precomputed twiddle table.\n\nTip: It only works when `len(x)` is a power of two. Any other length eventually reaches an odd length above $1$, whose two halves differ in size: NumPy then raises a broadcasting error or, for length $3$, quietly returns the wrong number of values.",
+      "searchQuery": "python recursive radix-2 FFT even odd twiddle E+t E-t",
+      "tags": [
+        "fft"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 12",
+        "Oppenheim & Willsky, Signals and Systems, ch. 5"
+      ]
+    },
+    {
+      "id": "dsp-code-rfft-padded-peak",
+      "unit": "fft-algorithm",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nfs, N = 8000, 256\nx = np.sin(2*np.pi*1000*np.arange(N)/fs)\nX = np.abs(np.fft.rfft(x, n=1024))\nprint(len(X), X.argmax(), X.argmax()*fs/1024)\n```",
+      "body": "`513 128 1000.0`\n\nPassing `n=1024` makes `rfft` zero-pad the $256$ samples to $1024$, so the output has $1024/2 + 1 = 513$ bins. The $1000\\,\\mathrm{Hz}$ tone is at bin $1000/(8000/1024) = 128$ of the padded spectrum.\n\nWhy: The tone fits exactly $32$ cycles in $256$ samples, so bin $32$ of the unpadded FFT would also peak. After padding, that peak is bin $128$: same frequency, four times as many bins.\n\nTip: `rfft(x, n=...)` pads (or cuts) for you. Passing a number smaller than `len(x)` silently drops samples.",
+      "searchQuery": "numpy rfft n=1024 zero padding peak bin frequency",
+      "tags": [
+        "fft"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 12",
+        "Oppenheim & Willsky, Signals and Systems, ch. 5"
+      ]
+    },
+    {
+      "id": "dsp-circular-convolution-definition",
+      "unit": "convolution-theorem",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **circular convolution** of two length-$N$ sequences, and how does it differ from **linear convolution**?",
+      "body": "$y[n] = \\sum_{k=0}^{N-1} x[k]\\,h[(n-k) \\bmod N]$: the same sum as convolution, but indices wrap around the ends as if both sequences repeated forever with period $N$. Linear convolution does not wrap, and its output is longer.\n\nCircular convolution of length-$N$ sequences gives $N$ outputs. Linear convolution of a length-$N$ signal with a length-$M$ kernel gives $N + M - 1$ outputs, and the part that sticks out beyond $N$ is the tail.\n\nExample: For $x = [1,2,3,4]$ and $h = [1,1,0,0]$ (the 2-tap kernel $[1,1]$ padded to length $4$): linear convolution with $[1,1]$ is $[1,3,5,7,4]$. Circular convolution wraps the last value $4$ around onto index $0$ and gives $[5,3,5,7]$.\n\nKey idea: When the signals are padded with enough zeros, nothing wraps and circular convolution equals linear convolution.",
+      "searchQuery": "circular convolution definition modulo N wrap-around versus linear convolution",
+      "tags": [
+        "convolution-theorem"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9-10 and 18",
+        "Oppenheim & Willsky, Signals and Systems, ch. 4-5"
+      ]
+    },
+    {
+      "id": "dsp-convolution-theorem-statement",
+      "unit": "convolution-theorem",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **convolution theorem** for the DFT.",
+      "body": "For length-$N$ sequences $x$ and $h$ with DFTs $X$ and $H$: the DFT of their circular convolution is the bin-by-bin product, $\\mathrm{DFT}\\{x \\circledast h\\}[k] = X[k]\\,H[k]$ for every $k$.\n\nConvolution in the time domain becomes multiplication in the frequency domain, and the reverse also holds (with a factor $1/N$ for the DFT). For the continuous-time and discrete-time Fourier transforms, the same statement holds with ordinary (linear) convolution.\n\nWhy it matters: A direct convolution costing $N\\cdot M$ MACs can be done with three FFTs and one complex multiplication per bin. It also explains filtering: multiplying the spectrum by $H[k]$ keeps some frequencies and scales or removes others.\n\nWhy it works: A complex sinusoid passes through an LTI system unchanged in shape, only scaled and shifted by $H$. The DFT splits the input into such sinusoids, so each one is scaled separately.",
+      "searchQuery": "convolution theorem DFT circular convolution equals product of spectra",
+      "tags": [
+        "convolution-theorem"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9-10 and 18",
+        "Oppenheim & Willsky, Signals and Systems, ch. 4-5"
+      ]
+    },
+    {
+      "id": "dsp-zero-pad-for-linear-convolution",
+      "unit": "convolution-theorem",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why does multiplying DFTs give *circular* convolution, and how long must the zero-padded transforms be to get the *linear* result?",
+      "body": "The DFT treats a frame as one period of a repeating signal, so the product's tail wraps around to the start; padding both signals with zeros to a length $L \\ge N + M - 1$ leaves room for the whole tail and removes the wrap.\n\nWith no padding at all ($L = N$), the tail of length $M-1$ lands on top of the first $M-1$ outputs and corrupts them, a kind of aliasing in time. Zero-padding makes the wrapped part land on zeros.\n\nExample: Filtering $N = 6$ samples with a $3$-tap kernel needs $L \\ge 8$. With $L = 6$ the last two outputs wrap onto the first two.\n\nTip: Round $L$ up to a size the FFT supports (a power of two for radix-2), and use `irfft(..., L)` and trim to the first $N+M-1$ samples.",
+      "searchQuery": "zero-pad FFT length N+M-1 linear convolution wrap-around circular",
+      "tags": [
+        "convolution-theorem"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9-10 and 18",
+        "Oppenheim & Willsky, Signals and Systems, ch. 4-5"
+      ]
+    },
+    {
+      "id": "dsp-fft-convolution-formula",
+      "unit": "convolution-theorem",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Write FFT convolution of $x$ (length $N$) with $h$ (length $M$) as a formula, with the transform length.",
+      "body": "$y = \\mathrm{IFFT}\\big(\\mathrm{FFT}_L(x)\\cdot \\mathrm{FFT}_L(h)\\big)$ with $L \\ge N + M - 1$, where $\\mathrm{FFT}_L$ zero-pads its input to length $L$ and the product is bin by bin.\n\nThe result has $L$ samples, and the first $N + M - 1$ are the linear convolution. When $x$ and $h$ are real, use the real FFT and its inverse, which cuts the work by about half.\n\nExample: A $200$-sample frame and a $57$-tap filter need $L \\ge 256$, which is already a power of two.\n\nTip: If the filter is fixed, compute $\\mathrm{FFT}_L(h)$ once at start-up and store it. Only $x$ needs a forward transform on each block.",
+      "searchQuery": "FFT convolution formula IFFT(FFT(x) times FFT(h)) zero pad length",
+      "tags": [
+        "convolution-theorem"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9-10 and 18",
+        "Oppenheim & Willsky, Signals and Systems, ch. 4-5"
+      ]
+    },
+    {
+      "id": "dsp-circular-convolution-by-hand",
+      "unit": "convolution-theorem",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Compute the circular convolution of $x = [1,2,3,4]$ and $h = [1,0,0,1]$ (length $4$).",
+      "body": "$[3,\\ 5,\\ 7,\\ 5]$\n\nSince $h$ is $1$ at lags $0$ and $3$, $y[n] = x[n] + x[(n-3) \\bmod 4] = x[n] + x[(n+1) \\bmod 4]$. Each output adds the next sample, wrapping around from the end to the start.\n\n- $y[0] = x[0] + x[1] = 1 + 2 = 3$\n- $y[1] = x[1] + x[2] = 2 + 3 = 5$\n- $y[2] = x[2] + x[3] = 3 + 4 = 7$\n- $y[3] = x[3] + x[0] = 4 + 1 = 5$\n\nCheck: The linear convolution of the same sequences has $7$ outputs, $[1,2,3,5,2,3,4]$. Adding its last $3$ entries onto the first $3$ gives $[3,5,7]$ followed by $5$, the circular answer.",
+      "searchQuery": "circular convolution by hand [1,2,3,4] with [1,0,0,1]",
+      "tags": [
+        "convolution-theorem"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9-10 and 18",
+        "Oppenheim & Willsky, Signals and Systems, ch. 4-5"
+      ]
+    },
+    {
+      "id": "dsp-overlap-add-concept",
+      "unit": "convolution-theorem",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is **overlap-add**, and why is it used for **FFT convolution** of a long or streaming signal?",
+      "body": "Overlap-add cuts the input into blocks of length $B$, FFT-convolves each block with the filter (FFT size $L \\ge B + M - 1$), and adds each block's output tail onto the start of the next block's output.\n\nEach block's convolution has $B + M - 1$ samples; the last $M-1$ overlap the next block's first ones, and linearity says the sum of the pieces is the full convolution.\n\nWhy it matters: You need only one FFT size, the filter's spectrum $H$ is computed once and reused, and the latency is one block, not the whole signal. A fixed-size buffer is what a microcontroller needs.\n\nWatch out: The tail must be stored between blocks ($M-1$ values). Forgetting it gives clicks or glitches at every block edge.",
+      "searchQuery": "overlap-add FFT convolution blocks streaming filter tail",
+      "tags": [
+        "convolution-theorem"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9-10 and 18",
+        "Oppenheim & Willsky, Signals and Systems, ch. 4-5"
+      ]
+    },
+    {
+      "id": "dsp-fft-convolution-always-faster-misconception",
+      "unit": "convolution-theorem",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it false that **FFT convolution** is always faster than direct convolution?",
+      "body": "FFT convolution pays a fixed overhead of transforms, so it only wins once the kernel is long enough: Smith puts the crossover at about $40$ to $80$ taps, depending on the hardware, with $60$ as a rule of thumb.\n\nDirect convolution costs $N\\cdot M$ MACs and grows with the kernel length $M$. FFT convolution costs about $\\tfrac{L}{2}\\log_2 L$ butterflies per length-$L$ transform, with two transforms per block when the filter's spectrum is computed in advance (three otherwise), almost independent of $M$ while $M$ is small.\n\nExample: A 9-tap smoothing kernel is cheaper directly. A 1000-tap room-reverb filter is far cheaper with FFT convolution.\n\nWatch out: On an MCU with single-cycle MAC and SIMD instructions, the crossover can sit higher. Also, the FFT version adds latency, uses more RAM, and has more rounding error in fixed point. Measure on the target.",
+      "searchQuery": "FFT convolution versus direct convolution crossover kernel length 60 taps",
+      "tags": [
+        "convolution-theorem"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9-10 and 18",
+        "Oppenheim & Willsky, Signals and Systems, ch. 4-5",
+        "https://www.dspguide.com/ch18/3.htm"
+      ]
+    },
+    {
+      "id": "dsp-overlap-add-block-size",
+      "unit": "convolution-theorem",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "An overlap-add filter uses a $1024$-point FFT and a $65$-tap kernel. What is the longest input block, in samples, that each FFT call can process without wrap-around?",
+      "body": "$960$ samples.\n\nThe block output has $B + M - 1$ samples and must fit in the FFT size: $B + 65 - 1 \\le 1024$, so $B \\le 960$.\n\nCheck: $960 + 64 = 1024$, with no spare room.\n\nExample: At $16\\,\\mathrm{kHz}$ a $960$-sample block is $60\\,\\mathrm{ms}$, which is also the minimum extra latency this scheme adds. Shorter blocks reduce latency but spend more transforms per second.",
+      "searchQuery": "overlap-add block length FFT size 1024 kernel 65 taps",
+      "answer": "960",
+      "tags": [
+        "convolution-theorem"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9-10 and 18",
+        "Oppenheim & Willsky, Signals and Systems, ch. 4-5"
+      ]
+    },
+    {
+      "id": "dsp-code-fftconv-wrap",
+      "unit": "convolution-theorem",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nx = np.array([1, 2, 3, 4, 5, 6.])\nh = np.array([1, 1, 1.])\ndef fftconv(L):\n    X, H = np.fft.rfft(x, L), np.fft.rfft(h, L)\n    return np.rint(np.fft.irfft(X * H, L)).astype(int)\nprint(fftconv(6).tolist())\nprint(fftconv(8).tolist())\n```",
+      "body": "`[12, 9, 6, 9, 12, 15]` and then `[1, 3, 6, 9, 12, 15, 11, 6]`.\n\nThe second line is the full linear convolution ($N + M - 1 = 8$ outputs). With $L = 6$ the last two linear outputs, $11$ and $6$, wrap around onto indices $0$ and $1$: $1 + 11 = 12$ and $3 + 6 = 9$.\n\nWhy it matters: A silent wrap-around is a classic bug in hand-written FFT filters. The output looks plausible, but the first $M-1$ samples are wrong.\n\nTip: Test with an impulse in the last input sample: the output must be the kernel starting there. With $L$ too short, the kernel's end wraps around to index $0$. An impulse at index $0$ would hide the bug.",
+      "searchQuery": "python FFT convolution wrap-around L too short circular numpy irfft",
+      "tags": [
+        "convolution-theorem"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9-10 and 18",
+        "Oppenheim & Willsky, Signals and Systems, ch. 4-5"
+      ]
+    },
+    {
+      "id": "dsp-fir-filter-definition",
+      "unit": "fir-and-iir-filters",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **FIR filter**, and what is a **difference equation**?",
+      "body": "A finite impulse response (FIR) filter computes each output from the current and a fixed number of past inputs only, $y[n] = \\sum_{k=0}^{M-1} b[k]\\,x[n-k]$, so its impulse response is the list $b$ itself and is $M$ samples long.\n\nA difference equation is the recipe that gives each output sample from nearby input (and sometimes output) samples. The FIR recipe is the convolution sum, with $b$ as the kernel.\n\nWhy: No output is ever fed back in, so after the input stops, the output settles to zero within $M-1$ samples.\n\nExample: The 3-point average $y[n] = \\tfrac13(x[n] + x[n-1] + x[n-2])$ is a FIR filter with $b = [\\tfrac13,\\tfrac13,\\tfrac13]$.",
+      "searchQuery": "FIR filter definition finite impulse response difference equation",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10"
+      ]
+    },
+    {
+      "id": "dsp-iir-filter-definition",
+      "unit": "fir-and-iir-filters",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is an **IIR filter**?",
+      "body": "An infinite impulse response (IIR) filter feeds past outputs back into the recipe, $y[n] = \\sum_k b[k]\\,x[n-k] - \\sum_{m=1}^{P} a[m]\\,y[n-m]$, so one input can echo through the output forever (in theory).\n\nThe feedback lets a few coefficients produce a long response, which is why IIR filters are cheap for a given sharpness.\n\nExample: The exponential smoother $y[n] = 0.1\\,x[n] + 0.9\\,y[n-1]$ has $h[n] = 0.1\\cdot 0.9^n$: it never reaches exactly zero but becomes negligible.\n\nWatch out: Feedback is also why IIR filters can be unstable and why their rounding errors circulate through the loop. Both need checking, especially in fixed point.",
+      "searchQuery": "IIR filter definition infinite impulse response feedback recursive",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10"
+      ]
+    },
+    {
+      "id": "dsp-moving-average-difference-equation",
+      "unit": "fir-and-iir-filters",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Write the length-$M$ **moving average** as a difference equation, and give its delay.",
+      "body": "$y[n] = \\dfrac1M\\sum_{k=0}^{M-1} x[n-k]$, a FIR filter with $M$ equal weights $1/M$, whose delay is $(M-1)/2$ samples.\n\nThe output is the mean of the latest $M$ inputs. A constant input passes with gain $1$, and white noise power falls by a factor of $M$ (the noise amplitude by $\\sqrt M$).\n\nExample: At $f_s = 1\\,\\mathrm{kHz}$, $M = 9$ delays the signal by $4$ samples, which is $4\\,\\mathrm{ms}$.\n\nTip: A running sum computes it in constant time per sample: $S[n] = S[n-1] + x[n] - x[n-M]$, then $y[n] = S[n]/M$. It looks recursive but its impulse response is still finite. With an integer sum it is exact; in floating point, rounding errors build up in $S$, so recompute it from scratch now and then.",
+      "searchQuery": "moving average difference equation y[n] = 1/M sum x[n-k] delay (M-1)/2",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10"
+      ]
+    },
+    {
+      "id": "dsp-one-pole-lowpass-difference-equation",
+      "unit": "fir-and-iir-filters",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Write the one-pole low-pass (exponential smoothing) filter as a difference equation, and say how $\\alpha$ sets its speed.",
+      "body": "$y[n] = \\alpha\\,x[n] + (1-\\alpha)\\,y[n-1]$ with $0 < \\alpha \\le 1$; a smaller $\\alpha$ means heavier smoothing and a slower response.\n\nThe DC gain is $1$, and a step input rises toward its final value with a time constant of about $1/\\alpha$ samples for small $\\alpha$ ($\\tau = -1/\\ln(1-\\alpha)$ exactly).\n\nExample: $\\alpha = 0.1$ gives $\\tau \\approx 9.5$ samples; $\\alpha = 1$ passes the input unchanged.\n\nKey idea: This is the discrete counterpart of an RC low-pass filter, one multiply for each input and one for the feedback, and one stored value. That is why it is the cheapest smoother on an MCU.",
+      "searchQuery": "one-pole low-pass IIR y[n] = alpha x[n] + (1-alpha) y[n-1] time constant",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10"
+      ]
+    },
+    {
+      "id": "dsp-frequency-response-definition",
+      "unit": "fir-and-iir-filters",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **frequency response** $H(e^{j\\omega})$ of an LTI filter, and how do you read cutoff, passband and stopband from it?",
+      "body": "It is the gain and phase shift the filter applies to a sinusoid at each frequency: in steady state, an input $\\cos(\\omega n)$ comes out as $|H|\\cos(\\omega n + \\angle H)$, where $\\omega = 2\\pi f/f_s$ is in radians per sample.\n\nFor a FIR filter, $H(e^{j\\omega}) = \\sum_k h[k]\\,e^{-j\\omega k}$. An FFT of the impulse response, zero-padded to length $L$, gives its values at $L$ evenly spaced frequencies for plotting.\n\n- Passband: frequencies the filter lets through (gain near $1$)\n- Stopband: frequencies it suppresses (gain near $0$, often quoted in dB)\n- Cutoff: the edge of the passband, often taken where the gain falls to $1/\\sqrt2$ ($-3\\,\\mathrm{dB}$), though some FIR designs quote the half-amplitude ($-6\\,\\mathrm{dB}$) point instead\n\nTip: Plot $20\\log_{10}|H|$ against frequency in Hz. Attenuation in the stopband is then read straight off the axis.",
+      "searchQuery": "frequency response of a filter gain phase cutoff passband stopband H(e^jw)",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10"
+      ]
+    },
+    {
+      "id": "dsp-fir-vs-iir-tradeoff",
+      "unit": "fir-and-iir-filters",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How do FIR and IIR filters compare on cost, phase and stability, for example for a sharp low-pass filter on a fixed-point MCU where phase does not matter?",
+      "body": "IIR (built from a few biquads, small second-order sections) is usually much cheaper for a sharp cutoff; FIR wins when exactly linear phase or guaranteed stability is required.\n\nIIR achieves a steep cutoff with feedback, using only a few biquads ($5$ coefficients each); a FIR typically needs tens to hundreds of taps for the same steepness.\n\nFIR advantages: no feedback, so always stable and free of limit cycles (small oscillations that rounding can keep alive in a feedback loop); symmetric coefficients give exactly linear phase (a pure delay of $(M-1)/2$ samples, so wave shapes keep their form); simple fixed-point analysis. It also supports FFT convolution for long kernels.\n\nIIR costs: nonlinear phase (frequencies are delayed by different amounts), stability to check, and rounding noise that recirculates.",
+      "searchQuery": "FIR versus IIR trade-off cost linear phase stability",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10"
+      ]
+    },
+    {
+      "id": "dsp-z-transform-poles-stability",
+      "unit": "fir-and-iir-filters",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is the **z-transform**, and how do **poles** decide whether an IIR filter is stable?",
+      "body": "The z-transform $X(z) = \\sum_n x[n]\\,z^{-n}$ turns a delay of one sample into multiplication by $z^{-1}$, so a filter becomes $H(z) = B(z)/A(z)$; poles are the roots of $A(z)$, and a causal filter is stable if and only if every pole lies inside the unit circle, $|z| < 1$.\n\nStable here means a bounded input always gives a bounded output. A pole at $z = p$ contributes a response that decays like $p^n$, which shrinks only when $|p| < 1$.\n\nExample: The one-pole filter $y[n] = \\alpha x[n] + (1-\\alpha)y[n-1]$ has $H(z) = \\alpha/(1-(1-\\alpha)z^{-1})$ and one pole at $z = 1-\\alpha$, which is inside the circle for $0 < \\alpha < 2$.\n\nWhy: A FIR filter has no feedback, so $A(z) = 1$. Written in positive powers of $z$, its only poles sit at $z = 0$, so it is always stable.",
+      "searchQuery": "z-transform poles inside unit circle stability IIR filter",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10"
+      ]
+    },
+    {
+      "id": "dsp-biquad-cascade-fixed-point",
+      "unit": "fir-and-iir-filters",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is a **biquad**, and why do fixed-point MCUs implement high-order IIR filters as cascaded biquads?",
+      "body": "A biquad is a second-order IIR section, $y[n] = b_0x[n] + b_1x[n-1] + b_2x[n-2] - a_1y[n-1] - a_2y[n-2]$, and a higher-order filter is built as a chain of them because each section's poles depend on just two coefficients.\n\nIn one high-order filter the pole positions are extremely sensitive to coefficient rounding; with $16$-bit or $32$-bit fixed-point coefficients the poles can move outside the unit circle and the filter becomes unstable.\n\nWhy: Rounding the coefficients of a biquad can only move its own two poles slightly, and each section is easy to check and scale to avoid overflow.\n\nExample: An 8th-order filter becomes four biquads. Libraries such as CMSIS-DSP provide ready-made biquad cascade routines for float and fixed point.",
+      "searchQuery": "biquad second-order section cascade fixed-point IIR coefficient sensitivity",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10",
+        "CMSIS-DSP documentation, biquad cascade IIR filters"
+      ]
+    },
+    {
+      "id": "dsp-one-pole-alpha-for-cutoff",
+      "unit": "fir-and-iir-filters",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A one-pole low-pass filter $y[n] = \\alpha x[n] + (1-\\alpha)y[n-1]$ runs at $f_s = 1\\,\\mathrm{kHz}$ and should have its $-3\\,\\mathrm{dB}$ point at $10\\,\\mathrm{Hz}$. What is $\\alpha$, to 3 decimal places?",
+      "body": "$\\alpha \\approx 0.061$\n\nChoosing the pole to match an RC low-pass filter gives $\\alpha = 1 - e^{-2\\pi f_c/f_s} = 1 - e^{-0.0628} = 0.0609$.\n\nCheck: Solving $|H|^2 = \\tfrac12$ exactly gives $\\alpha = 0.0609$ as well, and a numerical frequency sweep puts the $-3\\,\\mathrm{dB}$ point at $10.0\\,\\mathrm{Hz}$.\n\nWatch out: The shortcut $\\alpha \\approx 2\\pi f_c/f_s = 0.0628$ is only good when $f_c \\ll f_s$. It would put the cutoff at about $10.3\\,\\mathrm{Hz}$ here and is worse for higher cutoffs.",
+      "searchQuery": "one-pole low-pass alpha for 10 Hz cutoff at 1 kHz sampling rate",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10"
+      ]
+    },
+    {
+      "id": "dsp-moving-average-first-null",
+      "unit": "fir-and-iir-filters",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A moving-average filter of length $M = 8$ runs at $f_s = 1\\,\\mathrm{kHz}$. At what lowest non-zero frequency, in Hz, is its gain exactly zero?",
+      "body": "$125\\,\\mathrm{Hz}$, which is $f_s/M$.\n\nA sinusoid at $f_s/M$ completes exactly one cycle in $M$ samples, so any window of $M$ samples sums to zero. More generally, $|H(f)| = \\left|\\dfrac{\\sin(\\pi f M/f_s)}{M\\sin(\\pi f/f_s)}\\right|$ is zero at every multiple $k f_s/M$ ($k = 1, 2, \\dots$) up to $f_s/2$.\n\nWatch out: The moving average is a poor low-pass filter. Between the nulls its gain climbs back up (to about $-13\\,\\mathrm{dB}$ between the first and second nulls) and falls only slowly with frequency, so strong interference near but not at a null leaks through.",
+      "searchQuery": "moving average filter first null frequency fs/M M=8 1 kHz",
+      "answer": "125",
+      "answerDisplay": "$125\\,\\mathrm{Hz}$",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10"
+      ]
+    },
+    {
+      "id": "dsp-code-windowed-sinc",
+      "unit": "fir-and-iir-filters",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A **windowed-sinc filter** is a low-pass FIR made by cutting an ideal sinc at the cutoff and multiplying it by a smooth taper. What does this print?\n\n```python\nimport numpy as np\nM = 31\nn = np.arange(M) - (M - 1)/2\nfc = 0.1                 # cutoff, cycles per sample\nh = 2*fc*np.sinc(2*fc*n) * np.hamming(M)\nh /= h.sum()\nprint(round(h.sum(), 3), np.allclose(h, h[::-1]), round(h[15], 4))\n```",
+      "body": "`1.0 True 0.1997`\n\nThe sinc, $2f_c\\,\\mathrm{sinc}(2f_c n)$, is the ideal low-pass impulse response; it is infinite, so it is cut to $M$ points and tapered by a Hamming window (a smooth, bell-shaped taper that `np.hamming` returns) to tame the ripples the cut would cause. Dividing by the sum sets the DC gain to exactly $1$.\n\n`h[::-1]` equals `h`: symmetric coefficients mean exactly linear phase, a delay of $(M-1)/2 = 15$ samples. The centered tap is the largest, at about $0.2 = 2f_c$.\n\nTip: A longer $M$ makes the transition from pass to stop narrower, roughly inversely with $M$. Here $f_c$ marks the half-amplitude ($-6\\,\\mathrm{dB}$) point; at $f_s = 16\\,\\mathrm{kHz}$, $f_c = 0.1$ is $1.6\\,\\mathrm{kHz}$.",
+      "searchQuery": "python windowed-sinc low-pass FIR design hamming window symmetric linear phase",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10"
+      ]
+    },
+    {
+      "id": "dsp-code-biquad-impulse",
+      "unit": "fir-and-iir-filters",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print, and are the filter's poles inside the unit circle? (Float, direct form I, $y = b_0x + b_1x_1 + b_2x_2 - a_1y_1 - a_2y_2$.)\n\n```c\n#include <stdio.h>\nint main(void) {\n    float b0 = 1, b1 = 0, b2 = 0, a1 = -0.9f, a2 = 0.2f;\n    float x1 = 0, x2 = 0, y1 = 0, y2 = 0;\n    for (int n = 0; n < 4; n++) {\n        float x = (n == 0) ? 1.0f : 0.0f;\n        float y = b0*x + b1*x1 + b2*x2 - a1*y1 - a2*y2;\n        x2 = x1; x1 = x; y2 = y1; y1 = y;\n        printf(\"%.2f \", y);\n    }\n}\n```",
+      "body": "`1.00 0.90 0.61 0.37`, and yes: the poles are at $z = 0.5$ and $z = 0.4$, both inside the unit circle.\n\nThe input is a unit impulse, so the output is the impulse response. Each value comes from the recursion: $y_1 = 0.9$, $y_2 = 0.9\\cdot 0.9 - 0.2\\cdot 1 = 0.61$, $y_3 = 0.9\\cdot 0.61 - 0.2\\cdot 0.9 = 0.369$.\n\nThe poles are the roots of $z^2 + a_1 z + a_2 = z^2 - 0.9z + 0.2 = (z-0.5)(z-0.4)$. The response decays like a mix of $0.5^n$ and $0.4^n$.\n\nWatch out: The sign convention matters. Here the feedback terms are subtracted and $a_1, a_2$ are the denominator coefficients of $1 + a_1z^{-1} + a_2z^{-2}$. Libraries differ, so always check which sign they expect.",
+      "searchQuery": "C biquad direct form I impulse response poles inside unit circle",
+      "tags": [
+        "filters"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 14-17, 19-21 and 33",
+        "Oppenheim & Willsky, Signals and Systems, ch. 6 and 10"
+      ]
+    },
+    {
+      "id": "dsp-spectral-leakage-definition",
+      "unit": "windowing-and-spectral-leakage",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **spectral leakage**, and what causes it?",
+      "body": "Spectral leakage is a tone's energy spreading from its own bin into many neighboring bins; it happens when the frame does not hold a whole number of the tone's periods.\n\nThe DFT treats the frame as one period of an endlessly repeating signal. If the frame ends mid-cycle, the repeated signal has a jump at each seam, and a jump contains energy at all frequencies.\n\nExample: With $N = 100$ samples, a tone of exactly $10$ cycles lands in one bin. A tone of $10.5$ cycles puts energy into every bin, strongest at $10$ and $11$.\n\nWatch out: Real signals almost never fit the frame exactly, so leakage is the normal case, not a rare one.",
+      "searchQuery": "spectral leakage definition frame not whole number of periods DFT",
+      "tags": [
+        "windowing"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9 and 16",
+        "Harris, On the Use of Windows for Harmonic Analysis with the DFT, Proc. IEEE 66(1), 1978"
+      ]
+    },
+    {
+      "id": "dsp-window-function-hann-hamming",
+      "unit": "windowing-and-spectral-leakage",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **window function**, and what are the **Hann window** and the **Hamming window**?",
+      "body": "A window function is a smooth taper $w[n]$ multiplied into the frame before the FFT so that its ends fall toward zero. Hann: $w[n] = 0.5 - 0.5\\cos(2\\pi n/N)$; Hamming: $w[n] = 0.54 - 0.46\\cos(2\\pi n/N)$, for $n = 0,\\dots,N-1$.\n\nTapering removes most of the jump at the seam of the implied repetition, so far less energy leaks. At the seam ($n = 0$, where each repetition starts) the Hann window is exactly zero and the Hamming window bottoms out at $0.08$.\n\nTip: Multiplying by a Hann window cuts the peak of an on-bin sine to $AN/4$ (half of $AN/2$), because the window's average value is $0.5$. Divide by that gain when you need amplitudes.\n\nWatch out: These are the periodic (DFT-even) forms used for spectral analysis. `numpy.hanning` returns the symmetric form, which divides by $N-1$ and is meant for filter design.",
+      "searchQuery": "window function Hann Hamming formula 0.5-0.5cos taper before FFT",
+      "tags": [
+        "windowing"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9 and 16",
+        "Harris, On the Use of Windows for Harmonic Analysis with the DFT, Proc. IEEE 66(1), 1978"
+      ]
+    },
+    {
+      "id": "dsp-main-lobe-side-lobe-tradeoff",
+      "unit": "windowing-and-spectral-leakage",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What are the **main lobe** and **side lobes** of a window's spectrum, and what trade-off do rectangular, Hann and Hamming windows make between them?",
+      "body": "The main lobe is the peak around a tone and the side lobes are the smaller ripples beside it; a narrower main lobe separates close tones better but has higher side lobes that smear strong tones over weak ones, and tapering trades one for the other.\n\n- Rectangular (no taper): narrowest main lobe, highest side lobes\n- Hann: wider main lobe, far side lobes that fall off fast\n- Hamming: about as wide as Hann, with the lowest nearest side lobe but far side lobes that fall off slowly\n\nWhy: A smooth taper means smaller jumps in the signal, which means less energy far from the tone, but the same taper makes the window effectively shorter, which broadens the peak.\n\nTip: To find a weak tone many bins from a strong one, use Hann for its fast fall-off. For a weak tone only a few bins away, Hamming's low nearest side lobe helps. For two equally strong tones, the rectangular window's narrow main lobe resolves them best.",
+      "searchQuery": "main lobe side lobes window trade-off rectangular Hann Hamming",
+      "tags": [
+        "windowing"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9 and 16",
+        "Harris, On the Use of Windows for Harmonic Analysis with the DFT, Proc. IEEE 66(1), 1978"
+      ]
+    },
+    {
+      "id": "dsp-windowing-removes-leakage-misconception",
+      "unit": "windowing-and-spectral-leakage",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it false that applying a Hann window to a frame eliminates spectral leakage?",
+      "body": "A window only reshapes leakage: it lowers the far side lobes but widens the main lobe, so even a perfectly bin-centered tone spreads over three bins instead of one.\n\nWith a Hann window, a bin-centered tone shows up in bins $k-1$, $k$ and $k+1$ at relative amplitudes $0.5 : 1 : 0.5$, whereas the rectangular window would put it in one bin. A tone between bins is spread over still more.\n\nWhy it matters: Leakage is a trade-off, not a bug to switch off. Only a whole number of periods in the frame, or a longer frame, really helps.\n\nExample: Windowing makes a spectrum of a tone at $8.5$ cycles per frame look cleaner far from the tone, but the peak itself becomes broader and lower.",
+      "searchQuery": "Hann window does not eliminate spectral leakage main lobe widens three bins",
+      "tags": [
+        "windowing"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9 and 16",
+        "Harris, On the Use of Windows for Harmonic Analysis with the DFT, Proc. IEEE 66(1), 1978"
+      ]
+    },
+    {
+      "id": "dsp-frequency-resolution-formula",
+      "unit": "windowing-and-spectral-leakage",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "What is the **frequency resolution** of an $N$-sample frame at sampling rate $f_s$, and how is it related to the frame's duration?",
+      "body": "$\\Delta f = f_s/N = 1/T$, where $T = N/f_s$ is the frame duration; two tones closer than about this spacing merge into one peak (for a rectangular window).\n\nResolution depends only on how long you watch the signal. Doubling the sampling rate at the same number of samples halves the duration and doubles $\\Delta f$ (coarser), while recording twice as long halves $\\Delta f$.\n\nExample: A $64\\,\\mathrm{ms}$ frame resolves tones about $15.6\\,\\mathrm{Hz}$ apart.\n\nWatch out: Windows widen the main lobe, so the effective resolution with Hann or Hamming is about $2$ bins ($2f_s/N$) rather than one. Zero-padding does not improve it.",
+      "searchQuery": "frequency resolution fs/N 1/T frame duration FFT tones merge",
+      "tags": [
+        "windowing"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9 and 16",
+        "Harris, On the Use of Windows for Harmonic Analysis with the DFT, Proc. IEEE 66(1), 1978"
+      ]
+    },
+    {
+      "id": "dsp-window-sidelobe-numbers",
+      "unit": "windowing-and-spectral-leakage",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "What is the highest side-lobe level, relative to the main peak, and the main-lobe width (null to null) of the rectangular, Hann and Hamming windows?",
+      "body": "Rectangular: $-13\\,\\mathrm{dB}$, $2$ bins wide; Hann: $-31.5\\,\\mathrm{dB}$, $4$ bins; Hamming: $-43\\,\\mathrm{dB}$ (about $-42.7$), $4$ bins.\n\nThese hold for the standard $N$-point windows used with an $N$-point DFT and long frames, with widths in units of the bin spacing $f_s/N$. Far from the main lobe, the side lobes of the Hann window fall about $18\\,\\mathrm{dB}$ per octave of distance, while the Hamming window's fall only $6\\,\\mathrm{dB}$ per octave.\n\nExample: Rectangular side lobes mean a strong tone leaks at $-13\\,\\mathrm{dB}$ right next to it, which would hide a tone $30\\,\\mathrm{dB}$ smaller nearby. Hann pushes that leakage below $-31\\,\\mathrm{dB}$ and Hamming below $-42\\,\\mathrm{dB}$.",
+      "searchQuery": "window side lobe level rectangular -13 dB Hann -31 dB Hamming -43 dB main lobe width",
+      "tags": [
+        "windowing"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9 and 16",
+        "Harris, On the Use of Windows for Harmonic Analysis with the DFT, Proc. IEEE 66(1), 1978"
+      ]
+    },
+    {
+      "id": "dsp-frame-length-for-resolution",
+      "unit": "windowing-and-spectral-leakage",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Two tones $25\\,\\mathrm{Hz}$ apart must show as separate peaks, which here means a bin spacing of at most $25\\,\\mathrm{Hz}$ with a rectangular window, at $f_s = 16\\,\\mathrm{kHz}$. What is the smallest power-of-two frame length $N$?",
+      "body": "$N = 1024$\n\nNeed $f_s/N \\le 25$, so $N \\ge 16000/25 = 640$. The next power of two is $1024$, giving a spacing of $15.625\\,\\mathrm{Hz}$ and a frame of $64\\,\\mathrm{ms}$.\n\nCheck: $N = 512$ gives $31.25\\,\\mathrm{Hz}$, too coarse.\n\nWatch out: With a Hann window the main lobe is twice as wide, so the same separation would need about twice as many samples ($N \\ge 1280$, so $2048$). A longer frame also averages over a longer time, so fast changes in the tones blur.",
+      "searchQuery": "FFT frame length for 25 Hz resolution at 16 kHz sampling power of two",
+      "checkpoint": true,
+      "tags": [
+        "windowing"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9 and 16",
+        "Harris, On the Use of Windows for Harmonic Analysis with the DFT, Proc. IEEE 66(1), 1978"
+      ]
+    },
+    {
+      "id": "dsp-code-leakage-count",
+      "unit": "windowing-and-spectral-leakage",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nN = 64\nn = np.arange(N)\nfor f in (8, 8.5):\n    X = np.abs(np.fft.rfft(np.sin(2*np.pi*f*n/N)))\n    print(f, int((X > 1e-6*X.max()).sum()), X.argmax())\n```",
+      "body": "`8 1 8` and then `8.5 33 8`.\n\nThe $8$-cycle tone fits the frame exactly, so only bin $8$ is above the $10^{-6}$ threshold; all other bins are rounding-error size. The $8.5$-cycle tone leaks into all $33$ bins of the real FFT (bins $0$ to $32$). Its largest values are at bins $8$ and $9$, and bin $8$ is slightly higher ($20.8$ against $19.9$), so `argmax` returns $8$.\n\nWhy it matters: The same sine, a half-cycle apart, goes from one clean line to a spectrum full of energy. A model fed raw FFT magnitudes would see them as very different inputs.\n\nTip: Counting bins above a threshold is a quick, numerical way to check how compact a spectrum is.",
+      "searchQuery": "python numpy leakage demo tone on bin versus between bins rfft count",
+      "tags": [
+        "windowing"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9 and 16",
+        "Harris, On the Use of Windows for Harmonic Analysis with the DFT, Proc. IEEE 66(1), 1978"
+      ]
+    },
+    {
+      "id": "dsp-code-hann-reduces-far-leakage",
+      "unit": "windowing-and-spectral-leakage",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print? (Each number is a level in dB.)\n\n```python\nimport numpy as np\nN = 64\nn = np.arange(N)\nx = np.sin(2*np.pi*8.5*n/N)\nw = 0.5 - 0.5*np.cos(2*np.pi*n/N)\nfor y in (x, x*w):\n    X = np.abs(np.fft.rfft(y))\n    print(round(20*np.log10(X[20]/X.max())))\n```",
+      "body": "`-29` and then `-72`.\n\nBin $20$ is $11.5$ bins away from the tone at $8.5$ cycles. Without a window the leakage there is $29\\,\\mathrm{dB}$ below the peak; with the Hann window it is $72\\,\\mathrm{dB}$ below.\n\nThe far side lobes of the Hann window fall quickly with distance, while the rectangular window's fall slowly (only about $6\\,\\mathrm{dB}$ per octave).\n\nWatch out: The price is a wider main lobe. A tone exactly on a bin now also fills the two neighboring bins at half amplitude, and two tones less than about $2$ bins apart can merge into one peak.",
+      "searchQuery": "python Hann window reduces far leakage dB comparison rfft 8.5 cycles",
+      "tags": [
+        "windowing"
+      ],
+      "refs": [
+        "Smith, The Scientist and Engineer's Guide to DSP ch. 9 and 16",
+        "Harris, On the Use of Windows for Harmonic Analysis with the DFT, Proc. IEEE 66(1), 1978"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "module": "information-theory",
+  "checker": "independent checker (Claude)",
+  "verdicts": [
+    {
+      "id": "information-entropy-definition",
+      "verdict": "fixed",
+      "note": "Example used (1/2, 1/4, 1/8, 1/8) = 1.75 bits, which is the answer to the next problem card; now (1/2, 1/4, 1/4) = 1.5 bits."
+    },
+    {
+      "id": "information-max-entropy-formula",
+      "verdict": "fixed",
+      "note": "Tip said log2 K bits index K items, which is false unless K is a power of 2 (a die needs 3 bits, as the next card says); now ceil(log2 K) >= log2 K."
+    },
+    {
+      "id": "information-fair-die-numbers",
+      "verdict": "fixed",
+      "note": "Answer line did not answer the 'why not a whole number' half of the prompt; added 'because 6 is not a power of 2'."
+    },
+    {
+      "id": "information-problem-dyadic-entropy",
+      "verdict": "fixed",
+      "note": "Said a code giving the frequent state 1 bit and 'the rare states' 3 bits averages 1.75; as written that averages 2.0. Now codeword lengths 1, 2, 3, 3."
+    },
+    {
+      "id": "information-code-entropy-zero-probability",
+      "verdict": "fixed",
+      "note": "Called the snippet a function; answer line omitted how the second print fixes it; Watch-out used cross-entropy, KL and labels a unit before they are taught. Replaced with the epsilon-shortcut trap (output checked: about 0.999999999997)."
+    },
+    {
+      "id": "information-cross-entropy-decomposition-formula",
+      "verdict": "fixed",
+      "note": "Example used the same p, q and numbers (1.75 = 1.5 + 0.25) as information-problem-compute-kl, giving its answer away; now p = (0.5, 0.5), q = (0.9, 0.1): 1.737 = 1 + 0.737."
+    },
+    {
+      "id": "information-kl-not-symmetric-misconception",
+      "verdict": "fixed",
+      "note": "Watch-out called D_KL(p||q) 'the loss', contradicting the next card (cross-entropy, not KL, is the loss in code); now 'the divergence that training reduces'."
+    },
+    {
+      "id": "information-prefix-code-definition",
+      "verdict": "fixed",
+      "note": "Answer line did not answer why no separators are needed; added that each codeword is recognized the moment its last bit arrives."
+    },
+    {
+      "id": "information-huffman-coding-definition",
+      "verdict": "fixed",
+      "note": "Answer said to merge the two least probable 'symbols'; after the first step, merges combine nodes. Now 'nodes (symbols or earlier merges)'."
+    },
+    {
+      "id": "information-source-coding-theorem",
+      "verdict": "fixed",
+      "note": "Used 'uniquely decodable', which is never taught; equality condition and 'up to 1 bit' were loose. Restated for prefix codes; L = H only possible for powers of 1/2; less than 1 bit; floor also holds for non-prefix codes."
+    },
+    {
+      "id": "information-deep-compression-huffman-example",
+      "verdict": "fixed",
+      "note": "Pruning and sparse layers were used undefined; added a gloss. Added the paper's 20-30% Huffman-only saving (checked in the paper, which also confirms Huffman codes both the quantized weights and the sparse index differences)."
+    },
+    {
+      "id": "information-problem-kraft-check",
+      "verdict": "fixed",
+      "note": "Tip ('Sort the lengths and check that the sum stays at or below 1 ... fast test') was muddled; replaced with the canonical construction that builds a code whenever the sum is at most 1."
+    },
+    {
+      "id": "information-problem-huffman-five-symbols",
+      "verdict": "fixed",
+      "note": "Listed two tie-break outcomes; the merge order it describes also gives lengths (1, 2, 3, 4, 4). Now lists all three (enumerated by script), all with L = 2.2."
+    },
+    {
+      "id": "information-code-prefix-decode",
+      "verdict": "fixed",
+      "note": "Watch-out said a stream cut mid-codeword 'decodes to garbage afterwards'; prefix codes often resynchronize (this stream does after 2 dropped bits). Softened to 'sometimes for many symbols'."
+    },
+    {
+      "id": "information-model-size-concept",
+      "verdict": "fixed",
+      "note": "Example repeated two later cards' answers (1M weights at 8 bits = 1 MB; 16 bits per 64 weights = 0.25) and was garbled; now 2M weights at 4 bits plus a 32-bit scale per 128 weights = 4.25 bits, 1.0625 MB."
+    },
+    {
+      "id": "information-entropy-bound-concept",
+      "verdict": "fixed",
+      "note": "Example repeated information-problem-dyadic-entropy exactly (1.75 bits, 0.25 saved, 12.5%); now a bell-shaped (0.1, 0.4, 0.4, 0.1) histogram, H = 1.72 bits, at most 0.28 bits per weight saved."
+    },
+    {
+      "id": "information-numbers-group-scale-overhead",
+      "verdict": "fixed",
+      "note": "Stated unconditionally that a '4-bit' model is 4.1 to 4.5 bits per weight (per-channel schemes are about 4.0); added the group-size and 16-bit-scale condition. Ref was Deep Compression, which has no per-group scales; now QLoRA §3 (checked)."
+    }
+  ],
+  "summary": {
+    "reviewed": 40,
+    "ok": 23,
+    "fixed": 17,
+    "dropped": 0,
+    "added": 0,
+    "notes": "All 6 snippets rerun (Python 3.9 / NumPy 2.0.2; the int4 C snippet built with -std=c11 -Wall -Wextra and ASan/UBSan, no warnings); outputs match. Every entropy, cross-entropy, KL, Huffman, Kraft, block-coding and bits-per-weight number recomputed; Huffman tie-break outcomes enumerated by script. Deep Compression checked against the paper text: 35x and 49x headline figures, Huffman coding of both quantized weights and sparse index differences, skewed distributions, 20-30% saving. QLoRA §3 checked for the per-group scale overhead. MacKay chapter refs match the book's layout (ch. 2 entropy, KL and Gibbs; ch. 4-5 source coding, Kraft and Huffman) but were not checked page by page. D2L §22.11 follows the profession's D2L edition; the live d2l.ai site now numbers this material §25.1."
+  }
+}

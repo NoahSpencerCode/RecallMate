@@ -1,0 +1,254 @@
+{
+  "module": "linear-algebra",
+  "checker": "independent checker (Claude)",
+  "verdicts": [
+    {
+      "id": "linear-vector-add-scale-concept",
+      "verdict": "fixed",
+      "note": "Answer line left out the arrow picture the prompt asks for; 'length 3' in the watch-out clashed with Euclidean length, now 'number of components'."
+    },
+    {
+      "id": "linear-dot-product-definition",
+      "verdict": "fixed",
+      "note": "Said a dot product takes exactly n additions, contradicting linear-dot-mac-count-problem; now n−1 additions, counted as n MACs because the running sum starts at zero."
+    },
+    {
+      "id": "linear-dot-geometric-formula",
+      "verdict": "fixed",
+      "note": "Sign rule ('zero means exactly 90°') stated without the nonzero-vector condition."
+    },
+    {
+      "id": "linear-numpy-product-vs-dot-code",
+      "verdict": "fixed",
+      "note": "Arrays [1,2,3]·[4,5,6]=32 repeated python-2-numpy's dot-product example; tip said np.sum(a*b) equals a@b in general, but float results can differ in the last bits (820 of 1,000 random float32 cases did)."
+    },
+    {
+      "id": "linear-int8-dot-accumulator-code",
+      "verdict": "fixed",
+      "note": "Answer line gave only the output though the prompt also asks why; 'would wrap to 44' stated as fact, but converting out-of-range values to int8_t is implementation-defined (GCC/Clang wrap)."
+    },
+    {
+      "id": "linear-matrix-definition",
+      "verdict": "fixed",
+      "note": "Answer line skipped the fully connected layer half of the prompt; the M×N layout now tied to its convention, y = Wx, and 'fully connected' glossed."
+    },
+    {
+      "id": "linear-matmul-row-times-column-formula",
+      "verdict": "fixed",
+      "note": "Failing example (2×3 times 2×3, inner sizes 3 and 2) copied python-2-numpy's vc-matmul-shape-concept; new example."
+    },
+    {
+      "id": "linear-associativity-concept",
+      "verdict": "fixed",
+      "note": "Example was the exact computation of the checkpoint linear-associativity-cost-problem, giving away its answer; replaced with a three-matrix chain (7,500 vs 75,000 MACs)."
+    },
+    {
+      "id": "linear-fc-weights-numbers",
+      "verdict": "fixed",
+      "note": "Typed answer '32768' for a prompt asking three quantities, so it was unclear what to type; now a flip card."
+    },
+    {
+      "id": "linear-gemm-512-numbers",
+      "verdict": "fixed",
+      "note": "Tip said 2^27 ≈ 1.34×10^8 'since 2^10 ≈ 10^3', but that approximation gives 1.28×10^8; now shows the estimate and the exact value."
+    },
+    {
+      "id": "linear-two-p-flops-numbers",
+      "verdict": "fixed",
+      "note": "'Dense layer' was never equated with 'fully connected', and 'activation function' was untaught; both resolved."
+    },
+    {
+      "id": "linear-two-layer-macs-problem",
+      "verdict": "fixed",
+      "note": "Watch-out ('the 128 ... is not counted twice as an input') was confusing; replaced with the real slip (multiplying all sizes, about 10× too many). 'First wide layer saves the most' was overgeneralized."
+    },
+    {
+      "id": "linear-gaussian-elimination-definition",
+      "verdict": "fixed",
+      "note": "Answer line did not define pivot and equated row-echelon form with upper triangular; now covers all three terms and says b gets the same row operations."
+    },
+    {
+      "id": "linear-solution-count-concept",
+      "verdict": "fixed",
+      "note": "'Augmented matrix' used without definition, and 'a pivot in every column' was ambiguous; it must be every column of A, not the b column."
+    },
+    {
+      "id": "linear-lu-factorization-concept",
+      "verdict": "fixed",
+      "note": "Answer line left out why LU helps with many right-hand sides (factor once, then two triangular solves)."
+    },
+    {
+      "id": "linear-solve-not-invert-misconception",
+      "verdict": "fixed",
+      "note": "Claimed the inverse 'needs an extra matrix of n² numbers', but the LU factors need the same storage; replaced with the correct cost comparison."
+    },
+    {
+      "id": "linear-lu-cost-numbers",
+      "verdict": "fixed",
+      "note": "'Large dense solves do not belong on a microcontroller' was a vague absolute; now quantified (n = 1000: about 7×10^8 operations and 4 MB in float32)."
+    },
+    {
+      "id": "linear-solve-singular-code",
+      "verdict": "fixed",
+      "note": "Said nearly singular matrices always 'give inaccurate results'; now 'can be very inaccurate'."
+    },
+    {
+      "id": "linear-rank-nullity-theorem",
+      "verdict": "fixed",
+      "note": "Example (4×6 matrix with 3 pivots gives nullity 3) was exactly linear-rank-nullity-problem's answer; new example."
+    },
+    {
+      "id": "linear-rank-nullity-problem",
+      "verdict": "fixed",
+      "note": "Typed card asked for two quantities; now asks for one (the number of free variables)."
+    },
+    {
+      "id": "linear-p-norm-formula",
+      "verdict": "fixed",
+      "note": "Called the L2 norm the 'total energy' (energy is the squared L2 norm) and mixed up the L∞ of an error with the range of the weights."
+    },
+    {
+      "id": "linear-projection-concept",
+      "verdict": "fixed",
+      "note": "'Least-squares fit' and 'subspace' used untaught; glossed."
+    },
+    {
+      "id": "linear-orthonormal-basis-concept",
+      "verdict": "fixed",
+      "note": "Answer line did not say why coordinates are easy (c = Qᵀx with no solving)."
+    },
+    {
+      "id": "linear-cauchy-schwarz-theorem",
+      "verdict": "fixed",
+      "note": "Said it bounds 'a neuron's output'; it bounds the weighted sum w·x."
+    },
+    {
+      "id": "linear-norm-variants-code",
+      "verdict": "fixed",
+      "note": "Reused (3,−4,12) from linear-norms-compute-problem, with the same 19/13/12 answer; new vector. 'Largest column sum' corrected to 'largest absolute column sum'."
+    },
+    {
+      "id": "linear-projection-code",
+      "verdict": "fixed",
+      "note": "Reused a=(1,1), b=(2,3) from linear-projection-problem, with the same answer; new vectors."
+    },
+    {
+      "id": "linear-determinant-definition",
+      "verdict": "fixed",
+      "note": "Watch-out said 'use a factorization instead', but det is itself computed by one. The real trap is that det's size doesn't show near-singularity: 0.1·I (100×100) has det 10^-100."
+    },
+    {
+      "id": "linear-characteristic-polynomial-concept",
+      "verdict": "fixed",
+      "note": "Answer line lacked the 2×2 form the prompt asks for; 'a rotation has no real eigenvector' is false for 0° and 180°."
+    },
+    {
+      "id": "linear-trace-det-theorem",
+      "verdict": "fixed",
+      "note": "Example matrix [[4,1],[2,3]] with eigenvalues 5 and 2 gave away linear-eigen-nonsymmetric-problem; new example."
+    },
+    {
+      "id": "linear-spectral-theorem",
+      "verdict": "fixed",
+      "note": "Used 'diagonalization' before its card and 'covariance matrices', which are not taught yet; reworded."
+    },
+    {
+      "id": "linear-symmetric-orthogonal-eigvec-proof",
+      "verdict": "fixed",
+      "note": "'Eigenspace' was undefined, and 'one more step' understated the repeated-eigenvalue case, which needs the full spectral-theorem argument."
+    },
+    {
+      "id": "linear-power-iteration-concept",
+      "verdict": "fixed",
+      "note": "Answer line skipped the grow-or-shrink half of the prompt; the eigenvector expansion now says it needs a full set of eigenvectors, and the sign flip for negative λ1 is noted."
+    },
+    {
+      "id": "linear-eigen-2x2-problem",
+      "verdict": "fixed",
+      "note": "Eigenpairs of [[2,1],[1,2]] were already given on linear-eigenvector-definition and linear-diagonalization-formula; new matrix [[5,2],[2,2]], worked through and checked."
+    },
+    {
+      "id": "linear-power-iteration-decay-problem",
+      "verdict": "fixed",
+      "note": "'Three digits after 10 steps' holds only if c1 and c2 start out comparable; 'dominant eigenvector' was undefined."
+    },
+    {
+      "id": "linear-svd-rank-one-sum-concept",
+      "verdict": "fixed",
+      "note": "Said a random matrix 'has singular values of similar size', which is false for a square one (they range from near 0 to about 2√n). Replaced with a checked figure: 512×512 at rank 64 leaves a relative Frobenius error of about 0.79."
+    },
+    {
+      "id": "linear-low-rank-saves-compute-concept",
+      "verdict": "fixed",
+      "note": "'Fine-tuned' was untaught; glossed."
+    },
+    {
+      "id": "linear-svd-sigma-eigen-proof",
+      "verdict": "fixed",
+      "note": "Said this 'shows how an SVD is found', but numerical libraries avoid forming AᵀA. Also, u_i = Av_i/σ_i holds only for σ_i > 0."
+    },
+    {
+      "id": "linear-lowrank-int8-macs-numbers",
+      "verdict": "fixed",
+      "note": "The 1000×1000, rank-50 count (100,000) was already given on linear-product-rank-bound-problem and linear-associativity-cost-problem, and 'activations' was untaught. Now 1024×1024 at rank 32."
+    },
+    {
+      "id": "linear-tensor-definition",
+      "verdict": "fixed",
+      "note": "Answer line left out the size-in-bytes half of the prompt."
+    },
+    {
+      "id": "linear-strides-definition",
+      "verdict": "fixed",
+      "note": "Example (float32 (2,3,4), element (1,2,3) at 92 bytes) was exactly linear-flat-offset-problem's answer; new example."
+    },
+    {
+      "id": "linear-einsum-definition",
+      "verdict": "fixed",
+      "note": "Answer line did not read 'bij,bjk->bik'. Tip said 'the summed letters tell you the cost' but then used all letters, contradicting itself. Added the NumPy einsum ref."
+    },
+    {
+      "id": "linear-transpose-view-concept",
+      "verdict": "fixed",
+      "note": "Answer line skipped the consequences. Implied you must copy before reshape, but reshape copies by itself when needed."
+    },
+    {
+      "id": "linear-nchw-nhwc-concept",
+      "verdict": "fixed",
+      "note": "Example (32×32×16 int8, 1,024 vs 1 byte) was exactly linear-channel-distance-problem's answer, and '1×1 convolution' was untaught. Refs (D2L §2.1, MML §2.2) don't cover layouts; now cites the PyTorch and TensorFlow docs."
+    },
+    {
+      "id": "linear-tensor-rank-misconception",
+      "verdict": "fixed",
+      "note": "The prompt's belief ('a tensor of rank 3 is a matrix of rank 3') was not one anyone holds; restated as a concrete misconception."
+    },
+    {
+      "id": "linear-feature-map-bytes-numbers",
+      "verdict": "fixed",
+      "note": "'Activation memory' and 'feature maps' were untaught (now glossed); the typed prompt lacked '(Number only.)'."
+    },
+    {
+      "id": "linear-cache-line-numbers",
+      "verdict": "fixed",
+      "note": "Refs D2L §2.1 and MML §2.2 don't cover caches, and the third ref was a claim rather than a pointer; now cites ST AN4839 and CMSIS cachel1_armv7.h."
+    },
+    {
+      "id": "linear-channel-distance-problem",
+      "verdict": "fixed",
+      "note": "The 16 places span about 15 KiB, not 'over 16 KiB'; the 32-byte line is now tied to Cortex-M7, and refs that don't cover layouts were replaced."
+    },
+    {
+      "id": "linear-contiguous-code",
+      "verdict": "fixed",
+      "note": "'The layout the kernel wants' was ambiguous, since 'kernel' is already taught as an OS kernel and a convolution kernel; now 'compute routine'."
+    }
+  ],
+  "summary": {
+    "reviewed": 110,
+    "ok": 62,
+    "fixed": 48,
+    "dropped": 0,
+    "added": 0,
+    "notes": "All 17 snippets run before and after the fixes: Python with NumPy 2.0.2, C with -std=c11 -Wall -Wextra and ASan/UBSan; every output matches its answer line. Every worked number and the new examples were recomputed. Web-checked: Cortex-M7 32-byte cache lines (CMSIS cachel1_armv7.h, ST AN4839); PyTorch NCHW default (PyTorch channels-last tutorial); TensorFlow NHWC default (tf.nn.conv2d docs); TensorFlow Lite NHWC (Arm blog). LU 2n³/3 and inverse 2n³ match the standard texts. Strang, MML and D2L section pointers were not opened. Most fixes are answer lines that covered only half a two-part prompt, examples that gave away a later problem's answer, and terms not taught yet."
+  }
+}

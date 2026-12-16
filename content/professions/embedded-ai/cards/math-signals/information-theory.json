@@ -1,0 +1,636 @@
+{
+  "profession": "embedded-ai",
+  "module": "information-theory",
+  "tier": 3,
+  "cards": [
+    {
+      "id": "information-surprisal-definition",
+      "unit": "entropy-and-information-content",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **information content** (surprisal) of an outcome $x$ with probability $p(x)$, and what is its unit when the logarithm has base 2?",
+      "body": "$I(x) = -\\log_2 p(x)$ **bits**, so rarer outcomes carry more information.\n\nAn outcome with probability $1/2$ carries 1 bit, one with probability $1/8$ carries 3 bits, and a certain outcome ($p = 1$) carries 0 bits. Two independent outcomes have probabilities that multiply, so their information adds: $-\\log_2(pq) = -\\log_2 p - \\log_2 q$.\n\nExample: Drawing a specific card from a shuffled 52-card deck has $p = 1/52$, so $I = \\log_2 52 \\approx 5.70$ bits.\n\nWatch out: This \"bit\" is a unit of information, not a stored binary digit. An outcome can carry 0.2 bits, and a stored bit carries at most 1 bit of information.",
+      "searchQuery": "information content surprisal minus log2 probability bits",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2",
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-entropy-definition",
+      "unit": "entropy-and-information-content",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **entropy** $H(X)$ of a discrete random variable $X$ with probabilities $p(x)$, and what does it measure?",
+      "body": "$H(X) = -\\sum_x p(x)\\log_2 p(x)$ bits: the expected information content (average surprisal) of one outcome.\n\nEach outcome contributes its surprisal $-\\log_2 p(x)$, weighted by how often it happens. Terms with $p(x) = 0$ count as 0, because $p\\log p \\to 0$ as $p \\to 0$.\n\nExample: For probabilities $(1/2, 1/4, 1/4)$: $H = \\tfrac12(1) + \\tfrac14(2) + \\tfrac14(2) = 1.5$ bits.\n\nKey idea: Entropy is the average number of bits per outcome that the best possible code must use. The source coding unit later in this module makes that precise.",
+      "searchQuery": "entropy definition sum p log2 p expected surprisal",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2",
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-binary-entropy-definition",
+      "unit": "entropy-and-information-content",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **binary entropy function** $H_b(p)$ of a coin that lands heads with probability $p$?",
+      "body": "$H_b(p) = -p\\log_2 p - (1-p)\\log_2(1-p)$ bits.\n\nIt is 0 at $p = 0$ and $p = 1$ (the outcome is certain), symmetric around $p = 1/2$, and peaks at 1 bit when $p = 1/2$.\n\nExample: $H_b(0.1) \\approx 0.469$ bits, and $H_b(0.5) = 1$ bit.\n\nWatch out: The curve is flat near $p = 1/2$ and steep near 0 and 1. A coin with $p = 0.11$ already has entropy of only about 0.5 bits, half the maximum.",
+      "searchQuery": "binary entropy function H_b(p) coin curve peaks 1 bit",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2",
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-bits-vs-nats-concept",
+      "unit": "entropy-and-information-content",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "Entropy can be measured in **bits** or **nats**. What decides which one you get, and how do you convert between them?",
+      "body": "The base of the logarithm: base 2 gives bits, base $e$ gives nats, and 1 nat $= 1/\\ln 2 \\approx 1.4427$ bits.\n\nGoing the other way, 1 bit $= \\ln 2 \\approx 0.6931$ nats. Convert a value by multiplying by $\\ln 2$ (bits to nats) or dividing by it (nats to bits), because $\\log_2 x = \\ln x / \\ln 2$.\n\nWhy it matters: Machine learning frameworks compute loss with the natural log, so printed losses are in nats. Compression and hardware talk use bits.\n\nExample: A fair coin has entropy $\\ln 2 \\approx 0.693$ nats $= 1$ bit.",
+      "searchQuery": "bits versus nats entropy log base conversion ln 2",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2",
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-max-entropy-formula",
+      "unit": "entropy-and-information-content",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "For a random variable with $K$ possible outcomes, what bounds does entropy satisfy, and when is the upper bound reached?",
+      "body": "$0 \\le H(X) \\le \\log_2 K$ bits, with $H = 0$ only for a certain outcome and $H = \\log_2 K$ only for the uniform distribution.\n\nA uniform distribution has $p = 1/K$ for every outcome, so each outcome has surprisal $\\log_2 K$ and so does the average. Any unevenness makes some outcomes cheap and the average smaller.\n\nExample: A fair six-sided die has $H = \\log_2 6 \\approx 2.585$ bits. A loaded die can only go lower.\n\nTip: A fixed-length code for $K$ items needs $\\lceil\\log_2 K\\rceil \\ge \\log_2 K$ bits per item, so entropy never exceeds the plain fixed-length cost.",
+      "searchQuery": "entropy upper bound log2 K uniform distribution maximum",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-fair-die-numbers",
+      "unit": "entropy-and-information-content",
+      "kind": "numbers",
+      "difficulty": 3,
+      "title": "How many bits of entropy does one roll of a fair six-sided die carry, and why is that not a whole number?",
+      "body": "$\\log_2 6 \\approx 2.585$ bits per roll, which is not whole because 6 is not a power of 2.\n\nSix equally likely outcomes give $H = -6\\cdot\\tfrac16\\log_2\\tfrac16 = \\log_2 6$. It lies between 2 bits (4 outcomes) and 3 bits (8 outcomes) because 6 lies between 4 and 8.\n\nExample: Storing rolls one at a time costs 3 bits each, but packing rolls together does better. Three rolls have $6^3 = 216$ outcomes, which fit in 8 bits, or 2.67 bits per roll.\n\nCondition: This holds for a fair die with independent rolls. A loaded die has lower entropy.",
+      "searchQuery": "entropy fair six sided die log2 6 2.585 bits",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-problem-dyadic-entropy",
+      "unit": "entropy-and-information-content",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A sensor reports one of four states with probabilities $(1/2, 1/4, 1/8, 1/8)$. Compute the entropy per report and compare it with a fixed 2-bit code.",
+      "body": "$H = 1.75$ bits per report, which is 0.25 bits (12.5%) below the 2 bits of a fixed-length code.\n\nSurprisals: $-\\log_2(1/2) = 1$, $-\\log_2(1/4) = 2$, and $-\\log_2(1/8) = 3$ for each of the last two. Weighted by probability: $0.5\\cdot 1 + 0.25\\cdot 2 + 0.125\\cdot 3 + 0.125\\cdot 3 = 1.75$.\n\nWhy it matters: A code whose codewords are 1, 2, 3 and 3 bits long, matching these surprisals, averages exactly 1.75 bits per report.\n\nWatch out: Check first that the probabilities sum to 1: $0.5 + 0.25 + 0.125 + 0.125 = 1$.",
+      "searchQuery": "entropy of 1/2 1/4 1/8 1/8 distribution 1.75 bits",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-problem-coin-nats",
+      "unit": "entropy-and-information-content",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A coin lands heads with probability $0.1$. What is its entropy in nats per flip, to three decimals? (Number only.)",
+      "body": "0.325\n\n$H_b(0.1) = -0.1\\ln 0.1 - 0.9\\ln 0.9 = 0.1(2.3026) + 0.9(0.1054) = 0.2303 + 0.0948 = 0.3251$ nats.\n\nIn bits the same coin has $0.3251/\\ln 2 = 0.469$ bits per flip, far below the 1 bit of a fair coin: a mostly-tails sequence is predictable.",
+      "searchQuery": "entropy biased coin 0.1 nats binary entropy 0.325",
+      "answer": "0.325",
+      "acceptedAnswers": [
+        "0.3251"
+      ],
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2",
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-code-entropy-zero-probability",
+      "unit": "entropy-and-information-content",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This code should print the entropy, in bits, of a distribution with two impossible outcomes. What does the first `print` show, and how does the second one fix it? (Python 3, NumPy.)\n\n```python\nimport numpy as np\np = np.array([0.5, 0.5, 0.0, 0.0])\nprint(-np.sum(p * np.log2(p)))\nnz = p[p > 0]\nprint(-np.sum(nz * np.log2(nz)))\n```",
+      "body": "`nan`; the second drops the zero-probability entries before taking the log and prints `1.0`.\n\nFor $p = 0$, `np.log2(0)` is $-\\infty$, and $0 \\times (-\\infty)$ is NaN, which poisons the whole sum. NumPy also warns about a divide by zero.\n\nMathematically the term is 0, because $p\\log p \\to 0$ as $p \\to 0$. Dropping zero-probability entries before taking the log gives the correct 1.0 bit.\n\nWatch out: A common shortcut, `np.log2(p + 1e-12)`, also avoids the NaN, but it nudges every term slightly and gives about 0.999999999997 here. Masking the zeros gives the exact value.",
+      "searchQuery": "numpy entropy nan zero probability log2 0 mask",
+      "refs": [
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-code-empirical-entropy",
+      "unit": "entropy-and-information-content",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print: the entropy, in bits per character, of the letter frequencies in one string? (Python 3.)\n\n```python\nfrom collections import Counter\nfrom math import log2\ns = \"mississippi\"\nn = len(s)\nprint(round(-sum(c / n * log2(c / n) for c in Counter(s).values()), 3))\n```",
+      "body": "`1.823`\n\nThe counts are i: 4, s: 4, p: 2, m: 1 out of $n = 11$, so the probabilities are $4/11, 4/11, 2/11, 1/11$. Entropy is $2\\cdot\\tfrac{4}{11}\\log_2\\tfrac{11}{4} + \\tfrac{2}{11}\\log_2\\tfrac{11}{2} + \\tfrac{1}{11}\\log_2 11 = 1.823$ bits per character.\n\nA fixed-length code for four letters needs 2 bits, so a code matched to these frequencies could save up to 0.177 bits per character, about 9%.\n\nWatch out: This is the entropy of the observed frequencies treated as a distribution of independent characters. It ignores order, so a smarter model of the text could do better still.",
+      "searchQuery": "empirical entropy python counter log2 string frequencies bits per character",
+      "refs": [
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-cross-entropy-definition",
+      "unit": "cross-entropy-and-kl-divergence",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **cross-entropy** $H(p, q)$ of a model distribution $q$ relative to a true distribution $p$ over the same outcomes?",
+      "body": "$H(p, q) = -\\sum_x p(x)\\log q(x)$: the average surprisal under $q$ of outcomes that actually follow $p$.\n\nIt is the average code length (in bits when the log is base 2) if you design a code for $q$ but the data really come from $p$. When $q = p$ it reduces to the entropy $H(p)$.\n\nExample: Data from $p = (0.5, 0.5)$ coded for $q = (0.9, 0.1)$: $H(p,q) = 0.5(0.152) + 0.5(3.322) = 1.737$ bits, versus $H(p) = 1$ bit.\n\nWatch out: $H(p,q)$ is not symmetric, and it is infinite if $q(x) = 0$ for some outcome that $p$ can produce.",
+      "searchQuery": "cross-entropy definition H(p,q) average surprisal model distribution",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2",
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-kl-divergence-definition",
+      "unit": "cross-entropy-and-kl-divergence",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **Kullback–Leibler (KL) divergence** $D_{\\mathrm{KL}}(p\\,\\|\\,q)$, also called **relative entropy**?",
+      "body": "$D_{\\mathrm{KL}}(p\\,\\|\\,q) = \\sum_x p(x)\\log\\dfrac{p(x)}{q(x)}$: the extra surprisal per outcome from using $q$ when the truth is $p$.\n\nEach outcome contributes the log ratio of what the truth says to what the model says, weighted by the truth. It is the cost, in extra bits or nats, of the wrong model.\n\nExample: For $p = (0.5, 0.5)$ and $q = (0.9, 0.1)$ the divergence is about 0.737 bits.\n\nKey idea: KL is measured relative to the best possible: it is the cross-entropy minus the entropy, so it is 0 for a perfect model.",
+      "searchQuery": "kullback leibler divergence definition relative entropy sum p log p/q",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2",
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-cross-entropy-decomposition-formula",
+      "unit": "cross-entropy-and-kl-divergence",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "How are cross-entropy, entropy and KL divergence related?",
+      "body": "$H(p, q) = H(p) + D_{\\mathrm{KL}}(p\\,\\|\\,q)$.\n\nExpand: $-\\sum p\\log q = -\\sum p\\log p + \\sum p\\log\\dfrac{p}{q}$. The first term on the right is $H(p)$ and the second is the KL divergence.\n\nExample: For $p = (0.5, 0.5)$ and $q = (0.9, 0.1)$: $H(p,q) = 1.737$ bits, $H(p) = 1$ bit and $D_{\\mathrm{KL}} = 0.737$ bits, so $1.737 = 1 + 0.737$.\n\nWhy it matters: $H(p)$ depends only on the data, so any change in $H(p,q)$ caused by changing the model is a change in KL.",
+      "searchQuery": "cross entropy equals entropy plus KL divergence decomposition",
+      "checkpoint": true,
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2",
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-gibbs-inequality-theorem",
+      "unit": "cross-entropy-and-kl-divergence",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State **Gibbs' inequality** for two distributions $p$ and $q$ on the same finite set of outcomes.",
+      "body": "$D_{\\mathrm{KL}}(p\\,\\|\\,q) \\ge 0$, with equality if and only if $p = q$ (if $q(x) = 0$ where $p(x) > 0$, the divergence is $+\\infty$).\n\nKey idea of the proof: use $\\ln t \\le t - 1$. Then $-D_{\\mathrm{KL}} = \\sum p\\ln\\dfrac{q}{p} \\le \\sum p\\left(\\dfrac{q}{p} - 1\\right) = \\sum q - \\sum p \\le 1 - 1 = 0$ over the outcomes where $p > 0$. Equality in $\\ln t \\le t - 1$ needs $t = 1$ for every outcome.\n\nWhy it matters: It makes KL a sensible loss: no model $q$ can beat the truth, so $H(p,q) \\ge H(p)$, and minimizing the loss pushes $q$ toward $p$.",
+      "searchQuery": "Gibbs inequality KL divergence nonnegative zero only when p equals q",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2",
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-kl-not-symmetric-misconception",
+      "unit": "cross-entropy-and-kl-divergence",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it false that KL divergence is a symmetric distance, so that $D_{\\mathrm{KL}}(p\\,\\|\\,q) = D_{\\mathrm{KL}}(q\\,\\|\\,p)$?",
+      "body": "Swapping the arguments generally changes the value, and KL also fails the triangle inequality, so it is a divergence, not a distance.\n\nExample: For $p = (0.5, 0.5)$ and $q = (0.9, 0.1)$: $D_{\\mathrm{KL}}(p\\,\\|\\,q) = 0.737$ bits but $D_{\\mathrm{KL}}(q\\,\\|\\,p) = 0.531$ bits.\n\nThe asymmetry can be extreme. Let $p = (0.5, 0.5)$ and $q = (1, 0)$. Then $D_{\\mathrm{KL}}(q\\,\\|\\,p) = 1$ bit, while $D_{\\mathrm{KL}}(p\\,\\|\\,q) = \\infty$ because $q$ gives probability 0 to an outcome that $p$ produces.\n\nWatch out: In training, the order is fixed by the data: the labels are $p$, the model is $q$, and the divergence that training reduces is $D_{\\mathrm{KL}}(p\\,\\|\\,q)$.",
+      "searchQuery": "KL divergence not symmetric not a distance asymmetry example",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2",
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-minimize-cross-entropy-concept",
+      "unit": "cross-entropy-and-kl-divergence",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why does minimizing cross-entropy against fixed labels $p$ also minimize the KL divergence from $p$ to the model $q$?",
+      "body": "Because $H(p, q) = H(p) + D_{\\mathrm{KL}}(p\\,\\|\\,q)$ and $H(p)$ is a constant that does not depend on the model.\n\nThe model only enters the second term. Lowering the cross-entropy by any amount lowers the KL by exactly the same amount, and the minimum is reached when $q = p$ (Gibbs' inequality).\n\nWhy it matters: This is why cross-entropy, not KL, is the loss in code: it is cheaper to compute because it needs no $\\log p$ term, and the gradient is identical.\n\nWatch out: The two losses differ by $H(p)$, so their values differ unless the labels are one-hot, where $H(p) = 0$.",
+      "searchQuery": "minimizing cross-entropy equals minimizing KL divergence constant entropy labels",
+      "refs": [
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-log-loss-mle-concept",
+      "unit": "cross-entropy-and-kl-divergence",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "A classifier is trained with **log loss** (cross-entropy) on labels. What principle from probability does minimizing it carry out?",
+      "body": "Maximum likelihood: the average log loss is the negative average log-likelihood of the labels under the model.\n\nFor a one-hot label (a vector with a 1 for the true class and 0 elsewhere), $H(p,q) = -\\log q_c$, the surprisal of the true class $c$. Averaged over a dataset of independent examples, minimizing $-\\tfrac1N\\sum_i\\log q_{c_i}$ is the same as maximizing $\\prod_i q_{c_i}$, the likelihood of the data.\n\nFor two classes with label $y \\in \\{0,1\\}$ and predicted $q = P(y=1)$ this is the familiar $-[\\,y\\log q + (1-y)\\log(1-q)\\,]$.\n\nWatch out: The loss is in nats if the framework uses the natural log. Dividing by $\\ln 2$ gives bits.",
+      "searchQuery": "log loss cross-entropy negative log likelihood maximum likelihood one-hot",
+      "refs": [
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-softmax-cross-entropy-formula",
+      "unit": "cross-entropy-and-kl-divergence",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "A classifier outputs raw scores called logits $z$, and turns them into probabilities with the **softmax** $q_j = e^{z_j}/\\sum_k e^{z_k}$. What is the cross-entropy loss for a one-hot label whose true class is $c$?",
+      "body": "$L = -\\log q_c = \\log\\sum_j e^{z_j} - z_c$.\n\nOnly the true class's probability matters because every other class has label 0 and multiplies to nothing. Substituting $q_c = e^{z_c}/\\sum_j e^{z_j}$ gives the second form.\n\nExample: With a confident correct answer, $q_c \\to 1$ and $L \\to 0$. A confident wrong answer has $q_c \\to 0$ and the loss grows without bound, like $-\\log q_c$.\n\nWhy it matters: The loss is not capped, so a few confidently wrong examples can dominate the average.",
+      "searchQuery": "softmax cross entropy loss one-hot label negative log probability true class",
+      "refs": [
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-problem-compute-kl",
+      "unit": "cross-entropy-and-kl-divergence",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "For $p = (0.5, 0.25, 0.25)$ and $q = (0.25, 0.5, 0.25)$, compute $H(p, q)$ and $D_{\\mathrm{KL}}(p\\,\\|\\,q)$ in bits.",
+      "body": "$H(p,q) = 1.75$ bits and $D_{\\mathrm{KL}}(p\\,\\|\\,q) = 0.25$ bits.\n\nCross-entropy: $-(0.5\\log_2 0.25 + 0.25\\log_2 0.5 + 0.25\\log_2 0.25) = 0.5(2) + 0.25(1) + 0.25(2) = 1.75$.\n\nEntropy: $H(p) = 0.5(1) + 0.25(2) + 0.25(2) = 1.5$. So $D_{\\mathrm{KL}} = 1.75 - 1.5 = 0.25$.\n\nCheck directly: $0.5\\log_2\\dfrac{0.5}{0.25} + 0.25\\log_2\\dfrac{0.25}{0.5} + 0 = 0.5 - 0.25 = 0.25$. The third outcome has equal probabilities, so it contributes 0.",
+      "searchQuery": "compute cross entropy KL divergence three outcome distribution bits",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 2"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-problem-softmax-loss",
+      "unit": "cross-entropy-and-kl-divergence",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A 3-class model outputs logits $z = (2.0, 1.0, 0.1)$ and the true class is the first. Compute the cross-entropy loss in nats, to three decimals.",
+      "body": "0.417 nats.\n\n$e^{2.0} = 7.389$, $e^{1.0} = 2.718$, $e^{0.1} = 1.105$, and the sum is 11.212. So $q_1 = 7.389/11.212 = 0.659$ and $L = -\\ln 0.659 = 0.417$.\n\nSame value from the logit form: $\\ln 11.212 - 2.0 = 2.417 - 2.0 = 0.417$.\n\nWhy it matters: The loss would be 1.417 for the second class (logit 1.0) as truth, and 2.317 for the third: the less the model favors the true class, the larger the loss.",
+      "searchQuery": "softmax cross-entropy loss logits 2.0 1.0 0.1 true class first 0.417",
+      "refs": [
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-code-batch-cross-entropy",
+      "unit": "cross-entropy-and-kl-divergence",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Rows are predicted class probabilities for three examples, and `labels` holds the true class of each. What does this print, to 3 decimals? (NumPy; natural log.)\n\n```python\nimport numpy as np\nprobs = np.array([[0.7, 0.2, 0.1],\n                  [0.1, 0.8, 0.1],\n                  [0.25, 0.25, 0.5]])\nlabels = np.array([0, 1, 2])\nprint(round(-np.log(probs[np.arange(3), labels]).mean(), 3))\n```",
+      "body": "`0.424`\n\n`probs[np.arange(3), labels]` picks the probability of the true class in each row: $0.7, 0.8, 0.5$. Their negative logs are $0.357, 0.223, 0.693$, with mean $0.424$ nats.\n\nThis is the one-hot cross-entropy, averaged over the batch. Only the true-class entries are used, because the one-hot label zeroes every other term.\n\nWatch out: If any picked probability were exactly 0, the loss would be infinite. Real code works from logits instead of probabilities to avoid this.",
+      "searchQuery": "numpy batch cross entropy fancy indexing true class probability mean",
+      "refs": [
+        "D2L v1.0, section 22.11 (Information Theory)"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-prefix-code-definition",
+      "unit": "source-coding-and-huffman",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **prefix code**, and why can a bit stream of its codewords be decoded without separators?",
+      "body": "A code in which no codeword is the beginning of another, so each codeword is recognized the moment its last bit arrives.\n\nBecause of that, the decoder reads bits until the bits so far equal a codeword, outputs it, and starts again. The match is final: no longer codeword could start the same way.\n\nExample: $\\{0, 10, 110, 111\\}$ is a prefix code, so `0110111` decodes only as 0, 110, 111. The set $\\{0, 01, 11\\}$ is not: after reading `0` you cannot tell whether it is a complete codeword or the start of `01`.\n\nKey idea: Picture the codewords as leaves of a binary tree. Reading bits walks down the tree, and reaching a leaf ends a symbol.",
+      "searchQuery": "prefix code definition no codeword prefix of another instantaneous decoding",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 4-5"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-huffman-coding-definition",
+      "unit": "source-coding-and-huffman",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "How does **Huffman coding** build a binary code from symbol probabilities?",
+      "body": "Repeatedly merge the two least probable nodes (symbols or earlier merges) into one whose probability is their sum; read each codeword off the resulting tree.\n\nEach merge adds one bit to the codewords of every symbol under the merged node (0 for one child, 1 for the other). Rare symbols are merged first, so they end up deep in the tree with long codewords, and common symbols stay near the root with short ones.\n\nResult: The Huffman code is a prefix code with the smallest possible expected length among all symbol-by-symbol prefix codes for the given probabilities.\n\nWatch out: Ties can be broken in several ways. The codewords differ, but the expected length is the same.",
+      "searchQuery": "Huffman coding algorithm merge two least probable symbols optimal prefix code",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 4-5"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-entropy-coding-concept",
+      "unit": "source-coding-and-huffman",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is **entropy coding**, and why does it give short codewords to likely symbols?",
+      "body": "Lossless coding that matches codeword lengths to symbol probabilities, ideally $\\ell(x) \\approx -\\log_2 p(x)$ bits for symbol $x$.\n\nIf a symbol of probability $p$ gets a codeword of $-\\log_2 p$ bits, the expected length equals $\\sum p\\,(-\\log_2 p)$, which is the entropy. Likely symbols therefore get short codewords and rare symbols long ones; a fixed-length code gives all of them the same length.\n\nExample: Huffman coding is an entropy coder.\n\nWhy it matters: The saving comes entirely from unevenness in the probabilities. If all symbols are equally likely, an entropy coder has nothing to gain over fixed-length codes.",
+      "searchQuery": "entropy coding lossless codeword length minus log2 probability huffman arithmetic",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 4-5"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-source-coding-theorem",
+      "unit": "source-coding-and-huffman",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **source coding theorem** for symbol codes: how does the expected code length $L$ of a binary code relate to the entropy $H$?",
+      "body": "Every binary prefix code has $L \\ge H$, and an optimal one (Huffman) achieves $H \\le L < H + 1$ bits per symbol.\n\nHere $L = \\sum_i p_i\\,\\ell_i$ is the **expected code length**: the codeword lengths $\\ell_i$ weighted by the symbol probabilities, in bits per symbol, and $H$ is in bits.\n\n$L = H$ is possible only when every probability is a power of 1/2, with $\\ell_i = -\\log_2 p_i$. Otherwise lengths must be whole numbers while $-\\log_2 p$ is not, which costs less than 1 bit per symbol.\n\nWhy it matters: Entropy is a hard floor for lossless coding: no coder beats it on average for independent symbols, even one that is not a prefix code.",
+      "searchQuery": "source coding theorem expected code length entropy lower bound within one bit Huffman",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 4-5"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-kraft-inequality-theorem",
+      "unit": "source-coding-and-huffman",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Kraft inequality** for a binary prefix code with codeword lengths $\\ell_1, \\dots, \\ell_n$.",
+      "body": "A binary prefix code with lengths $\\ell_1, \\dots, \\ell_n$ exists if and only if $\\sum_{i=1}^{n} 2^{-\\ell_i} \\le 1$.\n\nKey idea: A codeword of length $\\ell$ in the code tree rules out a fraction $2^{-\\ell}$ of all possible long bit strings (everything that begins with it). Prefix codewords never overlap, so those fractions cannot add to more than 1.\n\nExample: Lengths $(1, 2, 3, 3)$ give $\\tfrac12 + \\tfrac14 + \\tfrac18 + \\tfrac18 = 1$, achieved by $\\{0, 10, 110, 111\\}$. A sum below 1 means the code tree has unused branches.\n\nWhy it matters: You can check whether a set of lengths is possible without building the code.",
+      "searchQuery": "Kraft inequality prefix code sum 2^-length at most 1",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 4-5"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-deep-compression-huffman-example",
+      "unit": "source-coding-and-huffman",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "In Deep Compression, which step uses Huffman coding, what exactly does it encode, and why does it help?",
+      "body": "The last of three stages: Huffman coding of the quantized weight indices (and, in sparse layers, the index gaps between nonzero weights).\n\nThe stages are pruning (removing small weights, which leaves sparse layers that store only the nonzero weights and their positions), trained quantization with weight sharing (each weight stored as an index into a small codebook), then Huffman coding. After quantization the index values are not equally common: some codebook entries occur far more often than others. Giving them short codewords lowers the average bits per index, and the step is lossless, so the weights do not change at all.\n\nResult: The paper reports that Huffman coding alone saves 20% to 30% of storage, and that all three stages together shrink AlexNet 35 times (240 MB to 6.9 MB) and VGG-16 49 times (552 MB to 11.3 MB) with no accuracy loss.\n\nWatch out: The codes are variable length, so the decoder must expand them before the weights can be used.",
+      "searchQuery": "Deep Compression Huffman coding quantized weight indices AlexNet 35x",
+      "asOf": "2026-12-15",
+      "refs": [
+        "Han, Mao & Dally, Deep Compression (ICLR 2016), https://arxiv.org/abs/1510.00149"
+      ],
+      "tags": [
+        "information-theory",
+        "compression"
+      ]
+    },
+    {
+      "id": "information-problem-kraft-check",
+      "unit": "source-coding-and-huffman",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Can a binary prefix code have four codewords of lengths $1, 2, 2, 3$? Check with the Kraft inequality.",
+      "body": "No: $\\sum 2^{-\\ell_i} = \\tfrac12 + \\tfrac14 + \\tfrac14 + \\tfrac18 = 1.125 > 1$.\n\nThe first codeword uses half of the code tree and each length-2 word uses a quarter. Together they fill the whole tree, leaving no room for a length-3 word that is not an extension of an existing one.\n\nFix: Lengthen one codeword. Lengths $(1, 2, 3, 3)$ sum to exactly 1 and work, for example $\\{0, 10, 110, 111\\}$.\n\nTip: When the sum is at most 1, a code can always be built: sort the lengths from shortest to longest, start from all zeros, and get each next codeword by adding 1 to the previous one and appending 0s to reach the new length (0, 10, 110, 111 here).",
+      "searchQuery": "Kraft inequality check lengths 1 2 2 3 prefix code exist",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 4-5"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-problem-huffman-five-symbols",
+      "unit": "source-coding-and-huffman",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A source has five symbols with probabilities $0.4, 0.2, 0.2, 0.1, 0.1$. What is the expected length of its Huffman code, in bits per symbol? (Number only.)",
+      "body": "2.2\n\nMerge the two smallest ($0.1 + 0.1 = 0.2$), then two of the three 0.2s ($0.2 + 0.2 = 0.4$), then $0.2 + 0.4 = 0.6$, then $0.4 + 0.6 = 1$. Depending on how ties are broken, the codeword lengths come out as $(2, 2, 2, 3, 3)$, $(1, 3, 3, 3, 3)$ or $(1, 2, 3, 4, 4)$; all give $L = 2.2$.\n\nCheck: $0.4(2) + 0.2(2) + 0.2(2) + 0.1(3) + 0.1(3) = 2.2$. Shortcut: the expected length is the sum of the merged probabilities, $0.2 + 0.4 + 0.6 + 1.0 = 2.2$.\n\nCompare: $H = 2.122$ bits, so $H \\le L < H + 1$ holds, and a fixed code for five symbols needs 3 bits.",
+      "searchQuery": "Huffman code expected length five symbols 0.4 0.2 0.2 0.1 0.1 2.2",
+      "answer": "2.2",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 4-5"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-problem-block-coding",
+      "unit": "source-coding-and-huffman",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A binary source emits 1 with probability $0.9$ and 0 with probability $0.1$, independently. A Huffman code for single symbols needs 1 bit per symbol. How many bits per symbol does a Huffman code on pairs of symbols need, and how does this compare with the entropy?",
+      "body": "$1.29/2 = 0.645$ bits per symbol, against an entropy of $0.469$ bits.\n\nSingle symbols: two symbols need one bit each however skewed they are, so $L = 1$ while $H = 0.469$.\n\nPairs have probabilities $0.81, 0.09, 0.09, 0.01$. Huffman merges $0.01 + 0.09 = 0.10$, then $0.09 + 0.10 = 0.19$, then $0.81 + 0.19 = 1$. Lengths are $(1, 2, 3, 3)$, so $L = 0.81 + 0.18 + 0.27 + 0.03 = 1.29$ bits per pair.\n\nWhy it matters: Coding blocks of $n$ symbols gives $L/n < H + 1/n$, which approaches the entropy. The price is a larger code table.",
+      "searchQuery": "Huffman block coding pairs skewed binary source 0.9 0.1 entropy gap",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 4-5"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-code-huffman-cost",
+      "unit": "source-coding-and-huffman",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "The weights are symbol counts, from which this code builds a Huffman tree. What does it print, to 3 decimals, and what does it measure? (Python 3.)\n\n```python\nimport heapq\nw = [5, 2, 2, 1, 1]          # counts in \"abracadabra\"\nheapq.heapify(w)\ncost = 0\nwhile len(w) > 1:\n    a, b = heapq.heappop(w), heapq.heappop(w)\n    cost += a + b\n    heapq.heappush(w, a + b)\nprint(round(cost / 11, 3))\n```",
+      "body": "`2.091`: the expected Huffman code length, in bits per symbol, for the letters of \"abracadabra\".\n\nEvery merge adds one bit to all symbols below the new node, so summing the merged weights (2, 4, 6, 11 = 23) counts every symbol occurrence once for each bit of its codeword. That is the total encoded length: 23 bits for 11 letters.\n\nCompare: The entropy of these counts is 2.040 bits, so $H \\le 2.091 < H + 1$, as the source coding theorem promises.\n\nWatch out: This gives only the length. To get actual codewords you must keep the tree.",
+      "searchQuery": "python heapq Huffman expected code length abracadabra merge cost",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 4-5"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-code-prefix-decode",
+      "unit": "source-coding-and-huffman",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "The code is $A = \\texttt{0}$, $B = \\texttt{10}$, $C = \\texttt{110}$, $D = \\texttt{111}$. What does this decoder print? (Python 3.)\n\n```python\ncodes = {\"0\": \"A\", \"10\": \"B\", \"110\": \"C\", \"111\": \"D\"}\nbits, cur, out = \"0110111100\", \"\", \"\"\nfor b in bits:\n    cur += b\n    if cur in codes:\n        out += codes[cur]; cur = \"\"\nprint(out)\n```",
+      "body": "`ACDBA`\n\nThe stream splits as `0` | `110` | `111` | `10` | `0`. Whenever the collected bits match a codeword the decoder emits the letter and resets, with no look-ahead.\n\nThis works only because the code is a prefix code: `0` can never be the start of another codeword, so the first match is always right.\n\nWatch out: Variable-length codes need the decoder to start at a codeword boundary. Starting mid-codeword, or a single flipped bit, makes it split the following bits wrongly, sometimes for many symbols.",
+      "searchQuery": "python prefix code decoder bit string 0 10 110 111 loop",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 4-5"
+      ],
+      "tags": [
+        "information-theory"
+      ]
+    },
+    {
+      "id": "information-codebook-index-bits-definition",
+      "unit": "bits-per-weight",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **codebook** in a weight-sharing scheme, and what are **index bits**?",
+      "body": "A small table of $K$ shared values; each weight stores only an index into it, using $\\lceil\\log_2 K\\rceil$ index bits.\n\nExample: A layer with a 16-entry codebook stores every weight as a 4-bit index (the index bits). To use a weight, look its value up in the table.\n\nThe table is stored once per layer (or per group of weights), so its cost is shared by all the weights using it.\n\nWatch out: Index bits are a storage format, not an arithmetic format: the lookup returns the shared value, usually a float or int8, which the multiply then uses.",
+      "searchQuery": "codebook weight sharing index bits log2 K lookup table quantization",
+      "refs": [
+        "Han, Mao & Dally, Deep Compression (ICLR 2016), https://arxiv.org/abs/1510.00149"
+      ],
+      "tags": [
+        "information-theory",
+        "compression"
+      ]
+    },
+    {
+      "id": "information-model-size-concept",
+      "unit": "bits-per-weight",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How do you compute **model size** from the parameter count, and what counts toward **bits per weight**?",
+      "body": "$\\text{size in bytes} = N \\times \\text{bits per weight} \\div 8$, where bits per weight is total stored weight bits divided by $N$.\n\nBits per weight includes everything needed to recover the weights: the value or index bits, plus scales, zero-points and codebooks spread over all the weights.\n\nExample: 2 million weights at 4 bits per weight take 1 MB. Adding one 32-bit scale per 128 weights adds $32/128 = 0.25$ bits per weight, so the weights cost 4.25 bits each and take 1.0625 MB.\n\nWatch out: This counts weights only. Activations, buffers, code and the runtime need memory too.",
+      "searchQuery": "model size parameters times bits per weight divided by 8 bytes metadata",
+      "refs": [
+        "Han, Mao & Dally, Deep Compression (ICLR 2016), https://arxiv.org/abs/1510.00149"
+      ],
+      "tags": [
+        "information-theory",
+        "model-size"
+      ]
+    },
+    {
+      "id": "information-entropy-bound-concept",
+      "unit": "bits-per-weight",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why does the entropy of a layer's quantized-weight histogram bound how much lossless coding can save?",
+      "body": "Because the histogram is a probability distribution over index values, and no lossless code can average fewer bits per weight than its entropy $H$ (when weights are coded independently).\n\nSo $H$ is the target: the stored indices cost $\\log_2 K$ bits each, and the most an entropy coder can save is $\\log_2 K - H$ bits per weight.\n\nExample: Suppose a 2-bit layer uses its four levels with probabilities $(0.1, 0.4, 0.4, 0.1)$: the two middle levels are the most common, as weights cluster near zero. Then $H \\approx 1.72$ bits, so lossless coding saves at most about 0.28 bits per weight (14%). A flat histogram offers nothing.\n\nWatch out: This is a bound for coding each weight on its own. A coder that exploits patterns between weights could in principle go lower, and Huffman may sit up to 1 bit above $H$.",
+      "searchQuery": "entropy bound quantized weight histogram lossless coding saving log2 K minus H",
+      "refs": [
+        "MacKay, Information Theory, Inference, and Learning Algorithms, ch. 4-5",
+        "Han, Mao & Dally, Deep Compression (ICLR 2016), https://arxiv.org/abs/1510.00149"
+      ],
+      "tags": [
+        "information-theory",
+        "compression"
+      ]
+    },
+    {
+      "id": "information-numbers-million-weights",
+      "unit": "bits-per-weight",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "How much storage do 1 million weights take at 32, 8 and 4 bits per weight?",
+      "body": "4 MB at 32 bits, 1 MB at 8 bits, and 0.5 MB at 4 bits (decimal MB).\n\nThe sums are $10^6 \\times 32 \\div 8 = 4\\times10^6$ bytes, $10^6 \\times 8 \\div 8 = 10^6$ bytes and $10^6 \\times 4 \\div 8 = 5\\times10^5$ bytes. Int4 packs two weights into every byte.\n\nExample: A 250,000-weight model needs 1 MB in float32, 250 kB in int8 and 125 kB in int4.\n\nCondition: Weights only, with no metadata. In MiB the figures are 3.81, 0.95 and 0.48.",
+      "searchQuery": "1 million weights storage 4 MB float32 1 MB int8 0.5 MB int4",
+      "refs": [
+        "Han, Mao & Dally, Deep Compression (ICLR 2016), https://arxiv.org/abs/1510.00149"
+      ],
+      "tags": [
+        "information-theory",
+        "model-size"
+      ]
+    },
+    {
+      "id": "information-numbers-group-scale-overhead",
+      "unit": "bits-per-weight",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "A scheme stores 4-bit weight codes with one 16-bit scale per group of $g$ weights. What are the bits per weight for $g = 32$, 64 and 128?",
+      "body": "4.5, 4.25 and 4.125 bits per weight: $4 + 16/g$.\n\nThe scale is stored once per group, so each weight carries a $1/g$ share of its 16 bits: $16/32 = 0.5$, $16/64 = 0.25$, $16/128 = 0.125$.\n\nWhy it matters: Smaller groups follow the weights more closely but cost more storage. With groups of 32 to 128 and 16-bit scales, a \"4-bit\" model really stores 4.125 to 4.5 bits per weight.\n\nCondition: One scale per group and nothing else. A zero-point per group adds more bits, and a scheme with 8-bit scales would add less.",
+      "searchQuery": "group quantization 4-bit weights fp16 scale per group bits per weight 4.5",
+      "refs": [
+        "Dettmers, Pagnoni, Holtzman & Zettlemoyer, QLoRA (NeurIPS 2023), §3 (Double Quantization), https://arxiv.org/abs/2305.14314"
+      ],
+      "tags": [
+        "information-theory",
+        "model-size",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "information-problem-codebook-bits",
+      "unit": "bits-per-weight",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A $64 \\times 64$ layer has 4,096 weights stored as 4-bit indices into a codebook of 16 float32 values. What is its bits per weight, and how much smaller is it than float32 storage?",
+      "body": "4.125 bits per weight, which is $32/4.125 \\approx 7.76$ times smaller than float32.\n\nIndices: $4{,}096 \\times 4 = 16{,}384$ bits. Codebook: $16 \\times 32 = 512$ bits. Total $16{,}896$ bits, or 2,112 bytes. Divided over 4,096 weights: $16{,}896/4{,}096 = 4.125$.\n\nFloat32 storage is $4{,}096 \\times 32 = 131{,}072$ bits. The ratio is $131{,}072/16{,}896 = 7.76$ rather than the ideal 8, because of the codebook.\n\nWhy it matters: For large layers the table is negligible: a million-weight layer adds only 0.0005 bits per weight.",
+      "searchQuery": "codebook scheme effective bits per weight 4096 weights 16 centroids float32",
+      "checkpoint": true,
+      "refs": [
+        "Han, Mao & Dally, Deep Compression (ICLR 2016), https://arxiv.org/abs/1510.00149"
+      ],
+      "tags": [
+        "information-theory",
+        "model-size"
+      ]
+    },
+    {
+      "id": "information-problem-flash-budget",
+      "unit": "bits-per-weight",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A model has 1.2 million weights and 512 kB (512,000 bytes) of flash are set aside for them. What is the largest average number of bits per weight that fits?",
+      "body": "About 3.41 bits per weight.\n\n$512{,}000 \\times 8 = 4{,}096{,}000$ bits, and $4{,}096{,}000 \\div 1{,}200{,}000 = 3.413$.\n\nPlain int4 needs $1.2\\times10^6 \\times 4 \\div 8 = 600$ kB and does not fit. Int8 needs 1.2 MB, and 3-bit weights need 450 kB, which fits with 62 kB spare.\n\nTip: That spare room must also hold scales and codebooks. With a 16-bit scale per 64 weights, 3-bit weights cost 3.25 bits per weight and 487.5 kB, still under the limit. Entropy coding of 4-bit weights is another way to get under 3.41 bits, if the histogram is skewed enough.",
+      "searchQuery": "weights flash budget bits per weight 1.2 million weights 512 kB fits",
+      "refs": [
+        "Han, Mao & Dally, Deep Compression (ICLR 2016), https://arxiv.org/abs/1510.00149"
+      ],
+      "tags": [
+        "information-theory",
+        "model-size"
+      ]
+    },
+    {
+      "id": "information-code-pack-int4",
+      "unit": "bits-per-weight",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "Two signed int4 weights are packed into one byte, low nibble first. What does this print? (C11, 32-bit `int`.)\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n    int a = -3, b = 5;\n    uint8_t packed = (uint8_t)((a & 0xF) | (b << 4));\n    int lo = packed & 0xF, hi = packed >> 4;\n    if (lo >= 8) lo -= 16;\n    if (hi >= 8) hi -= 16;\n    printf(\"0x%02X %d %d\\n\", packed, lo, hi);\n    return 0;\n}\n```",
+      "body": "`0x5D -3 5`\n\n$-3$ in 4-bit two's complement is `0xD`, which `a & 0xF` extracts; $5 \\ll 4 = \\texttt{0x50}$, so the byte is `0x5D`. Unpacking takes the low nibble `0xD` (13) and subtracts 16 to sign-extend it back to $-3$, and the high nibble is 5.\n\nTwo weights in one byte is what makes int4 take half the storage of int8. Without the `& 0xF` mask, the negative `a` would fill the upper bits of the int and corrupt `b`'s nibble.\n\nWatch out: Sign extension is needed on unpacking, since the nibble `0xD` alone reads as 13, not $-3$.",
+      "searchQuery": "C pack two int4 weights one byte nibble sign extension mask",
+      "refs": [
+        "Han, Mao & Dally, Deep Compression (ICLR 2016), https://arxiv.org/abs/1510.00149"
+      ],
+      "tags": [
+        "information-theory",
+        "number-formats"
+      ]
+    }
+  ]
+}

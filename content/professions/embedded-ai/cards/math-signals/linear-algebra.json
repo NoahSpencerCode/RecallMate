@@ -1,0 +1,1869 @@
+{
+  "profession": "embedded-ai",
+  "module": "linear-algebra",
+  "tier": 3,
+  "cards": [
+    {
+      "id": "linear-vector-definition",
+      "unit": "vectors-and-dot-products",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **vector** in machine learning and in NumPy?",
+      "body": "An ordered list of $n$ numbers, written $\\mathbf{x} = (x_1, \\dots, x_n)$; in NumPy, a 1-D array of shape `(n,)`.\n\nYou can picture it as an arrow from the origin to a point in $n$-dimensional space, or simply as a row of numbers such as the 3 readings of an accelerometer or the 784 pixels of a small image.\n\nExample: `np.array([0.5, -1.0, 2.0])` is a vector with $n = 3$ components.\n\nWatch out: Order matters. $(1, 2)$ and $(2, 1)$ are different vectors.",
+      "searchQuery": "vector ordered list of n numbers numpy 1-D array",
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1"
+      ],
+      "tags": [
+        "vectors"
+      ]
+    },
+    {
+      "id": "linear-vector-add-scale-concept",
+      "unit": "vectors-and-dot-products",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "How do you **add two vectors** and **multiply a vector by a scalar**, and what do these look like as arrows?",
+      "body": "Component by component, $(\\mathbf{a}+\\mathbf{b})_i = a_i + b_i$ and $(c\\,\\mathbf{a})_i = c\\,a_i$ for a **scalar** $c$ (a single number); as arrows, $\\mathbf{a}+\\mathbf{b}$ joins them tip to tail, and $c\\,\\mathbf{a}$ stretches the arrow by $|c|$, flipping it if $c<0$.\n\nTip to tail means placing the tail of $\\mathbf{b}$ at the tip of $\\mathbf{a}$; the sum is the arrow from the start of $\\mathbf{a}$ to the end of $\\mathbf{b}$.\n\nExample: $(1,2) + (3,-1) = (4,1)$ and $3\\cdot(1,2) = (3,6)$. In NumPy these are just `a + b` and `3 * a`.\n\nWatch out: Both vectors need the same number of components. Adding a 3-component vector to a 4-component one is an error, not a zero-padded sum.",
+      "searchQuery": "vector addition scalar multiplication componentwise arrows",
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1"
+      ],
+      "tags": [
+        "vectors"
+      ]
+    },
+    {
+      "id": "linear-dot-product-definition",
+      "unit": "vectors-and-dot-products",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "Define the **dot product** $\\mathbf{a}\\cdot\\mathbf{b}$ of two vectors of the same length $n$.",
+      "body": "$\\mathbf{a}\\cdot\\mathbf{b} = \\sum_{i=1}^{n} a_i b_i = a_1 b_1 + \\dots + a_n b_n$: multiply matching components and add the products. The result is one scalar.\n\nExample: $(2,-1,3)\\cdot(4,0,-2) = 8 + 0 - 6 = 2$.\n\nKey idea: It takes $n$ multiplications and $n-1$ additions. Counted as multiply-accumulate operations (MACs), each product added into a running sum that starts at zero, it is $n$ MACs, one per component pair. This is the basic unit of work in neural network inference.\n\nWatch out: In NumPy, `a * b` is the element-wise product (a vector), while `a @ b` is the dot product (a scalar).",
+      "searchQuery": "dot product definition sum of products of components",
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1"
+      ],
+      "tags": [
+        "vectors",
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-euclidean-length-definition",
+      "unit": "vectors-and-dot-products",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **Euclidean length** of a vector $\\mathbf{x}$, and how does it relate to the dot product?",
+      "body": "$\\|\\mathbf{x}\\| = \\sqrt{x_1^2 + \\dots + x_n^2} = \\sqrt{\\mathbf{x}\\cdot\\mathbf{x}}$\n\nIt is the arrow's ordinary length, from the Pythagorean theorem applied one coordinate at a time. A vector dotted with itself is its squared length.\n\nExample: $\\|(3,4)\\| = \\sqrt{9+16} = 5$, the hypotenuse of a 3-4-5 triangle.\n\nTip: The square root is often skipped when you only need to compare lengths, since $\\mathbf{x}\\cdot\\mathbf{x}$ is cheaper to compute and keeps the same order.",
+      "searchQuery": "euclidean length vector norm square root of dot product with itself",
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1"
+      ],
+      "tags": [
+        "vectors"
+      ]
+    },
+    {
+      "id": "linear-dot-geometric-formula",
+      "unit": "vectors-and-dot-products",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "Give the geometric form of the dot product in terms of the angle $\\theta$ between $\\mathbf{a}$ and $\\mathbf{b}$.",
+      "body": "$\\mathbf{a}\\cdot\\mathbf{b} = \\|\\mathbf{a}\\|\\,\\|\\mathbf{b}\\|\\cos\\theta$\n\nBoth forms of the dot product, the sum of products and this one, always give the same number.\n\nWhy it matters: For nonzero vectors, the sign tells you the relationship at a glance. A positive dot product means the angle is below $90^\\circ$ (pointing roughly the same way), zero means exactly $90^\\circ$, and negative means above $90^\\circ$.\n\nExample: $(1,0)\\cdot(1,1) = 1$ and $\\|(1,0)\\|\\,\\|(1,1)\\|\\cos 45^\\circ = 1\\cdot\\sqrt{2}\\cdot\\tfrac{\\sqrt2}{2} = 1$.",
+      "searchQuery": "dot product equals length times length times cosine of angle",
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1"
+      ],
+      "tags": [
+        "vectors"
+      ]
+    },
+    {
+      "id": "linear-cosine-similarity-formula",
+      "unit": "vectors-and-dot-products",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "What is the **cosine similarity** of two nonzero vectors $\\mathbf{a}$ and $\\mathbf{b}$?",
+      "body": "$\\cos\\theta = \\dfrac{\\mathbf{a}\\cdot\\mathbf{b}}{\\|\\mathbf{a}\\|\\,\\|\\mathbf{b}\\|}$\n\nIt is the dot product after dividing out both lengths, so it measures only direction. It is $1$ for the same direction, $0$ at a right angle and $-1$ for opposite directions.\n\nWhy it matters: Comparing two feature vectors (lists of numbers a model computes from a signal) by cosine similarity ignores their overall size, so a quiet and a loud version of the same pattern still match.\n\nWatch out: It is undefined if either vector is all zeros, since you would divide by zero.",
+      "searchQuery": "cosine similarity formula dot product divided by lengths",
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1"
+      ],
+      "tags": [
+        "vectors"
+      ]
+    },
+    {
+      "id": "linear-neuron-weighted-sum-example",
+      "unit": "vectors-and-dot-products",
+      "kind": "example",
+      "difficulty": 3,
+      "title": "A single artificial neuron has weights $\\mathbf{w}=(0.5,-1,2)$, bias $b=0.25$ and receives inputs $\\mathbf{x}=(4,3,1)$. How is its weighted sum a dot product, and what is it?",
+      "body": "$z = \\mathbf{w}\\cdot\\mathbf{x} + b = 1.25$\n\nThe neuron multiplies each input by its weight and adds the results, which is exactly the dot product of the weight vector and the input vector. Then it adds the bias.\n\nExample: $\\mathbf{w}\\cdot\\mathbf{x} = 0.5\\cdot4 + (-1)\\cdot3 + 2\\cdot1 = 2 - 3 + 2 = 1$, so $z = 1 + 0.25 = 1.25$.\n\nWhy it matters: A layer of such neurons is many dot products at once, which is why inference cost is counted in MACs: one MAC per weight.",
+      "searchQuery": "neuron weighted sum dot product weights inputs bias",
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-dot-by-hand-problem",
+      "unit": "vectors-and-dot-products",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Compute $\\mathbf{a}\\cdot\\mathbf{b}$ for $\\mathbf{a}=(2,-1,3)$ and $\\mathbf{b}=(5,4,-1)$. (Number only.)",
+      "body": "$3$\n\nMultiply matching components and add: $2\\cdot5 + (-1)\\cdot4 + 3\\cdot(-1) = 10 - 4 - 3 = 3$.\n\nWatch out: Keep the signs with their products before adding. A common slip is to drop the minus on the third term and get 9.",
+      "searchQuery": "dot product by hand 2 -1 3 and 5 4 -1",
+      "answer": "3",
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1"
+      ],
+      "tags": [
+        "vectors"
+      ]
+    },
+    {
+      "id": "linear-cosine-sim-problem",
+      "unit": "vectors-and-dot-products",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "What is the cosine similarity of $\\mathbf{a}=(3,4)$ and $\\mathbf{b}=(4,3)$? (Decimal.)",
+      "body": "$0.96$\n\nDot product: $3\\cdot4 + 4\\cdot3 = 24$. Both lengths are $\\sqrt{9+16} = 5$, so $\\cos\\theta = 24/(5\\cdot5) = 24/25 = 0.96$.\n\nExample: The angle itself is $\\theta = \\arccos 0.96 \\approx 16.3^\\circ$: two arrows that point in nearly the same direction.\n\nTip: Spot-check the result. Cosine similarity must lie in $[-1, 1]$; anything outside means an arithmetic slip.",
+      "searchQuery": "cosine similarity of 3 4 and 4 3 equals 0.96",
+      "answer": "0.96",
+      "acceptedAnswers": [
+        "24/25"
+      ],
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1"
+      ],
+      "tags": [
+        "vectors"
+      ]
+    },
+    {
+      "id": "linear-dot-mac-count-problem",
+      "unit": "vectors-and-dot-products",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A neuron has 784 inputs (a 28×28 image, flattened). How many MACs does one dot product $\\mathbf{w}\\cdot\\mathbf{x}$ cost, and how many integer or floating-point operations is that if each MAC counts as 2? Ignore the bias.",
+      "body": "784 MACs, which is 1,568 operations.\n\nEach of the 784 input-weight pairs needs one multiply and one add into the running sum, so one MAC each. With one MAC counted as 2 operations, $784 \\times 2 = 1{,}568$.\n\nWhy it matters: Cost grows linearly with the vector length. Doubling the inputs doubles the work, and a 100-neuron layer on this input would cost 100 times as much.\n\nWatch out: A dot product of $n$ terms needs $n-1$ true additions, but MAC counts use $n$ for simplicity, and the first MAC adds to zero.",
+      "searchQuery": "dot product cost 784 inputs multiply accumulate count",
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1"
+      ],
+      "tags": [
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-numpy-product-vs-dot-code",
+      "unit": "vectors-and-dot-products",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What does this print?\n\n```python\nimport numpy as np\na = np.array([1, 2, 3])\nb = np.array([3, 1, 2])\nprint(a * b)\nprint(a @ b)\n```",
+      "body": "`[3 2 6]` and then `11`\n\n`a * b` multiplies matching elements and returns a vector. `a @ b` also multiplies them but then adds, which is the dot product: $3 + 2 + 6 = 11$.\n\nWatch out: Writing `a * b` when you meant a dot product gives a vector, not a scalar. The code keeps running and the mistake shows up later as a wrong shape.\n\nTip: `np.sum(a * b)` gives the same value for these integers, but it builds the intermediate vector first. With floats the two can differ in the last bits, because they add the products in a different order.",
+      "searchQuery": "numpy element-wise product versus dot product at operator",
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "numpy"
+      ]
+    },
+    {
+      "id": "linear-int8-dot-accumulator-code",
+      "unit": "vectors-and-dot-products",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What does this print on a machine with 32-bit `int`, and why is it safe to sum products of `int8_t` values this way?\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nint main(void) {\n    int8_t a[4] = {100, -100, 50, 25};\n    int8_t b[4] = {3, 2, -4, 8};\n    int32_t acc = 0;\n    for (int i = 0; i < 4; i++) acc += a[i] * b[i];\n    printf(\"%d\\n\", (int)acc);\n}\n```",
+      "body": "`100`: each `int8_t` is promoted to `int` before the multiply, so no product wraps, and the sum is kept in a 32-bit accumulator.\n\nThe products are $300, -200, -200, 200$, none of which fits in 8 bits, yet nothing is lost: $300 - 200 - 200 + 200 = 100$. An int8 × int8 product is at most $128\\cdot128 = 16{,}384$ in size, so a 32-bit sum has plenty of room.\n\nWhy it matters: This is the usual int8 inference pattern, 8-bit inputs and weights with a wider accumulator. The loop performs 4 MACs.\n\nWatch out: If you stored each product back into an `int8_t`, 300 would not fit. With GCC or Clang it wraps to 44; converting an out-of-range value to a signed type is implementation-defined.",
+      "searchQuery": "c int8 dot product int32 accumulator promotion",
+      "refs": [
+        "MML, ch. 2 (intro) and §3.2",
+        "Strang, ILA (6th ed.), ch. 1"
+      ],
+      "tags": [
+        "mac-count",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "linear-matrix-definition",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **matrix**, and what does an $M\\times N$ matrix mean for one fully connected layer of a neural network?",
+      "body": "A rectangular grid of numbers with $M$ rows and $N$ columns (in NumPy, a 2-D array of shape `(M, N)`); a fully connected layer $\\mathbf{y}=W\\mathbf{x}$ with $N$ inputs and $M$ outputs stores its weights as an $M\\times N$ matrix $W$, one row per output.\n\n$a_{ij}$ is the entry in row $i$, column $j$. Row $i$ of $W$ holds the weights of output neuron $i$, so each output is that row's dot product with the whole input vector: every output is connected to every input.\n\nExample: A layer that turns 3 sensor values into 2 outputs has a $2\\times3$ weight matrix with 6 weights.\n\nWatch out: Rows come first. A $2\\times3$ matrix has 2 rows and 3 columns, not the other way around.",
+      "searchQuery": "matrix definition M rows N columns weight matrix layer",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul"
+      ]
+    },
+    {
+      "id": "linear-identity-matrix-definition",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **identity matrix** $I$, and what does multiplying by it do?",
+      "body": "The square matrix with 1s on the main diagonal and 0s elsewhere. $IA = A$ and $AI = A$ (with matching sizes), and $I\\mathbf{x} = \\mathbf{x}$.\n\nFor $n=3$: $I = \\begin{pmatrix}1&0&0\\\\0&1&0\\\\0&0&1\\end{pmatrix}$. It plays the role of the number 1 in matrix arithmetic.\n\nWhy it matters: The identity defines what an inverse is later: $A^{-1}$ is the matrix that multiplies $A$ to give $I$.\n\nTip: In NumPy, `np.eye(n)` builds it.",
+      "searchQuery": "identity matrix ones on diagonal multiplying leaves unchanged",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul"
+      ]
+    },
+    {
+      "id": "linear-matmul-row-times-column-formula",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "State the **row-times-column rule** and the shape rule for the matrix product $C = AB$.",
+      "body": "$C_{ij} = \\sum_{k=1}^{K} A_{ik} B_{kj}$, the dot product of row $i$ of $A$ with column $j$ of $B$. Shapes: $(M\\times K)\\cdot(K\\times N) \\to M\\times N$.\n\nThe inner sizes must match, and they disappear; the outer sizes give the result's shape. This operation is called **matrix multiplication**, and its optimized library routine is known as **GEMM** (general matrix multiply).\n\nExample: A $2\\times3$ times a $3\\times2$ gives a $2\\times2$. A $3\\times2$ times a $3\\times2$ is an error: the inner sizes 2 and 3 differ.\n\nTip: In NumPy, `A @ B` follows exactly this rule.",
+      "searchQuery": "matrix multiplication row times column rule shape MxK KxN GEMM",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul"
+      ]
+    },
+    {
+      "id": "linear-matmul-cost-formula",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "How many MACs and how many FLOPs does an $(M\\times K)\\cdot(K\\times N)$ matrix multiply cost?",
+      "body": "$M\\cdot N\\cdot K$ MACs, which is $2MNK$ FLOPs (floating-point operations), counting one MAC as 2.\n\nThe result has $MN$ entries, and each is a dot product of length $K$, costing $K$ MACs.\n\nExample: $2\\times3$ times $3\\times2$: $2\\cdot2\\cdot3 = 12$ MACs, 24 FLOPs.\n\nWatch out: Some tools and papers quote MACs and call them FLOPs. Always check which one a number means, since they differ by a factor of 2.",
+      "searchQuery": "matrix multiply cost MNK MACs 2MNK FLOPs",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul",
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-column-combination-concept",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "How can you read the matrix–vector product $A\\mathbf{x}$ as a combination of the columns of $A$?",
+      "body": "$A\\mathbf{x} = x_1\\,\\mathbf{a}_1 + x_2\\,\\mathbf{a}_2 + \\dots + x_N\\,\\mathbf{a}_N$, where $\\mathbf{a}_j$ is column $j$ of $A$: the entries of $\\mathbf{x}$ are the weights in a weighted sum of the columns.\n\nThe row view gives the same answer another way: each output entry is one row's dot product with $\\mathbf{x}$.\n\nExample: With $A=\\begin{pmatrix}1&2\\\\3&4\\\\5&6\\end{pmatrix}$ and $\\mathbf{x}=(2,-1)$: $2(1,3,5) - 1(2,4,6) = (0,2,4)$.\n\nWhy it matters: This view shows what outputs a matrix can reach: only combinations of its columns. It leads straight to span and rank.",
+      "searchQuery": "matrix vector product linear combination of columns",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul"
+      ]
+    },
+    {
+      "id": "linear-transpose-concept",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What is the **transpose** $A^T$ of a matrix, and what is the transpose of a product $(AB)^T$?",
+      "body": "$A^T$ swaps rows and columns: $(A^T)_{ij} = A_{ji}$, so an $M\\times N$ matrix becomes $N\\times M$. The product rule is $(AB)^T = B^T A^T$, with the order reversed.\n\nExample: $\\begin{pmatrix}1&2&3\\\\4&5&6\\end{pmatrix}^T = \\begin{pmatrix}1&4\\\\2&5\\\\3&6\\end{pmatrix}$.\n\nWhy the reversal: Shapes force it. For $A$ of $3\\times4$ and $B$ of $4\\times2$, $A^TB^T$ would multiply a $4\\times3$ by a $2\\times4$, which is undefined, while $B^TA^T$ is $2\\times4$ times $4\\times3$.\n\nTip: `A.T` in NumPy; it does not copy the data.",
+      "searchQuery": "matrix transpose swaps rows columns product transpose reverses order",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul"
+      ]
+    },
+    {
+      "id": "linear-associativity-concept",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Matrix multiplication is **associative**: what does that say, and why does the bracketing still matter for cost?",
+      "body": "$(AB)C = A(BC)$: both groupings give the same result, but they can need very different numbers of MACs.\n\nOnly the order of the matrices is fixed; where you put the brackets is free. Because the cost of each multiply depends on the sizes involved, a chain that ends in a vector is usually cheapest evaluated from the vector side, as matrix–vector products only.\n\nExample: For $A$ of $10\\times100$, $B$ of $100\\times5$ and $C$ of $5\\times50$, $(AB)C$ costs $5{,}000 + 2{,}500 = 7{,}500$ MACs, while $A(BC)$ costs $25{,}000 + 50{,}000 = 75{,}000$: ten times more for the same result.\n\nWatch out: Associativity does not allow swapping the order of the factors.",
+      "searchQuery": "matrix multiplication associativity bracketing cost order of evaluation",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul",
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-matmul-not-commutative-misconception",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is the belief \"$AB = BA$ for matrices, as for numbers\" false?",
+      "body": "Matrix multiplication is **not commutative**: in general $AB \\ne BA$, and one product may not even be defined while the other is.\n\nExample: Take $A=\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}$ and $B=\\begin{pmatrix}1&0\\\\1&1\\end{pmatrix}$. Then $AB=\\begin{pmatrix}2&1\\\\1&1\\end{pmatrix}$ but $BA=\\begin{pmatrix}1&1\\\\1&2\\end{pmatrix}$.\n\nWatch out: A chain of layers $W_2 W_1\\mathbf{x}$ applies $W_1$ first. Reordering the layers gives a different function (and often a shape error).",
+      "searchQuery": "matrix multiplication not commutative AB not equal BA example",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul"
+      ]
+    },
+    {
+      "id": "linear-fc-weights-numbers",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "numbers",
+      "difficulty": 3,
+      "title": "A fully connected layer maps 256 inputs to 128 outputs (bias ignored). How many weights and MACs per input vector, and how many bytes for the weights in int8?",
+      "body": "32,768 weights, 32,768 MACs per input, and 32,768 bytes (32 KiB) at int8.\n\nThe weight matrix is $128\\times256$, so $128\\cdot256 = 32{,}768$ entries. One matrix–vector product uses each weight once, so MACs equal weights.\n\nExample: In float32 the same layer needs $4\\times$ the bytes: 131,072 bytes, 128 KiB. That already exceeds the SRAM of many small microcontrollers.\n\nWhy it matters: For dense layers, inputs times outputs is the number to remember: it sizes both the memory and the compute.",
+      "searchQuery": "fully connected layer 256 inputs 128 outputs weights MACs bytes int8",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul",
+        "memory"
+      ]
+    },
+    {
+      "id": "linear-gemm-512-numbers",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "numbers",
+      "difficulty": 3,
+      "title": "How many MACs and FLOPs does a $512\\times512$ by $512\\times512$ matrix multiply take?",
+      "body": "$512^3 = 134{,}217{,}728$ MACs, which is 268,435,456 FLOPs (about 0.27 GFLOP).\n\nUse $M=N=K=512$ in the $MNK$ rule. Since $512 = 2^9$, the count is $2^{27}$ MACs.\n\nWhy it matters: Cost grows with the cube of the size for square matrices. Doubling every dimension multiplies the work by 8, while the number of entries grows only 4 times.\n\nTip: Powers of two make quick estimates easy: $2^{27} = 2^7\\cdot2^{20}\\approx 128\\times10^6$, since $2^{10}\\approx10^3$. That is within 5% of the exact $1.34\\times10^8$.",
+      "searchQuery": "512 by 512 matrix multiply MACs FLOPs 2^27",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul",
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-two-p-flops-numbers",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "numbers",
+      "difficulty": 3,
+      "title": "A dense (fully connected) layer with $P$ weights processes a single input vector. About how many FLOPs does it take, and what is that for a $4096\\times4096$ weight matrix?",
+      "body": "About $2P$ FLOPs: one MAC per weight. For $4096\\times4096$, $P = 16{,}777{,}216$, so about 33.6 million FLOPs (33,554,432).\n\nThe rule holds for fully connected layers with batch size 1 (one input vector at a time), ignoring the bias and anything applied after the sums. Larger batches multiply the work by the batch size, since the same weights are reused for each input.\n\nWhy it matters: With the weights read from memory only once and used for a single MAC each, such layers are often limited by memory traffic more than by arithmetic.",
+      "searchQuery": "dense layer 2P FLOPs per weight one MAC per weight 4096",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul",
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-matmul-by-hand-problem",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Compute $AB$ for $A=\\begin{pmatrix}1&0&2\\\\3&1&-1\\end{pmatrix}$ and $B=\\begin{pmatrix}2&1\\\\0&3\\\\1&-2\\end{pmatrix}$.",
+      "body": "$AB = \\begin{pmatrix}4&-3\\\\5&8\\end{pmatrix}$\n\nThe shapes are $(2\\times3)\\cdot(3\\times2)\\to 2\\times2$. Row 1 of $A$ with column 1 of $B$: $2+0+2=4$. Row 1 with column 2: $1+0-4=-3$.\n\nRow 2 with column 1: $6+0-1=5$. Row 2 with column 2: $3+3+2=8$.\n\nTip: Check one entry a second way. Column 1 of $AB$ equals $A$ times column 1 of $B$, a combination of the columns of $A$ with weights $2, 0, 1$: $2(1,3) + 1(2,-1) = (4,5)$.",
+      "searchQuery": "matrix product 2x3 times 3x2 worked example row times column",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul"
+      ]
+    },
+    {
+      "id": "linear-associativity-cost-problem",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "$A$ is $1000\\times50$, $B$ is $50\\times1000$ and $\\mathbf{x}$ has length 1000. How many MACs does $(AB)\\mathbf{x}$ take, how many does $A(B\\mathbf{x})$ take, and what is the ratio?",
+      "body": "$(AB)\\mathbf{x}$: 51,000,000 MACs. $A(B\\mathbf{x})$: 100,000 MACs. The ratio is 510.\n\nFor $(AB)\\mathbf{x}$: forming $AB$ is $(1000\\times50)\\cdot(50\\times1000)$, costing $1000\\cdot1000\\cdot50 = 50{,}000{,}000$ MACs, then the $1000\\times1000$ result times $\\mathbf{x}$ costs $1{,}000{,}000$.\n\nFor $A(B\\mathbf{x})$: $B\\mathbf{x}$ costs $50\\cdot1000 = 50{,}000$, giving a length-50 vector, and $A$ times it costs $1000\\cdot50 = 50{,}000$.\n\nWhy it matters: This is the idea behind splitting one big layer into two thin ones (a low-rank factorization): never build the big product, just apply the factors one after the other.",
+      "searchQuery": "associativity cost comparison AB x versus A Bx MACs ratio 510",
+      "checkpoint": true,
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul",
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-two-layer-macs-problem",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A network maps a 784-vector to a 128-vector with a dense layer, then to a 10-vector with a second dense layer (batch size 1, biases ignored). How many MACs in total? (Number only.)",
+      "body": "101,632\n\nFirst layer: $128\\times784$ weights, $784\\cdot128 = 100{,}352$ MACs. Second layer: $10\\times128$ weights, $128\\cdot10 = 1{,}280$ MACs. Total $101{,}632$.\n\nWatch out: Add the layers' costs, each its own outputs × inputs. Multiplying all the sizes together, $784\\cdot128\\cdot10 \\approx 1$ million, is about ten times too many.\n\nWhy it matters: Here the first layer dominates (about 99%), so shrinking it saves the most.",
+      "searchQuery": "two layer network 784 128 10 total MACs",
+      "answer": "101632",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul",
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-matmul-shape-code",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nA = np.ones((3, 4))\nB = np.ones((4, 2))\nprint((A @ B).shape, (B.T @ A.T).shape)\n```",
+      "body": "`(3, 2) (2, 3)`\n\n$A$ is $3\\times4$ and $B$ is $4\\times2$, so $AB$ is $3\\times2$. The second product is $(AB)^T = B^TA^T$: $(2\\times4)\\cdot(4\\times3)$, which is $2\\times3$.\n\nTip: Write the shapes next to each other before multiplying: $(3\\times\\mathbf{4})(\\mathbf{4}\\times2)$. The bold sizes must match, and the others are the result.",
+      "searchQuery": "numpy matmul shape A B transpose product shape",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "numpy",
+        "matmul"
+      ]
+    },
+    {
+      "id": "linear-triple-loop-code",
+      "unit": "matrices-and-matrix-multiply",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What does this print? (32-bit `int`.)\n\n```c\n#include <stdio.h>\nint main(void) {\n    int A[2][3] = {{1, 2, 3}, {4, 5, 6}};\n    int B[3][2] = {{7, 8}, {9, 10}, {11, 12}};\n    int C[2][2] = {{0}}, macs = 0;\n    for (int i = 0; i < 2; i++)\n        for (int j = 0; j < 2; j++)\n            for (int k = 0; k < 3; k++) { C[i][j] += A[i][k] * B[k][j]; macs++; }\n    printf(\"%d %d\\n\", C[1][1], macs);\n}\n```",
+      "body": "`154 12`\n\n$C_{11} = 4\\cdot8 + 5\\cdot10 + 6\\cdot12 = 32+50+72 = 154$, row 2 of $A$ against column 2 of $B$ (zero-based indices).\n\nThe inner statement runs $M\\cdot N\\cdot K = 2\\cdot2\\cdot3 = 12$ times, once per MAC, which matches the cost formula.\n\nWhy it matters: Three nested loops are all a naive GEMM is. Optimized libraries compute the same MACs but arrange them to use caches and SIMD instructions well.",
+      "searchQuery": "c triple loop matrix multiply MAC counter 2x3 3x2",
+      "refs": [
+        "Strang, ILA (6th ed.), §1.4",
+        "MML, §2.2",
+        "D2L v1.0, §2.3"
+      ],
+      "tags": [
+        "matmul",
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-system-definition",
+      "unit": "linear-systems-and-inverses",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **system of linear equations**, and how is it written as $A\\mathbf{x}=\\mathbf{b}$?",
+      "body": "Several equations in the same unknowns where each unknown appears only multiplied by a constant and added: $a_{i1}x_1+\\dots+a_{in}x_n = b_i$. All of them together are $A\\mathbf{x}=\\mathbf{b}$, with coefficient matrix $A$, unknown vector $\\mathbf{x}$ and right-hand side $\\mathbf{b}$.\n\nExample: $x+2y=5$ and $3x-y=1$ become $\\begin{pmatrix}1&2\\\\3&-1\\end{pmatrix}\\begin{pmatrix}x\\\\y\\end{pmatrix}=\\begin{pmatrix}5\\\\1\\end{pmatrix}$.\n\nKey idea: Solving the system means finding the weights $\\mathbf{x}$ that combine the columns of $A$ into $\\mathbf{b}$.",
+      "searchQuery": "system of linear equations matrix form Ax equals b",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "linear-systems"
+      ]
+    },
+    {
+      "id": "linear-gaussian-elimination-definition",
+      "unit": "linear-systems-and-inverses",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is **Gaussian elimination**, and what are a **pivot** and **row-echelon form**?",
+      "body": "Gaussian elimination solves $A\\mathbf{x}=\\mathbf{b}$ by subtracting multiples of each **pivot** row (the pivot is the row's first nonzero entry, used to clear the entries below it) from the rows beneath, until the matrix is in **row-echelon form**, then back-substituting from the bottom row up.\n\nIn row-echelon form each row's pivot lies to the right of the pivot above it, with zeros below every pivot and any all-zero rows at the bottom. The same row operations are applied to $\\mathbf{b}$. For a square matrix with a pivot in every row, the result is upper triangular.\n\nExample: For $x+2y=5$ and $3x-y=1$, subtract 3 times row 1 from row 2: $-7y=-14$, so $y=2$, and back-substitution gives $x=1$.\n\nWatch out: If a pivot position holds 0, swap in a lower row that has a nonzero entry there.",
+      "searchQuery": "gaussian elimination pivot row echelon form back substitution",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "linear-systems"
+      ]
+    },
+    {
+      "id": "linear-inverse-matrix-definition",
+      "unit": "linear-systems-and-inverses",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **inverse matrix** $A^{-1}$, and what is a **singular matrix**?",
+      "body": "$A^{-1}$ is the matrix with $A^{-1}A = AA^{-1} = I$. A square matrix with no inverse is **singular**.\n\nAn $n\\times n$ matrix has an inverse exactly when elimination finds $n$ pivots, which also means $A\\mathbf{x}=\\mathbf{b}$ has exactly one solution for every $\\mathbf{b}$, namely $\\mathbf{x}=A^{-1}\\mathbf{b}$.\n\nExample: $\\begin{pmatrix}1&2\\\\2&4\\end{pmatrix}$ is singular: the second row is twice the first, so elimination leaves a zero row and finds only 1 pivot.\n\nTip: $(AB)^{-1} = B^{-1}A^{-1}$ when both inverses exist, with the same order reversal as the transpose.",
+      "searchQuery": "inverse matrix definition singular matrix no inverse pivots",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "linear-systems"
+      ]
+    },
+    {
+      "id": "linear-solution-count-concept",
+      "unit": "linear-systems-and-inverses",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "After elimination, how do you tell whether $A\\mathbf{x}=\\mathbf{b}$ has no solution, one solution or infinitely many?",
+      "body": "In the row-echelon form of the augmented matrix $[A\\mid\\mathbf{b}]$ ($A$ with $\\mathbf{b}$ as an extra column), a row $0\\ \\dots\\ 0\\mid c$ with $c\\ne0$ means **no solution**; otherwise a pivot in every column of $A$ means **exactly one**, and a column of $A$ without a pivot (a free variable) means **infinitely many**.\n\nEach free variable can be set to any value, and the pivot variables follow.\n\nExample: $x+y=2$ and $2x+2y=4$ reduce to $x+y=2$ and $0=0$: one free variable, infinitely many solutions. Changing the 4 to a 5 gives $0=1$: no solution.\n\nWatch out: A zero row alone is not a contradiction. Check the right-hand side of that row.",
+      "searchQuery": "linear system no solution one solution infinitely many echelon form free variable",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "linear-systems"
+      ]
+    },
+    {
+      "id": "linear-lu-factorization-concept",
+      "unit": "linear-systems-and-inverses",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is **LU factorization**, and why is it useful for solving many systems with the same $A$?",
+      "body": "Elimination recorded as $A = LU$, with $U$ the upper-triangular result and $L$ lower triangular (1s on its diagonal, the elimination multipliers below it); you factor once, and each new $\\mathbf{b}$ then needs only two cheap triangular solves.\n\nThe two solves are $L\\mathbf{y}=\\mathbf{b}$, then $U\\mathbf{x}=\\mathbf{y}$, each costing about $n^2$ operations. (Row swaps need an extra permutation.)\n\nWhy it matters: The costly $O(n^3)$ elimination is done once. Each further right-hand side $\\mathbf{b}$ (a new sensor reading, say) costs only $O(n^2)$.",
+      "searchQuery": "LU factorization lower upper triangular reuse solve many right-hand sides",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "linear-systems"
+      ]
+    },
+    {
+      "id": "linear-solve-not-invert-misconception",
+      "unit": "linear-systems-and-inverses",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is \"to solve $A\\mathbf{x}=\\mathbf{b}$ numerically, compute $A^{-1}$ and multiply\" bad advice?",
+      "body": "Explicitly forming $A^{-1}$ costs more and is usually no more accurate than solving directly. Numerical code factors $A$ (LU) and solves $A\\mathbf{x}=\\mathbf{b}$ without ever building the inverse.\n\nComputing the inverse takes about three times the work of the LU factorization, and multiplying $A^{-1}\\mathbf{b}$ afterwards costs as much as the two triangular solves it replaces. Solving with the factors also gives equal or better accuracy in practice.\n\nExample: In NumPy, write `np.linalg.solve(A, b)`, not `np.linalg.inv(A) @ b`.\n\nWatch out: The inverse is still useful as a way of thinking and in formulas. The advice is only about how to compute.",
+      "searchQuery": "solve Ax=b instead of inverse numerical np.linalg.solve vs inv",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "linear-systems"
+      ]
+    },
+    {
+      "id": "linear-inverse-2x2-formula",
+      "unit": "linear-systems-and-inverses",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "What is the inverse of $\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}$, and when does it exist?",
+      "body": "$\\dfrac{1}{ad-bc}\\begin{pmatrix}d&-b\\\\-c&a\\end{pmatrix}$, which exists exactly when $ad-bc\\ne0$.\n\nSwap the diagonal entries, negate the off-diagonal ones, and divide by the number $ad-bc$. If $ad-bc=0$ the matrix is singular.\n\nExample: For $\\begin{pmatrix}1&2\\\\2&4\\end{pmatrix}$, $ad-bc = 4-4 = 0$, so there is no inverse.\n\nTip: Multiply back to check. $AA^{-1}$ must give the identity matrix $I$.",
+      "searchQuery": "2x2 matrix inverse formula ad minus bc",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "linear-systems"
+      ]
+    },
+    {
+      "id": "linear-elimination-3x3-problem",
+      "unit": "linear-systems-and-inverses",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Solve by elimination: $2x+y+z=4$, $4x+3y+3z=10$, $8x+7y+9z=24$.",
+      "body": "$(x,y,z) = (1,1,1)$\n\nSubtract $2\\times$ row 1 from row 2: $y+z=2$. Subtract $4\\times$ row 1 from row 3: $3y+5z=8$.\n\nSubtract $3\\times$ the new row 2 from the new row 3: $2z=2$, so $z=1$. Back-substitute: $y=2-1=1$, then $2x=4-1-1$, so $x=1$.\n\nTip: Substitute the answer into the original equations: $8+7+9=24$ checks the hardest one.",
+      "searchQuery": "solve 3x3 linear system gaussian elimination back substitution",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "linear-systems"
+      ]
+    },
+    {
+      "id": "linear-classify-system-problem",
+      "unit": "linear-systems-and-inverses",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Elimination on $x+2y+z=3$, $2x+5y+3z=7$, $3x+7y+4z=10$ ends with a row of zeros. How many solutions does the system have?",
+      "body": "Infinitely many, with one free variable: $(x,y,z)=(1+t,\\,1-t,\\,t)$ for any $t$.\n\nRow 2 minus $2\\times$ row 1 gives $y+z=1$. Row 3 minus $3\\times$ row 1 gives $y+z=1$ again, so row 3 becomes $0=0$ after subtracting row 2. There are only 2 pivots for 3 unknowns, so $z$ is free.\n\nBack-substitute with $z=t$: $y=1-t$ and $x=3-2y-z=1+t$.\n\nWatch out: Zero row with a zero right-hand side means redundancy (many solutions). With a nonzero right-hand side it would mean none.",
+      "searchQuery": "linear system infinitely many solutions free variable zero row",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "linear-systems"
+      ]
+    },
+    {
+      "id": "linear-inverse-2x2-problem",
+      "unit": "linear-systems-and-inverses",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Find the inverse of $A=\\begin{pmatrix}4&7\\\\2&6\\end{pmatrix}$.",
+      "body": "$A^{-1} = \\dfrac{1}{10}\\begin{pmatrix}6&-7\\\\-2&4\\end{pmatrix} = \\begin{pmatrix}0.6&-0.7\\\\-0.2&0.4\\end{pmatrix}$\n\nHere $ad-bc = 4\\cdot6 - 7\\cdot2 = 10$, which is nonzero, so the inverse exists. Swap the diagonal, negate the off-diagonal, divide by 10.\n\nCheck: $\\begin{pmatrix}4&7\\\\2&6\\end{pmatrix}\\begin{pmatrix}6&-7\\\\-2&4\\end{pmatrix} = \\begin{pmatrix}10&0\\\\0&10\\end{pmatrix}$, which is $10\\,I$, matching the factor $\\tfrac1{10}$.",
+      "searchQuery": "inverse of 2x2 matrix 4 7 2 6 worked example",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "linear-systems"
+      ]
+    },
+    {
+      "id": "linear-lu-cost-numbers",
+      "unit": "linear-systems-and-inverses",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "Roughly how many floating-point operations does LU elimination of a dense $n\\times n$ matrix take, and what is that for $n=1000$?",
+      "body": "About $\\tfrac23 n^3$ operations; for $n=1000$ about $6.7\\times10^8$.\n\nEach of roughly $n$ elimination steps updates a shrinking square block, and these add up to $\\tfrac13 n^3$ MACs, which is $\\tfrac23 n^3$ operations. Computing the full inverse costs about $2n^3$, roughly three times more.\n\nWhy it matters: The cubic growth sets a limit: doubling $n$ costs 8 times more. A dense $1000\\times1000$ solve needs about $7\\times10^8$ operations and 4 MB just to hold $A$ in float32, far beyond a typical microcontroller, while a $3\\times3$ or $6\\times6$ solve takes at most a few hundred operations.",
+      "searchQuery": "LU factorization cost 2n^3/3 flops n=1000",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "linear-systems",
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-solve-singular-code",
+      "unit": "linear-systems-and-inverses",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nA = np.array([[1., 2.], [2., 4.]])\ntry:\n    np.linalg.solve(A, np.array([1., 2.]))\nexcept np.linalg.LinAlgError as e:\n    print(e)\n```",
+      "body": "`Singular matrix`\n\nThe second row is twice the first, so elimination finds only 1 pivot. The matrix has no inverse, and `solve` raises `LinAlgError` instead of returning an answer, even though this particular system (with right-hand side $(1,2)$) does have solutions.\n\nWatch out: A singular matrix may have no solution or infinitely many. `solve` handles neither case, and it won't pick one for you. Nearly singular matrices usually raise no error, but the answer they return can be very inaccurate.",
+      "searchQuery": "numpy linalg solve singular matrix LinAlgError",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 2",
+        "MML, §2.2.2 and §2.3"
+      ],
+      "tags": [
+        "numpy",
+        "linear-systems"
+      ]
+    },
+    {
+      "id": "linear-span-definition",
+      "unit": "vector-spaces-and-rank",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **linear combination** of vectors, and what is their **span**?",
+      "body": "A linear combination of $\\mathbf{v}_1,\\dots,\\mathbf{v}_k$ is any sum $c_1\\mathbf{v}_1+\\dots+c_k\\mathbf{v}_k$ with scalar weights $c_i$. The span is the set of all such combinations.\n\nFor one nonzero vector in the plane the span is a line through the origin. Two vectors that do not lie on one line span the whole plane.\n\nExample: $\\mathrm{span}\\{(1,0),(0,1)\\}$ is all of $\\mathbb{R}^2$, since $(a,b) = a(1,0)+b(0,1)$.\n\nKey idea: The span is exactly the set of right-hand sides $\\mathbf{b}$ for which $A\\mathbf{x}=\\mathbf{b}$ can be solved, if the vectors are the columns of $A$.",
+      "searchQuery": "linear combination span of vectors definition",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-independence-definition",
+      "unit": "vector-spaces-and-rank",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "When are vectors $\\mathbf{v}_1,\\dots,\\mathbf{v}_k$ **linearly independent**?",
+      "body": "When the only way to get $c_1\\mathbf{v}_1+\\dots+c_k\\mathbf{v}_k=\\mathbf{0}$ is $c_1=\\dots=c_k=0$. Equivalently, no vector in the set is a combination of the others.\n\nIf some nonzero weights give the zero vector, the set is **dependent**: at least one vector is redundant and adds nothing to the span.\n\nExample: $(1,2)$ and $(2,4)$ are dependent, since $2(1,2)-1(2,4)=\\mathbf{0}$. $(1,2)$ and $(2,1)$ are independent.\n\nTip: To test columns, put them in a matrix and eliminate. They are independent exactly when every column gets a pivot.",
+      "searchQuery": "linearly independent vectors definition only zero combination",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-basis-dimension-definition",
+      "unit": "vector-spaces-and-rank",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **basis** of a space, and what is its **dimension**?",
+      "body": "A basis is a set of vectors that is linearly independent and spans the space. Every vector in the space is then a combination of the basis vectors in exactly one way. The dimension is the number of vectors in a basis.\n\nEvery basis of the same space has the same number of vectors, so the dimension is well defined. $\\mathbb{R}^n$ has dimension $n$; the standard basis is the $n$ unit vectors along the axes.\n\nExample: $(1,1)$ and $(1,-1)$ form another basis of $\\mathbb{R}^2$. The point $(3,1)$ has weights $2$ and $1$ in it, since $2(1,1)+1(1,-1)=(3,1)$.\n\nWhy it matters: Choosing a good basis (such as an orthonormal one, later) makes computations easier.",
+      "searchQuery": "basis of vector space definition dimension number of basis vectors",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-rank-concept",
+      "unit": "vector-spaces-and-rank",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What is the **rank** of a matrix, and how is it related to its **column space**?",
+      "body": "The column space is the span of the columns of $A$, the set of all outputs $A\\mathbf{x}$. The rank is its dimension: the number of independent columns, which equals the number of pivots found by elimination.\n\nThe number of independent rows is the same number, so $\\mathrm{rank}(A)=\\mathrm{rank}(A^T)$. An $m\\times n$ matrix has rank at most $\\min(m,n)$.\n\nExample: $\\begin{pmatrix}1&2\\\\2&4\\\\3&6\\end{pmatrix}$ has rank 1: the second column is twice the first, so the column space is a single line.\n\nWatch out: Rank is not the number of rows or columns, and for tensors \"rank\" means something else (later).",
+      "searchQuery": "rank of matrix column space number of pivots independent columns",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-rank-nullity-theorem",
+      "unit": "vector-spaces-and-rank",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **rank–nullity theorem** for an $m\\times n$ matrix $A$.",
+      "body": "$\\mathrm{rank}(A)+\\mathrm{nullity}(A)=n$, where nullity is the dimension of the **null space** $\\{\\mathbf{x}:A\\mathbf{x}=\\mathbf{0}\\}$ and $n$ is the number of columns.\n\nWhy: Each column either holds a pivot (counted in the rank) or is a free column. Every free column gives one independent solution of $A\\mathbf{x}=\\mathbf{0}$, so the free columns count the nullity.\n\nExample: A $3\\times5$ matrix with 3 pivots has 2 free columns, so its null space has dimension 2.\n\nWhy it matters: Nullity tells you how many input directions are completely ignored by the matrix. Nothing in them reaches the output.",
+      "searchQuery": "rank nullity theorem rank plus nullity equals number of columns null space",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-dependent-no-multiples-counterexample",
+      "unit": "vector-spaces-and-rank",
+      "kind": "counterexample",
+      "difficulty": 3,
+      "title": "Give a counterexample to: \"vectors are independent if no one of them is a multiple of another.\"",
+      "body": "$(1,0)$, $(0,1)$ and $(1,1)$ in $\\mathbb{R}^2$.\n\nNo vector is a multiple of another, yet $(1,1) = (1,0)+(0,1)$, so $1(1,0)+1(0,1)-1(1,1)=\\mathbf{0}$ with nonzero weights: the set is dependent.\n\nWatch out: Pairwise checks are not enough. Any three vectors in $\\mathbb{R}^2$ must be dependent, because the dimension is 2.\n\nTip: Use the matrix test, counting pivots, rather than eyeballing multiples.",
+      "searchQuery": "counterexample linear independence not multiples three vectors in plane",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-independence-3-vectors-problem",
+      "unit": "vector-spaces-and-rank",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Are $(1,0,1)$, $(0,1,1)$ and $(1,1,2)$ linearly independent? If not, give the dependency.",
+      "body": "No: $(1,0,1)+(0,1,1)-(1,1,2)=\\mathbf{0}$.\n\nWith the vectors as columns, eliminating gives only 2 pivots: the third column is the sum of the first two. They span a plane inside $\\mathbb{R}^3$, not all of it.\n\nWatch out: Three vectors in $\\mathbb{R}^3$ are not automatically a basis. They need to be independent.",
+      "searchQuery": "are vectors linearly independent 1 0 1 and 0 1 1 and 1 1 2",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-rank-by-elimination-problem",
+      "unit": "vector-spaces-and-rank",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Find the rank of $A=\\begin{pmatrix}1&2&1&0\\\\2&4&3&1\\\\3&6&4&1\\end{pmatrix}$ by elimination.",
+      "body": "Rank 2.\n\nRow 2 minus $2\\times$ row 1 gives $(0,0,1,1)$. Row 3 minus $3\\times$ row 1 gives $(0,0,1,1)$. Row 3 minus the new row 2 is all zeros.\n\nThere are pivots in columns 1 and 3 only, so the rank is 2 and the number of free columns (columns 2 and 4) is $4-2=2$.\n\nTip: A zero row after elimination means a dependent row: here row 3 = row 1 + row 2.",
+      "searchQuery": "rank of 3x4 matrix by elimination pivots example",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-rank-nullity-problem",
+      "unit": "vector-spaces-and-rank",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A $4\\times6$ matrix $A$ has rank 3. How many free variables does $A\\mathbf{x}=\\mathbf{0}$ have? (Number only.)",
+      "body": "3 free variables; the null space has dimension 3.\n\nBy rank–nullity, $\\mathrm{nullity}=n-\\mathrm{rank}=6-3=3$. Each free variable can be chosen freely and determines one basis direction of the null space.\n\nWatch out: Use the number of columns (6), not rows (4). The 4 only caps the rank (rank $\\le4$).",
+      "searchQuery": "rank nullity 4x6 matrix rank 3 free variables null space dimension",
+      "answer": "3",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-null-space-vector-problem",
+      "unit": "vector-spaces-and-rank",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Find a nonzero vector in the null space of $A=\\begin{pmatrix}1&2\\\\2&4\\end{pmatrix}$ and give the nullity.",
+      "body": "$\\mathbf{x}=(-2,1)$ (or any multiple); the nullity is 1.\n\n$A\\mathbf{x}=(1\\cdot(-2)+2\\cdot1,\\ 2\\cdot(-2)+4\\cdot1)=(0,0)$. Elimination finds 1 pivot, so rank 1, and $2-1=1$ gives nullity 1: every solution is a multiple of this vector.\n\nWhy it matters: $A(\\mathbf{x}+t(-2,1)) = A\\mathbf{x}$ for any $t$. A singular matrix loses information because different inputs give the same output.",
+      "searchQuery": "null space of 1 2 2 4 nonzero vector nullity",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-product-rank-bound-problem",
+      "unit": "vector-spaces-and-rank",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "$A$ is $1000\\times50$ and $B$ is $50\\times1000$. What is the largest possible rank of the $1000\\times1000$ product $AB$, and why?",
+      "body": "At most 50, because $\\mathrm{rank}(AB)\\le\\min(\\mathrm{rank}A,\\mathrm{rank}B)\\le50$.\n\nEvery column of $AB$ is $A$ times a column of $B$, so it lies in the column space of $A$, which has dimension at most 50. The product therefore has at most 50 independent columns, however large it is.\n\nWhy it matters: This is why a big weight matrix that factors as a thin product is \"low rank\", and why storing the two thin factors loses nothing: $1000\\cdot50+50\\cdot1000=100{,}000$ numbers instead of $1{,}000{,}000$.",
+      "searchQuery": "rank of product at most min of ranks 1000x50 times 50x1000",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "rank",
+        "low-rank"
+      ]
+    },
+    {
+      "id": "linear-matrix-rank-arange-code",
+      "unit": "vector-spaces-and-rank",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nA = np.arange(12).reshape(3, 4)\nr = np.linalg.matrix_rank(A)\nprint(r, A.shape[1] - r)\n```",
+      "body": "`2 2`\n\nThe rows are $(0,1,2,3)$, $(4,5,6,7)$, $(8,9,10,11)$. Each row is the one before plus $(4,4,4,4)$, so row 3 = $2\\,$row 2 − row 1: only 2 independent rows, and rank 2.\n\nThe second number is the nullity by rank–nullity: $4-2=2$ free columns.\n\nTip: `matrix_rank` is computed numerically, with a tolerance, rather than by exact elimination.",
+      "searchQuery": "numpy matrix_rank arange 3x4 rank nullity",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "numpy",
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-product-rank-code",
+      "unit": "vector-spaces-and-rank",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nA = np.arange(8).reshape(4, 2)\nB = np.arange(8).reshape(2, 4)\nprint((A @ B).shape, np.linalg.matrix_rank(A @ B))\n```",
+      "body": "`(4, 4) 2`\n\n$A$ is $4\\times2$, so its rank is at most 2, and $B$ is $2\\times4$. The product $AB$ is a $4\\times4$ matrix, but it has rank at most 2 (it equals 2 here because both factors have rank 2).\n\nWhy it matters: Sixteen entries are generated from just 2 independent columns. A product through a width-2 bottleneck cannot have a higher rank.",
+      "searchQuery": "numpy rank of product 4x2 times 2x4 matrix_rank",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "numpy",
+        "rank",
+        "low-rank"
+      ]
+    },
+    {
+      "id": "linear-numerical-rank-code",
+      "unit": "vector-spaces-and-rank",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nA = np.array([[1., 2.], [2., 4.]])\nB = np.array([[1., 2.], [2., 4.0000001]])\nprint(np.linalg.matrix_rank(A), np.linalg.matrix_rank(B))\n```",
+      "body": "`1 2`\n\n$A$ is exactly dependent, so rank 1. $B$ differs by only $10^{-7}$ in one entry. Mathematically it has rank 2, and NumPy agrees because that change is far above its rounding tolerance.\n\nWatch out: Rank in floating point depends on a tolerance. A matrix measured from noisy sensors is almost never exactly rank-deficient, so \"numerical rank\" counts only directions that are clearly above the noise.\n\nTip: `matrix_rank(A, tol=1e-3)` sets the cutoff by hand.",
+      "searchQuery": "numpy matrix_rank numerical rank tolerance nearly dependent",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 3",
+        "MML, §2.4–2.6"
+      ],
+      "tags": [
+        "numpy",
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-norm-definition",
+      "unit": "norms-and-orthogonality",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **norm**, and which three properties must it satisfy?",
+      "body": "A norm $\\|\\cdot\\|$ assigns a size to each vector, with: (1) $\\|\\mathbf{x}\\|\\ge0$, and $=0$ only for $\\mathbf{x}=\\mathbf{0}$; (2) $\\|c\\mathbf{x}\\|=|c|\\,\\|\\mathbf{x}\\|$; (3) the triangle inequality $\\|\\mathbf{x}+\\mathbf{y}\\|\\le\\|\\mathbf{x}\\|+\\|\\mathbf{y}\\|$.\n\nThe Euclidean length is one norm; others measure size differently. Norms also give distances: $\\|\\mathbf{x}-\\mathbf{y}\\|$ is how far apart two vectors are.\n\nExample: The distance between a weight vector and its quantized version, $\\|\\mathbf{w}-\\hat{\\mathbf{w}}\\|$, is a norm of the error.\n\nWhy the triangle inequality: Going directly is never longer than going by way of another point.",
+      "searchQuery": "norm definition properties triangle inequality scaling",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-inner-product-definition",
+      "unit": "norms-and-orthogonality",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is an **inner product**, and what is the inner product on $\\mathbb{R}^n$ used in this course?",
+      "body": "An inner product $\\langle\\mathbf{x},\\mathbf{y}\\rangle$ is a scalar-valued function of two vectors that is symmetric, linear in each argument and positive for nonzero $\\mathbf{x}$: $\\langle\\mathbf{x},\\mathbf{x}\\rangle>0$. On $\\mathbb{R}^n$ we use the dot product, $\\langle\\mathbf{x},\\mathbf{y}\\rangle=\\mathbf{x}\\cdot\\mathbf{y}$.\n\nEvery inner product defines a norm by $\\|\\mathbf{x}\\|=\\sqrt{\\langle\\mathbf{x},\\mathbf{x}\\rangle}$ and a notion of angle, so it is the tool that lets you speak of lengths and right angles.\n\nWhy it matters: Other inner products exist (weighting some coordinates more, for instance), but the dot product is the default behind almost all ML code.",
+      "searchQuery": "inner product definition symmetric linear positive dot product on R^n",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-orthogonal-definition",
+      "unit": "norms-and-orthogonality",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "When are two vectors **orthogonal**?",
+      "body": "When their dot product is zero: $\\mathbf{x}\\cdot\\mathbf{y}=0$. For nonzero vectors this means the angle between them is exactly $90^\\circ$.\n\nThe zero vector is orthogonal to every vector, since its dot product with anything is $0$.\n\nExample: $(1,2)\\cdot(-2,1) = -2+2 = 0$, so the vectors are orthogonal.\n\nKey idea: Orthogonal vectors carry independent information: neither has any component along the other. Any set of nonzero vectors that are mutually orthogonal is linearly independent.",
+      "searchQuery": "orthogonal vectors dot product zero perpendicular",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-p-norm-formula",
+      "unit": "norms-and-orthogonality",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Write the **L1**, **L2** and **L∞ norms** of $\\mathbf{x}\\in\\mathbb{R}^n$.",
+      "body": "$\\|\\mathbf{x}\\|_1=\\sum_i|x_i|$, $\\ \\|\\mathbf{x}\\|_2=\\sqrt{\\sum_i x_i^2}$, $\\ \\|\\mathbf{x}\\|_\\infty=\\max_i|x_i|$.\n\nL1 is the total absolute size, L2 is the Euclidean length, and L∞ is the single largest entry. They are the members $p=1,2,\\infty$ of the family $\\|\\mathbf{x}\\|_p=\\left(\\sum_i|x_i|^p\\right)^{1/p}$.\n\nWhy it matters: Applied to an error vector, L∞ is the worst-case error on any single weight, L1 the total absolute error, and the squared L2 norm the total energy (sum of squares). The L∞ norm of the weights themselves, $\\max_i|w_i|$, is the largest magnitude a quantized format must represent.\n\nWatch out: Always $\\|\\mathbf{x}\\|_\\infty\\le\\|\\mathbf{x}\\|_2\\le\\|\\mathbf{x}\\|_1$.",
+      "searchQuery": "L1 L2 L-infinity norm formulas sum absolute value max entry",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-frobenius-norm-formula",
+      "unit": "norms-and-orthogonality",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "What is the **Frobenius norm** of an $m\\times n$ matrix $A$?",
+      "body": "$\\|A\\|_F=\\sqrt{\\sum_{i=1}^m\\sum_{j=1}^n a_{ij}^2}$: the L2 norm of the matrix treated as one long vector of its $mn$ entries.\n\nExample: $A=\\begin{pmatrix}1&-2\\\\3&4\\end{pmatrix}$ gives $\\sqrt{1+4+9+16}=\\sqrt{30}\\approx5.477$.\n\nWhy it matters: It measures how far one weight matrix is from another, $\\|W-\\hat W\\|_F$, and later gives the error of a low-rank approximation.\n\nWatch out: In NumPy `np.linalg.norm(A)` of a 2-D array is the Frobenius norm, but `np.linalg.norm(A, 1)` is the largest absolute column sum, not the sum of all entries.",
+      "searchQuery": "frobenius norm matrix square root sum of squares of entries",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-projection-concept",
+      "unit": "norms-and-orthogonality",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is the **orthogonal projection** of $\\mathbf{b}$ onto the line through $\\mathbf{a}$, and why is the residual orthogonal to the line?",
+      "body": "$\\mathbf{p}=\\dfrac{\\mathbf{a}\\cdot\\mathbf{b}}{\\mathbf{a}\\cdot\\mathbf{a}}\\,\\mathbf{a}$ is the point on the line closest to $\\mathbf{b}$. The residual $\\mathbf{r}=\\mathbf{b}-\\mathbf{p}$ is orthogonal to $\\mathbf{a}$.\n\nWhy: The closest point makes the error as short as possible, and the shortest error has no component along the line. Checking: $\\mathbf{a}\\cdot\\mathbf{r}=\\mathbf{a}\\cdot\\mathbf{b}-\\frac{\\mathbf{a}\\cdot\\mathbf{b}}{\\mathbf{a}\\cdot\\mathbf{a}}\\,\\mathbf{a}\\cdot\\mathbf{a}=0$.\n\nWhy it matters: Projecting onto a subspace, such as the column space of a matrix (a line is the simplest case), is what a least-squares fit does. That fit chooses the weights that make the sum of squared errors smallest, so the fitted values are the projection and the leftover error is orthogonal to everything the model can express.",
+      "searchQuery": "orthogonal projection onto a line residual orthogonal formula",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-orthonormal-basis-concept",
+      "unit": "norms-and-orthogonality",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why does an **orthonormal basis** make coordinates easy, and what does $Q^TQ=I$ say?",
+      "body": "With orthonormal basis vectors (length 1, mutually orthogonal) as the columns of $Q$, $Q^TQ=I$; so each coordinate of $\\mathbf{x}$ is just a dot product, $\\mathbf{c}=Q^T\\mathbf{x}$, with no equations to solve.\n\nEntry $(i,j)$ of $Q^TQ$ is $\\mathbf{q}_i\\cdot\\mathbf{q}_j$, which is $1$ if $i=j$ and $0$ otherwise. So the coefficient on $\\mathbf{q}_i$ is $\\mathbf{q}_i\\cdot\\mathbf{x}$, and $\\mathbf{x}=Q\\mathbf{c}$ rebuilds the vector.\n\nWhy it matters: For a square $Q$, $Q^{-1}=Q^T$, so inverting costs nothing. Multiplying by $Q$ also leaves lengths unchanged, $\\|Q\\mathbf{x}\\|=\\|\\mathbf{x}\\|$, as for a rotation.",
+      "searchQuery": "orthonormal basis Q transpose Q equals identity coordinates",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-cauchy-schwarz-theorem",
+      "unit": "norms-and-orthogonality",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **Cauchy–Schwarz inequality** for vectors in $\\mathbb{R}^n$.",
+      "body": "For all $\\mathbf{a},\\mathbf{b}\\in\\mathbb{R}^n$: $|\\mathbf{a}\\cdot\\mathbf{b}|\\le\\|\\mathbf{a}\\|\\,\\|\\mathbf{b}\\|$, with equality exactly when one vector is a scalar multiple of the other.\n\nWhy it matters: It shows that $\\cos\\theta=\\frac{\\mathbf{a}\\cdot\\mathbf{b}}{\\|\\mathbf{a}\\|\\|\\mathbf{b}\\|}$ always lies in $[-1,1]$, so cosine similarity is well defined. It also bounds a neuron's weighted sum $\\mathbf{w}\\cdot\\mathbf{x}$.\n\nExample: If a weight vector has $\\|\\mathbf{w}\\|=2$ and every input satisfies $\\|\\mathbf{x}\\|\\le5$, then $|\\mathbf{w}\\cdot\\mathbf{x}|\\le10$, however the two are aligned.",
+      "searchQuery": "Cauchy-Schwarz inequality dot product bounded by product of norms",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-norms-compute-problem",
+      "unit": "norms-and-orthogonality",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Compute the L1, L2 and L∞ norms of $\\mathbf{x}=(3,-4,12)$.",
+      "body": "$\\|\\mathbf{x}\\|_1=19$, $\\|\\mathbf{x}\\|_2=13$, $\\|\\mathbf{x}\\|_\\infty=12$.\n\nL1: $3+4+12=19$. L2: $\\sqrt{9+16+144}=\\sqrt{169}=13$. L∞: the largest absolute entry, 12.\n\nTip: The ordering $12\\le13\\le19$ confirms $\\|\\mathbf{x}\\|_\\infty\\le\\|\\mathbf{x}\\|_2\\le\\|\\mathbf{x}\\|_1$ as a quick check.",
+      "searchQuery": "compute L1 L2 L-infinity norm of vector 3 -4 12",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-projection-problem",
+      "unit": "norms-and-orthogonality",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Project $\\mathbf{b}=(2,3)$ onto the line through $\\mathbf{a}=(1,1)$ and verify that the residual is orthogonal to $\\mathbf{a}$.",
+      "body": "$\\mathbf{p}=(2.5,2.5)$ and the residual is $\\mathbf{r}=(-0.5,0.5)$.\n\n$\\mathbf{a}\\cdot\\mathbf{b}=5$ and $\\mathbf{a}\\cdot\\mathbf{a}=2$, so $\\mathbf{p}=\\tfrac52(1,1)$. The residual is $(2,3)-(2.5,2.5)=(-0.5,0.5)$.\n\nCheck: $\\mathbf{r}\\cdot\\mathbf{a}=-0.5+0.5=0$. The residual's length, $\\|\\mathbf{r}\\|=\\sqrt{0.5}\\approx0.71$, is the distance from $\\mathbf{b}$ to the line.",
+      "searchQuery": "project vector 2 3 onto line through 1 1 worked example",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-weight-error-problem",
+      "unit": "norms-and-orthogonality",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Weights $\\mathbf{w}=(0.5,-0.25,1,0.75)$ become $\\hat{\\mathbf{w}}=(0.5,-0.3,0.9,0.8)$ after compression. What is the relative L2 error $\\|\\mathbf{w}-\\hat{\\mathbf{w}}\\|_2/\\|\\mathbf{w}\\|_2$, to three decimals?",
+      "body": "$0.089$ (about 8.9%).\n\nThe error vector is $(0,\\,0.05,\\,0.1,\\,-0.05)$, with $\\|\\cdot\\|_2=\\sqrt{0.0025+0.01+0.0025}=\\sqrt{0.015}\\approx0.1225$. The weights have $\\|\\mathbf{w}\\|_2=\\sqrt{0.25+0.0625+1+0.5625}=\\sqrt{1.875}\\approx1.3693$.\n\nThe ratio is $0.1225/1.3693\\approx0.0894$.\n\nWhy it matters: Dividing by $\\|\\mathbf{w}\\|_2$ makes the error scale-free, so you can compare layers whose weights have very different sizes.",
+      "searchQuery": "relative L2 error weight vector quantized compression 0.089",
+      "answer": "0.089",
+      "acceptedAnswers": [
+        "0.0894",
+        "8.9%"
+      ],
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-norm-variants-code",
+      "unit": "norms-and-orthogonality",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nx = np.array([1., -2., 2.])\nprint(np.linalg.norm(x, 1), np.linalg.norm(x), np.linalg.norm(x, np.inf))\n```",
+      "body": "`5.0 3.0 2.0`\n\nWith no second argument, `norm` computes the L2 norm: $\\sqrt{1+4+4}=3$. `ord=1` is the sum of absolute values, $1+2+2=5$, and `ord=np.inf` is the largest absolute entry, 2.\n\nWatch out: The meaning of `ord` changes for 2-D arrays. There, `ord=1` is the largest absolute column sum, and `'fro'` is the Frobenius norm.",
+      "searchQuery": "numpy linalg norm ord 1 inf vector",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "numpy",
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-projection-code",
+      "unit": "norms-and-orthogonality",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport numpy as np\na = np.array([1., 2.])\nb = np.array([4., 3.])\np = (a @ b) / (a @ a) * a\nprint(p, (b - p) @ a)\n```",
+      "body": "`[2. 4.] 0.0`\n\n`(a @ b) / (a @ a)` is $10/5 = 2$, the amount of $\\mathbf{a}$ in $\\mathbf{b}$. Multiplying by `a` gives the projection $(2,4)$. The second number is the dot product of the residual $(2,-1)$ with $\\mathbf{a}$, zero as expected.\n\nTip: A check like `abs((b - p) @ a) < 1e-9` is a cheap way to test projection code. Compare to a tolerance instead of exactly 0 for other inputs, since floating-point rounding can leave tiny leftovers.",
+      "searchQuery": "numpy projection onto vector dot product residual orthogonal",
+      "refs": [
+        "MML, §3.1–3.8",
+        "Strang, ILA (6th ed.), ch. 4"
+      ],
+      "tags": [
+        "numpy",
+        "norms"
+      ]
+    },
+    {
+      "id": "linear-eigenvector-definition",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What are an **eigenvector** and an **eigenvalue** of a square matrix $A$?",
+      "body": "A nonzero vector $\\mathbf{v}$ with $A\\mathbf{v}=\\lambda\\mathbf{v}$ is an eigenvector, and the scalar $\\lambda$ is its eigenvalue. Multiplying by $A$ only stretches (or flips) $\\mathbf{v}$ and never turns it.\n\nExample: For $A=\\begin{pmatrix}2&1\\\\1&2\\end{pmatrix}$ and $\\mathbf{v}=(1,1)$: $A\\mathbf{v}=(3,3)=3\\mathbf{v}$, so $\\lambda=3$.\n\nWatch out: The zero vector is excluded, since $A\\mathbf{0}=\\lambda\\mathbf{0}$ holds for every $\\lambda$. Any nonzero multiple of an eigenvector is an eigenvector with the same eigenvalue.",
+      "searchQuery": "eigenvector eigenvalue definition Av equals lambda v",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-determinant-definition",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **determinant** of a square matrix, and what does it tell you?",
+      "body": "For $\\begin{pmatrix}a&b\\\\c&d\\end{pmatrix}$ it is $\\det=ad-bc$. In general, $|\\det A|$ is the factor by which $A$ scales areas (in 3-D, volumes), and the sign records whether orientation flips.\n\n$\\det A=0$ exactly when $A$ is singular: the matrix squashes space into a lower dimension, so it has no inverse. Also $\\det(AB)=\\det A\\det B$.\n\nExample: $\\begin{pmatrix}2&0\\\\0&3\\end{pmatrix}$ stretches $x$ by 2 and $y$ by 3, so areas grow by $6=\\det$.\n\nWatch out: A tiny determinant does not mean nearly singular. The $100\\times100$ matrix $0.1\\,I$ has $\\det=10^{-100}$, yet it is trivial to invert, so numerical code does not judge closeness to singular by $\\det A$. The singular values, later in this module, do that job.",
+      "searchQuery": "determinant definition ad minus bc area scaling zero singular",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-characteristic-polynomial-concept",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How do you find eigenvalues from the **characteristic polynomial** $\\det(A-\\lambda I)=0$, and what does it look like for a $2\\times2$ matrix?",
+      "body": "The eigenvalues are the roots of $\\det(A-\\lambda I)=0$, because $A\\mathbf{v}=\\lambda\\mathbf{v}$ with $\\mathbf{v}\\ne\\mathbf{0}$ needs $A-\\lambda I$ to be singular; for a $2\\times2$ matrix the equation is $\\lambda^2-(\\mathrm{tr}A)\\,\\lambda+\\det A=0$.\n\nThe left side, $\\det(A-\\lambda I)$, is the characteristic polynomial. The trace $\\mathrm{tr}A$ is the sum of the diagonal entries, $a+d$, so $\\lambda=\\dfrac{\\mathrm{tr}\\pm\\sqrt{\\mathrm{tr}^2-4\\det}}{2}$.\n\nThen, for each $\\lambda$, solve $(A-\\lambda I)\\mathbf{v}=\\mathbf{0}$ for the eigenvector.\n\nWatch out: A negative discriminant $\\mathrm{tr}^2-4\\det$ gives complex eigenvalues: a $90^\\circ$ rotation, for example, has no real eigenvector.",
+      "searchQuery": "characteristic polynomial det A minus lambda I eigenvalues 2x2 trace determinant",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-trace-det-theorem",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "How do the **trace** and **determinant** of an $n\\times n$ matrix relate to its eigenvalues?",
+      "body": "If $\\lambda_1,\\dots,\\lambda_n$ are the eigenvalues, counted with multiplicity (complex ones allowed), then $\\mathrm{tr}A=\\sum_i\\lambda_i$ and $\\det A=\\prod_i\\lambda_i$.\n\nExample: $A=\\begin{pmatrix}1&2\\\\3&2\\end{pmatrix}$ has trace 3 and determinant $2-6=-4$. Its eigenvalues 4 and $-1$ satisfy $4+(-1)=3$ and $4\\cdot(-1)=-4$.\n\nWhy it matters: These two identities check a hand computation in seconds. A zero eigenvalue makes the product zero, matching the fact that singular matrices have $\\det=0$.",
+      "searchQuery": "trace equals sum of eigenvalues determinant equals product of eigenvalues",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-spectral-theorem",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **spectral theorem** for real symmetric matrices.",
+      "body": "If $A$ is a real $n\\times n$ matrix with $A=A^T$ (symmetric), then all its eigenvalues are real, and there is an orthonormal basis of eigenvectors. In matrix form, $A=Q\\Lambda Q^T$ with $Q^TQ=I$ and $\\Lambda$ diagonal.\n\nThe columns of $Q$ are the eigenvectors and $\\Lambda$ holds the eigenvalues. Since $Q$ is orthonormal, its inverse is just $Q^T$.\n\nWhy it matters: Many matrices in ML are symmetric; for example, every $A^TA$ is, since $(A^TA)^T=A^TA$. Their behavior is fully described by real stretch factors along perpendicular directions.\n\nWatch out: The theorem needs symmetry. A non-symmetric matrix may have complex eigenvalues or non-orthogonal eigenvectors.",
+      "searchQuery": "spectral theorem real symmetric matrix real eigenvalues orthonormal eigenvectors",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-symmetric-orthogonal-eigvec-proof",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Why are eigenvectors of a symmetric matrix with **different** eigenvalues orthogonal? Give the proof idea.",
+      "body": "Move $A$ across the dot product using $A=A^T$: $\\lambda(\\mathbf{u}\\cdot\\mathbf{v})=(A\\mathbf{u})\\cdot\\mathbf{v}=\\mathbf{u}\\cdot(A\\mathbf{v})=\\mu(\\mathbf{u}\\cdot\\mathbf{v})$, so $\\mathbf{u}\\cdot\\mathbf{v}=0$.\n\nSteps, for $A\\mathbf{u}=\\lambda\\mathbf{u}$, $A\\mathbf{v}=\\mu\\mathbf{v}$, $\\lambda\\ne\\mu$:\n\n1. $(A\\mathbf{u})\\cdot\\mathbf{v}=\\lambda(\\mathbf{u}\\cdot\\mathbf{v})$.\n2. Since $A=A^T$, $(A\\mathbf{u})\\cdot\\mathbf{v}=\\mathbf{u}\\cdot(A\\mathbf{v})$.\n3. That equals $\\mu(\\mathbf{u}\\cdot\\mathbf{v})$.\n4. So $(\\lambda-\\mu)(\\mathbf{u}\\cdot\\mathbf{v})=0$, and $\\lambda\\ne\\mu$ forces $\\mathbf{u}\\cdot\\mathbf{v}=0$.\n\nWatch out: This covers distinct eigenvalues only. When an eigenvalue repeats, its eigenvectors (together with $\\mathbf{0}$) form a subspace in which you can pick orthonormal vectors; showing there are always enough of them is the harder part of the spectral theorem.",
+      "searchQuery": "symmetric matrix eigenvectors distinct eigenvalues orthogonal proof",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-diagonalization-formula",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "What does **diagonalization** $A=V\\Lambda V^{-1}$ say, and what does it give for $A^k$?",
+      "body": "The columns of $V$ are $n$ independent eigenvectors of $A$, and $\\Lambda$ is diagonal with the matching eigenvalues. Then $A^k=V\\Lambda^kV^{-1}$, where $\\Lambda^k$ just raises each diagonal entry to the power $k$.\n\nExample: $\\begin{pmatrix}2&1\\\\1&2\\end{pmatrix}^3=\\begin{pmatrix}14&13\\\\13&14\\end{pmatrix}$, which matches $\\tfrac12\\begin{pmatrix}3^3+1&3^3-1\\\\3^3-1&3^3+1\\end{pmatrix}$ from eigenvalues 3 and 1.\n\nWatch out: Not every matrix can be diagonalized. $\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}$ has only one independent eigenvector direction.",
+      "searchQuery": "diagonalization A equals V Lambda V inverse matrix power eigenvalues",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-power-iteration-concept",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is **power iteration**, and why does the largest eigenvalue magnitude decide whether repeated products $A^k\\mathbf{x}$ grow or shrink?",
+      "body": "Power iteration repeats $\\mathbf{x}\\leftarrow A\\mathbf{x}/\\|A\\mathbf{x}\\|$, turning $\\mathbf{x}$ toward the eigenvector with the largest $|\\lambda|$; that term dominates $A^k\\mathbf{x}$ like $|\\lambda_{\\max}|^k$, so the vector grows if $|\\lambda_{\\max}|>1$ and shrinks if $|\\lambda_{\\max}|<1$.\n\nWrite $\\mathbf{x}=c_1\\mathbf{v}_1+c_2\\mathbf{v}_2+\\dots$ in eigenvectors (assuming $A$ has a full set of them, as a symmetric matrix does). Then $A^k\\mathbf{x}=c_1\\lambda_1^k\\mathbf{v}_1+c_2\\lambda_2^k\\mathbf{v}_2+\\dots$, and the term with the biggest $|\\lambda|$ wins.\n\nThe error in direction shrinks by about $|\\lambda_2/\\lambda_1|$ per step, so it is fast when the top two eigenvalues are far apart in size. If $\\lambda_1<0$, the sign of $\\mathbf{x}$ flips every step, but its direction still settles.\n\nWatch out: It needs $c_1\\ne0$ (the start must have some component along $\\mathbf{v}_1$) and $|\\lambda_1|>|\\lambda_2|$.",
+      "searchQuery": "power iteration largest eigenvalue repeated matrix multiplication convergence",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-eigen-2x2-problem",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Find the eigenvalues and eigenvectors of $A=\\begin{pmatrix}5&2\\\\2&2\\end{pmatrix}$.",
+      "body": "$\\lambda=6$ with $\\mathbf{v}=(2,1)$, and $\\lambda=1$ with $\\mathbf{v}=(1,-2)$.\n\n$\\det(A-\\lambda I)=(5-\\lambda)(2-\\lambda)-4=\\lambda^2-7\\lambda+6=(\\lambda-6)(\\lambda-1)$. For $\\lambda=6$, $A-6I=\\begin{pmatrix}-1&2\\\\2&-4\\end{pmatrix}$, so $-v_1+2v_2=0$, giving $(2,1)$. For $\\lambda=1$, $A-I=\\begin{pmatrix}4&2\\\\2&1\\end{pmatrix}$, so $2v_1+v_2=0$, giving $(1,-2)$.\n\nCheck: trace $7=6+1$, determinant $10-4=6=6\\cdot1$. The eigenvectors are orthogonal: $(2,1)\\cdot(1,-2)=0$, as the spectral theorem promises for a symmetric matrix.",
+      "searchQuery": "eigenvalues eigenvectors of symmetric 2x2 matrix 5 2 2 2 worked example",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-eigen-nonsymmetric-problem",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Find the eigenvalues of $A=\\begin{pmatrix}4&1\\\\2&3\\end{pmatrix}$ and an eigenvector for the larger one.",
+      "body": "$\\lambda=5$ with $\\mathbf{v}=(1,1)$, and $\\lambda=2$.\n\nThe trace is 7 and the determinant is $12-2=10$, so $\\lambda^2-7\\lambda+10=(\\lambda-5)(\\lambda-2)=0$.\n\nFor $\\lambda=5$: $A-5I=\\begin{pmatrix}-1&1\\\\2&-2\\end{pmatrix}$, so $-v_1+v_2=0$ and $\\mathbf{v}=(1,1)$. Check: $A\\mathbf{v}=(5,5)$.\n\nWatch out: This matrix is not symmetric, and its eigenvectors $(1,1)$ and $(1,-2)$ are not orthogonal: $1-2=-1\\ne0$.",
+      "searchQuery": "eigenvalues of 4 1 2 3 matrix eigenvector trace determinant",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-eigen-check-problem",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A student says $\\begin{pmatrix}3&1\\\\1&3\\end{pmatrix}$ has eigenvalues 1 and 5. Use the trace and determinant to check, and give the correct values.",
+      "body": "Wrong: the correct eigenvalues are 2 and 4.\n\nThe trace is 6, and $1+5=6$ passes. The determinant is $9-1=8$, but $1\\cdot5=5$, so the claim fails.\n\nSolving $\\lambda^2-6\\lambda+8=0$ gives $\\lambda=2$ and $\\lambda=4$ (sum 6, product 8).\n\nTip: Use both checks. A wrong answer can pass one of them.",
+      "searchQuery": "check eigenvalues trace determinant 3 1 1 3 student mistake",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-power-iteration-decay-problem",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A symmetric matrix has eigenvalues 1 and 0.5 with orthonormal eigenvectors $\\mathbf{v}_1$, $\\mathbf{v}_2$. After 10 multiplications, by what factor has the $\\mathbf{v}_2$ component of $\\mathbf{x}=c_1\\mathbf{v}_1+c_2\\mathbf{v}_2$ shrunk relative to the $\\mathbf{v}_1$ component?",
+      "body": "By a factor of $2^{10}=1024$, to about $0.001$ of its relative size.\n\n$A^{10}\\mathbf{x}=c_1(1)^{10}\\mathbf{v}_1+c_2(0.5)^{10}\\mathbf{v}_2$. The ratio of the second weight to the first changes from $c_2/c_1$ to $(0.5)^{10}c_2/c_1=c_2/(1024\\,c_1)$.\n\nWhy it matters: If $c_1$ and $c_2$ start out comparable, after about 10 steps the direction matches $\\mathbf{v}_1$, the eigenvector of the largest eigenvalue, to roughly three digits. A ratio near 1 (say 0.99) would need hundreds of steps.",
+      "searchQuery": "power iteration convergence rate eigenvalue ratio 0.5 ten steps",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-eigh-code",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nA = np.array([[2., 1.], [1., 2.]])\nw, Q = np.linalg.eigh(A)\nprint(w, np.allclose(Q.T @ Q, np.eye(2)))\n```",
+      "body": "`[1. 3.] True`\n\n`eigh` is for symmetric matrices. It returns the real eigenvalues in ascending order and an orthonormal matrix $Q$ of eigenvectors, so $Q^TQ=I$ holds.\n\nTip: Use `eigh` rather than the general `eig` for symmetric matrices. It is faster, returns real results and guarantees orthonormal eigenvectors. `eig` does not promise any particular ordering.",
+      "searchQuery": "numpy linalg eigh symmetric eigenvalues ascending orthonormal",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "numpy",
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-power-iteration-code",
+      "unit": "eigenvalues-and-eigenvectors",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nA = np.array([[2., 1.], [1., 3.]])\nv = np.array([1., 0.])\nfor _ in range(20):\n    v = A @ v\n    v /= np.linalg.norm(v)\nprint(round(v @ A @ v, 3))\n```",
+      "body": "`3.618`\n\nThe loop is power iteration. For a unit eigenvector $\\mathbf{v}$, $\\mathbf{v}\\cdot A\\mathbf{v}=\\lambda\\mathbf{v}\\cdot\\mathbf{v}=\\lambda$, so the final line reads off the eigenvalue.\n\nThe trace is 5 and the determinant is 5, so $\\lambda=\\frac{5\\pm\\sqrt5}{2}$, and the larger is $\\approx3.618$. The ratio $|\\lambda_2/\\lambda_1|\\approx0.38$ makes 20 steps more than enough.\n\nWhy it matters: Power iteration needs only matrix–vector products, so it works even for matrices too big to decompose.",
+      "searchQuery": "numpy power iteration loop largest eigenvalue 3.618",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 6",
+        "MML, §4.1–4.4"
+      ],
+      "tags": [
+        "numpy",
+        "eigen"
+      ]
+    },
+    {
+      "id": "linear-svd-definition",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "State the **singular value decomposition (SVD)** of an $m\\times n$ real matrix $A$ and the shapes of its factors.",
+      "body": "$A=U\\Sigma V^T$ with $U$ of size $m\\times m$ and $V$ of size $n\\times n$ (both with orthonormal columns), and $\\Sigma$ of size $m\\times n$, zero except for the **singular values** $\\sigma_1\\ge\\sigma_2\\ge\\dots\\ge0$ on its diagonal. The columns of $U$ are the **left singular vectors** and the columns of $V$ the **right singular vectors**.\n\nThe \"thin\" form keeps only $p=\\min(m,n)$ columns: $U$ is $m\\times p$, $\\Sigma$ is $p\\times p$ and $V^T$ is $p\\times n$.\n\nKey idea: Every matrix, square or not, symmetric or not, has an SVD. The number of nonzero singular values equals the rank of $A$.",
+      "searchQuery": "singular value decomposition A equals U Sigma V transpose shapes singular values",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd"
+      ]
+    },
+    {
+      "id": "linear-low-rank-factorization-definition",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **rank-$k$ approximation** (low-rank approximation) $A_k$ of a matrix, and what is its **factorization** form?",
+      "body": "$A_k=U_k\\Sigma_kV_k^T$, built from the first $k$ singular values and vectors. It has rank at most $k$ and can be written as a product $A_k=BC$ with $B=U_k\\Sigma_k$ of size $m\\times k$ and $C=V_k^T$ of size $k\\times n$. That product is a **rank-$k$ factorization**.\n\nApplying $A_k$ to a vector as $B(C\\mathbf{x})$ never forms the big matrix: two small multiplications do the same job.\n\nExample: A $1000\\times1000$ weight matrix replaced by a $1000\\times50$ and a $50\\times1000$ matrix is a rank-50 factorization.",
+      "searchQuery": "low rank approximation rank k factorization B times C definition",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd",
+        "low-rank"
+      ]
+    },
+    {
+      "id": "linear-svd-rank-one-sum-concept",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How is the SVD a sum of **rank-1 pieces**, and why does truncating it make sense?",
+      "body": "$A=\\sum_{i=1}^{p}\\sigma_i\\,\\mathbf{u}_i\\mathbf{v}_i^T$: each term is a rank-1 matrix (a column times a row), scaled by $\\sigma_i$. The pieces are ordered from most important to least, since $\\sigma_1\\ge\\sigma_2\\ge\\dots$.\n\nDropping the pieces with small $\\sigma_i$ removes the least important parts of the matrix. Keeping the first $k$ gives $A_k$.\n\nWhy it matters: When singular values fall off quickly, a handful of pieces describe the matrix almost exactly.\n\nWatch out: This only helps if the values really do fall off. A matrix of independent random numbers has no small set of dominant singular values, so truncation loses a lot: for a random $512\\times512$ matrix, keeping rank 64 still leaves a relative Frobenius error $\\|A-A_k\\|_F/\\|A\\|_F$ of about 0.79.",
+      "searchQuery": "SVD sum of rank-one matrices sigma u v transpose truncation",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd",
+        "low-rank"
+      ]
+    },
+    {
+      "id": "linear-low-rank-saves-compute-concept",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why does replacing a dense layer's weight matrix $W$ ($m\\times n$) by a rank-$k$ factorization cut both memory and compute?",
+      "body": "$W\\mathbf{x}$ costs $mn$ MACs and $mn$ weights. The factored form $B(C\\mathbf{x})$ costs $kn+mk=k(m+n)$ MACs and the same number of stored weights, so memory and compute drop together when $k(m+n)<mn$.\n\nAssociativity is what allows $B(C\\mathbf{x})$ to be evaluated from the right: the length-$k$ vector $C\\mathbf{x}$ is small.\n\nWatch out: A dense matrix is usually not exactly low rank, so the factorization changes the function a little. The error is measured with norms, and the model is often fine-tuned (briefly retrained) afterward to win back accuracy.",
+      "searchQuery": "low rank factorization reduces MACs and memory dense layer k(m+n)",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd",
+        "low-rank",
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-eckart-young-theorem",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Eckart–Young theorem**.",
+      "body": "Among all matrices of rank at most $k$, the truncated SVD $A_k=\\sum_{i\\le k}\\sigma_i\\mathbf{u}_i\\mathbf{v}_i^T$ is closest to $A$, both in the 2-norm and in the Frobenius norm.\n\nThe errors are exact: $\\|A-A_k\\|_2=\\sigma_{k+1}$ (the 2-norm of a matrix is the largest factor by which it stretches a vector, which equals its largest singular value) and $\\|A-A_k\\|_F=\\sqrt{\\sigma_{k+1}^2+\\dots+\\sigma_p^2}$.\n\nWhy it matters: It makes truncation optimal, not just convenient, and it gives the error in advance from the singular values alone.\n\nWatch out: \"Best\" is in these norms. It does not guarantee the best accuracy of a network.",
+      "searchQuery": "Eckart-Young theorem best rank k approximation truncated SVD error",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd",
+        "low-rank"
+      ]
+    },
+    {
+      "id": "linear-svd-sigma-eigen-proof",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Why are the singular values of $A$ the square roots of the eigenvalues of $A^TA$? Give the proof idea.",
+      "body": "Substituting $A=U\\Sigma V^T$ turns $A^TA$ into an eigenvalue decomposition with eigenvalues $\\sigma_i^2$.\n\n1. $A^TA=(U\\Sigma V^T)^T(U\\Sigma V^T)=V\\Sigma^TU^TU\\Sigma V^T$.\n2. Since $U^TU=I$, this is $V(\\Sigma^T\\Sigma)V^T$.\n3. $\\Sigma^T\\Sigma$ is diagonal with entries $\\sigma_i^2$, and $V$ is orthonormal, so this is the spectral decomposition of the symmetric matrix $A^TA$.\n4. So the columns of $V$ are eigenvectors of $A^TA$, with eigenvalues $\\sigma_i^2\\ge0$.\n\nThis also gives a construction on paper: the spectral theorem applied to $A^TA$ gives $V$ and the $\\sigma_i$, and then $\\mathbf{u}_i=A\\mathbf{v}_i/\\sigma_i$ for each $\\sigma_i>0$. Numerical libraries avoid forming $A^TA$, because doing so loses accuracy in the small singular values.",
+      "searchQuery": "singular values square root eigenvalues A transpose A proof",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd"
+      ]
+    },
+    {
+      "id": "linear-lowrank-storage-formula",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "How many numbers does a rank-$k$ factorization of an $m\\times n$ matrix store, and when does it save memory?",
+      "body": "$k(m+n)$ numbers instead of $mn$. It saves memory exactly when $k<\\dfrac{mn}{m+n}$.\n\nThe factors are $B$ ($m\\times k$) and $C$ ($k\\times n$): $mk+kn=k(m+n)$. The same count gives the MACs of one matrix–vector product.\n\nExample: $m=n=100$: the break-even is $k<10{,}000/200=50$. At $k=50$ the factors hold exactly as many numbers as the original, so there is no saving.\n\nWatch out: For a square $n\\times n$ matrix, $k$ must be below $n/2$ to save anything. Choosing $k=n/2$ only breaks even.",
+      "searchQuery": "low rank storage k(m+n) versus mn break-even rank formula",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd",
+        "low-rank",
+        "memory"
+      ]
+    },
+    {
+      "id": "linear-energy-retained-formula",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "What is the **energy retained** by the best rank-$k$ approximation, in terms of the singular values?",
+      "body": "$\\dfrac{\\sum_{i\\le k}\\sigma_i^2}{\\sum_{i}\\sigma_i^2}$, which equals $\\dfrac{\\|A_k\\|_F^2}{\\|A\\|_F^2}=1-\\dfrac{\\|A-A_k\\|_F^2}{\\|A\\|_F^2}$.\n\nSince $\\|A\\|_F^2=\\sum_i\\sigma_i^2$, the energy is a fraction of the matrix's total squared size, and it rises toward 1 as $k$ grows.\n\nExample: For $\\sigma=(4,3,2,1)$, $k=2$ keeps $(16+9)/30\\approx83\\%$.\n\nTip: To pick $k$ for a target, add up $\\sigma_i^2$ from the top until the running total reaches the target fraction of the whole.",
+      "searchQuery": "energy retained singular values squared fraction choose rank k",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd",
+        "low-rank"
+      ]
+    },
+    {
+      "id": "linear-lowrank-512-numbers",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "A $512\\times512$ weight matrix is replaced by a rank-64 factorization. How many numbers are stored, what fraction of the original is that, and at what rank does it stop saving?",
+      "body": "$64\\cdot1024=65{,}536$ numbers, which is 25% of $262{,}144$; saving stops at $k=256$.\n\nOriginal: $512^2=262{,}144$. Factors: $k(m+n)=64\\cdot1024$. The break-even is $k=mn/(m+n)=262{,}144/1024=256$, half the matrix size.\n\nWhy it matters: Rank 64 gives a 4× reduction in both weight memory and MACs per input. How much accuracy that costs depends on how fast the singular values fall.",
+      "searchQuery": "512 by 512 rank 64 factorization storage 65536 break even 256",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd",
+        "low-rank",
+        "memory"
+      ]
+    },
+    {
+      "id": "linear-lowrank-max-k-numbers",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "For a $300\\times100$ matrix, what is the largest integer rank $k$ for which a rank-$k$ factorization stores strictly fewer numbers than the matrix?",
+      "body": "$k=74$.\n\nThe matrix holds $300\\cdot100=30{,}000$ numbers and each unit of rank costs $m+n=400$. The break-even is $30{,}000/400=75$, and $k=75$ stores exactly 30,000, so it saves nothing. The largest saving needs $k<75$, i.e. $k=74$ (29,600 numbers).\n\nWatch out: Rounding up or using $\\le$ is the usual slip. Compute whether the break-even is an integer before choosing.",
+      "searchQuery": "300 by 100 matrix largest rank storage savings k 74",
+      "answer": "74",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd",
+        "low-rank",
+        "memory"
+      ]
+    },
+    {
+      "id": "linear-lowrank-int8-macs-numbers",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "A $1024\\times1024$ int8 layer becomes a rank-32 factorization. What are the weight bytes and MACs per input vector, before and after?",
+      "body": "Before: 1,048,576 bytes (1 MiB) and 1,048,576 MACs. After: 65,536 bytes (64 KiB) and 65,536 MACs, a 16× reduction.\n\nBefore: $mn=1024^2=2^{20}$ weights at 1 byte each. After: $k(m+n)=32\\cdot2048=65{,}536$ weights, and one MAC per weight for each input vector.\n\nWhy it matters: 64 KiB fits in the flash of many small MCUs, while 1 MiB is more flash than many of them have. The intermediate vector $C\\mathbf{x}$ between the two factors is only 32 numbers long.",
+      "searchQuery": "rank 32 factorization 1024 by 1024 int8 bytes MACs 16x",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd",
+        "low-rank",
+        "memory",
+        "mac-count"
+      ]
+    },
+    {
+      "id": "linear-svd-pick-k-problem",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A weight matrix has singular values $(10,5,3,2,1)$. What is the smallest $k$ whose rank-$k$ approximation keeps at least 95% of the energy?",
+      "body": "$k=3$.\n\nThe squares are $100,25,9,4,1$, with total $139$. Cumulative energy: $k=1$: $100/139=71.9\\%$; $k=2$: $125/139=89.9\\%$; $k=3$: $134/139=96.4\\%$.\n\n$k=2$ falls short of 95% and $k=3$ reaches it.\n\nTip: Compare the discarded energy instead: at $k=3$ it is $5/139\\approx3.6\\%\\le5\\%$.",
+      "searchQuery": "choose rank k singular values 10 5 3 2 1 energy 95 percent",
+      "checkpoint": true,
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd",
+        "low-rank"
+      ]
+    },
+    {
+      "id": "linear-eckart-young-error-problem",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A matrix has singular values $(5,3,2,1)$. For its best rank-2 approximation $A_2$, what are $\\|A-A_2\\|_2$ and the relative Frobenius error $\\|A-A_2\\|_F/\\|A\\|_F$?",
+      "body": "$\\|A-A_2\\|_2=\\sigma_3=2$, and the relative Frobenius error is $\\sqrt{5/39}\\approx0.358$.\n\nBy Eckart–Young, the discarded singular values are $2$ and $1$. The Frobenius error is $\\sqrt{2^2+1^2}=\\sqrt5\\approx2.236$, and $\\|A\\|_F=\\sqrt{25+9+4+1}=\\sqrt{39}\\approx6.245$.\n\nThe ratio is $2.236/6.245\\approx0.358$. Note that the energy kept is $34/39\\approx87\\%$, but the relative error is about 36%: error scales with the square root of the lost energy.",
+      "searchQuery": "Eckart-Young error rank 2 singular values 5 3 2 1 relative Frobenius error",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "svd",
+        "low-rank"
+      ]
+    },
+    {
+      "id": "linear-svd-truncate-code",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nA = np.diag([4., 3., 2., 1.])\nU, s, Vt = np.linalg.svd(A)\nk = 2\nAk = (U[:, :k] * s[:k]) @ Vt[:k]\nprint(round(np.linalg.norm(A - Ak) / np.linalg.norm(A), 4))\n```",
+      "body": "`0.4082`\n\nThe singular values are $4,3,2,1$. Keeping two leaves out $2$ and $1$, so the relative Frobenius error is $\\sqrt{(4+1)/30}=\\sqrt{1/6}\\approx0.4082$. `np.linalg.norm` of a 2-D array is the Frobenius norm.\n\n`U[:, :k] * s[:k]` scales each kept column of $U$ by its singular value, which is $U_k\\Sigma_k$, and `Vt[:k]` is $V_k^T$.\n\nTip: This is the whole compression recipe: SVD, slice the first $k$ components, then report the relative error.",
+      "searchQuery": "numpy svd truncate rank 2 relative Frobenius error diag 4 3 2 1",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "numpy",
+        "svd",
+        "low-rank"
+      ]
+    },
+    {
+      "id": "linear-svd-shapes-code",
+      "unit": "svd-and-low-rank-approximation",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nA = np.ones((6, 4))\nU, s, Vt = np.linalg.svd(A, full_matrices=False)\nprint(U.shape, s.shape, Vt.shape)\n```",
+      "body": "`(6, 4) (4,) (4, 4)`\n\nWith `full_matrices=False` NumPy returns the thin SVD: $U$ is $6\\times4$ and $V^T$ is $4\\times4$, with $\\min(6,4)=4$ singular values. With the default `full_matrices=True`, $U$ would be $6\\times6$.\n\nWatch out: NumPy returns `s` as a 1-D vector of singular values, not the matrix $\\Sigma$, and it returns $V^T$, not $V$. To rebuild $A$ use `(U * s) @ Vt`.",
+      "searchQuery": "numpy linalg svd full_matrices false shapes U s Vt",
+      "refs": [
+        "Strang, ILA (6th ed.), ch. 7",
+        "MML, §4.5–4.6"
+      ],
+      "tags": [
+        "numpy",
+        "svd"
+      ]
+    },
+    {
+      "id": "linear-tensor-definition",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **tensor** in ML code, and how are its **shape**, **number of axes** and **dtype** used to find its size in bytes?",
+      "body": "An array with any number of axes (0 a scalar, 1 a vector, 2 a matrix, more for batches of images or sequences); its shape lists each axis's length and its dtype the element type, so bytes = (product of the shape) × (bytes per element).\n\nThe number of axes is the length of the shape, NumPy's `ndim`. The bytes per element come from the dtype, NumPy's `itemsize`.\n\nExample: A batch of 8 grayscale $28\\times28$ images as `float32` has shape `(8, 28, 28)`: 3 axes, $8\\cdot28\\cdot28=6{,}272$ elements, $25{,}088$ bytes.\n\nWatch out: The number of axes is also called the tensor's rank, which is a different thing from a matrix's rank.",
+      "searchQuery": "tensor definition shape number of axes dtype size in bytes",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "MML, §2.2"
+      ],
+      "tags": [
+        "tensors",
+        "memory"
+      ]
+    },
+    {
+      "id": "linear-strides-definition",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What are a tensor's **strides**, and how do they give the flat memory offset of element $(i_0,i_1,\\dots)$ in **row-major** (C) order?",
+      "body": "The stride of an axis is how many bytes you jump in memory to move one step along it. The offset is $\\sum_k i_k\\,s_k$. In row-major order the last axis has stride equal to the item size, and each earlier stride is the next stride times the next axis length.\n\nFor shape $(d_0,d_1,d_2)$ and item size $b$: $s_2=b$, $s_1=b\\,d_2$, $s_0=b\\,d_1d_2$.\n\nExample: For `float32` with shape $(3,4,5)$: strides $(80,20,4)$ bytes. Element $(2,1,3)$ is at $160+20+12=192$ bytes.\n\nTip: NumPy reports strides in bytes, `a.strides`. Divide by the item size to get strides in elements.",
+      "searchQuery": "tensor strides row-major offset formula bytes per axis step",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "MML, §2.2",
+        "NumPy documentation: ndarray.strides and the array interface"
+      ],
+      "tags": [
+        "tensors",
+        "memory"
+      ]
+    },
+    {
+      "id": "linear-einsum-definition",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What does `np.einsum` do, and how do you read the string `'bij,bjk->bik'`?",
+      "body": "`einsum` sums products of entries as directed by index letters, summing over every letter missing after `->`; so `'bij,bjk->bik'` multiplies, for each batch index `b`, the matrix `ij` by the matrix `jk`, summing over `j`: a **batched matrix multiply**.\n\nThe letters after `->` label the output axes. For shapes `(b,i,j)` and `(b,j,k)` the result equals `A @ B`.\n\nExample: `'ij,jk->ik'` is an ordinary matrix product, and `'ij,ij->'` sums all entries of the element-wise product.\n\nTip: With two inputs, every combination of all the distinct letters is one MAC, so MACs = product of their lengths.",
+      "searchQuery": "numpy einsum notation batched matrix multiply summed indices",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "MML, §2.2",
+        "NumPy documentation: numpy.einsum"
+      ],
+      "tags": [
+        "tensors",
+        "numpy"
+      ]
+    },
+    {
+      "id": "linear-transpose-view-concept",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why does `A.T` return a **view** that is not **contiguous**, and what does that mean for later operations?",
+      "body": "`A.T` copies nothing: it swaps the strides over the same memory, so its rows are no longer stored one after another (it is not C-contiguous); anything that needs a contiguous buffer must copy, and strided reads can waste cache lines.\n\nWalking along a row of `A.T` jumps through the original data. NumPy's `reshape` copies by itself when no strides can express the new shape, and code that hands the buffer to C should call `np.ascontiguousarray` first.\n\nWatch out: Because the view shares memory, writing into `A.T` changes `A`.\n\nWhy it matters: Reading a non-contiguous view jumps across memory, so every access may fall on a different cache line. Copying once, when the data will be reused many times, can pay for itself.",
+      "searchQuery": "numpy transpose view non-contiguous strides swapped no copy",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "MML, §2.2",
+        "NumPy documentation: ndarray.strides and the array interface"
+      ],
+      "tags": [
+        "tensors",
+        "numpy",
+        "memory"
+      ]
+    },
+    {
+      "id": "linear-nchw-nhwc-concept",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What do **NCHW** and **NHWC** mean, and which innermost loop then reads memory contiguously?",
+      "body": "NCHW stores each channel plane contiguously (innermost loop over $W$); NHWC stores the channels of a pixel together (innermost loop over $C$).\n\nBoth list a batch of images as $N$ (batch), $C$ (channels), $H$ (height), $W$ (width); the letters give the axis order, and the last letter is the fastest-changing in memory. In NCHW each channel's $H\\times W$ plane is contiguous, so an innermost loop over $W$ reads sequentially. In NHWC the $C$ values of one pixel sit side by side, so an innermost loop over $C$ reads sequentially.\n\nExample: For an int8 RGB image with $H=W=96$ and $C=3$, NCHW puts the three color values of one pixel $96\\cdot96=9{,}216$ bytes apart, while NHWC puts them 1 byte apart.\n\nWhy it matters: Code that combines all channels at one pixel (such as a weighted sum across channels) favors NHWC. Code that works on one channel plane at a time favors NCHW. Frameworks differ: PyTorch defaults to NCHW, while TensorFlow defaults to NHWC and TensorFlow Lite uses NHWC.",
+      "searchQuery": "NCHW versus NHWC memory layout contiguous channel last loop order",
+      "refs": [
+        "PyTorch tutorial: Channels Last Memory Format, https://pytorch.org/tutorials/intermediate/memory_format_tutorial.html",
+        "TensorFlow API: tf.nn.conv2d (data_format), https://www.tensorflow.org/api_docs/python/tf/nn/conv2d"
+      ],
+      "tags": [
+        "tensors",
+        "memory",
+        "layout"
+      ]
+    },
+    {
+      "id": "linear-tensor-rank-misconception",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it a mistake to say \"every matrix has rank 2, because it has 2 axes\"?",
+      "body": "The word rank means two different things: tensor rank (NumPy's `ndim`) is the **number of axes**, while matrix rank is the **number of independent columns**.\n\nEvery matrix has 2 axes, so its tensor rank is 2, but a $28\\times28$ matrix can have matrix rank anywhere from 0 to 28. A shape `(8, 28, 28)` tensor has 3 axes, and so tensor rank 3.\n\nExample: A $100\\times100$ matrix of all ones has 2 axes, yet its matrix rank is 1.\n\nTip: Say \"number of axes\" or \"ndim\" when you mean the tensor's rank to avoid confusion with the rank of a low-rank factorization.",
+      "searchQuery": "tensor rank number of axes versus matrix rank difference",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "MML, §2.2"
+      ],
+      "tags": [
+        "tensors",
+        "rank"
+      ]
+    },
+    {
+      "id": "linear-feature-map-bytes-numbers",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "How many bytes does one int8 camera image of shape $1\\times96\\times96\\times3$ (NHWC) occupy? (Number only.)",
+      "body": "27,648 bytes (27 KiB).\n\n$96\\cdot96\\cdot3=27{,}648$ elements at 1 byte each. Since $27{,}648/1024=27$ exactly, it is 27 KiB.\n\nWhy it matters: The same image as `float32` is 110,592 bytes, 108 KiB. Counting bytes like this decides whether an input and the first **feature maps** (the multi-channel tensors each layer outputs) fit in SRAM.",
+      "searchQuery": "96x96x3 int8 image bytes NHWC 27648",
+      "answer": "27648",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "MML, §2.2"
+      ],
+      "tags": [
+        "tensors",
+        "memory"
+      ]
+    },
+    {
+      "id": "linear-cache-line-numbers",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "On a Cortex-M7 (data cache lines of 32 bytes), how many `float32` and how many `int8` values fit in one line, and how many lines does a 27,648-byte contiguous tensor touch if it starts on a line boundary?",
+      "body": "8 `float32` values or 32 `int8` values per line; $27{,}648/32=864$ lines.\n\nA contiguous scan uses every byte of each line it fetches, so it needs only 864 line fills. A scan with a large stride may fetch a whole 32-byte line to use a single byte.\n\nWhy it matters: For stride-1 access in int8, one cache miss brings in 32 useful values, but a stride of 32 bytes or more brings in only 1 useful value per miss.\n\nWatch out: The line size is a property of the core: 32 bytes on Cortex-M7, and often 64 on application processors.",
+      "searchQuery": "Cortex-M7 cache line 32 bytes float32 int8 per line contiguous tensor",
+      "refs": [
+        "ST AN4839 (Cortex-M7 L1 cache on STM32F7 and STM32H7)",
+        "Arm CMSIS-Core, cachel1_armv7.h (__SCB_DCACHE_LINE_SIZE)"
+      ],
+      "tags": [
+        "tensors",
+        "memory",
+        "cache"
+      ]
+    },
+    {
+      "id": "linear-flat-offset-problem",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A `float32` tensor has shape $(2,3,4)$ in row-major order. What are the flat element index and the byte offset of the element at index $(1,2,3)$?",
+      "body": "Element index 23, byte offset 92.\n\nStrides in elements are $(12,4,1)$: $1\\cdot12+2\\cdot4+3\\cdot1=23$. At 4 bytes per element, $23\\cdot4=92$ bytes.\n\nCheck: This is the last element of the tensor, which has $2\\cdot3\\cdot4=24$ elements, so its index must be 23.\n\nTip: Row-major order is like counting in a mixed-radix number system, with the last index as the least significant digit.",
+      "searchQuery": "flat index offset shape 2 3 4 index 1 2 3 row-major float32 bytes",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "MML, §2.2",
+        "NumPy documentation: ndarray.strides and the array interface"
+      ],
+      "tags": [
+        "tensors",
+        "memory"
+      ]
+    },
+    {
+      "id": "linear-broadcast-shape-problem",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "What is the shape of the sum of an array of shape $(4,1,3)$ and an array of shape $(5,1)$ under NumPy broadcasting?",
+      "body": "$(4,5,3)$\n\nLine the shapes up from the right and pad the shorter one with 1s on the left: $(4,1,3)$ and $(1,5,1)$. Each pair of axis lengths must be equal or one of them must be 1, and the result takes the larger: $4$, $5$, $3$.\n\nWatch out: If any pair is unequal with neither equal to 1, such as 3 against 4, NumPy raises a shape mismatch error.\n\nTip: Broadcasting costs no extra memory for the smaller input, since it is read with stride 0 along the stretched axes.",
+      "searchQuery": "numpy broadcasting shape 4 1 3 plus 5 1 result",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "MML, §2.2"
+      ],
+      "tags": [
+        "tensors",
+        "numpy"
+      ]
+    },
+    {
+      "id": "linear-channel-distance-problem",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "An int8 feature map has $H=W=32$ and $C=16$ channels. How many bytes apart in memory are channel 0 and channel 1 at the same pixel in NCHW, and in NHWC?",
+      "body": "NCHW: 1,024 bytes. NHWC: 1 byte.\n\nIn NCHW the channel stride is $H\\cdot W\\cdot1=32\\cdot32=1{,}024$ bytes. In NHWC the channel axis is last, so its stride is the item size, 1 byte.\n\nWhy it matters: Summing the 16 channels of one pixel touches 16 places 1 KiB apart, spread across the whole 16 KiB tensor, in NCHW, but one 16-byte run in NHWC, which fits inside a single 32-byte Cortex-M7 cache line when aligned.",
+      "searchQuery": "NCHW NHWC channel stride bytes feature map 32 by 32 16 channels int8",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "PyTorch tutorial: Channels Last Memory Format, https://pytorch.org/tutorials/intermediate/memory_format_tutorial.html"
+      ],
+      "tags": [
+        "tensors",
+        "memory",
+        "layout"
+      ]
+    },
+    {
+      "id": "linear-strides-code",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport numpy as np\na = np.zeros((2, 3, 4), dtype=np.float32)\nprint(a.strides, a.T.strides)\n```",
+      "body": "`(48, 16, 4) (4, 16, 48)`\n\nThe strides are in bytes: $4\\cdot3\\cdot4=48$, $4\\cdot4=16$ and $4$. Transposing reverses the axes, so the strides reverse too, and `a.T` has shape $(4,3,2)$ over the same memory.\n\nKey idea: The transpose moved no data. Only the strides changed, which is why it costs nothing and also why the result is non-contiguous.",
+      "searchQuery": "numpy strides float32 shape 2 3 4 transpose strides",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "MML, §2.2",
+        "NumPy documentation: ndarray.strides and the array interface"
+      ],
+      "tags": [
+        "tensors",
+        "numpy",
+        "memory"
+      ]
+    },
+    {
+      "id": "linear-einsum-shape-code",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nA = np.ones((5, 2, 3))\nB = np.ones((5, 3, 4))\nC = np.einsum('bij,bjk->bik', A, B)\nprint(C.shape, C[0, 0, 0])\n```",
+      "body": "`(5, 2, 4) 3.0`\n\nFive independent products of a $2\\times3$ with a $3\\times4$ matrix give shape $(5,2,4)$. Each entry sums 3 products of 1 and 1, so it equals 3.0.\n\nThe cost is the product of the distinct letter lengths: $b\\cdot i\\cdot j\\cdot k=5\\cdot2\\cdot3\\cdot4=120$ MACs.\n\nTip: `A @ B` gives the same result here, since `@` treats leading axes as batch axes.",
+      "searchQuery": "numpy einsum batched matmul shape 5 2 3 times 5 3 4",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "MML, §2.2"
+      ],
+      "tags": [
+        "tensors",
+        "numpy"
+      ]
+    },
+    {
+      "id": "linear-contiguous-code",
+      "unit": "tensors-and-memory-layouts",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nx = np.arange(6, dtype=np.int32).reshape(2, 3)\ny = x.T\nprint(y.flags['C_CONTIGUOUS'], y.strides, np.ascontiguousarray(y).strides)\n```",
+      "body": "`False (4, 12) (8, 4)`\n\n`x` has shape $(2,3)$ and 4-byte items, so its strides are $(12,4)$. The transpose `y` has shape $(3,2)$ and strides $(4,12)$, which is not row-major, so it is not C-contiguous.\n\n`np.ascontiguousarray(y)` copies the data into row-major order with shape $(3,2)$. Its strides are $(2\\cdot4,4)=(8,4)$.\n\nWatch out: The copy allocates a new buffer the size of the array. On a microcontroller with little SRAM, avoid a hidden transpose copy by storing or indexing the data in the layout the compute routine expects.",
+      "searchQuery": "numpy ascontiguousarray transpose C_CONTIGUOUS strides int32",
+      "refs": [
+        "D2L v1.0, §2.1",
+        "MML, §2.2",
+        "NumPy documentation: ndarray.strides and the array interface"
+      ],
+      "tags": [
+        "tensors",
+        "numpy",
+        "memory"
+      ]
+    }
+  ]
+}

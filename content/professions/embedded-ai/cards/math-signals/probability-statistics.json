@@ -1,0 +1,1493 @@
+{
+  "profession": "embedded-ai",
+  "module": "probability-statistics",
+  "tier": 3,
+  "cards": [
+    {
+      "id": "prob-sample-space",
+      "unit": "probability-basics",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **sample space** of a random experiment, and what symbol do we use for it?",
+      "body": "The set $\\Omega$ of all possible outcomes of the experiment, where exactly one outcome happens each time.\n\nExample: Reading one sensor that reports a 2-bit code gives $\\Omega = \\{00, 01, 10, 11\\}$. Rolling one die gives $\\Omega = \\{1, 2, 3, 4, 5, 6\\}$.\n\nWhy: Probability only makes sense once you have listed everything that could happen. The outcomes must be exhaustive (nothing missing) and mutually exclusive (two can't both happen). One experiment can have more than one valid $\\Omega$, depending on what you record: two dice give 36 ordered pairs, or 11 possible sums.\n\nTip: Write $\\Omega$ down first. Most counting mistakes come from a sample space that quietly leaves something out.",
+      "searchQuery": "sample space omega definition probability",
+      "tags": [
+        "probability"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 1–2",
+        "MML §6.1"
+      ]
+    },
+    {
+      "id": "prob-event-set-operations",
+      "unit": "probability-basics",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is an **event**, and what do $A \\cup B$, $A \\cap B$ and $A^c$ mean for events $A$ and $B$?",
+      "body": "An event is a subset of the sample space; $A \\cup B$ means \"A or B (or both)\", $A \\cap B$ means \"both A and B\", and $A^c$ means \"not A\".\n\nThe event \"occurs\" when the outcome that actually happens is one of the outcomes in the subset. Example: for one die, $A = \\{2, 4, 6\\}$ is the event \"even\", and $A^c = \\{1, 3, 5\\}$.\n\nKey idea: Two events are **disjoint** (mutually exclusive) when $A \\cap B$ is empty, meaning they can't both happen.\n\nWatch out: Everyday \"or\" often means \"one or the other but not both\". In probability, $A \\cup B$ always includes the case where both happen.",
+      "searchQuery": "event subset sample space union intersection complement",
+      "tags": [
+        "probability"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 1–2",
+        "MML §6.1"
+      ]
+    },
+    {
+      "id": "prob-conditional-probability",
+      "unit": "probability-basics",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "Define the **conditional probability** $P(A \\mid B)$ of $A$ given $B$, and say when it is defined.",
+      "body": "$P(A \\mid B) = \\dfrac{P(A \\cap B)}{P(B)}$, defined only when $P(B) > 0$.\n\nIt is the probability of $A$ after you restrict attention to the outcomes where $B$ happened, so $B$ becomes the new sample space and the denominator rescales it to total 1.\n\nExample: Roll one die and learn that it shows an even number, $B = \\{2, 4, 6\\}$. The chance it shows 6 is now $P(\\{6\\})/P(B) = \\tfrac{1/6}{1/2} = \\tfrac13$, up from $\\tfrac16$.\n\nWatch out: $P(A \\mid B)$ and $P(B \\mid A)$ are in general different numbers: here $P(\\text{six} \\mid \\text{even}) = \\tfrac13$, but $P(\\text{even} \\mid \\text{six}) = 1$. Mixing them up is one of the most common errors in probability, and the next unit (Bayes' rule) is about it.",
+      "searchQuery": "conditional probability definition P(A|B) formula",
+      "tags": [
+        "probability"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 1–2",
+        "MML §6.1"
+      ]
+    },
+    {
+      "id": "prob-axioms",
+      "unit": "probability-basics",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "State the three **probability axioms**, and use them to get $P(A^c)$ and $P(A \\cup B)$.",
+      "body": "Every probability is at least 0; $P(\\Omega) = 1$; and for disjoint events $A_1, A_2, \\ldots$ the probability of their union is the sum of their probabilities. From these: $P(A^c) = 1 - P(A)$ and $P(A \\cup B) = P(A) + P(B) - P(A \\cap B)$.\n\nWhy: $A$ and $A^c$ are disjoint and together make all of $\\Omega$, so $P(A) + P(A^c) = P(\\Omega) = 1$. For the union, adding $P(A) + P(B)$ counts the overlap $A \\cap B$ twice, so you subtract it once.\n\nExample: If a fault flag has $P(A) = 0.3$, then it is clear with probability $0.7$.\n\nWatch out: Without the subtraction, $P(A) + P(B)$ can exceed 1. The plain sum is right only when $P(A \\cap B) = 0$, for example when $A$ and $B$ are disjoint.",
+      "searchQuery": "probability axioms complement rule inclusion exclusion",
+      "tags": [
+        "probability"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 1–2",
+        "MML §6.1"
+      ]
+    },
+    {
+      "id": "prob-independence",
+      "unit": "probability-basics",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "When are two events $A$ and $B$ **independent**, and what does that say about $P(A \\mid B)$?",
+      "body": "They are independent when $P(A \\cap B) = P(A)\\,P(B)$; equivalently, when $P(B) > 0$, $P(A \\mid B) = P(A)$.\n\nIn words: learning that $B$ happened doesn't change the probability of $A$. Separate fair coin flips are independent; two readings from the same drifting sensor usually are not.\n\nWhy: Put the product formula into the definition of conditional probability: $P(A \\mid B) = P(A)P(B)/P(B) = P(A)$.\n\nWatch out: Independence is a statement about probabilities, not about causes. Always test it with the product formula instead of trusting your intuition (a later problem in this unit has a surprising answer).",
+      "searchQuery": "independent events definition product P(A and B)",
+      "tags": [
+        "probability"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 1–2",
+        "MML §6.1"
+      ]
+    },
+    {
+      "id": "prob-combinations-example",
+      "unit": "probability-basics",
+      "kind": "example",
+      "difficulty": 3,
+      "title": "A board has 8 sensors and you power on any 3 of them (order doesn't matter). How many different sets of 3 are possible?",
+      "body": "56\n\nThe number of ways to pick $k$ items from $n$ without caring about order is the **combinations** count $\\binom{n}{k} = \\dfrac{n!}{k!\\,(n-k)!}$, where $n! = n \\cdot (n-1) \\cdots 2 \\cdot 1$ (read \"n factorial\").\n\nExample: $\\binom{8}{3} = \\dfrac{8 \\cdot 7 \\cdot 6}{3 \\cdot 2 \\cdot 1} = 56$.\n\nWhy: Choosing in order gives $8 \\cdot 7 \\cdot 6 = 336$ lists (each pick multiplies the options). Each set of 3 appears as $3! = 6$ different orderings, so divide: $336/6 = 56$.",
+      "searchQuery": "combinations n choose k formula counting",
+      "answer": "56",
+      "tags": [
+        "counting"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 1–2",
+        "MML §6.1"
+      ]
+    },
+    {
+      "id": "prob-disjoint-not-independent",
+      "unit": "probability-basics",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is it false that two events that can't happen together (disjoint events) must be independent?",
+      "body": "If $A$ and $B$ are disjoint and both have positive probability, they are dependent: $P(A \\cap B) = 0$, but $P(A)P(B) > 0$.\n\nKnowing $B$ happened tells you for certain that $A$ did not, which is as strong a dependence as there is.\n\nExample: One die roll. $A$ = \"shows 1\" and $B$ = \"shows 2\" are disjoint, with $P(A \\cap B) = 0 \\ne \\tfrac16 \\cdot \\tfrac16$.\n\nKey idea: Disjoint says the events can't overlap. Independent says one event carries no information about the other. They are nearly opposite ideas.",
+      "searchQuery": "disjoint vs independent events difference",
+      "tags": [
+        "probability"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 1–2",
+        "MML §6.1"
+      ]
+    },
+    {
+      "id": "prob-union-problem",
+      "unit": "probability-basics",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A node raises fault flag $A$ with probability $0.3$ and fault flag $B$ with probability $0.5$ in a given hour. Both flags rise together with probability $0.1$. What is the probability that at least one flag rises? Give a decimal.",
+      "body": "0.7\n\nAt least one flag means the event $A \\cup B$, so use $P(A \\cup B) = P(A) + P(B) - P(A \\cap B)$.\n\nExample: $0.3 + 0.5 - 0.1 = 0.7$.\n\nWatch out: Adding $0.3 + 0.5 = 0.8$ counts the hours where both flags rise twice. A quick check: the answer can never be less than the larger single probability ($0.5$) or more than 1.",
+      "searchQuery": "inclusion exclusion probability union problem",
+      "answer": "0.7",
+      "acceptedAnswers": [
+        "7/10"
+      ],
+      "tags": [
+        "probability"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 1–2",
+        "MML §6.1"
+      ]
+    },
+    {
+      "id": "prob-conditional-problem",
+      "unit": "probability-basics",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Of 200 audio clips, 40 contain a knock, 50 are noisy, and 20 are both knocking and noisy. Pick one clip at random. What is the probability it contains a knock given that it is noisy? Give a decimal.",
+      "body": "0.4\n\nRestrict to the noisy clips: $P(\\text{knock} \\mid \\text{noisy}) = \\dfrac{P(\\text{knock} \\cap \\text{noisy})}{P(\\text{noisy})} = \\dfrac{20/200}{50/200} = \\dfrac{20}{50} = 0.4$.\n\nWhy: The 200 cancels, so with equally likely clips you can simply count inside the condition: 20 of the 50 noisy clips.\n\nWatch out: The reverse question, the chance of noise given a knock, is $20/40 = 0.5$, and the chance of a knock with no condition is only $40/200 = 0.2$. Each uses a different denominator.",
+      "searchQuery": "conditional probability counting table problem",
+      "answer": "0.4",
+      "acceptedAnswers": [
+        "2/5",
+        "40%"
+      ],
+      "tags": [
+        "probability"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 1–2",
+        "MML §6.1"
+      ]
+    },
+    {
+      "id": "prob-independence-dice-problem",
+      "unit": "probability-basics",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Roll two fair dice. Let $A$ = “the first die is even” and $B$ = “the sum is 7”. Are $A$ and $B$ independent?",
+      "body": "Yes: $P(A \\cap B) = \\tfrac{1}{12} = P(A)\\,P(B)$.\n\nThere are 36 equally likely outcomes. $P(A) = 18/36 = \\tfrac12$. The sum is 7 for 6 outcomes, so $P(B) = \\tfrac16$. Both happen for $(2,5), (4,3), (6,1)$, which is $3/36 = \\tfrac{1}{12}$.\n\nCheck: $\\tfrac12 \\cdot \\tfrac16 = \\tfrac{1}{12}$. ✓\n\nKey idea: Whatever the first die shows, exactly one value of the second die makes the sum 7, so knowing the first die tells you nothing about $B$.\n\nWatch out: The two events look linked (both involve the first die), yet the product test says they are independent. Trust the test, not the story.",
+      "searchQuery": "independence test two dice sum 7 even",
+      "tags": [
+        "probability"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 1–2",
+        "MML §6.1"
+      ]
+    },
+    {
+      "id": "prob-pick-two-problem",
+      "unit": "probability-basics",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A node has 10 sensors and each hour powers on 2 of them, chosen uniformly at random from all possible pairs. What is the probability that sensor #1 is one of the two chosen?",
+      "body": "$\\tfrac15$ (that is, $0.2$)\n\nCount favorable pairs over all pairs. All pairs: $\\binom{10}{2} = 45$. Pairs containing sensor #1: choose its partner from the other 9, so $9$ pairs.\n\nProbability: $9/45 = 1/5$.\n\nCheck: Think per sensor instead. The 2 chosen slots are spread over 10 sensors with no favorites, so any one sensor has chance $2/10 = 1/5$. Two methods agreeing is a good sign.",
+      "searchQuery": "probability sensor chosen random pair combinations",
+      "tags": [
+        "counting"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 1–2",
+        "MML §6.1"
+      ]
+    },
+    {
+      "id": "bayes-prior-posterior",
+      "unit": "bayes-rule",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "In Bayesian reasoning, what do the words **prior** and **posterior** mean?",
+      "body": "The prior is your probability for a hypothesis before seeing the evidence; the posterior is the updated probability after you have seen it.\n\nExample: Hypothesis $H$ = \"a wake word was spoken in this 1-second window\". Before listening, $P(H)$ might be $0.01$ (the prior). After the detector fires, $P(H \\mid \\text{fire})$ is the posterior.\n\nKey idea: Evidence doesn't replace the prior; it reweights it. A hypothesis that was very unlikely to begin with needs strong evidence to become likely.\n\nTip: The posterior of one update becomes the prior for the next piece of evidence.",
+      "searchQuery": "prior posterior meaning bayesian update",
+      "tags": [
+        "bayes"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 2",
+        "MML §6.3"
+      ]
+    },
+    {
+      "id": "bayes-likelihood-hit-rate",
+      "unit": "bayes-rule",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **likelihood** of the evidence under a hypothesis, and how does it differ from the posterior?",
+      "body": "The likelihood is $P(\\text{evidence} \\mid H)$: how probable the observed evidence is if the hypothesis is true. The posterior $P(H \\mid \\text{evidence})$ runs the other way.\n\nExample: For a wake-word detector, $P(\\text{fire} \\mid \\text{word spoken})$ is a likelihood; it is called the detector's **hit rate**. It is a property of the detector, measured on recordings where you know the answer.\n\nThe posterior is what you actually want when the detector fires: how likely is it that the word really was spoken?\n\nWatch out: Likelihoods over the different outcomes of the evidence add up to 1, but likelihoods across different hypotheses need not. A likelihood is not a probability of the hypothesis.",
+      "searchQuery": "likelihood vs posterior hit rate definition",
+      "tags": [
+        "bayes"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 2",
+        "MML §6.3"
+      ]
+    },
+    {
+      "id": "bayes-total-probability",
+      "unit": "bayes-rule",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "State the **law of total probability** for events $A_1, \\dots, A_k$ that split the sample space into disjoint pieces covering all of it.",
+      "body": "$P(B) = \\sum_{i=1}^{k} P(B \\mid A_i)\\,P(A_i)$\n\nThe symbol $\\sum$ means \"add up the terms for $i = 1, 2, \\dots, k$\". The $A_i$ must be disjoint and together cover $\\Omega$ (a partition), and each needs $P(A_i) > 0$ so that $P(B \\mid A_i)$ is defined.\n\nWhy: $B$ is cut into the pieces $B \\cap A_i$ that don't overlap, and $P(B \\cap A_i) = P(B \\mid A_i)P(A_i)$. Adding the pieces gives $P(B)$.\n\nExample: With two pieces, \"word spoken\" and \"no word\": $P(\\text{fire}) = P(\\text{fire} \\mid \\text{word})P(\\text{word}) + P(\\text{fire} \\mid \\text{no word})P(\\text{no word})$.\n\nTip: In Bayes' rule this sum is the denominator: it is the total chance of seeing the evidence at all.",
+      "searchQuery": "law of total probability formula partition",
+      "tags": [
+        "bayes"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 2",
+        "MML §6.3"
+      ]
+    },
+    {
+      "id": "bayes-rule-theorem",
+      "unit": "bayes-rule",
+      "kind": "theorem",
+      "difficulty": 3,
+      "title": "State **Bayes' rule** for a hypothesis $H$ and evidence $E$, naming each factor.",
+      "body": "$P(H \\mid E) = \\dfrac{P(E \\mid H)\\,P(H)}{P(E)}$, that is, posterior = likelihood × prior ÷ evidence probability, whenever $P(E) > 0$.\n\nWhy: Write $P(H \\cap E)$ two ways, as $P(H \\mid E)P(E)$ and as $P(E \\mid H)P(H)$, then divide by $P(E)$. Nothing more is needed.\n\nWhy it matters: You can measure likelihoods by testing a detector on labeled data, but the posterior is what you need at run time. Bayes' rule converts one into the other.\n\nTip: Compute $P(E)$ with the law of total probability: $P(E) = P(E \\mid H)P(H) + P(E \\mid H^c)P(H^c)$.",
+      "searchQuery": "bayes rule statement posterior likelihood prior evidence",
+      "tags": [
+        "bayes"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 2",
+        "MML §6.3"
+      ]
+    },
+    {
+      "id": "bayes-false-alarm-rate",
+      "unit": "bayes-rule",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "For a detector run on fixed-length windows, what is its **false-alarm rate**?",
+      "body": "The probability that it fires on a window where the event of interest is absent: $P(\\text{fire} \\mid \\text{no event})$.\n\nExample: A wake-word detector with a false-alarm rate of $0.02$ fires on 2% of the windows that contain no wake word.\n\nWatch out: This is a probability per window, not per hour. Many datasheets quote false alarms per hour, which depends on how many windows per hour you process. Convert before plugging into Bayes' rule.\n\nKey idea: Hit rate and false-alarm rate together describe a detector. Both are conditioned on the truth, so neither is the probability that an alarm is real.",
+      "searchQuery": "false alarm rate definition detector per window",
+      "tags": [
+        "bayes"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 2",
+        "MML §6.3"
+      ]
+    },
+    {
+      "id": "bayes-wake-word-posterior",
+      "unit": "bayes-rule",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A wake-word detector has hit rate $0.95$ and false-alarm rate $0.02$ per window. The word is actually spoken in 1% of windows. When it fires, what is the probability the word was really spoken? Round to 3 decimals.",
+      "body": "$\\approx 0.324$\n\nLet $H$ = word spoken, $E$ = detector fires. Evidence probability: $P(E) = 0.95 \\cdot 0.01 + 0.02 \\cdot 0.99 = 0.0095 + 0.0198 = 0.0293$.\n\nPosterior: $P(H \\mid E) = \\dfrac{0.0095}{0.0293} \\approx 0.324$.\n\nKey idea: Only about one alarm in three is real, even though the detector catches 95% of real words. There are 99 non-word windows for every word window, so the small false-alarm rate still produces more false alarms ($0.0198$) than real hits ($0.0095$).",
+      "searchQuery": "bayes wake word detector posterior probability example",
+      "checkpoint": true,
+      "tags": [
+        "bayes",
+        "base-rate"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 2",
+        "MML §6.3"
+      ]
+    },
+    {
+      "id": "bayes-base-rate-fallacy",
+      "unit": "bayes-rule",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it false that a detector that is right 99% of the time must be right on about 99% of its alarms (the **base-rate fallacy**)?",
+      "body": "The share of alarms that are real also depends on how rare the event is; for a rare event, most alarms from even a very accurate detector can be false.\n\nExample: Take a self-test that flags 99% of faulty devices and wrongly flags 1% of good ones. If 1 device in 1,000 is faulty, then per 100,000 devices: 99 faulty ones are caught, but about 999 good ones are flagged too. Only $99/1098 \\approx 9\\%$ of flagged devices are faulty.\n\nWhy: \"99% right\" describes $P(\\text{flag} \\mid \\text{state})$. What you need, $P(\\text{state} \\mid \\text{flag})$, mixes in the **base rate** (prior), and ignoring it is the base-rate fallacy.\n\nTip: False alarms outnumber real hits whenever false-alarm rate × (1 − prior) exceeds hit rate × prior. For a rare event that happens as soon as the false-alarm rate is above roughly the base rate. Cut the false-alarm rate or add a second check.",
+      "searchQuery": "base rate fallacy rare event accurate detector false alarms",
+      "tags": [
+        "base-rate"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 2",
+        "MML §6.3"
+      ]
+    },
+    {
+      "id": "bayes-faulty-device-problem",
+      "unit": "bayes-rule",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Two devices in 100 leave the line with a faulty sensor. A self-test flags 90% of faulty devices and 5% of good ones. A device is flagged. What is the probability it is faulty? Round to 3 decimals.",
+      "body": "$\\approx 0.269$\n\n$P(\\text{flag}) = 0.90 \\cdot 0.02 + 0.05 \\cdot 0.98 = 0.018 + 0.049 = 0.067$.\n\n$P(\\text{faulty} \\mid \\text{flag}) = 0.018 / 0.067 \\approx 0.2687$.\n\nWhy it matters: A flagged device is faulty only about 27% of the time, because good devices outnumber faulty ones 49 to 1. A sensible production line re-tests flagged devices instead of scrapping them.\n\nTip: Natural frequencies make this easy: out of 1,000 devices, 18 faulty ones are flagged versus 49 good ones, and $18/67 \\approx 0.27$.",
+      "searchQuery": "bayes rule faulty device self test posterior",
+      "tags": [
+        "bayes",
+        "base-rate"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 2",
+        "MML §6.3"
+      ]
+    },
+    {
+      "id": "bayes-silent-detector-problem",
+      "unit": "bayes-rule",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Use the wake-word detector again: hit rate $0.95$, false-alarm rate $0.02$, prior $P(\\text{word}) = 0.01$. The detector stays silent on a window. What is the probability that the word was spoken anyway? Give it to 3 significant figures.",
+      "body": "$\\approx 5.15 \\times 10^{-4}$, about 0.05%\n\nA silent window has $P(\\text{silent} \\mid \\text{word}) = 1 - 0.95 = 0.05$ and $P(\\text{silent} \\mid \\text{no word}) = 1 - 0.02 = 0.98$.\n\n$P(\\text{silent}) = 0.05 \\cdot 0.01 + 0.98 \\cdot 0.99 = 0.0005 + 0.9702 = 0.9707$.\n\n$P(\\text{word} \\mid \\text{silent}) = 0.0005/0.9707 \\approx 0.000515$.\n\nKey idea: Silence is evidence too. It pushes the probability from $0.01$ down to about $0.0005$, a twentyfold drop, because a silent window is 20 times less likely if the word was spoken ($0.05$ versus $0.98$ per window, roughly).",
+      "searchQuery": "bayes negative evidence missed detection probability",
+      "tags": [
+        "bayes"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 2",
+        "MML §6.3"
+      ]
+    },
+    {
+      "id": "bayes-supplier-problem",
+      "unit": "bayes-rule",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Three suppliers provide 50%, 30% and 20% of your accelerometer chips, with defect rates 1%, 2% and 5%. A random chip is defective. What is the probability it came from the third supplier? Round to 3 decimals.",
+      "body": "$\\approx 0.476$\n\nTotal probability of a defect: $0.5 \\cdot 0.01 + 0.3 \\cdot 0.02 + 0.2 \\cdot 0.05 = 0.005 + 0.006 + 0.010 = 0.021$.\n\nSupplier 3 and defective: $0.2 \\cdot 0.05 = 0.010$.\n\n$P(\\text{supplier 3} \\mid \\text{defective}) = 0.010/0.021 \\approx 0.476$.\n\nKey idea: Supplier 3 provides only 20% of chips but accounts for nearly half of the defects, because its defect rate is much higher. The prior says 20%; the evidence lifts it to 48%.",
+      "searchQuery": "bayes theorem three suppliers defect rate posterior",
+      "tags": [
+        "bayes"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 2",
+        "MML §6.3"
+      ]
+    },
+    {
+      "id": "bayes-sequential-update-code",
+      "unit": "bayes-rule",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A detector has hit rate 0.95 and false-alarm rate 0.02, and the prior that the wake word was spoken is 0.01. What does this print? (Each pass adds one more detector firing about the same utterance, and the posterior becomes the next prior. Assume the firings are independent given whether the word was spoken.)\n\n```python\np, hit, fa = 0.01, 0.95, 0.02\nfor _ in range(3):\n    p = hit * p / (hit * p + fa * (1 - p))\n    print(round(p, 4))\n```",
+      "body": "`0.3242`, `0.958`, `0.9991` on three lines.\n\nEach pass is one application of Bayes' rule: the numerator is likelihood × prior, the denominator is the total probability of the evidence, and the result is stored back in `p`, so it acts as the prior for the next pass.\n\nKey idea: Three independent confirmations take a 1% prior to 99.9%. Evidence from independent sources multiplies, so it adds up fast.\n\nWatch out: This works only if the firings are independent given the truth. Three consecutive windows of one spoken word are strongly correlated, and even separate microphones or detectors tend to make the same mistakes (a phrase that sounds like the wake word fools them all), so in practice confidence grows more slowly than this.",
+      "searchQuery": "python bayes sequential update posterior loop",
+      "tags": [
+        "bayes"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 2",
+        "MML §6.3"
+      ]
+    },
+    {
+      "id": "rv-random-variable",
+      "unit": "random-variables-and-distributions",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **random variable**, and what is the difference between a discrete and a continuous one?",
+      "body": "A random variable is a number whose value is determined by the outcome of a random experiment, written $X$. It is discrete if it takes countably many separate values (like 0, 1, 2, …) and continuous if it can take any value in an interval.\n\nExample: The number of packets lost in a second is discrete. The voltage on an ADC pin before conversion is continuous.\n\nKey idea: The random variable is the number; the experiment is the source of the randomness. We write $P(X = 3)$ for \"the probability that the number comes out 3\".\n\nWatch out: An ADC output code is discrete (it has a finite set of values), even though the voltage it measures is continuous.",
+      "searchQuery": "random variable definition discrete continuous",
+      "tags": [
+        "distributions"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-pmf",
+      "unit": "random-variables-and-distributions",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **probability mass function (PMF)** of a discrete random variable $X$, and what two rules must it obey?",
+      "body": "The PMF is $p(x) = P(X = x)$, the probability of each possible value. It obeys $p(x) \\ge 0$ and $\\sum_x p(x) = 1$.\n\nExample: A fair die has $p(x) = 1/6$ for $x = 1, \\dots, 6$. The probability of an event is the sum of the PMF over its values: $P(X \\text{ even}) = p(2) + p(4) + p(6) = \\tfrac12$.\n\nWhy: The values are all the outcomes (exhaustive and disjoint), so the probabilities must total 1, by the axioms.\n\nTip: Plot a PMF as a bar chart; the bar heights are probabilities and sum to 1.",
+      "searchQuery": "probability mass function definition pmf",
+      "tags": [
+        "distributions"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-pdf",
+      "unit": "random-variables-and-distributions",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **probability density function (PDF)** $f(x)$ of a continuous random variable, and why is $P(X = x) = 0$ for every single value?",
+      "body": "The PDF is a curve with $f(x) \\ge 0$ and total area 1 beneath it, where $P(a \\le X \\le b)$ is the area under the curve between $a$ and $b$; a single point has zero width, so zero area.\n\nExample: A voltage reading uniform between 0 and 2 V has a flat PDF of height $0.5$. The area between 0.5 V and 1.5 V is $1 \\times 0.5 = 0.5$.\n\nWatch out: A density is not a probability. It can exceed 1: a uniform on $[0, 0.1]$ has height 10, still with area 1. Only areas are probabilities.\n\nKey idea: Density is probability per unit of $x$. Multiply by a small width to get the probability of landing in that sliver.",
+      "searchQuery": "probability density function pdf area under curve definition",
+      "tags": [
+        "distributions"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-cdf",
+      "unit": "random-variables-and-distributions",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **cumulative distribution function (CDF)** $F(x)$, and how do you get $P(a < X \\le b)$ from it?",
+      "body": "$F(x) = P(X \\le x)$; and $P(a < X \\le b) = F(b) - F(a)$.\n\nThe CDF works for discrete and continuous variables alike. It starts at 0 on the far left, never decreases, and ends at 1 on the far right. For a continuous variable it is the area under the PDF up to $x$.\n\nExample: For a fair die, $F(4) = 4/6$ and $F(2) = 2/6$, so $P(2 < X \\le 4) = 2/6$ (the values 3 and 4).\n\nTip: \"At most $x$\" and \"no more than $x$\" are CDF lookups, $F(x)$, and \"more than $x$\" is $1 - F(x)$. Mind the boundary for discrete variables: \"below 4\" on a die means $X \\le 3$, so it is $F(3) = 3/6$, not $F(4)$.",
+      "searchQuery": "cumulative distribution function cdf definition",
+      "tags": [
+        "distributions"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-uniform",
+      "unit": "random-variables-and-distributions",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What is the **uniform** distribution on $[a, b]$, and what is its PDF?",
+      "body": "Its density is flat on the interval: $f(x) = \\dfrac{1}{b-a}$ for $a \\le x \\le b$ and $0$ outside, so equal-width pieces of $[a, b]$ are equally likely.\n\nThe height $1/(b-a)$ makes the rectangle's area equal to 1. Probabilities are just fractions of the width: $P(c \\le X \\le d) = (d - c)/(b - a)$ when $[c, d] \\subseteq [a, b]$.\n\nExample: A timer that is read at a random moment within a 20 ms period has a position uniform on $[0, 20]$, so the chance it falls in the first 5 ms is $5/20 = 0.25$.\n\nWhy it matters: It is the usual model for \"no idea where in this range\", such as the rounding error of an ADC whose input moves across many steps, which a later card uses.",
+      "searchQuery": "uniform distribution pdf 1/(b-a) interval",
+      "tags": [
+        "distributions"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-discrete-families",
+      "unit": "random-variables-and-distributions",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "How do the **Bernoulli**, **binomial** and **categorical** distributions differ?",
+      "body": "Bernoulli($p$): one trial with two outcomes, 1 with probability $p$ and 0 otherwise. Binomial($n$, $p$): the number of 1s in $n$ independent Bernoulli($p$) trials. Categorical: one trial with $K$ outcomes and probabilities $p_1, \\dots, p_K$ summing to 1.\n\nExample: One packet arrives intact or not: Bernoulli. How many of 10 packets arrive intact: binomial. Which of 5 keywords a detector reports for one window: categorical.\n\nKey idea: Bernoulli is the special case of both others (binomial with $n = 1$ and categorical with $K = 2$).\n\nWatch out: Binomial needs independent trials with the same $p$. If failures come in bursts, as in many radio links, it will understate how often several packets in a row are lost.",
+      "searchQuery": "bernoulli binomial categorical distribution difference",
+      "tags": [
+        "distributions"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-binomial-pmf",
+      "unit": "random-variables-and-distributions",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "Write the PMF of the **binomial** distribution: the probability of exactly $k$ successes in $n$ independent trials, each with success probability $p$.",
+      "body": "$P(X = k) = \\binom{n}{k}\\,p^k\\,(1-p)^{n-k}$ for $k = 0, 1, \\dots, n$.\n\nWhy: One particular sequence with $k$ successes and $n - k$ failures has probability $p^k(1-p)^{n-k}$ (independent trials multiply). There are $\\binom{n}{k}$ different positions for the successes, and these sequences are disjoint, so their probabilities add.\n\nExample: $n = 3$, $p = 0.5$, $k = 1$: $\\binom31 \\cdot 0.5 \\cdot 0.25 = 0.375$.\n\nTip: Sanity check: the PMF over $k = 0, \\dots, n$ must sum to 1; for $n = 3$, $p = 0.5$ it is $0.125 + 0.375 + 0.375 + 0.125$.",
+      "searchQuery": "binomial pmf formula n choose k p^k",
+      "tags": [
+        "distributions"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-gaussian-pdf",
+      "unit": "random-variables-and-distributions",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "Write the PDF of the **Gaussian** (normal) distribution with mean $\\mu$ and variance $\\sigma^2$, written $\\mathcal{N}(\\mu, \\sigma^2)$.",
+      "body": "$f(x) = \\dfrac{1}{\\sigma\\sqrt{2\\pi}} \\exp\\!\\left(-\\dfrac{(x-\\mu)^2}{2\\sigma^2}\\right)$\n\nThe curve is a symmetric bell centered at $\\mu$, the **mean** (its long-run average value). The **standard deviation** $\\sigma > 0$ sets its width, and its square $\\sigma^2$ is the **variance**; the next unit defines both for any distribution. The peak height is $1/(\\sigma\\sqrt{2\\pi})$, about $0.399/\\sigma$.\n\nWhy it matters: Gaussians turn up wherever an error is the sum of many small independent effects, as the central limit theorem shows later. And because the exponent is a scaled squared distance from the center, the log of this PDF is a constant minus $(x-\\mu)^2/(2\\sigma^2)$, which is why least squares and Gaussians go together.\n\nWatch out: The second parameter is the variance $\\sigma^2$ in this notation. Some software takes the standard deviation $\\sigma$ instead.",
+      "searchQuery": "gaussian normal distribution pdf formula mean variance",
+      "tags": [
+        "distributions"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-poisson-example",
+      "unit": "random-variables-and-distributions",
+      "kind": "example",
+      "difficulty": 3,
+      "title": "A particle sensor registers on average 2 events per second, arriving independently at a constant average rate. Which distribution models the number of events in one second, and what is the probability of seeing none? Round to 3 decimals.",
+      "body": "Poisson with rate $\\lambda = 2$; $P(X = 0) = e^{-2} \\approx 0.135$.\n\nThe **Poisson** distribution has PMF $P(X = k) = \\dfrac{\\lambda^k e^{-\\lambda}}{k!}$ for $k = 0, 1, 2, \\dots$, where $\\lambda$ is the average number of events per interval. For $k = 0$ this is $e^{-\\lambda}$.\n\nExample: One second with exactly 2 events has probability $\\dfrac{2^2 e^{-2}}{2!} \\approx 0.271$.\n\nWhy: It is the limit of a binomial with many tiny time slices, each with a small chance of an event.\n\nWatch out: Poisson needs events that are independent and occur at a constant average rate. Bursty or clustered events (a knock followed by echoes) have more spread than Poisson predicts.",
+      "searchQuery": "poisson distribution events per second pmf lambda",
+      "tags": [
+        "distributions"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-binomial-problem",
+      "unit": "random-variables-and-distributions",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Each packet on a link is lost independently with probability $0.1$. Out of 10 packets, what is the probability that at most 1 is lost? Round to 3 decimals.",
+      "body": "$\\approx 0.736$\n\n\"At most 1\" is $F(1) = P(X = 0) + P(X = 1)$ for $X \\sim$ Binomial(10, 0.1) (the loss count).\n\n$P(X = 0) = 0.9^{10} \\approx 0.3487$. $P(X = 1) = 10 \\cdot 0.1 \\cdot 0.9^9 \\approx 0.3874$.\n\nSum: $0.3487 + 0.3874 \\approx 0.736$.\n\nWatch out: At a 10% loss rate, a batch of ten has 0 or 1 lost packets only 74% of the time. So 2 or more are lost in 26% of batches, which matters for any protocol that can't tolerate that.",
+      "searchQuery": "binomial probability packet loss at most one problem",
+      "tags": [
+        "distributions"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-normal-scale-code",
+      "unit": "random-variables-and-distributions",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "NumPy's generator takes `scale` for a normal distribution. What does this print?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nx = rng.normal(loc=10, scale=4, size=100_000)\nprint(round(x.std()), round(x.var()))\n```",
+      "body": "`4 16`\n\nThe `scale` argument is the standard deviation $\\sigma$, not the variance. A sample of 100,000 draws has standard deviation very near 4 and variance very near $4^2 = 16$.\n\nWatch out: The math notation $\\mathcal{N}(\\mu, \\sigma^2)$ puts the variance second, but `rng.normal(loc, scale)` wants $\\sigma$. Passing 16 expecting a variance of 16 gives a variance of 256.\n\nTip: When checking samplers, print the sample mean and standard deviation, and compare with the parameters.",
+      "searchQuery": "numpy random normal scale standard deviation not variance",
+      "tags": [
+        "numpy"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-poisson-sampling-code",
+      "unit": "random-variables-and-distributions",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print? (`rng.poisson` draws counts with rate `lam`.)\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nx = rng.poisson(lam=3, size=200_000)\nprint(round((x == 0).mean(), 2))\n```",
+      "body": "`0.05`\n\nThe code measures the fraction of draws equal to 0. Under Poisson($\\lambda = 3$), $P(X = 0) = e^{-3} \\approx 0.0498$, and with 200,000 draws the sample fraction lands within about 0.001 of it.\n\nKey idea: Comparing a sample frequency with the exact PMF value is a quick test that you picked the right parameter and that you are reading the library's convention right.\n\nExample: For `lam=3` the sample mean should also be near 3. Printing `x.mean()` is a second quick check, because a Poisson variable's mean equals its rate.",
+      "searchQuery": "numpy poisson sampling fraction zeros e^-3 code",
+      "tags": [
+        "numpy"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "rv-histogram-vs-pdf-code",
+      "unit": "random-variables-and-distributions",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A histogram with `density=True` rescales counts so the bars have total area 1, which makes it comparable to a PDF. What does this print (bin $[0, 0.2)$ is index 20)?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(1)\nx = rng.standard_normal(500_000)\nh, _ = np.histogram(x, bins=40, range=(-4, 4), density=True)\nprint(round(h[20], 1))\n```",
+      "body": "`0.4`\n\nThe bar over $[0, 0.2)$ has height about equal to the standard normal PDF there (the Gaussian with $\\mu = 0$ and $\\sigma = 1$, which `standard_normal` samples): $\\frac{1}{\\sqrt{2\\pi}} e^{-0.1^2/2} \\approx 0.397$ at its middle. With 500,000 samples the bar lands within about 0.005 of that, which rounds to $0.4$.\n\nWhy: Bar height × bar width is the fraction of samples in the bin, an estimate of the area under the PDF. Dividing the fraction by the width (here 0.2) gives density, so the bar tracks the PDF curve.\n\nWatch out: A histogram of raw counts has the wrong scale to overlay on a PDF. Use `density=True`, or divide the counts by the number of samples times the bin width.",
+      "searchQuery": "numpy histogram density true compare pdf standard normal",
+      "tags": [
+        "numpy"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 3 and 5",
+        "MML §6.2",
+        "D2L v1.0 §22.6 and §22.8"
+      ]
+    },
+    {
+      "id": "ev-expectation-definition",
+      "unit": "expectation-and-variance",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **expectation** $\\mathbb{E}[X]$ of a discrete random variable, and what does it tell you?",
+      "body": "$\\mathbb{E}[X] = \\sum_x x\\,p(x)$, the average of the values weighted by their probabilities. It is the long-run average over many repeats of the experiment.\n\nExample: For a fair die, $\\mathbb{E}[X] = 1 \\cdot \\tfrac16 + 2 \\cdot \\tfrac16 + \\dots + 6 \\cdot \\tfrac16 = 3.5$, a value the die never shows.\n\nFor a continuous variable, the sum becomes an area computation that weights each $x$ by the density $f(x)$; the meaning is the same. The mean is often written $\\mu$.\n\nWatch out: The expectation need not be a possible outcome, and it is not necessarily the most likely outcome.",
+      "searchQuery": "expectation expected value definition discrete weighted average",
+      "tags": [
+        "moments"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "ev-variance-definition",
+      "unit": "expectation-and-variance",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **variance** $\\mathrm{Var}(X)$, and what is its handy shortcut formula?",
+      "body": "$\\mathrm{Var}(X) = \\mathbb{E}\\big[(X - \\mu)^2\\big]$, the average squared distance from the mean $\\mu$; equivalently $\\mathrm{Var}(X) = \\mathbb{E}[X^2] - \\mu^2$.\n\nWhy it works: Expand $(X-\\mu)^2 = X^2 - 2\\mu X + \\mu^2$ and take expectations term by term: $\\mathbb{E}[X^2] - 2\\mu^2 + \\mu^2$.\n\nExample: A Bernoulli($p$) variable is 0 or 1, so $X^2 = X$ and $\\mathbb{E}[X^2] = p$. The shortcut gives $\\mathrm{Var}(X) = p - p^2 = p(1-p)$, largest at $p = 0.5$.\n\nKey idea: Variance measures spread. It is never negative, and it is 0 only for a constant.\n\nWatch out: The shortcut subtracts two large numbers that nearly match when the mean is large compared with the spread. In floating point that loses digits, so compute from deviations when precision matters.",
+      "searchQuery": "variance definition E[X^2] minus mean squared shortcut",
+      "tags": [
+        "moments"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "ev-standard-deviation",
+      "unit": "expectation-and-variance",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **standard deviation** $\\sigma$ and why do we use it as well as the variance?",
+      "body": "$\\sigma = \\sqrt{\\mathrm{Var}(X)}$: it measures spread in the same units as $X$.\n\nVariance is in squared units (volts², degrees²), which are awkward to read. The standard deviation is in volts or degrees, so it can be compared directly with the data and drawn as an error bar.\n\nExample: A temperature sensor with $\\mathrm{Var} = 0.25\\ \\mathrm{°C^2}$ has $\\sigma = 0.5\\ \\mathrm{°C}$, a typical size of its error.\n\nWhy we keep variance too: Variances of independent variables add, which standard deviations don't, so calculations are easiest in variance and then converted back.",
+      "searchQuery": "standard deviation definition square root of variance units",
+      "tags": [
+        "moments"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "ev-covariance-formula",
+      "unit": "expectation-and-variance",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "Write the **covariance** $\\mathrm{Cov}(X, Y)$ of two random variables and say what its sign means.",
+      "body": "$\\mathrm{Cov}(X, Y) = \\mathbb{E}\\big[(X - \\mu_X)(Y - \\mu_Y)\\big] = \\mathbb{E}[XY] - \\mu_X \\mu_Y$\n\nPositive covariance means that when $X$ is above its mean, $Y$ tends to be above its mean too; negative means they tend to move oppositely; zero means no linear tendency.\n\nKey idea: $\\mathrm{Cov}(X, X) = \\mathrm{Var}(X)$, so variance is a covariance of a variable with itself.\n\nWatch out: The size of a covariance depends on units (change one variable from volts to millivolts and it grows 1,000-fold), so its magnitude alone is hard to judge. The next card fixes that.",
+      "searchQuery": "covariance formula definition sign meaning E[XY]",
+      "tags": [
+        "moments"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "ev-correlation-formula",
+      "unit": "expectation-and-variance",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "Write the **correlation** $\\rho_{XY}$ of $X$ and $Y$, and give the range of its values.",
+      "body": "$\\rho_{XY} = \\dfrac{\\mathrm{Cov}(X, Y)}{\\sigma_X\\,\\sigma_Y}$, always between $-1$ and $+1$.\n\nDividing by both standard deviations (which must be positive for $\\rho$ to be defined) removes the units, so correlation is a pure number. $\\rho = +1$ means $Y = aX + b$ with $a > 0$ exactly, $\\rho = -1$ means the same with $a < 0$, and $\\rho = 0$ means no linear relationship.\n\nExample: Two accelerometer axes that read $\\rho = 0.95$ move almost in lockstep, so the second adds little new information.\n\nWatch out: Correlation only measures a straight-line relationship. A strong curved relationship can have $\\rho$ near 0.",
+      "searchQuery": "correlation coefficient formula covariance over standard deviations range",
+      "tags": [
+        "moments"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "ev-linearity",
+      "unit": "expectation-and-variance",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "State **linearity of expectation**, and say whether it needs independence.",
+      "body": "$\\mathbb{E}[aX + bY + c] = a\\,\\mathbb{E}[X] + b\\,\\mathbb{E}[Y] + c$, and it holds whether or not $X$ and $Y$ are independent.\n\nWhy it matters: You can find the average of a sum without knowing how the parts depend on each other. The average total number of faulty readings among 100 sensors is the sum of each sensor's expected count, even when faults are correlated.\n\nExample: A fair die has mean 3.5, so the total of two dice has mean 7, no matter whether the dice interact.\n\nWatch out: Only expectation is linear this way. For products, $\\mathbb{E}[XY] = \\mathbb{E}[X]\\,\\mathbb{E}[Y]$ requires independence (or at least zero covariance), and variance doesn't add in general.",
+      "searchQuery": "linearity of expectation sum no independence needed",
+      "tags": [
+        "moments"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "ev-variance-adds",
+      "unit": "expectation-and-variance",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "How does the variance of a sum $X + Y$ behave when $X$ and $Y$ are **independent**, and what changes when they are not?",
+      "body": "For independent $X$ and $Y$, $\\mathrm{Var}(X + Y) = \\mathrm{Var}(X) + \\mathrm{Var}(Y)$. In general, $\\mathrm{Var}(X+Y) = \\mathrm{Var}(X) + \\mathrm{Var}(Y) + 2\\,\\mathrm{Cov}(X, Y)$.\n\nKey idea: Independent errors partly cancel, so spreads combine like the sides of a right triangle: $\\sigma_{X+Y} = \\sqrt{\\sigma_X^2 + \\sigma_Y^2}$, not $\\sigma_X + \\sigma_Y$.\n\nExample: Two independent noise sources with $\\sigma = 3$ mV each combine to $\\sqrt{9 + 9} \\approx 4.24$ mV, not 6 mV.\n\nWatch out: If the errors move together (positive covariance), the sum varies more than that. The difference $X - Y$ has variance $\\mathrm{Var}(X) + \\mathrm{Var}(Y) - 2\\,\\mathrm{Cov}(X, Y)$, so noise shared by both inputs cancels in a differential measurement.",
+      "searchQuery": "variance of sum independent variables add covariance term",
+      "tags": [
+        "moments"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "ev-variance-scaling",
+      "unit": "expectation-and-variance",
+      "kind": "theorem",
+      "difficulty": 3,
+      "title": "State how variance changes under a linear change of units, $\\mathrm{Var}(aX + b)$.",
+      "body": "$\\mathrm{Var}(aX + b) = a^2\\,\\mathrm{Var}(X)$, so $\\sigma_{aX+b} = |a|\\,\\sigma_X$. Adding a constant $b$ shifts the data and leaves the spread unchanged.\n\nWhy: The mean moves to $a\\mu + b$, so each deviation from the mean is $a(X - \\mu)$; squaring gives $a^2$ and the $b$ cancels.\n\nExample: A Celsius sensor with $\\sigma = 0.5\\ \\mathrm{°C}$ becomes Fahrenheit by $F = 1.8C + 32$, with $\\sigma = 1.8 \\cdot 0.5 = 0.9\\ \\mathrm{°F}$. The $+32$ has no effect.\n\nWatch out: The factor is $a^2$ for variance but $|a|$ for standard deviation. A negative $a$ flips the data but doesn't change the spread.",
+      "searchQuery": "variance of aX plus b scaling theorem a squared",
+      "tags": [
+        "moments"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "ev-die-problem",
+      "unit": "expectation-and-variance",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "A fair six-sided die shows $X$. Compute $\\mathrm{Var}(X)$ using the shortcut formula. Give an exact fraction.",
+      "body": "$\\tfrac{35}{12} \\approx 2.917$\n\n$\\mathbb{E}[X] = 3.5$. $\\mathbb{E}[X^2] = \\tfrac{1 + 4 + 9 + 16 + 25 + 36}{6} = \\tfrac{91}{6}$.\n\n$\\mathrm{Var}(X) = \\tfrac{91}{6} - 3.5^2 = \\tfrac{91}{6} - \\tfrac{49}{4} = \\tfrac{182 - 147}{12} = \\tfrac{35}{12}$.\n\nCheck: Standard deviation $\\sqrt{2.917} \\approx 1.71$, which is plausible: faces are 0.5 to 2.5 away from the mean, and the typical distance is about 1.5.",
+      "searchQuery": "variance of fair die 35/12 computation",
+      "answer": "35/12",
+      "acceptedAnswers": [
+        "2.917",
+        "2.9167"
+      ],
+      "tags": [
+        "moments"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "ev-averaging-problem",
+      "unit": "expectation-and-variance",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "An ADC reading has independent noise with standard deviation $\\sigma = 2$ LSB on each conversion. You average 16 conversions. What is the standard deviation of the average, in LSB?",
+      "body": "0.5 LSB\n\nThe average is $\\bar{X} = \\tfrac{1}{16}\\sum X_i$. Independence lets variances add, and the factor $\\tfrac{1}{16}$ enters squared: $\\mathrm{Var}(\\bar{X}) = \\tfrac{1}{16^2} \\cdot 16\\sigma^2 = \\sigma^2/16 = 4/16 = 0.25$ LSB².\n\nSo $\\mathrm{SD}(\\bar{X}) = \\sqrt{0.25} = 0.5$ LSB, which is $\\sigma/\\sqrt{n}$.\n\nWhy it matters: Averaging $n$ independent readings cuts the noise by $\\sqrt{n}$, so 4 times as many samples halves it. This is why oversampling and averaging can add resolution, provided the noise is random and large enough (about an LSB or more) to make the readings differ.\n\nWatch out: This needs independent errors with the same $\\sigma$. Drift, or noise common to all samples, is not reduced by averaging.",
+      "searchQuery": "average of n independent readings standard deviation sigma over root n",
+      "tags": [
+        "moments",
+        "adc"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "ev-rounding-noise-problem",
+      "unit": "expectation-and-variance",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Rounding to the nearest multiple of a **rounding step** $\\Delta$ (one LSB of an ADC, or one step of a fixed-point format) makes an error $e$ that we model as uniform on $[-\\Delta/2, \\Delta/2]$. Find its mean and variance. Then give the RMS (root-mean-square, the square root of the average squared error) error from rounding values to Q7, whose step is $2^{-7}$.",
+      "body": "Mean 0, variance $\\Delta^2/12$, so the RMS error is $\\Delta/\\sqrt{12}$, about $0.0023$ for Q7.\n\nThe PDF has height $1/\\Delta$ and is symmetric about 0, so the mean is 0. For the variance, average $e^2$ over the interval: the area under $e^2$, divided by the width. An area under a curve equals the change, across the range, of any function whose derivative is that curve; $e^3/3$ has derivative $e^2$, so the area is $\\tfrac{(\\Delta/2)^3}{3} - \\tfrac{(-\\Delta/2)^3}{3} = \\tfrac{\\Delta^3}{12}$. Divide by the width $\\Delta$: $\\Delta^2/12$.\n\nNumbers: $\\Delta = 2^{-7} = 0.0078125$, so RMS $= 0.0078125/\\sqrt{12} \\approx 0.00226$: about 0.29 of a step, while the worst case is half a step, $0.0039$. The same formula gives the $q/\\sqrt{12}$ quantization noise of an ADC.\n\nWatch out: This model holds only approximately, when the values being rounded are spread across many steps (not a constant or a signal much smaller than a step), so the rounding error behaves like random noise.",
+      "searchQuery": "uniform rounding noise delta squared over 12 quantization",
+      "tags": [
+        "moments",
+        "number-formats"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "ev-covariance-code",
+      "unit": "expectation-and-variance",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "`np.cov(x, y)` returns a 2×2 covariance matrix. What does this print?\n\n```python\nimport numpy as np\nx = np.array([1, 2, 3, 4])\ny = 2 * x + 1\nprint(round(np.cov(x, y)[0, 1], 2), np.corrcoef(x, y)[0, 1])\n```",
+      "body": "`3.33 1.0`\n\n$y = 2x + 1$ is an exact straight line with positive slope, so the correlation is exactly 1. `np.cov` divides by $n - 1 = 3$ by default: the deviations of $x$ from its mean 2.5 are $-1.5, -0.5, 0.5, 1.5$, and those of $y$ are twice as big. The products sum to 10, and $10/3 \\approx 3.33$.\n\nWatch out: Dividing by $n$ instead (`bias=True`) gives 2.5. Neither is \"wrong\"; they are two conventions. The sample version with $n - 1$ is the usual estimate from a sample.\n\nTip: `np.cov` expects each variable in a row. For data with samples in rows, pass the transpose or use `rowvar=False`.",
+      "searchQuery": "numpy cov corrcoef sample covariance n-1 bias",
+      "tags": [
+        "numpy"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 4, 6–7",
+        "MML §6.4"
+      ]
+    },
+    {
+      "id": "gauss-standard-normal",
+      "unit": "gaussians-and-the-clt",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **standard normal** distribution, and how does any Gaussian relate to it?",
+      "body": "The standard normal $Z \\sim \\mathcal{N}(0, 1)$ is the Gaussian with mean 0 and variance 1. Any $X \\sim \\mathcal{N}(\\mu, \\sigma^2)$ can be written $X = \\mu + \\sigma Z$.\n\nWhy it matters: One table (or one library function) for $Z$ covers every Gaussian. Shifting by $\\mu$ and scaling by $\\sigma$ moves the center and stretches the width but keeps the bell shape, because a shifted and scaled Gaussian is still Gaussian; $\\mathrm{Var}(\\sigma Z + \\mu) = \\sigma^2\\,\\mathrm{Var}(Z) = \\sigma^2$ confirms the width.\n\nExample: A sensor noise $X \\sim \\mathcal{N}(0, 0.5^2)$ is $0.5\\,Z$: half the spread of the standard normal.\n\nTip: The standard normal CDF is written $\\Phi(z) = P(Z \\le z)$. Printed tables and statistics libraries give its values.",
+      "searchQuery": "standard normal distribution N(0,1) definition",
+      "tags": [
+        "gaussian"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 5, 7 and 10",
+        "MML §6.5"
+      ]
+    },
+    {
+      "id": "gauss-z-score",
+      "unit": "gaussians-and-the-clt",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **z-score** of a value $x$ from a distribution with mean $\\mu$ and standard deviation $\\sigma$?",
+      "body": "$z = \\dfrac{x - \\mu}{\\sigma}$: the number of standard deviations $x$ lies above ($z > 0$) or below ($z < 0$) the mean.\n\nIt has no units, so you can compare values measured in different units. For a Gaussian, $z$ is a standard normal variable, which lets you read any probability from the standard normal CDF.\n\nExample: A reading of 3.27 V from a source with $\\mu = 3.30$ V and $\\sigma = 0.02$ V has $z = -0.03/0.02 = -1.5$: 1.5 standard deviations below the mean.\n\nWatch out: A large $|z|$ is only \"rare\" if the distribution really is close to Gaussian. For heavy-tailed data, $z = 4$ can happen often.",
+      "searchQuery": "z-score definition standard deviations from mean formula",
+      "tags": [
+        "gaussian"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 5, 7 and 10",
+        "MML §6.5"
+      ]
+    },
+    {
+      "id": "gauss-68-95-997",
+      "unit": "gaussians-and-the-clt",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "For a Gaussian, state the **68–95–99.7 rule**: the probability that $X$ lies within $1\\sigma$, $2\\sigma$ and $3\\sigma$ of the mean.",
+      "body": "$P(|X - \\mu| \\le k\\sigma) \\approx 0.683,\\ 0.954,\\ 0.997$ for $k = 1, 2, 3$.\n\nEquivalently, about 32% of values fall beyond $1\\sigma$, 4.6% beyond $2\\sigma$ and 0.27% beyond $3\\sigma$, split equally between the two sides.\n\nExample: For a sensor with Gaussian noise, about 1 reading in 3 lands more than $1\\sigma$ from the mean and about 1 in 22 more than $2\\sigma$, so a single reading $2\\sigma$ off is nothing unusual.\n\nWatch out: The rule holds only for Gaussians. Don't use it to put probabilities on a skewed or heavy-tailed distribution.\n\nTip: Remember 1.96: it is the multiplier for exactly the central 95% (to two decimals), a little less than 2. It returns when we build confidence intervals.",
+      "searchQuery": "68 95 99.7 rule empirical rule normal distribution",
+      "tags": [
+        "gaussian"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 5, 7 and 10",
+        "MML §6.5"
+      ]
+    },
+    {
+      "id": "gauss-adc-tail-problem",
+      "unit": "gaussians-and-the-clt",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A voltage reference gives readings $\\sim \\mathcal{N}(2.50\\ \\mathrm{V},\\ (0.02\\ \\mathrm{V})^2)$. What fraction of readings exceed 2.54 V? Use the 68–95–99.7 rule with $P(|X - \\mu| \\le 2\\sigma) \\approx 0.954$, and round to 3 decimals.",
+      "body": "$\\approx 0.023$\n\n$z = (2.54 - 2.50)/0.02 = 2$. Within $\\pm 2\\sigma$ lies $0.954$ of the readings, so $1 - 0.954 = 0.046$ lie outside, split over the two sides: $0.046/2 = 0.023$ above.\n\nThe exact value is $1 - \\Phi(2) = 0.02275$. The rounded \"95%\" would give $0.025$.\n\nWatch out: The rule gives the two-sided area. Forgetting to halve it for a one-sided question doubles the answer.",
+      "searchQuery": "normal tail probability z score 2 one sided problem",
+      "tags": [
+        "gaussian"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 5, 7 and 10",
+        "MML §6.5"
+      ]
+    },
+    {
+      "id": "gauss-outlier-count-problem",
+      "unit": "gaussians-and-the-clt",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A temperature sensor's error is Gaussian with mean 0 and $\\sigma = 0.5\\ \\mathrm{°C}$. About how many of 10,000 readings have an error larger than $1.5\\ \\mathrm{°C}$ in either direction?",
+      "body": "About 27\n\n$1.5\\ \\mathrm{°C} = 3\\sigma$. The two-sided probability beyond $3\\sigma$ is $1 - 0.9973 = 0.0027$ (exactly $0.0026998$).\n\nExpected count: $10{,}000 \\cdot 0.0027 \\approx 27$.\n\nWhy it matters: It sets the threshold when you flag bad readings. A $3\\sigma$ cutoff on clean Gaussian data still flags about 0.27% of good readings, so it makes false alarms at a known rate.",
+      "searchQuery": "three sigma outliers expected count gaussian two sided",
+      "tags": [
+        "gaussian"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 5, 7 and 10",
+        "MML §6.5"
+      ]
+    },
+    {
+      "id": "gauss-multivariate-concept",
+      "unit": "gaussians-and-the-clt",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What do the mean vector $\\boldsymbol{\\mu}$ and the **covariance matrix** $\\Sigma$ of a **multivariate Gaussian** $\\mathcal{N}(\\boldsymbol{\\mu}, \\Sigma)$ describe, and what does a diagonal $\\Sigma$ mean?",
+      "body": "$\\boldsymbol{\\mu}$ is the center (one mean per component) and $\\Sigma_{ij} = \\mathrm{Cov}(X_i, X_j)$ holds the variances on the diagonal and the covariances off it. A diagonal $\\Sigma$ means the components are uncorrelated, and for a Gaussian that means independent.\n\nExample: $\\Sigma = \\begin{pmatrix} 4 & 0 \\\\ 0 & 1 \\end{pmatrix}$ describes an elliptical cloud, twice as wide in $x_1$ ($\\sigma = 2$) as in $x_2$ ($\\sigma = 1$), with axes lined up with the coordinates. Off-diagonal entries tilt the cloud.\n\nKey idea: $\\Sigma$ is symmetric, since $\\mathrm{Cov}(X_i, X_j) = \\mathrm{Cov}(X_j, X_i)$. For $d$ components the full matrix has $d(d+1)/2$ free numbers against $d$ for a diagonal one, which is why diagonal models are popular on small devices.\n\nWatch out: \"Diagonal means independent\" holds for **jointly Gaussian** variables (the whole vector is multivariate Gaussian), not for general ones.",
+      "searchQuery": "multivariate gaussian covariance matrix diagonal meaning",
+      "tags": [
+        "gaussian",
+        "linear-algebra"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 5, 7 and 10",
+        "MML §6.5"
+      ]
+    },
+    {
+      "id": "gauss-lln-formula",
+      "unit": "gaussians-and-the-clt",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "State the **law of large numbers** for i.i.d. random variables $X_1, X_2, \\dots$ with finite mean $\\mu$ (i.i.d. means independent and identically distributed).",
+      "body": "The sample mean $\\bar{X}_n = \\tfrac{1}{n}\\sum_{i=1}^n X_i$ converges to $\\mu$ as $n \\to \\infty$.\n\nPrecisely: for any tolerance, the probability that $\\bar{X}_n$ lands farther than that from $\\mu$ goes to 0.\n\nWhy: When the variance $\\sigma^2$ is finite, the sample mean has variance $\\sigma^2/n$, which shrinks to 0, so the average concentrates near $\\mu$. (The law holds even without a finite variance, but the proof is harder.)\n\nExample: A fair coin's fraction of heads, $\\bar{X}_n$ with $X_i \\in \\{0, 1\\}$, approaches 0.5 as the number of flips grows. After 100 flips it might be 0.46; after a million it is within about 0.001.\n\nWatch out: It does not say that heads and tails \"even out\". The count of heads minus tails can keep wandering; only the fraction settles.\n\nTip: This is why a model's fraction of correct answers on a large set of independent test examples can be trusted to estimate its true accuracy.",
+      "searchQuery": "law of large numbers sample mean converges iid",
+      "tags": [
+        "clt"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 5, 7 and 10",
+        "MML §6.5"
+      ]
+    },
+    {
+      "id": "gauss-clt-theorem",
+      "unit": "gaussians-and-the-clt",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **central limit theorem** for i.i.d. $X_1, \\dots, X_n$ with mean $\\mu$ and finite variance $\\sigma^2 > 0$.",
+      "body": "The standardized mean $\\dfrac{\\bar{X}_n - \\mu}{\\sigma/\\sqrt{n}}$ approaches a standard normal distribution as $n \\to \\infty$; so for large $n$, $\\bar{X}_n \\approx \\mathcal{N}(\\mu, \\sigma^2/n)$.\n\nWhy it matters: It holds whatever the shape of the original distribution (uniform, Bernoulli, skewed), as long as the variance is finite. That explains why errors built from many small independent effects look Gaussian, and why we can build error bars on averages.\n\nExample: One die roll is flat, but the average of 30 rolls is already close to a bell curve centered at 3.5.\n\nWatch out: For errors built from different sources, the bell shape needs many independent terms, none of which dominates: a single huge error source (or heavily correlated ones) breaks it. Skewed data needs larger $n$.",
+      "searchQuery": "central limit theorem statement iid mean variance normal",
+      "tags": [
+        "clt"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 5, 7 and 10",
+        "MML §6.5"
+      ]
+    },
+    {
+      "id": "gauss-uncorrelated-not-independent",
+      "unit": "gaussians-and-the-clt",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it false that two uncorrelated random variables ($\\mathrm{Cov}(X, Y) = 0$) must be independent?",
+      "body": "Zero covariance only rules out a straight-line relationship; a variable can still be completely determined by the other.\n\nExample: Let $X$ be $-1$, $0$ or $1$ with probability $\\tfrac13$ each, and $Y = X^2$. Then $\\mathbb{E}[X] = 0$ and $\\mathbb{E}[XY] = \\mathbb{E}[X^3] = 0$, so $\\mathrm{Cov}(X, Y) = 0$. But $Y$ is a function of $X$: $P(Y = 0 \\mid X = 0) = 1$, while $P(Y = 0) = \\tfrac13$.\n\nKey idea: Independent implies uncorrelated, but not the other way around. The exception: when $X$ and $Y$ are **jointly Gaussian** (the pair has a multivariate Gaussian distribution), uncorrelated does imply independent. Each being Gaussian on its own is not enough.\n\nTip: Plot the data. A U shape, ring or X shape can have zero correlation and strong dependence.",
+      "searchQuery": "uncorrelated vs independent counterexample X squared",
+      "tags": [
+        "gaussian"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 5, 7 and 10",
+        "MML §6.5"
+      ]
+    },
+    {
+      "id": "gauss-clt-code",
+      "unit": "gaussians-and-the-clt",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Each row of the random array holds 30 uniform numbers on $[0, 1)$. Each row's mean `m` is standardized with $\\mu = 0.5$ and $\\sigma = \\sqrt{1/12} \\approx 0.2887$ per number. What does this print?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nm = rng.random((100_000, 30)).mean(axis=1)\nz = (m - 0.5) / (np.sqrt(1 / 12) / np.sqrt(30))\nprint(round((np.abs(z) < 1).mean(), 2))\n```",
+      "body": "`0.68`\n\nThe fraction of standardized means within one standard deviation of 0 is about $0.683$, the Gaussian value, even though the numbers themselves are uniform.\n\nWhy: This is the central limit theorem at work. For a single uniform number the same fraction would be only $0.577$ (the window $0.5 \\pm 0.2887$ has width $0.577$ on a range of length 1). Averaging 30 numbers moves it up to the Gaussian value.\n\nTip: The denominator $\\sigma/\\sqrt{n}$ is the standard deviation of the mean. Forgetting the $\\sqrt{30}$ makes $z$ far too small and the printed fraction close to 1.",
+      "searchQuery": "numpy central limit theorem simulation uniform means standardized",
+      "tags": [
+        "numpy",
+        "clt"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 5, 7 and 10",
+        "MML §6.5"
+      ]
+    },
+    {
+      "id": "gauss-mvn-code",
+      "unit": "gaussians-and-the-clt",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\ncov = [[4, 0], [0, 1]]\ns = rng.multivariate_normal([0, 0], cov, size=100_000)\nprint(round(s[:, 0].std()), round(s[:, 1].std()))\n```",
+      "body": "`2 1`\n\nThe covariance matrix holds variances on its diagonal: 4 and 1. Standard deviations are their square roots, 2 and 1. The zero off-diagonals make the two columns uncorrelated, and since they are jointly Gaussian (drawn from one multivariate Gaussian), independent.\n\nWatch out: The second argument is $\\Sigma$ (variances), unlike `rng.normal`, which takes $\\sigma$. Passing `[[2, 0], [0, 1]]` expecting standard deviations 2 and 1 gives a spread of $\\sqrt2$ in the first column.",
+      "searchQuery": "numpy multivariate_normal covariance diagonal standard deviation",
+      "tags": [
+        "numpy"
+      ],
+      "refs": [
+        "Blitzstein & Hwang, ch. 5, 7 and 10",
+        "MML §6.5"
+      ]
+    },
+    {
+      "id": "mle-likelihood-function",
+      "unit": "mle-and-map",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "For i.i.d. data $x_1, \\dots, x_n$ and a model with parameter $\\theta$, what is the **likelihood** $L(\\theta)$ as a function of $\\theta$?",
+      "body": "$L(\\theta) = \\prod_{i=1}^{n} p(x_i \\mid \\theta)$: the probability (or density) the model gives to the observed data, viewed as a function of the parameter with the data held fixed.\n\nThe symbol $\\prod$ means \"multiply the terms for $i = 1, \\dots, n$\". The product form uses independence of the examples.\n\nExample: A coin with heads probability $\\theta$ gives heads 7 times in 10 flips. For one specific sequence with 7 heads, $L(\\theta) = \\theta^7 (1-\\theta)^3$.\n\nWatch out: $L(\\theta)$ is not a probability distribution over $\\theta$; it doesn't have to add up to 1 across values of $\\theta$. It ranks parameter values by how well they explain the data.",
+      "searchQuery": "likelihood function definition iid product parameter theta",
+      "tags": [
+        "mle"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "mle-definition",
+      "unit": "mle-and-map",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **maximum likelihood estimate (MLE)** $\\hat{\\theta}_{\\text{MLE}}$?",
+      "body": "The parameter value that makes the observed data most probable: $\\hat{\\theta}_{\\text{MLE}} = \\arg\\max_\\theta L(\\theta)$.\n\n\"$\\arg\\max$\" means \"the argument that gives the maximum\", the $\\theta$ itself rather than the maximum value of $L$.\n\nKey idea: MLE asks \"which setting of the model best explains what I saw?\". It uses no prior opinion about $\\theta$ and often has a simple closed form: the fraction of heads, the sample mean, and so on.\n\nWatch out: With little data, MLE can be extreme. Three heads in three flips gives $\\hat\\theta = 1$, claiming tails is impossible. A prior (next cards) tames that.",
+      "searchQuery": "maximum likelihood estimation definition argmax",
+      "tags": [
+        "mle"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "mle-log-likelihood",
+      "unit": "mle-and-map",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What are the **log-likelihood** and the **negative log-likelihood (NLL)**, and why do we use them instead of the likelihood?",
+      "body": "$\\ell(\\theta) = \\ln L(\\theta) = \\sum_i \\ln p(x_i \\mid \\theta)$ and $\\mathrm{NLL}(\\theta) = -\\ell(\\theta)$. Maximizing $\\ell$ is the same as minimizing the NLL, and both have the same optimal $\\theta$ as $L$.\n\nWhy: $\\ln$ is increasing, so it doesn't move the maximum. It turns the product into a sum, which is easier to differentiate, and it keeps the numbers in a safe range.\n\nWhy it matters: A product of thousands of probabilities can easily underflow to 0 in float32, while the sum of their logs stays an ordinary number. Machine learning frameworks minimize the NLL as a loss because optimizers minimize.\n\nKey idea: Many common loss functions are NLLs in disguise, as later problems show for squared error and classification.",
+      "searchQuery": "log likelihood negative log likelihood why log sum underflow",
+      "tags": [
+        "mle",
+        "number-formats"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "mle-map-concept",
+      "unit": "mle-and-map",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is **maximum a posteriori (MAP)** estimation, and how does it differ from MLE?",
+      "body": "MAP picks the most probable parameter after combining data with a prior: $\\hat{\\theta}_{\\text{MAP}} = \\arg\\max_\\theta \\big[\\ln L(\\theta) + \\ln p(\\theta)\\big]$, where $p(\\theta)$ is the prior over parameters.\n\nWhy: By Bayes' rule, the posterior is proportional to likelihood × prior, $p(\\theta \\mid \\text{data}) \\propto L(\\theta)\\,p(\\theta)$. The denominator doesn't depend on $\\theta$, so it drops out of the maximization.\n\nKey idea: MAP is MLE plus a penalty $-\\ln p(\\theta)$ that pulls $\\theta$ toward values the prior favors. With a flat prior it is exactly MLE; with a lot of data the likelihood dominates and the two estimates come close.\n\nWatch out: MAP returns only the peak of the posterior, not its spread. It does not tell you how uncertain $\\theta$ is.",
+      "searchQuery": "maximum a posteriori MAP estimation prior penalty vs MLE",
+      "tags": [
+        "mle",
+        "map"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "mle-bernoulli-example",
+      "unit": "mle-and-map",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "You see $k$ heads in $n$ independent flips of a coin with heads probability $p$. What is the MLE of $p$, and how do you derive it?",
+      "body": "$\\hat{p} = k/n$, the observed fraction of heads.\n\nThe log-likelihood is $\\ell(p) = k\\ln p + (n-k)\\ln(1-p)$. Set the derivative to zero, using that $\\ln x$ has derivative $1/x$: $\\dfrac{k}{p} - \\dfrac{n-k}{1-p} = 0$.\n\nMultiply through by $p(1-p)$: $k(1-p) = (n-k)p$, so $k = np$ and $p = k/n$.\n\nExample: 7 heads in 10 flips gives $\\hat{p} = 0.7$.\n\nWhy it matters: This is how a measured accuracy (the fraction of test examples a model gets right) or a fault rate is justified as an estimate: it is the MLE under a Bernoulli model.",
+      "searchQuery": "bernoulli mle derivation k over n log likelihood derivative",
+      "tags": [
+        "mle"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "mle-gaussian-formula",
+      "unit": "mle-and-map",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "For i.i.d. data from $\\mathcal{N}(\\mu, \\sigma^2)$, what are the maximum-likelihood estimates $\\hat\\mu$ and $\\hat\\sigma^2$?",
+      "body": "$\\hat\\mu = \\tfrac1n \\sum_i x_i$ and $\\hat\\sigma^2 = \\tfrac1n \\sum_i (x_i - \\hat\\mu)^2$: the sample mean and the average squared deviation, dividing by $n$.\n\nWhy: The NLL is $\\tfrac{n}{2}\\ln(2\\pi\\sigma^2) + \\dfrac{1}{2\\sigma^2}\\sum_i (x_i - \\mu)^2$. For any fixed $\\sigma$ the second term is smallest when $\\mu$ is the mean, and then setting the derivative with respect to $\\sigma^2$ to zero gives the formula.\n\nWatch out: This $\\hat\\sigma^2$ divides by $n$, not $n - 1$. It runs slightly low on average for small $n$; the estimation unit explains the bias and the $n - 1$ fix.",
+      "searchQuery": "gaussian maximum likelihood sample mean variance divide by n",
+      "tags": [
+        "mle"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "mle-beta-binomial-formula",
+      "unit": "mle-and-map",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "A **Beta**$(\\alpha, \\beta)$ prior on a success probability $\\theta$ is updated with $k$ successes in $n$ binomial trials. What is the posterior? (This is **Beta–binomial conjugacy**.)",
+      "body": "The posterior is Beta$(\\alpha + k,\\ \\beta + n - k)$.\n\nA **conjugate prior** is one for which the posterior has the same family as the prior, so the update is just arithmetic on the parameters. The Beta$(\\alpha, \\beta)$ density, for $\\alpha, \\beta > 0$, is proportional to $\\theta^{\\alpha-1}(1-\\theta)^{\\beta-1}$ on $[0, 1]$ and has mean $\\alpha/(\\alpha+\\beta)$.\n\nWhy: Multiplying the prior $\\theta^{\\alpha-1}(1-\\theta)^{\\beta-1}$ by the binomial likelihood $\\theta^k(1-\\theta)^{n-k}$ adds the exponents, giving $\\theta^{\\alpha+k-1}(1-\\theta)^{\\beta+n-k-1}$.\n\nKey idea: For the posterior mean, $\\alpha$ and $\\beta$ act like earlier counts of successes and failures: the mean is $(\\alpha + k)/(\\alpha + \\beta + n)$. Beta(1, 1) is the flat prior, and a larger $\\alpha + \\beta$ means a stronger prior.\n\nExample: Beta(2, 2) after 3 successes in 3 trials gives Beta(5, 2), with mean $5/7 \\approx 0.714$, where the MLE would claim 1.",
+      "searchQuery": "beta binomial conjugate prior posterior update alpha beta",
+      "tags": [
+        "map",
+        "bayes"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "mle-mse-gaussian-problem",
+      "unit": "mle-and-map",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A model predicts $f(x_i; w)$ and the data obey $y_i = f(x_i; w) + \\varepsilon_i$ with independent noise $\\varepsilon_i \\sim \\mathcal{N}(0, \\sigma^2)$ and $\\sigma$ fixed. Show that maximizing the likelihood over $w$ is the same as minimizing the mean squared error.",
+      "body": "The NLL equals a constant plus $\\tfrac{n}{2\\sigma^2}$ times the MSE, so the same $w$ minimizes both.\n\nEach point has density $p(y_i \\mid x_i, w) = \\tfrac{1}{\\sigma\\sqrt{2\\pi}} \\exp\\!\\big(-(y_i - f(x_i; w))^2/(2\\sigma^2)\\big)$.\n\nTaking $-\\ln$ and summing over independent points: $\\mathrm{NLL}(w) = n\\ln(\\sigma\\sqrt{2\\pi}) + \\dfrac{1}{2\\sigma^2}\\sum_i (y_i - f(x_i; w))^2$.\n\nThe first term doesn't contain $w$ and $\\tfrac{1}{2\\sigma^2}$ is a positive constant, so minimizing the NLL means minimizing $\\sum_i (y_i - f)^2$, which is $n$ times the MSE.\n\nWhy it matters: Squared error is the right loss when errors are Gaussian with constant variance. With heavy outliers, another noise model (and so another loss) fits better.",
+      "searchQuery": "mean squared error equals maximum likelihood gaussian noise derivation",
+      "tags": [
+        "mle"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "mle-categorical-problem",
+      "unit": "mle-and-map",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A model gives the true class of three audio clips the probabilities $0.8$, $0.5$ and $0.25$. The usual classification loss is $-\\ln(\\text{probability of the true class})$, which libraries call cross-entropy. Compute the average loss per clip and say what it equals under a categorical model.",
+      "body": "$\\approx 0.768$ per clip: the NLL of the data, divided by the number of clips.\n\nLosses: $-\\ln 0.8 = 0.223$, $-\\ln 0.5 = 0.693$, $-\\ln 0.25 = 1.386$. They sum to $2.303$ (indeed $0.8 \\cdot 0.5 \\cdot 0.25 = 0.1$, and $-\\ln 0.1 = 2.303$). Average: $2.303/3 \\approx 0.768$.\n\nWhy: Under a categorical model, the likelihood of the labels is the product of the probabilities given to the true classes. Its NLL is the sum of those $-\\ln$ values, so minimizing the classification loss is maximum likelihood.\n\nKey idea: The loss is large when the model gives the true class a small probability: $0.25$ costs twice as much as $0.5$.",
+      "searchQuery": "cross entropy loss negative log likelihood categorical example",
+      "tags": [
+        "mle"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "mle-gaussian-prior-problem",
+      "unit": "mle-and-map",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A linear model has noise $\\varepsilon \\sim \\mathcal{N}(0, \\sigma^2)$ and each weight has an independent prior $w_j \\sim \\mathcal{N}(0, \\tau^2)$. Show that MAP minimizes $\\sum_i (y_i - \\mathbf{w}^\\top \\mathbf{x}_i)^2 + \\lambda\\|\\mathbf{w}\\|_2^2$ and give $\\lambda$. Find $\\lambda$ for $\\sigma = 1$ and $\\tau = 0.5$.",
+      "body": "$\\lambda = \\sigma^2/\\tau^2$, so $\\lambda = 4$ for $\\sigma = 1$, $\\tau = 0.5$.\n\nMAP minimizes $\\mathrm{NLL}(\\mathbf{w}) - \\ln p(\\mathbf{w})$. The data term is $\\tfrac{1}{2\\sigma^2}\\sum_i (y_i - \\mathbf{w}^\\top \\mathbf{x}_i)^2$ plus a constant. The prior term is $\\tfrac{1}{2\\tau^2}\\sum_j w_j^2 = \\tfrac{1}{2\\tau^2}\\|\\mathbf{w}\\|_2^2$ plus a constant.\n\nMultiply the total by $2\\sigma^2$ (it doesn't move the minimum): $\\sum_i (y_i - \\mathbf{w}^\\top \\mathbf{x}_i)^2 + \\dfrac{\\sigma^2}{\\tau^2}\\|\\mathbf{w}\\|_2^2$.\n\nWhy it matters: A Gaussian prior on the weights is the same thing as an L2 penalty (weight decay in plain gradient descent). A tighter prior (smaller $\\tau$) means a larger $\\lambda$ and smaller weights.",
+      "searchQuery": "map gaussian prior l2 regularization weight decay derivation",
+      "tags": [
+        "map"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "mle-underflow-code",
+      "unit": "mle-and-map",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A model gives each of 2,000 independent examples probability 0.5. What does this print?\n\n```python\nimport numpy as np\nq = np.full(2000, 0.5, dtype=np.float32)\nprint(np.prod(q), round(np.log(q).sum(), 1))\n```",
+      "body": "`0.0 -1386.3`\n\nThe true likelihood is $0.5^{2000} \\approx 10^{-602}$, far below the smallest positive float32 (about $10^{-45}$ for subnormals), so the product underflows to exactly 0. The sum of logs is $2000 \\ln 0.5 \\approx -1386.29$, an ordinary float32 value; float32 rounding during the sum changes only its last digits, which is why the code rounds it.\n\nWhy it matters: A likelihood of 0 would make every parameter look equally impossible. This is why frameworks sum per-example log-losses instead of multiplying probabilities.\n\nTip: Lower precision underflows sooner: the smallest positive float16 is about $6 \\times 10^{-8}$, so a float16 product of just 25 probabilities of 0.5 is already 0. Stay in log space until the end.",
+      "searchQuery": "numpy product probabilities underflow log sum float32",
+      "tags": [
+        "numpy",
+        "number-formats"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "mle-beta-update-code",
+      "unit": "mle-and-map",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "A Beta(2, 2) prior is updated with 7 successes in 10 trials. What does this print?\n\n```python\na, b, k, n = 2, 2, 7, 10\na2, b2 = a + k, b + n - k\nprint(a2, b2, round(a2 / (a2 + b2), 3))\n```",
+      "body": "`9 5 0.643`\n\nThe posterior is Beta(9, 5) and its mean is $9/(9+5) \\approx 0.643$. The MLE, $k/n = 0.7$, ignores the prior; the posterior mean is pulled toward the prior's $0.5$.\n\nWhy: The update just adds the observed successes to $a$ and the observed failures to $b$.\n\nKey idea: With more data the pull of the prior fades. With 700 successes in 1,000 trials the posterior mean would be $702/1004 \\approx 0.699$, almost equal to the MLE.",
+      "searchQuery": "beta binomial posterior mean python update pseudo counts",
+      "tags": [
+        "map"
+      ],
+      "refs": [
+        "MML §8.3 and §6.6",
+        "Blitzstein & Hwang, ch. 8",
+        "D2L v1.0 §22.7"
+      ]
+    },
+    {
+      "id": "est-estimator-definition",
+      "unit": "estimation-and-confidence-intervals",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is an **estimator**, and why is an estimate such as a measured accuracy itself a random variable?",
+      "body": "An estimator is a rule that turns a data sample into a guess of an unknown quantity (a parameter); the value it gives for one sample is the estimate.\n\nExample: The fraction of correct answers on a test set is an estimator of the model's true accuracy $p$ on the whole population of inputs. The sample mean estimates $\\mu$.\n\nWhy random: A different test set (different random sample) would give a slightly different number, so the estimate varies from sample to sample. Statistics is about how much.\n\nKey idea: The true quantity is a fixed number we can't see. The estimate is a random number we can see. Everything in this unit tells you how far apart those two can be.",
+      "searchQuery": "estimator definition estimate unknown parameter sample",
+      "tags": [
+        "estimation"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10",
+        "Blitzstein & Hwang, ch. 10"
+      ]
+    },
+    {
+      "id": "est-standard-error-definition",
+      "unit": "estimation-and-confidence-intervals",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **standard error** of an estimator, and how does it differ from the standard deviation of the data?",
+      "body": "The standard error (SE) is the standard deviation of the estimator itself, that is, how much the estimate would vary if you repeated the whole experiment with new samples.\n\nThe data's standard deviation $\\sigma$ describes how spread out single measurements are. The SE describes how precisely a summary of $n$ measurements, such as their mean, is known. For the mean of $n > 1$ independent measurements, the SE is smaller than $\\sigma$ and shrinks as you collect more data.\n\nExample: A sensor reading with $\\sigma = 2$ mV, averaged over 100 readings, has an SE of $0.2$ mV.\n\nWatch out: \"Error bars\" are often an SE but sometimes a standard deviation or a confidence interval. Always say which one.",
+      "searchQuery": "standard error definition vs standard deviation estimator",
+      "tags": [
+        "estimation"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10",
+        "Blitzstein & Hwang, ch. 10"
+      ]
+    },
+    {
+      "id": "est-bias-concept",
+      "unit": "estimation-and-confidence-intervals",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is the **bias of an estimator**, and why does dividing by $n$ give a biased variance estimate?",
+      "body": "Bias $= \\mathbb{E}[\\hat\\theta] - \\theta$: how far the estimator is off on average. The variance estimate $\\tfrac{1}{n}\\sum(x_i - \\bar x)^2$ is biased low: its average is $\\tfrac{n-1}{n}\\sigma^2$; dividing by $n - 1$ instead removes the bias.\n\nWhy: The deviations are measured from the sample mean $\\bar x$, which was fitted to these very points and sits closer to them than the true mean $\\mu$ does. This shrinks the squared deviations a little.\n\nExample: With $n = 5$, the divide-by-$n$ estimate averages $0.8\\,\\sigma^2$, so it is 20% too low. At $n = 1{,}000$ the error is only 0.1%.\n\nWatch out: Unbiased is not automatically best. A slightly biased estimator with much lower variance can be closer to the truth on average.",
+      "searchQuery": "bias of an estimator unbiased sample variance n minus 1",
+      "tags": [
+        "estimation"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10",
+        "Blitzstein & Hwang, ch. 10"
+      ]
+    },
+    {
+      "id": "est-confidence-interval-concept",
+      "unit": "estimation-and-confidence-intervals",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How do you build a 95% **confidence interval** for an estimate with standard error SE, and what condition does it rely on?",
+      "body": "Estimate $\\pm\\ 1.96 \\times \\mathrm{SE}$, when the estimator's sampling distribution is approximately Gaussian and centered on the true value.\n\nThe **sampling distribution** is the spread of estimates you would get over many repeated samples; the SE is its standard deviation.\n\nWhy: By the central limit theorem, a mean or fraction over many independent examples is close to Gaussian, and 95% of a Gaussian lies within $1.96$ standard deviations of its center.\n\nExample: A mean noise level of 12.0 mV with SE 0.5 mV gives $12.0 \\pm 0.98$ mV, that is about $[11.0, 13.0]$ mV.\n\nWatch out: The interval is only as good as the SE. It assumes independent examples; duplicated or near-duplicate test clips (say, 10 clips from each recording session) make the real uncertainty larger than the formula says.\n\nFor other levels, swap 1.96 for 1.645 (90%) or 2.576 (99%).",
+      "searchQuery": "confidence interval 95 percent 1.96 standard error construction",
+      "tags": [
+        "estimation"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10",
+        "Blitzstein & Hwang, ch. 10"
+      ]
+    },
+    {
+      "id": "est-confidence-misreading",
+      "unit": "estimation-and-confidence-intervals",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "What does a 95% confidence interval mean, and why is it wrong to read it as 'there is a 95% chance the true value lies in this interval'?",
+      "body": "The 95% describes the procedure: if you repeated the experiment many times and built an interval each time, about 95% of those intervals would contain the true value. One computed interval either contains it or it doesn't.\n\nThe true accuracy is a fixed number, not a random one; what is random is the interval, which depends on the sample. After you have computed it, you can't attach a probability to this one interval within this framework.\n\nExample: Run 100 test-set evaluations on fresh data. About 95 of the 100 intervals cover the true accuracy, about 5 miss.\n\nWatch out: It is also not a range that holds 95% of the data. The interval is about the mean or accuracy, which is far narrower than the spread of individual values.",
+      "searchQuery": "confidence interval interpretation misconception repeated experiments coverage",
+      "tags": [
+        "estimation"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10",
+        "Blitzstein & Hwang, ch. 10"
+      ]
+    },
+    {
+      "id": "est-se-mean-formula",
+      "unit": "estimation-and-confidence-intervals",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "What is the standard error of the sample mean $\\bar{X}$ of $n$ independent measurements, each with standard deviation $\\sigma$?",
+      "body": "$\\mathrm{SE}(\\bar X) = \\dfrac{\\sigma}{\\sqrt{n}}$\n\nWhy: Variances of independent measurements add, so $\\mathrm{Var}(\\sum X_i) = n\\sigma^2$; dividing the sum by $n$ divides the variance by $n^2$, leaving $\\sigma^2/n$.\n\nKey idea: The error shrinks with $\\sqrt{n}$, not $n$. To halve the SE you need 4 times as many samples; to cut it by 10 you need 100 times as many. Returns diminish quickly.\n\nTip: When $\\sigma$ is unknown, plug in the sample standard deviation (with $n - 1$ in the denominator).",
+      "searchQuery": "standard error of the mean sigma over root n formula",
+      "tags": [
+        "estimation"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10",
+        "Blitzstein & Hwang, ch. 10"
+      ]
+    },
+    {
+      "id": "est-se-accuracy-formula",
+      "unit": "estimation-and-confidence-intervals",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "What is the standard error of a measured accuracy $\\hat p$ computed on $n$ independent test examples when the true accuracy is $p$?",
+      "body": "$\\mathrm{SE}(\\hat p) = \\sqrt{\\dfrac{p(1-p)}{n}}$, estimated by plugging in $\\hat p$ for $p$.\n\nWhy: Each example is right or wrong, a Bernoulli($p$) with variance $p(1-p)$. The accuracy is the mean of $n$ of them, so its variance is $p(1-p)/n$ by the previous formula.\n\nExample: $\\hat p = 0.8$, $n = 400$: $\\sqrt{0.8 \\cdot 0.2/400} = \\sqrt{0.0004} = 0.02$, that is 2 percentage points.\n\nWatch out: The SE is largest at $p = 0.5$ and smaller near 0 or 1, but near the extremes the Gaussian approximation gets poor. As a rough rule, you want at least about 10 right and 10 wrong answers in the test set.",
+      "searchQuery": "standard error of accuracy sqrt p(1-p)/n formula",
+      "tags": [
+        "estimation"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10",
+        "Blitzstein & Hwang, ch. 10"
+      ]
+    },
+    {
+      "id": "est-ci-accuracy-numbers",
+      "unit": "estimation-and-confidence-intervals",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "A model scores 90% on 1,000 independent test clips. What is the 95% confidence interval for its true accuracy, in percentage points?",
+      "body": "$90\\% \\pm 1.9$ points, about $[88.1\\%,\\ 91.9\\%]$\n\n$\\mathrm{SE} = \\sqrt{0.9 \\cdot 0.1/1000} = 0.00949$, so $1.96 \\cdot \\mathrm{SE} = 0.0186$, or 1.86 points, which rounds to 1.9.\n\nConditions: Independent test examples drawn from the data the model will see in use; $n$ large enough for the Gaussian approximation ($900$ right and $100$ wrong is plenty).\n\nWhy it matters: The interval is almost 4 points wide, so \"91% versus 90%\" measured on two separate 1,000-clip test sets is well inside the noise. Reporting only the point estimate hides this.",
+      "searchQuery": "95 confidence interval test accuracy 90% 1000 samples margin of error",
+      "checkpoint": true,
+      "tags": [
+        "estimation"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10",
+        "Blitzstein & Hwang, ch. 10"
+      ]
+    },
+    {
+      "id": "est-sample-size-problem",
+      "unit": "estimation-and-confidence-intervals",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "You expect about 90% accuracy and want a 95% confidence interval no wider than $\\pm 1$ percentage point. How many independent test examples do you need?",
+      "body": "About 3,458 examples\n\nRequire $1.96\\sqrt{p(1-p)/n} \\le 0.01$. Solve for $n$: $n \\ge \\dfrac{1.96^2\\,p(1-p)}{0.01^2} = \\dfrac{3.8416 \\cdot 0.09}{0.0001} = 3457.4$, so round up to 3,458.\n\nWorst case: If you can't guess $p$, use $p = 0.5$, which maximizes $p(1-p) = 0.25$: $n \\ge 9{,}604$.\n\nWhy it matters: Halving the interval width needs 4 times the test examples. Small test sets can't prove small improvements.",
+      "searchQuery": "sample size needed confidence interval accuracy margin of error calculation",
+      "tags": [
+        "estimation"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10",
+        "Blitzstein & Hwang, ch. 10"
+      ]
+    },
+    {
+      "id": "est-averaging-sample-size-problem",
+      "unit": "estimation-and-confidence-intervals",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A sensor's noise has $\\sigma = 0.8\\ \\mathrm{°C}$ per reading, with independent readings. How many readings must you average so that the standard error of the average is at most $0.1\\ \\mathrm{°C}$?",
+      "body": "64 readings\n\nNeed $\\sigma/\\sqrt{n} \\le 0.1$, so $\\sqrt{n} \\ge 8$ and $n \\ge 64$.\n\nCheck: $0.8/\\sqrt{64} = 0.8/8 = 0.1$. ✓\n\nWatch out: This reduces random noise only. A calibration offset or drift is the same in every reading, and averaging won't remove it. Also, if consecutive readings are correlated (slow thermal drift), you get less than $\\sqrt{n}$ benefit.",
+      "searchQuery": "number of samples to average reduce standard error sigma over root n problem",
+      "tags": [
+        "estimation"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10",
+        "Blitzstein & Hwang, ch. 10"
+      ]
+    },
+    {
+      "id": "est-bootstrap-code",
+      "unit": "estimation-and-confidence-intervals",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "The **bootstrap** estimates an estimator's spread by resampling the data with replacement many times and recomputing the statistic. What does this print for 900 correct answers out of 1,000? (`np.percentile` gives the 2.5th and 97.5th percentiles of the resampled accuracies.)\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\ncorrect = np.array([1] * 900 + [0] * 100)\nboot = rng.choice(correct, size=(10_000, 1000)).mean(axis=1)\nprint(np.round(np.percentile(boot, [2.5, 97.5]), 2))\n```",
+      "body": "`[0.88 0.92]`\n\nEach row of the `choice` result is a fresh test set of 1,000 clips drawn with replacement from the original, and `mean(axis=1)` gives that set's accuracy. The middle 95% of the 10,000 resampled accuracies runs from about $0.881$ to $0.918$, matching the formula $0.90 \\pm 0.019$.\n\nWhy it matters: The bootstrap needs no formula, so it works for statistics with no simple SE, such as the median.\n\nWatch out: Resampling treats the examples as independent. If clips come in correlated groups, resample the groups, not single clips.",
+      "searchQuery": "bootstrap confidence interval numpy resampling percentile accuracy",
+      "tags": [
+        "estimation",
+        "numpy"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10",
+        "Blitzstein & Hwang, ch. 10"
+      ]
+    },
+    {
+      "id": "cmp-seed-variance-definition",
+      "unit": "comparing-models-statistically",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **seed variance**, and how do you report it with **error bars**?",
+      "body": "Seed variance is the run-to-run spread in a model's score caused only by random choices (the starting weights, the shuffled order of the training data) when everything else is identical. Report the mean and standard deviation over several seeds, such as $91.0 \\pm 0.4$.\n\nWhy: A single run is one random draw. If rerunning with another seed moves the score by 0.4 points, a 0.3-point improvement from a change is invisible.\n\nKey idea: Error bars on a chart should say what they show: the standard deviation over seeds (the spread of single runs) or the standard error of the mean (the precision of the average, smaller by $\\sqrt{\\text{number of seeds}}$).\n\nTip: Use several seeds (five is a common minimum), and more when the differences you care about are small.",
+      "searchQuery": "seed variance random seeds mean and standard deviation error bars",
+      "tags": [
+        "comparison"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10"
+      ]
+    },
+    {
+      "id": "cmp-paired-comparison",
+      "unit": "comparing-models-statistically",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why must two models be compared on the **same test set**, and what is a **paired comparison**?",
+      "body": "A paired comparison scores both models on the same examples and analyzes the per-example differences, so the difficulty of each example cancels out.\n\nWhy: Different test sets differ in difficulty, so comparing 91% on one with 90% on another mixes real model differences with test-set luck. On a shared set, an easy clip is easy for both models.\n\nWhy it matters: The difference of per-example scores has a much smaller spread than the two accuracies would have separately, when the models mostly agree. Only the examples where they disagree carry information.\n\nExample: On 100 clips, if the two models agree on 85 (both right or both wrong), those 85 add nothing; the verdict comes from the 15 clips where exactly one model is right.\n\nWatch out: Also keep the preprocessing, the test split and the metric identical, or you are comparing different tasks.",
+      "searchQuery": "paired comparison same test set models per example differences",
+      "tags": [
+        "comparison"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10"
+      ]
+    },
+    {
+      "id": "cmp-seeds-problem",
+      "unit": "comparing-models-statistically",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Model A scores $91.2,\\ 90.8,\\ 91.5,\\ 90.4,\\ 91.1$ (% accuracy) over five seeds. Model B has mean $91.4$ and standard deviation $0.40$ over five seeds of its own. Compute A's mean and sample standard deviation, then decide whether B's $0.4$-point lead is clearly larger than the noise.",
+      "body": "A: mean $91.0$, SD $\\approx 0.42$. The lead is only about 1.5 standard errors, so it is not clearly beyond the noise.\n\nMean: $(91.2 + 90.8 + 91.5 + 90.4 + 91.1)/5 = 91.0$. Squared deviations: $0.04, 0.04, 0.25, 0.36, 0.01$, summing to $0.70$; divide by $n - 1 = 4$ and take the root: $\\sqrt{0.175} \\approx 0.418$.\n\nStandard error of each mean: $\\mathrm{SD}/\\sqrt5$. The difference of two independent means has SE $\\sqrt{0.418^2/5 + 0.40^2/5} \\approx 0.26$, so the gap is $0.4/0.26 \\approx 1.5$ SE.\n\nKey idea: Under about 2 standard errors, a gap could easily come from seed luck. Run more seeds, or compare the models clip by clip on the same test set (a paired comparison), before claiming B is better.",
+      "searchQuery": "compare two models mean standard deviation over seeds difference noise",
+      "tags": [
+        "comparison"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10"
+      ]
+    },
+    {
+      "id": "cmp-std-ddof-code",
+      "unit": "comparing-models-statistically",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "These are the five seed scores of a model. What does this print?\n\n```python\nimport numpy as np\ns = np.array([91.2, 90.8, 91.5, 90.4, 91.1])\nprint(round(np.std(s), 2), round(np.std(s, ddof=1), 2))\n```",
+      "body": "`0.37 0.42`\n\n`np.std` divides by $n$ by default (`ddof=0`), giving $0.37$. With `ddof=1` it divides by $n - 1$, giving $0.42$.\n\nWhy: With only five seeds, the divide-by-$n$ version is noticeably low (the bias from the estimation unit). Use `ddof=1` when the data are a sample from a larger population of possible runs.\n\nWatch out: The pandas data-table library's `.std()` defaults to `ddof=1`, while NumPy's `np.std` defaults to `ddof=0`. Mixing the two tools gives numbers that don't match and sends people hunting for a bug that isn't there.",
+      "searchQuery": "numpy std ddof=1 sample standard deviation seeds",
+      "tags": [
+        "comparison",
+        "numpy"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10"
+      ]
+    },
+    {
+      "id": "cmp-noise-floor-numbers",
+      "unit": "comparing-models-statistically",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "Two models both score about 90% and are tested on separate, independent test sets of 1,000 clips each. How big must the accuracy gap be before it exceeds the 95% noise level?",
+      "body": "About 2.6 percentage points\n\nEach accuracy has SE $\\sqrt{0.9 \\cdot 0.1/1000} = 0.95$ points. The difference of two independent estimates has $\\mathrm{SE} = \\sqrt{2} \\cdot 0.95 \\approx 1.34$ points, and the 95% threshold is $1.96 \\cdot 1.34 \\approx 2.6$ points.\n\nConditions: Independent test sets of size $n = 1{,}000$, accuracy near 90%, Gaussian approximation.\n\nWhy it matters: Two models that differ by 1 or 2 points on separate 1,000-clip test sets can't be told apart at the 95% level. A shared test set (a paired comparison) lowers the threshold when the models mostly agree, but it never removes noise.",
+      "searchQuery": "noise floor accuracy difference two test sets 1000 clips standard error sqrt 2",
+      "tags": [
+        "comparison"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10"
+      ]
+    },
+    {
+      "id": "cmp-paired-code",
+      "unit": "comparing-models-statistically",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "Two models are scored on the same 100 test clips (1 = correct). Model A is right on 90 and B on 85. What does this print?\n\n```python\nimport numpy as np\na = np.array([1] * 90 + [0] * 10)\nb = np.array([1] * 80 + [0] * 10 + [1] * 5 + [0] * 5)\nd = a - b\nprint(d.mean(), round(d.std(ddof=1) / np.sqrt(len(d)), 3))\n```",
+      "body": "`0.05 0.039`\n\nThe mean per-clip difference is $0.05$ (A is 5 points ahead), and the standard error of that mean is about $0.039$.\n\nWhy: $d$ is $+1$ on the 10 clips only A gets right, $-1$ on the 5 clips only B gets right, and 0 elsewhere. The SD of $d$ is $0.386$ and $0.386/\\sqrt{100} \\approx 0.039$.\n\nKey idea: The gap is $0.05/0.039 \\approx 1.3$ standard errors, still inside the noise at 95%, even though A looks 5 points better. With 100 clips, only the 15 disagreements matter.",
+      "searchQuery": "paired comparison numpy per example differences standard error disagreements",
+      "tags": [
+        "comparison",
+        "numpy"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10"
+      ]
+    },
+    {
+      "id": "cmp-p-value-concept",
+      "unit": "comparing-models-statistically",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is a **hypothesis test**, and what exactly does a **p-value** measure?",
+      "body": "A hypothesis test asks whether the data are surprising if there is no real effect (the \"null hypothesis\", such as \"the two models have the same true accuracy\"). The p-value is the probability, assuming that null hypothesis is true, of seeing a difference at least as large as the one observed.\n\nExample: $p = 0.03$ means that if the models were truly equal, a gap this big (or bigger) would occur by chance 3% of the time. By convention, $p < 0.05$ is called \"statistically significant\".\n\nWatch out: The p-value is not the probability that the null hypothesis is true, and not the probability that your result is a fluke. It says nothing about whether the difference is large enough to matter.\n\nKey idea: A tiny p-value on a huge test set can accompany a gain too small to notice. Report the size of the gap with its error bars, not only $p$.",
+      "searchQuery": "hypothesis test p-value meaning null hypothesis definition",
+      "tags": [
+        "comparison"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10"
+      ]
+    },
+    {
+      "id": "cmp-multiple-comparisons-problem",
+      "unit": "comparing-models-statistically",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "You try 20 variants of a model. In truth none is better than the baseline, and each is tested independently at the 5% significance level ($p < 0.05$ counts as a win). What is the probability that at least one variant looks like a significant win by luck?",
+      "body": "$1 - 0.95^{20} \\approx 0.64$\n\nEach test avoids a false win with probability $0.95$. All 20 independent tests avoid it with probability $0.95^{20} \\approx 0.358$. So at least one false win has probability $1 - 0.358 = 0.642$.\n\nWhy it matters: This is the **multiple comparisons** problem: the more things you try, the likelier one of them looks good by chance alone. Tuning many settings on one test set produces \"wins\" that vanish on new data.\n\nTip: A simple correction is to require $p < 0.05/20 = 0.0025$ for each test (Bonferroni). Better, choose settings on a separate **validation set** (data held back only for choosing) and use the test set once.",
+      "searchQuery": "multiple comparisons problem 20 tests probability false positive 1-0.95^20",
+      "tags": [
+        "comparison"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10"
+      ]
+    },
+    {
+      "id": "cmp-best-of-many-misconception",
+      "unit": "comparing-models-statistically",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it false that the test score of the best of 20 runs (or settings) is an honest estimate of how the method will do in use?",
+      "body": "Picking the maximum selects for good luck as well as for skill, so the best run's score is biased upward; its true performance on fresh data is lower.\n\nExample: Twenty models whose true accuracy is exactly 90%, each scored on its own independent set of 1,000 clips, scatter by about $\\pm 1$ point (one SE is 0.95). The best of the 20 lands on average about 1.8 points above 90% (the expected maximum of 20 independent standard normal draws is about $1.87$, and $1.87 \\times 0.95 \\approx 1.8$), though every model is exactly 90%.\n\nFix: Choose among runs using a validation set, then report the chosen model once on a test set that was never used for choosing. Report the mean ± SD over seeds, not the maximum.\n\nWatch out: Reusing the same test set repeatedly while tuning does the same thing in slow motion.",
+      "searchQuery": "best of many runs selection bias test set reporting maximum seeds",
+      "tags": [
+        "comparison"
+      ],
+      "refs": [
+        "D2L v1.0 §22.10"
+      ]
+    }
+  ]
+}

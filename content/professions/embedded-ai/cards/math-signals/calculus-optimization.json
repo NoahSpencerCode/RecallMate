@@ -1,0 +1,1639 @@
+{
+  "profession": "embedded-ai",
+  "module": "calculus-optimization",
+  "tier": 3,
+  "cards": [
+    {
+      "id": "calc-derivative-definition",
+      "unit": "derivatives-and-rates",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "State the **derivative** $f'(x)$ of a function $f$ as a limit.",
+      "body": "$f'(x) = \\lim_{h \\to 0} \\dfrac{f(x+h) - f(x)}{h}$, when that limit exists.\n\nIt is the slope of the tangent line to the graph at $x$, and the instantaneous rate of change of $f$ there. It is also written $\\frac{df}{dx}$.\n\nExample: For $f(x) = x^2$ the quotient is $\\frac{(x+h)^2 - x^2}{h} = 2x + h$, which tends to $2x$ as $h \\to 0$.\n\nWatch out: The limit can fail to exist. $|x|$ has a corner at $0$, so it has no derivative there.",
+      "searchQuery": "derivative definition limit difference quotient tangent slope",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "derivative"
+      ]
+    },
+    {
+      "id": "calc-difference-quotient-secant",
+      "unit": "derivatives-and-rates",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **difference quotient** of $f$ at $x$ with step $h$, and what does it measure on the graph?",
+      "body": "$\\dfrac{f(x+h) - f(x)}{h}$, the slope of the secant line through $(x, f(x))$ and $(x+h, f(x+h))$: the average rate of change of $f$ over that interval.\n\nIts units are output units per input unit. If $f(t)$ is a voltage in V and $t$ is in s, the quotient is in V/s.\n\nExample: For $f(x) = x^2$ at $x = 3$ and $h = 0.1$: $\\frac{3.1^2 - 3^2}{0.1} = \\frac{0.61}{0.1} = 6.1$, close to the true slope $f'(3) = 6$.\n\nKey idea: Shrinking $h$ swings the secant toward the tangent. The derivative is the limit of the difference quotient.",
+      "searchQuery": "difference quotient secant line average rate of change",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "derivative"
+      ]
+    },
+    {
+      "id": "calc-derivative-tells-loss-response",
+      "unit": "derivatives-and-rates",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "Why is the derivative $L'(w)$ of a loss with respect to a weight $w$ useful for training a model?",
+      "body": "For a small change $\\delta$ in $w$ the loss changes by about $L'(w)\\,\\delta$, so the sign of $L'(w)$ says which way to move $w$ and its size says how sensitive the loss is.\n\nExample: If $L'(w) = -3$ at the current weight, raising $w$ by $0.01$ lowers $L$ by about $0.03$, and lowering $w$ by $0.01$ raises it by about $0.03$.\n\nWatch out: The estimate holds only for small $\\delta$. Far from $w$ the slope can change, which is why later cards study how fast the slope itself changes.\n\nWhy it matters: Every training method in this module is built on this one fact: use the slope to choose a direction that lowers the loss.",
+      "searchQuery": "derivative of loss with respect to weight sign direction sensitivity",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "calc-exp-and-ln-derivatives",
+      "unit": "derivatives-and-rates",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "Which exponential function $b^x$ is its own derivative, and what is the derivative of $\\ln x$?",
+      "body": "$\\frac{d}{dx} e^x = e^x$, and $\\frac{d}{dx} \\ln x = \\frac{1}{x}$ for $x > 0$.\n\nWhy: $e$ is the base for which the curve $b^x$ has slope exactly $1$ at $x = 0$, and the slope at any $x$ then equals the height there. $\\ln$ is the inverse of $\\exp$, and an inverse's slope is the reciprocal of the original's slope at the matching point.\n\nExample: At $x = 4$ the curve $\\ln x$ has slope $\\frac14$. It flattens as $x$ grows, so equal steps in $x$ buy less and less increase in $\\ln x$.\n\nWatch out: $\\ln(2x) = \\ln 2 + \\ln x$, so its derivative is still $\\frac1x$, not $\\frac{1}{2x}$. The constant $\\ln 2$ has slope $0$.",
+      "searchQuery": "derivative of e^x and ln x equals 1/x",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "derivative"
+      ]
+    },
+    {
+      "id": "calc-power-rule",
+      "unit": "derivatives-and-rates",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "State the **power rule** for $\\dfrac{d}{dx}x^n$, and use it to differentiate $\\sqrt{x}$ and $\\dfrac1x$.",
+      "body": "$\\frac{d}{dx}x^n = n\\,x^{n-1}$ for any constant exponent $n$ (with $x > 0$ when $n$ is not an integer).\n\nRewrite roots and reciprocals as powers first. $\\sqrt{x} = x^{1/2}$ gives $\\frac12 x^{-1/2} = \\frac{1}{2\\sqrt{x}}$, and $\\frac1x = x^{-1}$ gives $-x^{-2} = -\\frac{1}{x^2}$.\n\nKey idea: Derivatives are linear: $(af + bg)' = af' + bg'$. So a polynomial is differentiated term by term, and a constant has derivative $0$.\n\nWatch out: The rule needs a constant exponent. $e^x$ is not a power of $x$, and $\\frac{d}{dx}e^x \\neq x e^{x-1}$.",
+      "searchQuery": "power rule derivative x^n n x^(n-1)",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "derivative"
+      ]
+    },
+    {
+      "id": "calc-product-rule",
+      "unit": "derivatives-and-rates",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "State the **product rule** for $\\dfrac{d}{dx}\\big[f(x)\\,g(x)\\big]$.",
+      "body": "$(fg)' = f'g + fg'$.\n\nWhy: Picture a rectangle with sides $f$ and $g$. Growing $f$ by a small amount adds a strip of area $g \\cdot \\Delta f$, and growing $g$ adds a strip of area $f \\cdot \\Delta g$. The tiny corner $\\Delta f\\,\\Delta g$ is second order and vanishes in the limit.\n\nExample: $\\frac{d}{dx}[x \\ln x] = 1 \\cdot \\ln x + x \\cdot \\frac1x = \\ln x + 1$.\n\nWatch out: $(fg)' \\neq f'g'$. With $f = g = x$, the product $x^2$ has derivative $2x$, but $f'g' = 1$.",
+      "searchQuery": "product rule derivative f'g + fg'",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "derivative"
+      ]
+    },
+    {
+      "id": "calc-quotient-rule",
+      "unit": "derivatives-and-rates",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "State the **quotient rule** for $\\dfrac{d}{dx}\\left[\\dfrac{f(x)}{g(x)}\\right]$, where $g(x) \\neq 0$.",
+      "body": "$\\left(\\dfrac{f}{g}\\right)' = \\dfrac{f'g - fg'}{g^2}$.\n\nWhy: Let $q = f/g$, so $f = q\\,g$. The product rule gives $f' = q'g + qg'$. Solve for $q' = \\frac{f' - qg'}{g} = \\frac{f'g - fg'}{g^2}$.\n\nExample: $\\frac{d}{dx}\\frac{x}{1 + x^2} = \\frac{(1+x^2) - x \\cdot 2x}{(1+x^2)^2} = \\frac{1 - x^2}{(1+x^2)^2}$.\n\nMnemonic: Bottom times the derivative of the top, minus top times the derivative of the bottom, all over bottom squared.\n\nWatch out: Order matters in the numerator because of the minus sign. Swapping the two terms flips the sign of the answer.",
+      "searchQuery": "quotient rule derivative (f'g - fg')/g^2",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "derivative"
+      ]
+    },
+    {
+      "id": "calc-sigmoid-derivative",
+      "unit": "derivatives-and-rates",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "The **logistic sigmoid** is $\\sigma(x) = \\dfrac{1}{1 + e^{-x}}$. Show that its derivative is a simple function of $\\sigma(x)$ itself, and find its largest value.",
+      "body": "$\\sigma'(x) = \\sigma(x)\\,\\big(1 - \\sigma(x)\\big)$, with largest value $\\frac14$ at $x = 0$.\n\nKey idea: Multiply top and bottom by $e^x$ to get $\\sigma(x) = \\frac{e^x}{1 + e^x}$, then use the quotient rule with $f = e^x$ and $g = 1 + e^x$.\n\nSteps:\n1. $\\sigma' = \\frac{e^x(1 + e^x) - e^x \\cdot e^x}{(1 + e^x)^2} = \\frac{e^x}{(1+e^x)^2}$.\n2. Split it as $\\frac{e^x}{1 + e^x} \\cdot \\frac{1}{1 + e^x}$. The first factor is $\\sigma$, and the second is $1 - \\sigma$ because $1 - \\frac{e^x}{1+e^x} = \\frac{1}{1+e^x}$.\n3. $\\sigma(1-\\sigma)$ is largest when $\\sigma = \\frac12$, which happens at $x = 0$, giving $\\frac12 \\cdot \\frac12 = \\frac14$.\n\nWhy it matters: Code that computes gradients can reuse the already computed $\\sigma(x)$ instead of evaluating more exponentials. The factor is at most $0.25$ and tends to $0$ for large $|x|$, which is why saturated sigmoids learn slowly.",
+      "searchQuery": "sigmoid derivative sigma(1-sigma) logistic function",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "sigmoid"
+      ]
+    },
+    {
+      "id": "calc-product-rule-problem-x2-exp",
+      "unit": "derivatives-and-rates",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Compute $\\dfrac{d}{dx}\\left[x^2 e^x\\right]$ at $x = 1$. Give the exact value.",
+      "body": "$3e \\approx 8.155$\n\nApply the product rule with $f = x^2$ and $g = e^x$: $(x^2 e^x)' = 2x\\,e^x + x^2 e^x = x(x+2)\\,e^x$.\n\nAt $x = 1$ this is $1 \\cdot 3 \\cdot e = 3e$, and $3 \\times 2.71828 \\approx 8.155$.\n\nTip: Factor out the shared $e^x$. It makes the next derivative or a sign check much easier.",
+      "searchQuery": "derivative x^2 e^x product rule at x=1",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "answer": "3e",
+      "acceptedAnswers": [
+        "8.155",
+        "8.1548",
+        "8.15"
+      ],
+      "answerDisplay": "$3e \\approx 8.155$",
+      "tags": [
+        "derivative"
+      ]
+    },
+    {
+      "id": "calc-ln-x-over-x-maximum",
+      "unit": "derivatives-and-rates",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Find the maximum of $g(x) = \\dfrac{\\ln x}{x}$ for $x > 0$: where it occurs and its value.",
+      "body": "The maximum is at $x = e$, where $g(e) = \\frac1e \\approx 0.368$.\n\nKey idea: Differentiate and set the derivative to zero. By the quotient rule, $g'(x) = \\frac{\\frac1x \\cdot x - \\ln x \\cdot 1}{x^2} = \\frac{1 - \\ln x}{x^2}$.\n\nThe numerator is zero only when $\\ln x = 1$, so $x = e$. For $x < e$ the numerator is positive ($g$ rises), and for $x > e$ it is negative ($g$ falls), so this is a maximum.\n\nWhy it matters: For a smooth function on an open interval, the points where the derivative is zero are the candidates for a maximum or minimum. When that equation cannot be solved by hand, later cards follow the slope downhill step by step instead.",
+      "searchQuery": "maximum of ln x over x derivative zero at x=e",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "derivative"
+      ]
+    },
+    {
+      "id": "calc-central-difference-code",
+      "unit": "derivatives-and-rates",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "A **central finite difference** estimates $f'(x)$ from two nearby values. What does this print? (Python 3, float64.)\n\n```python\ndef central(f, x, h):\n    return (f(x + h) - f(x - h)) / (2 * h)\n\ncube = lambda x: x ** 3\nprint(round(central(cube, 2.0, 1e-3), 6))\n```",
+      "body": "12.000001\n\nThe central difference is $\\frac{f(x+h) - f(x-h)}{2h}$. For $f(x) = x^3$ it works out exactly to $\\frac{6x^2h + 2h^3}{2h} = 3x^2 + h^2$. At $x = 2$ and $h = 10^{-3}$ that is $12 + 10^{-6}$, which rounds to $12.000001$.\n\nWhy it works: The symmetric points cancel the error term that is proportional to $h$. What is left shrinks like $h^2$, while the one-sided quotient $\\frac{f(x+h) - f(x)}{h}$ has error proportional to $h$.\n\nTip: This is the standard way to check a hand-derived gradient: compare it with a central difference at a random point.",
+      "searchQuery": "central finite difference python derivative approximation cube",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "finite-difference"
+      ]
+    },
+    {
+      "id": "calc-small-step-misconception",
+      "unit": "derivatives-and-rates",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is the belief \"the smaller the step $h$, the more accurate a finite-difference derivative\" false?",
+      "body": "Below a certain $h$, floating-point rounding error grows faster than the truncation error shrinks, so accuracy gets worse again.\n\nError has two parts. Truncation error comes from the formula itself and shrinks as $h$ falls. Rounding error comes from subtracting two nearly equal values (catastrophic cancellation) and then dividing by a tiny $h$, so it grows roughly like $\\varepsilon\\,|f|/h$, where $\\varepsilon \\approx 2.2 \\times 10^{-16}$ is float64's machine epsilon.\n\nExample: Central difference of $e^x$ at $x = 1$ in float64 (error against $e$): $h = 10^{-1}$ gives $4.5 \\times 10^{-3}$, $10^{-3}$ gives $4.5 \\times 10^{-7}$, $10^{-5}$ gives $5.9 \\times 10^{-11}$, $10^{-8}$ gives $6.6 \\times 10^{-9}$ and $10^{-12}$ gives $2.1 \\times 10^{-4}$.\n\nTip: For a well-scaled function (values and derivatives of order $1$, as here), the best $h$ for a central difference in float64 is roughly $\\varepsilon^{1/3} \\approx 6 \\times 10^{-6}$, and for a one-sided difference roughly $\\sqrt{\\varepsilon} \\approx 1.5 \\times 10^{-8}$. In float32 the best step is much larger.",
+      "searchQuery": "finite difference step size truncation versus rounding error optimal h",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "finite-difference",
+        "rounding"
+      ]
+    },
+    {
+      "id": "calc-composite-function",
+      "unit": "chain-rule",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is a **composite function** $f \\circ g$, and what does it look like inside a model?",
+      "body": "$(f \\circ g)(x) = f(g(x))$: apply $g$ first, then feed its output into $f$.\n\nA model is a long composition. A one-neuron model is $x \\mapsto wx + b \\mapsto \\sigma(wx+b) \\mapsto$ loss, three functions applied in order.\n\nExample: With $g(x) = 3x + 1$ and $f(u) = u^2$, $(f \\circ g)(x) = (3x+1)^2$. At $x = 1$, $g$ gives $4$ and $f$ gives $16$.\n\nWatch out: Order matters. Here $g(f(x)) = 3x^2 + 1$, a different function.",
+      "searchQuery": "composite function f(g(x)) definition composition order",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "chain-rule"
+      ]
+    },
+    {
+      "id": "calc-chain-rule-statement",
+      "unit": "chain-rule",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "State the **chain rule** for the derivative of $f(g(x))$.",
+      "body": "$\\dfrac{d}{dx} f(g(x)) = f'(g(x))\\,g'(x)$. In Leibniz form, with $u = g(x)$ and $y = f(u)$: $\\dfrac{dy}{dx} = \\dfrac{dy}{du}\\cdot\\dfrac{du}{dx}$.\n\nWhy: A small change $\\Delta x$ moves $u$ by about $g'(x)\\,\\Delta x$, and that change in $u$ moves $y$ by about $f'(u)$ times as much. The two scaling factors multiply.\n\nExample: For $(3x+1)^2$ take $u = 3x + 1$ and $y = u^2$. Then $\\frac{dy}{du} = 2u$ and $\\frac{du}{dx} = 3$, so the derivative is $2(3x+1) \\cdot 3 = 6(3x+1)$.\n\nTip: Say it as \"derivative of the outside, evaluated at the inside, times derivative of the inside\".",
+      "searchQuery": "chain rule derivative composite f'(g(x)) g'(x)",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "chain-rule"
+      ]
+    },
+    {
+      "id": "calc-chain-rule-misconception",
+      "unit": "chain-rule",
+      "kind": "misconception",
+      "difficulty": 3,
+      "title": "Why is \"the derivative of $f(g(x))$ is $f'(x)\\,g'(x)$\" false?",
+      "body": "The outer derivative must be evaluated at the inner function's value: the correct product is $f'(g(x))\\,g'(x)$.\n\nExample: Take $f(u) = e^u$ and $g(x) = x^2$. The correct derivative of $e^{x^2}$ is $e^{x^2} \\cdot 2x$. The wrong recipe gives $e^x \\cdot 2x$. At $x = 1$ they agree, because $g(1) = 1$ hides the error. At $x = 2$ the correct value is $4e^4$ and the wrong one is $4e^2$.\n\nWhy it matters: The same slip in a network means evaluating an activation function's derivative at the wrong input, and the gradient comes out wrong while the code still runs.\n\nTip: Keep the forward values $g(x)$ you computed. The gradient code needs them to evaluate $f'$ at the right point.",
+      "searchQuery": "chain rule mistake evaluate outer derivative at inner function",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "chain-rule"
+      ]
+    },
+    {
+      "id": "calc-log-chain-rule",
+      "unit": "chain-rule",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "Use the chain rule to state $\\dfrac{d}{dx}\\ln g(x)$ for a positive differentiable $g$.",
+      "body": "$\\dfrac{d}{dx}\\ln g(x) = \\dfrac{g'(x)}{g(x)}$.\n\nWhy: The outside function is $\\ln u$ with derivative $\\frac1u$, evaluated at $u = g(x)$. The inside derivative is $g'(x)$.\n\nExample: $\\frac{d}{dx}\\ln(1 + x^2) = \\frac{2x}{1 + x^2}$.\n\nKey idea: The result is the relative rate of change of $g$. A function growing 2% per unit of $x$ has $\\ln g$ growing at about $0.02$ per unit, however large or small $g$ itself is.\n\nWatch out: $g$ must be positive where you use it, because $\\ln$ is defined only for positive inputs.",
+      "searchQuery": "derivative of ln g(x) equals g'(x)/g(x) chain rule",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "chain-rule"
+      ]
+    },
+    {
+      "id": "calc-computational-graph",
+      "unit": "chain-rule",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "What is a **computational graph** of a function, and why draw one before differentiating?",
+      "body": "A graph with one node per elementary operation (add, multiply, exp, ...) and edges carrying each result into the operations that use it.\n\nBreaking a formula into steps makes every piece easy to differentiate, and the chain rule then connects the pieces.\n\nExample: $L = (wx + b - t)^2$ becomes: $p = w \\cdot x$, then $z = p + b$, then $r = z - t$, then $L = r^2$.\n\nWhy it matters: This is the structure that automatic-differentiation libraries build while your program runs. Forward evaluation walks the graph one way, and gradients flow back along the same edges.",
+      "searchQuery": "computational graph elementary operations nodes edges differentiation",
+      "refs": [
+        "MML §5.1",
+        "MML §5.6"
+      ],
+      "tags": [
+        "autodiff",
+        "chain-rule"
+      ]
+    },
+    {
+      "id": "calc-local-derivative",
+      "unit": "chain-rule",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "In a computational graph, what is a **local derivative**, and how are local derivatives combined along a path?",
+      "body": "The derivative of one node's output with respect to one of its direct inputs, computed using only that operation. Along a path from input to output you multiply the local derivatives.\n\nEach node needs to know only its own rule: for $a + b$ the local derivatives are $1$ and $1$, for $a \\cdot b$ they are $b$ and $a$, and for $e^a$ it is $e^a$.\n\nExample: For $L = r^2$ with $r = z - t$ and $z = p + b$, the derivative of $L$ with respect to $b$ is $2r \\cdot 1 \\cdot 1 = 2r$.\n\nKey idea: No node ever needs to know the whole formula. That is why one rule per operation is enough to differentiate any program built from them.",
+      "searchQuery": "local derivative computational graph multiply along path",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "autodiff",
+        "chain-rule"
+      ]
+    },
+    {
+      "id": "calc-multivariable-chain-rule",
+      "unit": "chain-rule",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "When one variable $x$ feeds into several operations that all affect the output, how does the **multivariable chain rule** combine them?",
+      "body": "Add the contributions of every path: $\\dfrac{dz}{dx} = \\dfrac{\\partial z}{\\partial u}\\dfrac{du}{dx} + \\dfrac{\\partial z}{\\partial v}\\dfrac{dv}{dx}$ when $z$ depends on $x$ through $u$ and $v$.\n\nThe curly $\\partial$ marks a **partial derivative**: $\\frac{\\partial z}{\\partial u}$ is the derivative of $z$ with respect to $u$ while $v$ is held fixed. The next unit studies it in detail.\n\nWithin one path you multiply local derivatives, and across different paths you add. A small change in $x$ pushes the output along each route, and the effects stack.\n\nExample: $x$ is used twice in $z = x \\cdot x$. Treat it as $z = u\\,v$ with $u = x$ and $v = x$: the two paths give $v \\cdot 1 + u \\cdot 1 = 2x$.\n\nWatch out: Forgetting a path is a common bug in hand-derived gradients, especially when a weight is used in several places or one value feeds several later layers. Gradients from every use of a variable must be summed.",
+      "searchQuery": "multivariable chain rule sum over paths shared variable",
+      "refs": [
+        "MML §5.2",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "chain-rule",
+        "autodiff"
+      ]
+    },
+    {
+      "id": "calc-sum-over-paths-example",
+      "unit": "chain-rule",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Let $u = x^2$, $v = 3x$ and $z = u\\,v$. Use the sum over paths to find $\\dfrac{dz}{dx}$ at $x = 2$.",
+      "body": "$36$\n\nThe path through $u$ contributes $\\frac{\\partial z}{\\partial u}\\frac{du}{dx} = v \\cdot 2x = 3x \\cdot 2x = 6x^2$. The path through $v$ contributes $\\frac{\\partial z}{\\partial v}\\frac{dv}{dx} = u \\cdot 3 = 3x^2$. Their sum is $9x^2$, which is $36$ at $x = 2$.\n\nCheck: Substitute first. $z = x^2 \\cdot 3x = 3x^3$, so $\\frac{dz}{dx} = 9x^2$. The two methods agree.\n\nTip: When a hand derivation is long, simplify a small case by substitution like this to confirm your path bookkeeping.",
+      "searchQuery": "sum over paths chain rule example z=uv dz/dx",
+      "refs": [
+        "MML §5.2",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "chain-rule"
+      ]
+    },
+    {
+      "id": "calc-softplus-derivative",
+      "unit": "chain-rule",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Differentiate $\\ln(1 + e^x)$, known as the **softplus** function. What function is the result?",
+      "body": "$\\dfrac{d}{dx}\\ln(1+e^x) = \\dfrac{e^x}{1+e^x} = \\sigma(x)$, the logistic sigmoid.\n\nKey idea: Use the log chain rule $\\frac{g'}{g}$ with $g = 1 + e^x$ and $g' = e^x$. Then $\\frac{e^x}{1 + e^x} = \\frac{1}{1 + e^{-x}}$ after dividing top and bottom by $e^x$.\n\nWhy it matters: Softplus is a smooth version of $\\max(0, x)$, and it is the main term of the logistic-regression loss on a later card. Its slope rises smoothly from $0$ to $1$, and the slope is itself a sigmoid.\n\nWatch out: Softplus is not $\\ln(1) + \\ln(e^x)$. Logs split products, not sums, so the $+$ inside cannot be pulled apart.",
+      "searchQuery": "derivative of ln(1+e^x) softplus equals sigmoid",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "sigmoid",
+        "chain-rule"
+      ]
+    },
+    {
+      "id": "calc-gaussian-exponent-derivative",
+      "unit": "chain-rule",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Differentiate $h(x) = e^{-x^2/2}$ and evaluate $h'(1)$.",
+      "body": "$h'(x) = -x\\,e^{-x^2/2}$, so $h'(1) = -e^{-1/2} \\approx -0.607$.\n\nTake the outside function $e^u$ and the inside $u = -\\frac{x^2}{2}$. The outside derivative is $e^u$ and the inside derivative is $-x$, so the product is $-x\\,e^{-x^2/2}$.\n\nAt $x = 1$: $-1 \\cdot e^{-0.5} = -0.6065$. The negative sign says the curve is already falling there.\n\nWhy it matters: This bell shape is the Gaussian, and the chain rule makes its slope proportional to $-x$ times its own height. Slope zero at $x = 0$ is the peak.",
+      "searchQuery": "derivative of e^(-x^2/2) gaussian chain rule",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "chain-rule"
+      ]
+    },
+    {
+      "id": "calc-sigmoid-of-linear-derivative",
+      "unit": "chain-rule",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Let $p = \\sigma(wx + b)$ with $w = 2$, $x = 1$, $b = -1$. Treating $x$ and $b$ as fixed numbers, find $\\dfrac{dp}{dw}$ and evaluate it.",
+      "body": "$\\dfrac{dp}{dw} = x\\,\\sigma(z)\\big(1 - \\sigma(z)\\big)$ with $z = wx + b$; here $z = 1$ and the value is $\\sigma(1)(1 - \\sigma(1)) \\approx 0.1966$.\n\nSteps:\n1. The outside function is $\\sigma(z)$, whose derivative is $\\sigma(z)(1 - \\sigma(z))$.\n2. The inside function is $z = wx + b$, whose derivative with respect to $w$ is $x$.\n3. Multiply: $x\\,\\sigma(z)(1 - \\sigma(z))$.\n4. At $z = 1$: $\\sigma(1) \\approx 0.7311$ and $1 - \\sigma(1) \\approx 0.2689$, so the product is $0.1966$ with $x = 1$.\n\nWatch out: With respect to $x$ instead, the inside derivative is $w$, not $x$. The weight and the input trade places.",
+      "searchQuery": "derivative of sigmoid(wx+b) with respect to w chain rule",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "sigmoid",
+        "chain-rule"
+      ]
+    },
+    {
+      "id": "calc-two-layer-scalar-network",
+      "unit": "chain-rule",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A scalar network has $h = \\sigma(w_1 x)$, $\\hat{y} = w_2\\,h$ and loss $L = \\tfrac12(\\hat{y} - t)^2$. With $x = 2$, $w_1 = 0$, $w_2 = 3$ and $t = 1$, find $\\dfrac{dL}{dw_1}$.",
+      "body": "$\\dfrac{dL}{dw_1} = 0.75$\n\nForward pass: $w_1 x = 0$, so $h = \\sigma(0) = 0.5$, $\\hat{y} = 3 \\cdot 0.5 = 1.5$, and the error $\\hat{y} - t = 0.5$.\n\nMultiply local derivatives along the single path from $w_1$ to $L$:\n1. $\\frac{dL}{d\\hat{y}} = \\hat{y} - t = 0.5$\n2. $\\frac{d\\hat{y}}{dh} = w_2 = 3$\n3. $\\frac{dh}{dw_1} = \\sigma'(0)\\,x = 0.25 \\cdot 2 = 0.5$\n\nThe product is $0.5 \\cdot 3 \\cdot 0.5 = 0.75$.\n\nCheck: The same pass also gives $\\frac{dL}{dw_2} = (\\hat{y} - t)\\,h = 0.25$, because $w_2$ touches only the last step.",
+      "searchQuery": "two layer scalar network backpropagation by hand chain rule",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "checkpoint": false,
+      "tags": [
+        "backprop",
+        "chain-rule"
+      ]
+    },
+    {
+      "id": "calc-logistic-loss-gradient-code",
+      "unit": "chain-rule",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This computes $\\frac{\\partial L}{\\partial w}$ and $\\frac{\\partial L}{\\partial b}$ for $L = \\ln(1 + e^z) - y\\,z$ with $z = wx + b$. What does it print? (Python 3.)\n\n```python\nimport math\nw, b, x, y = 0.5, 0.0, 2.0, 1.0\nz = w * x + b\np = 1 / (1 + math.exp(-z))\ndz = p - y\nprint(round(x * dz, 4), round(dz, 4))\n```",
+      "body": "-0.5379 -0.2689\n\nHere $z = 1$, so $p = \\sigma(1) = 0.7311$ and $dz = p - y = -0.2689$. Then $\\frac{\\partial L}{\\partial w} = x \\cdot dz = -0.5379$ and $\\frac{\\partial L}{\\partial b} = dz$.\n\nWhy: $L$ is softplus of $z$ minus $y z$. The derivative of softplus is $\\sigma(z)$ and the derivative of $y z$ is $y$, so $\\frac{dL}{dz} = \\sigma(z) - y$. The chain rule then multiplies by $\\frac{dz}{dw} = x$ and $\\frac{dz}{db} = 1$.\n\nKey idea: This is the logistic-regression loss with label $y \\in \\{0, 1\\}$. Its gradient is \"prediction minus label\" times the input, with no sigmoid derivative left over.",
+      "searchQuery": "logistic regression loss gradient python prediction minus label",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "backprop",
+        "chain-rule",
+        "sigmoid"
+      ]
+    },
+    {
+      "id": "calc-partial-derivative-definition",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **partial derivative** $\\dfrac{\\partial f}{\\partial x_i}$ of a function $f(x_1, \\dots, x_n)$?",
+      "body": "The derivative of $f$ with respect to $x_i$ while every other variable is held fixed: $\\dfrac{\\partial f}{\\partial x_i} = \\lim_{h \\to 0}\\dfrac{f(x_1, \\dots, x_i + h, \\dots, x_n) - f(\\mathbf{x})}{h}$.\n\nIn practice you differentiate as usual and treat the other variables as constants.\n\nExample: For $f(x, y) = x^2 y + 3y$, $\\frac{\\partial f}{\\partial x} = 2xy$ (the $3y$ term is constant in $x$) and $\\frac{\\partial f}{\\partial y} = x^2 + 3$.\n\nWatch out: A partial derivative is only the slope along one coordinate axis. It says nothing about slopes in other directions until you combine all of them.",
+      "searchQuery": "partial derivative definition hold other variables fixed",
+      "refs": [
+        "MML §5.2",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "gradient"
+      ]
+    },
+    {
+      "id": "calc-gradient-definition",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "definition",
+      "difficulty": 3,
+      "title": "What is the **gradient** $\\nabla f(\\mathbf{x})$ of a scalar function $f:\\mathbb{R}^n \\to \\mathbb{R}$, and what is its shape?",
+      "body": "The vector of all partial derivatives, $\\nabla f(\\mathbf{x}) = \\left(\\dfrac{\\partial f}{\\partial x_1}, \\dots, \\dfrac{\\partial f}{\\partial x_n}\\right)^{\\!\\top}$, with the same shape as $\\mathbf{x}$.\n\nIf $\\mathbf{x}$ holds the $n$ weights of a model, the gradient of the loss holds one number per weight, in the same order.\n\nExample: For $f(x, y) = x^2 + 3xy$ the gradient is $(2x + 3y,\\ 3x)$. At $(1, 2)$ it is $(8, 3)$.\n\nWatch out: This card writes the gradient as a column vector, like $\\mathbf{x}$. Some texts, MML among them, write it as a row vector. The numbers are the same, but the shape matters when you multiply matrices.",
+      "searchQuery": "gradient definition vector of partial derivatives shape",
+      "refs": [
+        "MML §5.2",
+        "D2L v1.0 §2.4",
+        "D2L v1.0 §22.4"
+      ],
+      "tags": [
+        "gradient"
+      ]
+    },
+    {
+      "id": "calc-gradient-hand-problem",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "problem",
+      "difficulty": 3,
+      "title": "Find the gradient of $f(x, y) = x^3 - 2xy$ and evaluate it at $(2, 1)$. Answer as $(a, b)$.",
+      "body": "$\\nabla f(2, 1) = (10, -4)$\n\nDifferentiate one variable at a time. $\\frac{\\partial f}{\\partial x} = 3x^2 - 2y$ and $\\frac{\\partial f}{\\partial y} = -2x$, so $\\nabla f = (3x^2 - 2y,\\ -2x)$.\n\nAt $(2, 1)$: $3 \\cdot 4 - 2 \\cdot 1 = 10$ and $-2 \\cdot 2 = -4$.\n\nTip: Check the shape of your answer first. A function of two variables must give a two-component gradient, listed in the order of the variables.",
+      "searchQuery": "gradient of x^3 - 2xy at (2,1) partial derivatives",
+      "refs": [
+        "MML §5.2",
+        "D2L v1.0 §2.4"
+      ],
+      "answer": "(10, -4)",
+      "acceptedAnswers": [
+        "10, -4",
+        "[10, -4]"
+      ],
+      "answerDisplay": "$(10, -4)$",
+      "tags": [
+        "gradient"
+      ]
+    },
+    {
+      "id": "calc-gradient-steepest-ascent",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "concept",
+      "difficulty": 3,
+      "title": "In which direction does the gradient $\\nabla f(\\mathbf{x})$ point, and what does that mean for minimizing $f$?",
+      "body": "It points in the direction of **steepest ascent**, the direction in which $f$ increases fastest, so $-\\nabla f$ is the direction of steepest descent.\n\nFor a small step $\\boldsymbol{\\delta}$, $f(\\mathbf{x} + \\boldsymbol{\\delta}) \\approx f(\\mathbf{x}) + \\nabla f(\\mathbf{x}) \\cdot \\boldsymbol{\\delta}$. Among all steps of a fixed small length, this change is largest when $\\boldsymbol{\\delta}$ lines up with $\\nabla f$ and most negative when it points the opposite way.\n\nExample: On a hillside, the gradient of the height points straight uphill. A ball rolls along its negative.\n\nWhy it matters: Repeatedly stepping a little way along $-\\nabla f$ is called **gradient descent**, and the factor that scales each step is the **learning rate**. A later unit covers both in depth.\n\nWatch out: \"Steepest\" holds for small steps and ordinary (Euclidean) length. A long step along $-\\nabla f$ can overshoot the low point.",
+      "searchQuery": "gradient direction of steepest ascent negative gradient descent",
+      "refs": [
+        "MML §5.2",
+        "MML §7.1"
+      ],
+      "tags": [
+        "gradient",
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "calc-gradient-perpendicular-level-sets",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is a **level set** of $f$, and how is the gradient related to it?",
+      "body": "A level set is $\\{\\mathbf{x} : f(\\mathbf{x}) = c\\}$ for a constant $c$. At any point where $\\nabla f \\neq \\mathbf{0}$, the gradient is perpendicular to the level set through that point.\n\nWhy: Moving a tiny step $\\boldsymbol{\\delta}$ along the level set leaves $f$ unchanged, so $\\nabla f \\cdot \\boldsymbol{\\delta} \\approx 0$. A zero dot product means the vectors are perpendicular.\n\nExample: For $f(x, y) = x^2 + y^2$ the level sets are circles around the origin, and the gradient $(2x, 2y)$ points straight out along the radius, perpendicular to the circle.\n\nKey idea: Level sets are the contour lines of a map, and the gradient crosses them at right angles. Where contours bunch together the gradient is large.",
+      "searchQuery": "level set contour gradient perpendicular",
+      "refs": [
+        "MML §5.2",
+        "D2L v1.0 §22.4"
+      ],
+      "tags": [
+        "gradient"
+      ]
+    },
+    {
+      "id": "calc-directional-derivative-theorem",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the formula for the **directional derivative** of a differentiable $f$ in the direction of a unit vector $\\mathbf{u}$, and the largest value it can take.",
+      "body": "$D_{\\mathbf{u}} f(\\mathbf{x}) = \\nabla f(\\mathbf{x}) \\cdot \\mathbf{u}$ for $\\|\\mathbf{u}\\| = 1$, and its largest value is $\\|\\nabla f(\\mathbf{x})\\|$, reached at $\\mathbf{u} = \\nabla f / \\|\\nabla f\\|$ when $\\nabla f(\\mathbf{x}) \\neq \\mathbf{0}$.\n\nThe directional derivative is the rate of change of $f$ along a straight line through $\\mathbf{x}$ in direction $\\mathbf{u}$: $D_{\\mathbf{u}} f = \\lim_{t \\to 0}\\frac{f(\\mathbf{x} + t\\mathbf{u}) - f(\\mathbf{x})}{t}$.\n\nWhy: Write the dot product as $\\|\\nabla f\\|\\cos\\theta$, where $\\theta$ is the angle between $\\nabla f$ and $\\mathbf{u}$. It is largest at $\\theta = 0$, zero at $\\theta = 90^\\circ$ and most negative at $\\theta = 180^\\circ$.\n\nKey idea: Partial derivatives are the special case where $\\mathbf{u}$ is a coordinate axis. The theorem needs $f$ to be differentiable at $\\mathbf{x}$, not just to have partial derivatives there.",
+      "searchQuery": "directional derivative gradient dot unit vector maximum rate",
+      "refs": [
+        "MML §5.2",
+        "D2L v1.0 §22.4"
+      ],
+      "tags": [
+        "gradient"
+      ]
+    },
+    {
+      "id": "calc-directional-derivative-problem",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Find the rate of change of $f(x, y) = x^2 + 3xy$ at $(1, 2)$ in the direction of $(3, 4)$.",
+      "body": "$7.2$\n\nSteps:\n1. The gradient is $(2x + 3y,\\ 3x)$, which at $(1, 2)$ is $(8, 3)$.\n2. The direction must be a unit vector. $\\|(3, 4)\\| = 5$, so $\\mathbf{u} = (0.6, 0.8)$.\n3. $D_{\\mathbf{u}} f = 8 \\cdot 0.6 + 3 \\cdot 0.8 = 4.8 + 2.4 = 7.2$.\n\nWatch out: Skipping step 2 gives $8 \\cdot 3 + 3 \\cdot 4 = 36$, which is $5$ times too large. The directional derivative needs a unit vector.\n\nCheck: The maximum possible rate here is $\\|(8, 3)\\| = \\sqrt{73} \\approx 8.54$, and $7.2$ is below it, as it must be.",
+      "searchQuery": "directional derivative at point direction (3,4) unit vector",
+      "refs": [
+        "MML §5.2",
+        "D2L v1.0 §22.4"
+      ],
+      "answer": "7.2",
+      "acceptedAnswers": [
+        "36/5"
+      ],
+      "answerDisplay": "$7.2$",
+      "tags": [
+        "gradient"
+      ]
+    },
+    {
+      "id": "calc-gradient-linear-form",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "formula",
+      "difficulty": 3,
+      "title": "State the **gradient identity** for $\\nabla_{\\mathbf{x}}(\\mathbf{a}^\\top \\mathbf{x})$, where $\\mathbf{a}$ is a constant vector.",
+      "body": "$\\nabla_{\\mathbf{x}}(\\mathbf{a}^\\top \\mathbf{x}) = \\mathbf{a}$.\n\nWhy: $\\mathbf{a}^\\top\\mathbf{x} = \\sum_i a_i x_i$, and the partial derivative with respect to $x_j$ keeps only the term $a_j x_j$, which gives $a_j$.\n\nExample: A linear score $s = \\mathbf{w}^\\top \\mathbf{x}$ has gradient $\\mathbf{x}$ with respect to the weights $\\mathbf{w}$, and gradient $\\mathbf{w}$ with respect to the input $\\mathbf{x}$. The dot product is symmetric, so the two roles swap.\n\nTip: This is the vector version of $\\frac{d}{dx}(ax) = a$. Most matrix-calculus identities can be checked by writing out the sum and differentiating one component.",
+      "searchQuery": "gradient of a transpose x equals a identity vector calculus",
+      "refs": [
+        "MML §5.2",
+        "MML §5.5"
+      ],
+      "tags": [
+        "gradient",
+        "gradient-identities"
+      ]
+    },
+    {
+      "id": "calc-gradient-quadratic-form",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "State the **gradient identity** for the quadratic form $\\mathbf{x}^\\top A \\mathbf{x}$, with $A$ an $n \\times n$ constant matrix.",
+      "body": "$\\nabla_{\\mathbf{x}}(\\mathbf{x}^\\top A \\mathbf{x}) = (A + A^\\top)\\mathbf{x}$, which equals $2A\\mathbf{x}$ when $A$ is symmetric.\n\nWhy: $\\mathbf{x}^\\top A \\mathbf{x} = \\sum_{i,j} A_{ij} x_i x_j$. The variable $x_k$ appears as the first factor in terms $A_{kj}x_k x_j$ and as the second factor in terms $A_{ik}x_i x_k$, giving $\\sum_j A_{kj}x_j + \\sum_i A_{ik}x_i = [(A + A^\\top)\\mathbf{x}]_k$.\n\nExample: With $A = I$, $\\mathbf{x}^\\top\\mathbf{x} = \\|\\mathbf{x}\\|^2$ has gradient $2\\mathbf{x}$, the vector version of $\\frac{d}{dx}x^2 = 2x$.\n\nWatch out: Writing $2A\\mathbf{x}$ for a non-symmetric $A$ is wrong. Only the symmetric part $\\frac12(A + A^\\top)$ of $A$ affects $\\mathbf{x}^\\top A\\mathbf{x}$.",
+      "searchQuery": "gradient of x transpose A x equals (A + A transpose) x",
+      "refs": [
+        "MML §5.2",
+        "MML §5.5"
+      ],
+      "tags": [
+        "gradient",
+        "gradient-identities"
+      ]
+    },
+    {
+      "id": "calc-gradient-quadratic-problem",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Let $f(\\mathbf{x}) = \\mathbf{x}^\\top A \\mathbf{x} + \\mathbf{b}^\\top \\mathbf{x}$ with $A = \\begin{pmatrix} 2 & 1 \\\\ 0 & 3 \\end{pmatrix}$ and $\\mathbf{b} = (1, -1)^\\top$. Find $\\nabla f$ at $\\mathbf{x} = (1, 2)^\\top$.",
+      "body": "$\\nabla f = (7, 12)^\\top$\n\nApply both identities: $\\nabla f = (A + A^\\top)\\mathbf{x} + \\mathbf{b}$.\n\nSteps:\n1. $A + A^\\top = \\begin{pmatrix} 4 & 1 \\\\ 1 & 6 \\end{pmatrix}$, which is symmetric.\n2. $(A + A^\\top)\\mathbf{x} = (4 \\cdot 1 + 1 \\cdot 2,\\ 1 \\cdot 1 + 6 \\cdot 2) = (6, 13)$.\n3. Add $\\mathbf{b}$: $(6 + 1,\\ 13 - 1) = (7, 12)$.\n\nWatch out: Using $2A\\mathbf{x}$ here would give $(8, 12) + (1, -1) = (9, 11)$, which is wrong because $A$ is not symmetric.",
+      "searchQuery": "gradient of quadratic form plus linear term worked example matrix",
+      "refs": [
+        "MML §5.2",
+        "MML §5.5"
+      ],
+      "tags": [
+        "gradient",
+        "gradient-identities"
+      ]
+    },
+    {
+      "id": "calc-mse-gradient-linear-model",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "For a linear model with design matrix $X \\in \\mathbb{R}^{n \\times d}$, weights $\\mathbf{w} \\in \\mathbb{R}^d$ and targets $\\mathbf{y} \\in \\mathbb{R}^n$, the **mean squared error** is $L(\\mathbf{w}) = \\frac1n\\|X\\mathbf{w} - \\mathbf{y}\\|^2$. What is $\\nabla_{\\mathbf{w}} L$?",
+      "body": "$\\nabla_{\\mathbf{w}} L = \\dfrac{2}{n} X^\\top (X\\mathbf{w} - \\mathbf{y})$\n\nWhy: Let $\\mathbf{r} = X\\mathbf{w} - \\mathbf{y}$ be the residuals, so $L = \\frac1n \\mathbf{r}^\\top\\mathbf{r}$. A small change $d\\mathbf{w}$ changes $\\mathbf{r}$ by $X\\,d\\mathbf{w}$ and $L$ by $\\frac2n \\mathbf{r}^\\top X\\,d\\mathbf{w}$. Reading off the vector that multiplies $d\\mathbf{w}$ gives $\\frac2n X^\\top\\mathbf{r}$.\n\nEach row of $X$ is one example, so $n$ is the number of examples and $d$ the number of features. The gradient has $d$ entries, one per weight. The sum $X^\\top\\mathbf{r}$ weights each example's residual by its features.\n\nWatch out: Dropping the $\\frac1n$ or the $2$ still points downhill, but changes the scale and so the right learning rate. Some texts define MSE with $\\frac{1}{2n}$ to cancel the $2$.",
+      "searchQuery": "mean squared error gradient linear regression (2/n) X transpose (Xw - y)",
+      "refs": [
+        "MML §5.2",
+        "MML §5.5",
+        "D2L v1.0 §22.4"
+      ],
+      "tags": [
+        "gradient",
+        "mse",
+        "linear-regression"
+      ]
+    },
+    {
+      "id": "calc-numerical-gradient-code",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "code",
+      "difficulty": 3,
+      "title": "Fill in the blank so `num_grad` returns the gradient of `f` at the float NumPy array `x` using central differences.\n\n```python\nimport numpy as np\ndef num_grad(f, x, h=1e-6):\n    g = np.zeros_like(x)\n    for i in range(x.size):\n        e = np.zeros_like(x); e[i] = h\n        g[i] = ____\n    return g\n```",
+      "body": "`(f(x + e) - f(x - e)) / (2 * h)`\n\nEach loop pass nudges one coordinate by $\\pm h$ and applies the one-variable central difference to that coordinate. That gives one partial derivative, and the loop collects one per coordinate.\n\nExample: For $f(x, y) = x^2 + 3xy$ at $(1, 2)$ it returns about $(8, 3)$, matching the analytic gradient.\n\nWatch out: `x` must hold floats. For an integer array, `np.zeros_like` makes `e` an integer array too, `e[i] = h` stores $0$, and every entry comes out $0$.\n\nTip: Use it only to test gradients, not to train. It costs two function evaluations per coordinate, while the reverse-mode method on later cards gets the whole gradient for a small constant multiple of one evaluation. A relative error near $10^{-6}$ or smaller usually means your analytic gradient is right, while $10^{-2}$ usually means a bug.",
+      "searchQuery": "numerical gradient central difference numpy gradient check",
+      "refs": [
+        "MML §5.2",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "finite-difference",
+        "gradient-check"
+      ]
+    },
+    {
+      "id": "calc-mse-gradient-code",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print? (NumPy, float64.)\n\n```python\nimport numpy as np\nX = np.array([[1., 0], [1, 1], [1, 2], [1, 3]])\ny = np.array([1., 3, 5, 7])\nw = np.zeros(2)\ngrad = (2 / len(y)) * X.T @ (X @ w - y)\nprint(grad)\n```",
+      "body": "[ -8. -17.]\n\nAt $\\mathbf{w} = \\mathbf{0}$ the residuals are $X\\mathbf{w} - \\mathbf{y} = -\\mathbf{y}$, so $X^\\top(-\\mathbf{y}) = -(16,\\ 34)$ and multiplying by $\\frac24$ gives $(-8, -17)$.\n\nThe first column of $X$ is all ones (a bias term), and the data follow $y = 1 + 2x$ exactly. Both gradient entries are negative, so gradient descent will raise both weights toward $(1, 2)$.\n\nKey idea: The gradient equals the $\\frac{2}{n}X^\\top\\mathbf{r}$ formula, with shape $(2,)$, the same as $\\mathbf{w}$.",
+      "searchQuery": "numpy mse gradient X.T @ (X @ w - y) linear regression print",
+      "refs": [
+        "MML §5.2",
+        "MML §5.5"
+      ],
+      "tags": [
+        "gradient",
+        "mse",
+        "numpy"
+      ]
+    },
+    {
+      "id": "calc-gradient-shape-bug-code",
+      "unit": "partial-derivatives-and-gradients",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This is meant to compute the MSE gradient, but it raises a `ValueError`. What is the fix?\n\n```python\nimport numpy as np\nX = np.ones((5, 3))   # 5 examples, 3 features\ny = np.zeros(5)\nw = np.ones(3)\ngrad = (2 / 5) * X @ (X @ w - y)\n```",
+      "body": "Transpose `X`: `grad = (2 / 5) * X.T @ (X @ w - y)`.\n\n`X @ w - y` is the residual vector with shape $(5,)$. To get a gradient of shape $(3,)$ (one entry per weight) you need $X^\\top$, shape $(3, 5)$, times the residuals. Without the transpose NumPy multiplies a $(5, 3)$ matrix by a length-5 vector and reports a shape mismatch.\n\nWatch out: The bug does not always raise. If the number of examples equals the number of features, $X$ is square, the shapes agree, and the code silently returns the wrong numbers. Always check that a gradient has the same shape as its parameter.",
+      "searchQuery": "numpy shape mismatch matmul gradient transpose X.T bug",
+      "refs": [
+        "MML §5.5",
+        "D2L v1.0 §2.4"
+      ],
+      "tags": [
+        "gradient",
+        "numpy",
+        "shapes"
+      ]
+    },
+    {
+      "id": "calc-jacobian-definition",
+      "unit": "jacobians-and-autodiff",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **Jacobian** $J$ of a vector-valued function $\\mathbf{f}:\\mathbb{R}^n \\to \\mathbb{R}^m$, and what is its shape?",
+      "body": "The matrix of all first partial derivatives, $J_{ij} = \\dfrac{\\partial f_i}{\\partial x_j}$, with shape $m \\times n$ (outputs $\\times$ inputs).\n\nRow $i$ is the gradient (written as a row) of output $f_i$, and column $j$ says how every output responds to input $x_j$. For small $\\boldsymbol{\\delta}$, $\\mathbf{f}(\\mathbf{x} + \\boldsymbol{\\delta}) \\approx \\mathbf{f}(\\mathbf{x}) + J\\boldsymbol{\\delta}$.\n\nExample: A layer with 3 outputs and 2 inputs has a $3 \\times 2$ Jacobian.\n\nKey idea: The Jacobian is the multi-input, multi-output version of the derivative. With $m = 1$ it is the gradient laid out as a single row.",
+      "searchQuery": "Jacobian matrix definition partial derivatives shape outputs by inputs",
+      "refs": [
+        "MML §5.3",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "jacobian"
+      ]
+    },
+    {
+      "id": "calc-jacobian-linear-layer",
+      "unit": "jacobians-and-autodiff",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "For $\\mathbf{y} = W\\mathbf{x}$ with $W \\in \\mathbb{R}^{m \\times n}$, what is the Jacobian $\\dfrac{\\partial \\mathbf{y}}{\\partial \\mathbf{x}}$?",
+      "body": "$\\dfrac{\\partial \\mathbf{y}}{\\partial \\mathbf{x}} = W$\n\nWhy: Each output is $y_i = \\sum_j W_{ij}x_j$, so $\\frac{\\partial y_i}{\\partial x_j} = W_{ij}$. The Jacobian has the same entries and the same $m \\times n$ shape as $W$.\n\nWhy it matters: A linear map is its own best linear approximation, so its Jacobian is the same everywhere. The matrix-vector product of a layer is the building block of nearly every network.\n\nWatch out: The shape convention is outputs $\\times$ inputs. If you assign rows to inputs, you get $W^\\top$ instead and the later chain-rule products come out in the wrong order.",
+      "searchQuery": "Jacobian of y = Wx equals W matrix",
+      "refs": [
+        "MML §5.3",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "jacobian",
+        "linear-layer"
+      ]
+    },
+    {
+      "id": "calc-jacobian-numeric-problem",
+      "unit": "jacobians-and-autodiff",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Find the Jacobian of $\\mathbf{f}(x, y) = (x^2 y,\\ x + e^y)$ at $(x, y) = (2, 0)$.",
+      "body": "$J = \\begin{pmatrix} 0 & 4 \\\\ 1 & 1 \\end{pmatrix}$\n\nTake each output's partial derivatives and place them as a row.\n\nSteps:\n1. $f_1 = x^2 y$ gives $\\frac{\\partial f_1}{\\partial x} = 2xy$ and $\\frac{\\partial f_1}{\\partial y} = x^2$.\n2. $f_2 = x + e^y$ gives $\\frac{\\partial f_2}{\\partial x} = 1$ and $\\frac{\\partial f_2}{\\partial y} = e^y$.\n3. At $(2, 0)$: $2xy = 0$, $x^2 = 4$, $1$, and $e^0 = 1$.\n\nCheck: A central finite difference with $h = 10^{-6}$ at $(2, 0)$ reproduces these four numbers to several digits.",
+      "searchQuery": "Jacobian matrix of vector function worked example partial derivatives",
+      "refs": [
+        "MML §5.3",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "jacobian"
+      ]
+    },
+    {
+      "id": "calc-vector-jacobian-product",
+      "unit": "jacobians-and-autodiff",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **vector–Jacobian product**, and what does it compute when $\\mathbf{v}$ is $\\dfrac{\\partial L}{\\partial \\mathbf{y}}$ for a scalar loss $L$ and $\\mathbf{y} = \\mathbf{f}(\\mathbf{x})$?",
+      "body": "A vector–Jacobian product (VJP) is $\\mathbf{v}^\\top J$, a row vector of length $n$. For $\\mathbf{v} = \\frac{\\partial L}{\\partial \\mathbf{y}}$ it equals $\\left(\\frac{\\partial L}{\\partial \\mathbf{x}}\\right)^{\\!\\top}$, so $\\frac{\\partial L}{\\partial \\mathbf{x}} = J^\\top \\mathbf{v}$.\n\nThis is the chain rule in matrix form: the sensitivity of $L$ to $\\mathbf{y}$, passed back through $\\mathbf{f}$, becomes the sensitivity of $L$ to $\\mathbf{x}$.\n\nKey idea: You never need the full $m \\times n$ Jacobian. Each operation only has to know how to turn an incoming $\\mathbf{v}$ into an outgoing vector of length $n$. For $\\mathbf{y} = W\\mathbf{x}$ that is $W^\\top\\mathbf{v}$, which costs about as much as the forward product.\n\nWatch out: The row-vector form $\\mathbf{v}^\\top J$ and the column-vector form $J^\\top\\mathbf{v}$ hold the same numbers. Keep your shape convention consistent.",
+      "searchQuery": "vector Jacobian product VJP v transpose J backpropagation",
+      "refs": [
+        "MML §5.6",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "autodiff",
+        "vjp"
+      ]
+    },
+    {
+      "id": "calc-gradient-wrt-matrix",
+      "unit": "jacobians-and-autodiff",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "For $\\mathbf{y} = W\\mathbf{x}$ and a scalar loss $L$, what is the **gradient with respect to the matrix** $W$, written with $\\dfrac{\\partial L}{\\partial \\mathbf{y}}$ and $\\mathbf{x}$?",
+      "body": "$\\dfrac{\\partial L}{\\partial W} = \\dfrac{\\partial L}{\\partial \\mathbf{y}}\\,\\mathbf{x}^\\top$, an $m \\times n$ outer product with the same shape as $W$.\n\nWhy: $W_{ij}$ affects $L$ only through $y_i$, and $\\frac{\\partial y_i}{\\partial W_{ij}} = x_j$. So $\\frac{\\partial L}{\\partial W_{ij}} = \\frac{\\partial L}{\\partial y_i}\\,x_j$.\n\nThe gradient with respect to a matrix is a matrix of the same shape, with one entry per weight. The same backward step also gives $\\frac{\\partial L}{\\partial \\mathbf{x}} = W^\\top \\frac{\\partial L}{\\partial \\mathbf{y}}$ for the layer below.\n\nExample: With $\\frac{\\partial L}{\\partial \\mathbf{y}} = (1, -2)$ and $\\mathbf{x} = (3, 4)$, the weight gradient is $\\begin{pmatrix} 3 & 4 \\\\ -6 & -8 \\end{pmatrix}$.\n\nTip: Check shapes: an $(m,)$ vector times an $(n,)$ vector as an outer product gives $(m, n)$, matching $W$.",
+      "searchQuery": "gradient with respect to weight matrix dL/dW outer product dL/dy x transpose",
+      "refs": [
+        "MML §5.4",
+        "D2L v1.0 §2.5"
+      ],
+      "checkpoint": true,
+      "tags": [
+        "autodiff",
+        "linear-layer"
+      ]
+    },
+    {
+      "id": "calc-linear-layer-backward-problem",
+      "unit": "jacobians-and-autodiff",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A layer computes $\\mathbf{y} = W\\mathbf{x}$ with $W = \\begin{pmatrix} 1 & 2 \\\\ 0 & -1 \\\\ 3 & 1 \\end{pmatrix}$ and $\\mathbf{x} = (1, 2)^\\top$. The loss is $L = \\tfrac12\\|\\mathbf{y} - \\mathbf{t}\\|^2$ with $\\mathbf{t} = (4, 0, 5)^\\top$. Find $\\dfrac{\\partial L}{\\partial W}$ and $\\dfrac{\\partial L}{\\partial \\mathbf{x}}$.",
+      "body": "$\\dfrac{\\partial L}{\\partial W} = \\begin{pmatrix} 1 & 2 \\\\ -2 & -4 \\\\ 0 & 0 \\end{pmatrix}$ and $\\dfrac{\\partial L}{\\partial \\mathbf{x}} = (1, 4)^\\top$.\n\nSteps:\n1. Forward: $\\mathbf{y} = (1 + 4,\\ 0 - 2,\\ 3 + 2) = (5, -2, 5)$.\n2. The residual is $\\mathbf{r} = \\mathbf{y} - \\mathbf{t} = (1, -2, 0)$, and $\\frac{\\partial L}{\\partial \\mathbf{y}} = \\mathbf{r}$ because $L = \\frac12\\|\\mathbf{r}\\|^2$.\n3. $\\frac{\\partial L}{\\partial W} = \\mathbf{r}\\,\\mathbf{x}^\\top$: row $i$ is $r_i \\cdot (1, 2)$.\n4. $\\frac{\\partial L}{\\partial \\mathbf{x}} = W^\\top\\mathbf{r} = (1 \\cdot 1 + 0 \\cdot (-2) + 3 \\cdot 0,\\ 2 \\cdot 1 + (-1)(-2) + 1 \\cdot 0) = (1, 4)$.\n\nCheck: The third row of $\\frac{\\partial L}{\\partial W}$ is zero because the third output already matches its target, so its weights get no push.",
+      "searchQuery": "backpropagate through linear layer dL/dW dL/dx numeric example",
+      "refs": [
+        "MML §5.4",
+        "MML §5.6",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "autodiff",
+        "linear-layer"
+      ]
+    },
+    {
+      "id": "calc-automatic-differentiation-concept",
+      "unit": "jacobians-and-autodiff",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is **automatic differentiation**, and how does it differ from symbolic and numerical differentiation?",
+      "body": "It applies the chain rule mechanically to each elementary operation a program performs, giving derivatives that are exact up to floating-point rounding.\n\nSymbolic differentiation manipulates a formula into another formula, which can balloon in size. Numerical differentiation uses finite differences, which carry truncation and rounding error and cost at least one extra evaluation per input (two for a central difference). Autodiff differentiates the actual sequence of operations (the computational graph), so it handles loops and branches that the run took.\n\nWhy it matters: This is what frameworks such as PyTorch and JAX do, and the reason you write only the forward pass of a model and still get all its gradients.\n\nWatch out: Autodiff gives the derivative of the program that ran. A branch not taken, or a non-differentiable operation like rounding to an integer, contributes nothing useful.",
+      "searchQuery": "automatic differentiation versus symbolic and numerical differentiation",
+      "refs": [
+        "MML §5.6",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "autodiff"
+      ]
+    },
+    {
+      "id": "calc-autodiff-not-finite-differences",
+      "unit": "jacobians-and-autodiff",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is \"automatic differentiation estimates derivatives with small finite differences\" false?",
+      "body": "Autodiff computes each derivative exactly by the chain rule over elementary operations; no step size $h$ is involved.\n\nExample: Run $f(x) = x^2 + 3x$ with dual numbers (a value paired with its derivative) at $x = 2$ and you get exactly $7$ along with the value $10$. A one-sided finite difference with $h = 10^{-3}$ gives about $7.001$, and shrinking $h$ only trades that truncation error for rounding error.\n\nWhy it matters: With no truncation error and no step size to tune, autodiff is accurate to rounding error, which is why frameworks train with it. Finite differences stay useful as a slower, independent check that a hand-written gradient is right.\n\nWatch out: \"Exact\" means exact for the formulas as evaluated in floating point. The result still carries ordinary rounding error, and in low precision (float16) that error can matter.",
+      "searchQuery": "autodiff exact not finite differences misconception dual numbers",
+      "refs": [
+        "MML §5.6",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "autodiff",
+        "finite-difference"
+      ]
+    },
+    {
+      "id": "calc-forward-mode-concept",
+      "unit": "jacobians-and-autodiff",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What does **forward mode** automatic differentiation compute, and what does one sweep cost?",
+      "body": "One sweep computes a Jacobian-vector product $J\\mathbf{v}$: how all outputs change along one input direction $\\mathbf{v}$, at a cost of a small multiple of one forward pass.\n\nEach value is carried alongside its derivative (a \"tangent\") with respect to the chosen input, and every operation updates both in the same pass.\n\nExample: To get a full gradient with respect to $n$ inputs you need $n$ sweeps, one per input direction. The sweep for input $x_j$ yields column $j$ of $J$.\n\nKey idea: Forward mode is cheap per input and needs no stored history, so it suits functions with few inputs and many outputs.",
+      "searchQuery": "forward mode automatic differentiation Jacobian-vector product tangent",
+      "refs": [
+        "MML §5.6",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "autodiff",
+        "forward-mode"
+      ]
+    },
+    {
+      "id": "calc-dual-number-forward-mode-code",
+      "unit": "jacobians-and-autodiff",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This class carries a value `v` and its derivative `d` through arithmetic. What does it print? (Python 3.)\n\n```python\nclass Dual:\n    def __init__(s, v, d): s.v, s.d = v, d\n    def __add__(s, o): return Dual(s.v + o.v, s.d + o.d)\n    def __mul__(s, o): return Dual(s.v * o.v, s.v * o.d + s.d * o.v)\n\nx = Dual(2.0, 1.0)\ny = x * x + x * Dual(3.0, 0.0)\nprint(y.v, y.d)\n```",
+      "body": "10.0 7.0\n\nThe value is $f(2) = 2^2 + 3 \\cdot 2 = 10$, and the derivative is $f'(2) = 2 \\cdot 2 + 3 = 7$.\n\nSeeding `x` with derivative `1.0` says \"$x$ changes at rate 1\". The multiply rule `v*o.d + d*o.v` is the product rule, and the add rule adds derivatives. Constants carry derivative `0.0`.\n\nKey idea: Every operation implements its own local derivative rule, and running the program applies the chain rule automatically. This is forward mode, and it needs one sweep per input.",
+      "searchQuery": "dual numbers forward mode python class derivative",
+      "refs": [
+        "MML §5.6",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "autodiff",
+        "forward-mode"
+      ]
+    },
+    {
+      "id": "calc-reverse-mode-concept",
+      "unit": "jacobians-and-autodiff",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How does **reverse mode** automatic differentiation work, and what does it cost for a scalar loss?",
+      "body": "It runs the program forward and stores the intermediate values, then sweeps backward from the loss, passing a vector–Jacobian product through each operation. One backward sweep gives the gradient with respect to every input.\n\nThe cost is a small constant multiple of one forward pass, regardless of the number of inputs. For a dense layer the backward pass does two matrix products ($W^\\top\\mathbf{v}$ and the outer product $\\mathbf{v}\\mathbf{x}^\\top$), each the size of the forward product. So backward costs about twice the forward in FLOPs.\n\nWhy it matters: This is backpropagation. One forward pass plus one backward pass gives the gradient of all weights at roughly three times the cost of inference.\n\nWatch out: The price is memory. The backward sweep needs the forward activations, so training stores them, which is a major reason a device that can run a model may be far too small to train it.",
+      "searchQuery": "reverse mode automatic differentiation backpropagation cost vector Jacobian products",
+      "refs": [
+        "MML §5.6",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "autodiff",
+        "reverse-mode",
+        "memory"
+      ]
+    },
+    {
+      "id": "calc-forward-vs-reverse-passes-problem",
+      "unit": "jacobians-and-autodiff",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A network has $10^6$ weights and a scalar loss. How many forward-mode sweeps does the full gradient need, compared with reverse mode, and which mode wins when a function has many inputs and one output?",
+      "body": "Forward mode needs $10^6$ sweeps (one per weight); reverse mode needs one forward and one backward sweep, so reverse mode wins.\n\nEach forward-mode sweep costs a small multiple of one forward pass, so the gradient costs about $10^6$ times that. Reverse mode costs about three forward passes in total, so the gap is a factor of roughly $10^5$ to $10^6$.\n\nRule: Cost scales with the smaller dimension of the Jacobian that you must produce. With $n$ inputs and $m$ outputs, a full Jacobian takes $n$ forward sweeps or $m$ reverse sweeps. Training has $m = 1$ and huge $n$, so reverse wins.\n\nWatch out: The opposite case exists. A function with one input and a million outputs favors forward mode.",
+      "searchQuery": "forward mode versus reverse mode many inputs one output cost",
+      "refs": [
+        "MML §5.6",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "autodiff",
+        "reverse-mode",
+        "forward-mode"
+      ]
+    },
+    {
+      "id": "calc-batched-weight-gradient-code",
+      "unit": "jacobians-and-autodiff",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A layer maps a batch with `Y = X @ W`, where `X` has shape $(4, 3)$ and `W` has shape $(3, 2)$. With loss `L = Y.sum()` and `dY` the gradient of `L` with respect to `Y`, what does this print? (NumPy.)\n\n```python\nimport numpy as np\nX = np.arange(12.).reshape(4, 3)\ndY = np.ones((4, 2))\ndW = X.T @ dY\nprint(dW.shape, dW[:, 0])\n```",
+      "body": "(3, 2) [18. 22. 26.]\n\nFor `Y = X @ W`, the gradient with respect to `W` is `X.T @ dY`, which has the shape of `W`, $(3, 2)$. Each entry sums, over the 4 examples in the batch, an input feature times the output's gradient.\n\nHere `dY` is all ones, so every column of `dW` is the column sums of `X`: $0 + 3 + 6 + 9 = 18$, $1 + 4 + 7 + 10 = 22$ and $2 + 5 + 8 + 11 = 26$.\n\nWhy: This is $\\frac{\\partial L}{\\partial W} = \\sum_k \\mathbf{x}_k \\left(\\frac{\\partial L}{\\partial \\mathbf{y}_k}\\right)^{\\!\\top}$ over the batch, written as one matrix product. The sum over the batch happens inside the matmul.",
+      "searchQuery": "numpy batched linear layer weight gradient X.T @ dY shape",
+      "refs": [
+        "MML §5.4",
+        "D2L v1.0 §2.5"
+      ],
+      "tags": [
+        "autodiff",
+        "linear-layer",
+        "numpy"
+      ]
+    },
+    {
+      "id": "calc-taylor-series-definition",
+      "unit": "taylor-series-and-hessian",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "State the **Taylor series** of a smooth function $f$ around a point $x$, written in terms of a step $h$.",
+      "body": "$f(x + h) = f(x) + f'(x)\\,h + \\dfrac{f''(x)}{2!}h^2 + \\dfrac{f'''(x)}{3!}h^3 + \\cdots$\n\nCutting the series after the term in $h^k$ gives the Taylor polynomial of order $k$, which for small $h$ has an error that shrinks like $h^{k+1}$ when $f$ is smooth enough.\n\nExample: For $f = \\ln$ at $x = 1$, $f(1) = 0$, $f'(1) = 1$ and $f''(1) = -1$, so $\\ln(1 + h) \\approx h - \\frac{h^2}{2}$. At $h = 0.1$ the first-order value is $0.1$ and the second-order value is $0.095$, against the true $0.09531$.\n\nWatch out: The infinite series equals $f$ only where it converges. For $\\ln(1+h)$ that requires $|h| \\le 1$ (and $h \\neq -1$), so it is a local tool. Optimization uses only the first two or three terms.",
+      "searchQuery": "Taylor series definition f(x+h) derivatives factorial polynomial approximation",
+      "refs": [
+        "MML §5.1",
+        "D2L v1.0 §22.3"
+      ],
+      "tags": [
+        "taylor"
+      ]
+    },
+    {
+      "id": "calc-linearization-concept",
+      "unit": "taylor-series-and-hessian",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is the **linearization** of $f$ at $\\mathbf{x}$, and why does gradient descent rely on it?",
+      "body": "The first-order Taylor approximation $f(\\mathbf{x} + \\boldsymbol{\\delta}) \\approx f(\\mathbf{x}) + \\nabla f(\\mathbf{x})^\\top \\boldsymbol{\\delta}$: near $\\mathbf{x}$, treat $f$ as a flat tilted plane (a straight line in one variable).\n\nGradient descent steps along $-\\nabla f$ because the linearization says that direction lowers $f$ fastest. The approximation's error grows like $\\|\\boldsymbol{\\delta}\\|^2$, so it can be trusted only for small steps.\n\nExample: For $f(x) = x^2$ at $x = 1$, the linearization is $1 + 2\\delta$. At $\\delta = 0.1$ it predicts $1.2$ and the true value is $1.21$. At $\\delta = 1$ it predicts $3$ and the true value is $4$.\n\nWhy it matters: The size of the error is set by curvature. The next cards add the second-order term that captures it.",
+      "searchQuery": "linearization first order Taylor approximation tangent plane gradient descent",
+      "refs": [
+        "MML §5.8",
+        "D2L v1.0 §22.4"
+      ],
+      "tags": [
+        "taylor",
+        "gradient"
+      ]
+    },
+    {
+      "id": "calc-hessian-definition",
+      "unit": "taylor-series-and-hessian",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **Hessian** $H$ of a scalar function $f:\\mathbb{R}^n \\to \\mathbb{R}$, and what does it measure?",
+      "body": "The $n \\times n$ matrix of second partial derivatives, $H_{ij} = \\dfrac{\\partial^2 f}{\\partial x_i \\,\\partial x_j}$. It measures **curvature**: how fast the gradient changes as you move.\n\nIf the second partial derivatives are continuous, $H$ is symmetric. The curvature of $f$ along a unit direction $\\mathbf{u}$ is $\\mathbf{u}^\\top H \\mathbf{u}$.\n\nExample: For $f(x, y) = x^2 y$, $\\frac{\\partial f}{\\partial x} = 2xy$ and $\\frac{\\partial f}{\\partial y} = x^2$, so $H = \\begin{pmatrix} 2y & 2x \\\\ 2x & 0 \\end{pmatrix}$.\n\nKey idea: The Hessian is the Jacobian of the gradient. A large curvature means the slope changes quickly, so a step that was safe at one point may be too big a short distance away.",
+      "searchQuery": "Hessian matrix second partial derivatives curvature definition symmetric",
+      "refs": [
+        "MML §5.7",
+        "D2L v1.0 §22.4"
+      ],
+      "tags": [
+        "hessian",
+        "curvature"
+      ]
+    },
+    {
+      "id": "calc-second-order-taylor",
+      "unit": "taylor-series-and-hessian",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "State the **second-order Taylor approximation** of $f(\\mathbf{x} + \\boldsymbol{\\delta})$ for a function of several variables.",
+      "body": "$f(\\mathbf{x} + \\boldsymbol{\\delta}) \\approx f(\\mathbf{x}) + \\nabla f(\\mathbf{x})^\\top\\boldsymbol{\\delta} + \\tfrac12\\,\\boldsymbol{\\delta}^\\top H(\\mathbf{x})\\,\\boldsymbol{\\delta}$\n\nThe three terms are the value, a slope term (linear in $\\boldsymbol{\\delta}$) and a curvature term (quadratic in $\\boldsymbol{\\delta}$). The error is of order $\\|\\boldsymbol{\\delta}\\|^3$ for a smooth $f$.\n\nExample: For $f(x) = e^x$ at $x = 0$ with $\\delta = 0.5$: $1 + 0.5 + \\frac12 \\cdot 0.25 = 1.625$, against the true $e^{0.5} \\approx 1.6487$. The linear term alone gives $1.5$.\n\nWhy it matters: This quadratic model is the thing Newton's method minimizes, and it explains why the best step size for gradient descent depends on the Hessian.",
+      "searchQuery": "second order Taylor expansion multivariable gradient Hessian quadratic model",
+      "refs": [
+        "MML §5.8",
+        "D2L v1.0 §22.4"
+      ],
+      "tags": [
+        "taylor",
+        "hessian"
+      ]
+    },
+    {
+      "id": "calc-positive-definite-definition",
+      "unit": "taylor-series-and-hessian",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What does it mean for a symmetric matrix $H$ to be **positive definite**, and how do you test it with eigenvalues?",
+      "body": "$H$ is positive definite if $\\mathbf{u}^\\top H\\mathbf{u} > 0$ for every nonzero vector $\\mathbf{u}$, which holds exactly when all of its eigenvalues are positive.\n\nAn eigenvalue $\\lambda$ of $H$ is a number with $H\\mathbf{v} = \\lambda\\mathbf{v}$ for some nonzero $\\mathbf{v}$. For a symmetric $H$ it is the curvature along the direction $\\mathbf{v}$, so \"all eigenvalues positive\" means the surface curves upward in every direction.\n\nExample: $\\begin{pmatrix} 2 & 0 \\\\ 0 & 3 \\end{pmatrix}$ has eigenvalues $2$ and $3$, so it is positive definite. $\\begin{pmatrix} 1 & 2 \\\\ 2 & 1 \\end{pmatrix}$ has eigenvalues $3$ and $-1$, so it is not.\n\nTip: The test applies to symmetric matrices, which Hessians of smooth functions are.",
+      "searchQuery": "positive definite matrix all eigenvalues positive u transpose H u",
+      "refs": [
+        "MML §5.7",
+        "MML §3.2.3"
+      ],
+      "tags": [
+        "hessian",
+        "linear-algebra"
+      ]
+    },
+    {
+      "id": "calc-second-derivative-test-theorem",
+      "unit": "taylor-series-and-hessian",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **second-order sufficient condition** for a local minimum of a twice continuously differentiable $f:\\mathbb{R}^n \\to \\mathbb{R}$.",
+      "body": "If $\\nabla f(\\mathbf{x}^*) = \\mathbf{0}$ and $H(\\mathbf{x}^*)$ is positive definite, then $\\mathbf{x}^*$ is a strict local minimum of $f$.\n\nWhy: Near a point where the gradient vanishes, the second-order Taylor approximation is $f(\\mathbf{x}^* + \\boldsymbol{\\delta}) \\approx f(\\mathbf{x}^*) + \\frac12\\boldsymbol{\\delta}^\\top H\\boldsymbol{\\delta}$. Positive definiteness makes the last term positive for every nonzero $\\boldsymbol{\\delta}$, so every nearby point has a higher value.\n\nThe one-variable version is the familiar test: $f'(x^*) = 0$ and $f''(x^*) > 0$.\n\nWatch out: The condition is sufficient, not necessary. $f(x) = x^4$ has a minimum at $0$ where $f''(0) = 0$, so the test says nothing there. Whenever no Hessian eigenvalue is negative but one is zero, the second-order test is inconclusive.",
+      "searchQuery": "second derivative test Hessian positive definite local minimum sufficient condition",
+      "refs": [
+        "MML §5.7",
+        "D2L v1.0 §22.4"
+      ],
+      "tags": [
+        "hessian",
+        "optimization"
+      ]
+    },
+    {
+      "id": "calc-saddle-point-concept",
+      "unit": "taylor-series-and-hessian",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is a **saddle point**, and how does the Hessian identify one?",
+      "body": "A stationary point (where $\\nabla f = \\mathbf{0}$) that is neither a local minimum nor a local maximum. If the Hessian there has both positive and negative eigenvalues, the point is a saddle: $f$ curves up in some directions and down in others.\n\nThe signs of the eigenvalues classify a stationary point: all positive means a local minimum, all negative a local maximum, and both signs a saddle. If some eigenvalues are zero and the rest share one sign, the test is undecided.\n\nExample: $f(x, y) = x^2 - y^2$ has $\\nabla f = (2x, -2y) = \\mathbf{0}$ at the origin and $H = \\mathrm{diag}(2, -2)$. Along the $x$-axis the origin is a minimum, and along the $y$-axis it is a maximum.\n\nWhy it matters: Near a saddle the gradient is tiny, so gradient descent slows down even though it is not at a minimum. With many parameters, a stationary point can be a minimum only if none of its many eigenvalues is negative, so saddles are thought to far outnumber minima in neural-network losses. That is a heuristic argument, not a theorem.",
+      "searchQuery": "saddle point Hessian mixed eigenvalues indefinite stationary point",
+      "refs": [
+        "MML §5.7",
+        "D2L v1.0 §22.4"
+      ],
+      "tags": [
+        "hessian",
+        "saddle"
+      ]
+    },
+    {
+      "id": "calc-classify-stationary-points-problem",
+      "unit": "taylor-series-and-hessian",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Find and classify the stationary points of $f(x, y) = x^3 - 3x + y^2$.",
+      "body": "$(1, 0)$ is a local minimum and $(-1, 0)$ is a saddle point.\n\nSteps:\n1. $\\nabla f = (3x^2 - 3,\\ 2y)$. Setting it to zero gives $x = \\pm 1$ and $y = 0$.\n2. $H = \\begin{pmatrix} 6x & 0 \\\\ 0 & 2 \\end{pmatrix}$, which is diagonal, so the eigenvalues are its diagonal entries.\n3. At $(1, 0)$ the eigenvalues are $6$ and $2$: both positive, so a local minimum.\n4. At $(-1, 0)$ they are $-6$ and $2$: mixed signs, so a saddle.\n\nWatch out: $(1, 0)$ is only a local minimum. The function $x^3$ is unbounded below as $x \\to -\\infty$, so $f$ has no global minimum.",
+      "searchQuery": "classify stationary points Hessian eigenvalues x^3 - 3x + y^2 saddle minimum",
+      "refs": [
+        "MML §5.7",
+        "D2L v1.0 §22.4"
+      ],
+      "tags": [
+        "hessian",
+        "saddle"
+      ]
+    },
+    {
+      "id": "calc-hessian-eigenvalues-code",
+      "unit": "taylor-series-and-hessian",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "The function $f(x, y) = x^2 + 3xy + y^2$ has a stationary point at the origin. What does this print, and what kind of point is it? (NumPy.)\n\n```python\nimport numpy as np\nH = np.array([[2., 3.], [3., 2.]])\nprint(np.linalg.eigvalsh(H))\n```",
+      "body": "[-1.  5.]: the eigenvalues have opposite signs, so the origin is a saddle point.\n\nThe Hessian entries come from $f_{xx} = 2$, $f_{xy} = 3$ and $f_{yy} = 2$. `eigvalsh` is the routine for symmetric matrices and returns eigenvalues in ascending order.\n\nWhy: Along the direction $(1, 1)/\\sqrt2$ the curvature is $5$ (a valley), and along $(1, -1)/\\sqrt2$ it is $-1$ (a ridge). The mixed term $3xy$ outweighs $x^2 + y^2$ along the second direction.\n\nTip: Use `eigvalsh` (or `eigh`) for symmetric matrices. It is faster and guarantees real eigenvalues, unlike the general `eigvals`.",
+      "searchQuery": "numpy eigvalsh Hessian eigenvalues saddle point classification",
+      "refs": [
+        "MML §5.7",
+        "D2L v1.0 §22.4"
+      ],
+      "tags": [
+        "hessian",
+        "numpy",
+        "saddle"
+      ]
+    },
+    {
+      "id": "calc-condition-number-concept",
+      "unit": "taylor-series-and-hessian",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is the **condition number** of a positive definite Hessian, and how does a large one slow gradient descent?",
+      "body": "$\\kappa = \\lambda_{\\max}/\\lambda_{\\min}$, the ratio of the largest to the smallest eigenvalue of the Hessian. A large $\\kappa$ means the loss is a long, narrow valley.\n\nPlain gradient descent uses one step size for all directions. The step must stay below $2/\\lambda_{\\max}$ to avoid blowing up along the steepest direction. With a step of $1/\\lambda_{\\max}$, the error along the flattest direction shrinks by only a factor $1 - 1/\\kappa$ per step, so it crawls.\n\nExample: $f = \\frac12(x^2 + 100y^2)$ has $\\kappa = 100$. With step $0.01$, the $y$ coordinate is solved in one step, but $x$ shrinks by only 1% per step: about 230 steps to cut $x$ by a factor of 10.\n\nWhy it matters: Poorly scaled inputs or features make $\\kappa$ huge. Normalizing inputs, momentum and adaptive methods all try to cure this.",
+      "searchQuery": "condition number Hessian eigenvalue ratio slow gradient descent narrow valley",
+      "refs": [
+        "D2L v1.0 §12.3",
+        "MML §7.1"
+      ],
+      "tags": [
+        "hessian",
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "calc-newton-step-formula",
+      "unit": "taylor-series-and-hessian",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "State the step of **Newton's method** for minimizing $f$ at $\\mathbf{x}$, and where it comes from.",
+      "body": "$\\mathbf{x}_{\\text{new}} = \\mathbf{x} - H(\\mathbf{x})^{-1}\\nabla f(\\mathbf{x})$: when $H$ is positive definite, the step $\\boldsymbol{\\delta} = -H^{-1}\\nabla f$ jumps to the minimum of the second-order Taylor model.\n\nWhy: Set the gradient of the model $f + \\nabla f^\\top\\boldsymbol{\\delta} + \\frac12\\boldsymbol{\\delta}^\\top H\\boldsymbol{\\delta}$ with respect to $\\boldsymbol{\\delta}$ to zero. That gives $\\nabla f + H\\boldsymbol{\\delta} = \\mathbf{0}$, so $\\boldsymbol{\\delta} = -H^{-1}\\nabla f$.\n\nIn practice you solve the linear system $H\\boldsymbol{\\delta} = -\\nabla f$ rather than forming $H^{-1}$.\n\nWatch out: If $H$ has a negative eigenvalue, the model has no minimum, yet the Newton step still jumps to its stationary point, a saddle or maximum of the model. If $H$ is singular, the step is not defined at all.",
+      "searchQuery": "Newton's method step minus inverse Hessian times gradient derivation",
+      "refs": [
+        "MML §5.8",
+        "D2L v1.0 §12.3"
+      ],
+      "tags": [
+        "newton",
+        "hessian"
+      ]
+    },
+    {
+      "id": "calc-newton-quadratic-problem",
+      "unit": "taylor-series-and-hessian",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $f(\\mathbf{x}) = \\tfrac12\\mathbf{x}^\\top A\\mathbf{x} - \\mathbf{b}^\\top\\mathbf{x}$ with $A = \\mathrm{diag}(4, 1)$ and $\\mathbf{b} = (4, 1)^\\top$. Take one Newton step from $\\mathbf{x} = \\mathbf{0}$. Where do you land?",
+      "body": "$(1, 1)$, the exact minimizer, in one step.\n\nSteps:\n1. The gradient is $A\\mathbf{x} - \\mathbf{b}$, which at $\\mathbf{0}$ is $(-4, -1)$.\n2. The Hessian is $A$ everywhere.\n3. $\\boldsymbol{\\delta} = -A^{-1}\\nabla f = \\mathrm{diag}(\\tfrac14, 1)(4, 1)^\\top = (1, 1)$.\n\nKey idea: On a quadratic, the second-order Taylor model is the function itself, so Newton's method solves it in one step no matter how ill-conditioned it is. Plain gradient descent on this problem ($\\kappa = 4$) needs many steps.\n\nWatch out: For a general smooth $f$ the model is only an approximation. Newton's method then converges quickly only once you are near a minimum.",
+      "searchQuery": "Newton step quadratic function one step exact minimizer worked example",
+      "refs": [
+        "MML §5.8",
+        "D2L v1.0 §12.3"
+      ],
+      "tags": [
+        "newton",
+        "hessian"
+      ]
+    },
+    {
+      "id": "calc-hessian-size-problem",
+      "unit": "taylor-series-and-hessian",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A network has $10^7$ weights stored as float32. How many entries and how much memory does its full Hessian need, and what does that say about Newton's method?",
+      "body": "$10^{14}$ entries, about $4 \\times 10^{14}$ bytes (400 TB) in float32, so Newton's method is impractical for large networks.\n\nThe Hessian is $n \\times n$ with $n = 10^7$, giving $n^2 = 10^{14}$ entries. At 4 B each, that is $4 \\times 10^{14}$ B. Exploiting symmetry halves it to about 200 TB. The gradient needs only $10^7 \\times 4$ B $= 40$ MB.\n\nSolving the Newton system for a dense $H$ costs about $n^3$ operations, which is $10^{21}$ here.\n\nExample: Even a tiny on-device model with $10^5$ weights needs $10^{10}$ Hessian entries, about 40 GB in float32.\n\nWhy it matters: This is why large models use first-order methods (gradient descent and its variants), which need only $O(n)$ memory per step.",
+      "searchQuery": "Hessian memory size n squared parameters Newton method impractical neural network",
+      "refs": [
+        "MML §5.8",
+        "D2L v1.0 §12.3"
+      ],
+      "tags": [
+        "newton",
+        "hessian",
+        "memory"
+      ]
+    },
+    {
+      "id": "calc-convex-set-definition",
+      "unit": "convexity",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **convex set** $C \\subseteq \\mathbb{R}^n$?",
+      "body": "A set that contains the straight line segment between any two of its points: for all $\\mathbf{x}, \\mathbf{y} \\in C$ and $\\theta \\in [0, 1]$, $\\theta\\mathbf{x} + (1 - \\theta)\\mathbf{y} \\in C$.\n\nExample: A ball, a half-space and an interval are convex. A ring (annulus) and the union of two separated intervals are not, because a segment between two points can leave the set.\n\nWhy it matters: Convex optimization needs a convex domain. The constraint \"weights stay within a ball\" keeps the problem convex. A constraint like \"weights must be integers\" does not.\n\nKey idea: $\\theta\\mathbf{x} + (1-\\theta)\\mathbf{y}$ traces the segment from $\\mathbf{y}$ ($\\theta = 0$) to $\\mathbf{x}$ ($\\theta = 1$).",
+      "searchQuery": "convex set definition line segment between points",
+      "refs": [
+        "MML §7.3",
+        "D2L v1.0 §12.2"
+      ],
+      "tags": [
+        "convexity"
+      ]
+    },
+    {
+      "id": "calc-convex-function-definition",
+      "unit": "convexity",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **convex function** $f$ on a convex set $C$?",
+      "body": "A function whose chord lies on or above its graph: for all $\\mathbf{x}, \\mathbf{y} \\in C$ and $\\theta \\in [0, 1]$, $f(\\theta\\mathbf{x} + (1-\\theta)\\mathbf{y}) \\le \\theta f(\\mathbf{x}) + (1-\\theta) f(\\mathbf{y})$.\n\nThe right side is the height of the chord joining $(\\mathbf{x}, f(\\mathbf{x}))$ and $(\\mathbf{y}, f(\\mathbf{y}))$ at the point $\\theta\\mathbf{x} + (1-\\theta)\\mathbf{y}$. The left side is the height of the graph there.\n\nExample: $x^2$, $|x|$, $e^x$ and softplus $\\ln(1 + e^x)$ are convex. $\\sin x$ and $x^3$ on $\\mathbb{R}$ are not.\n\nTip: A convex function has the shape of a bowl, with no dents. A hand-checkable test comes with the second-derivative condition on the next cards.",
+      "searchQuery": "convex function definition chord above graph inequality",
+      "refs": [
+        "MML §7.3",
+        "D2L v1.0 §12.2"
+      ],
+      "tags": [
+        "convexity"
+      ]
+    },
+    {
+      "id": "calc-jensens-inequality",
+      "unit": "convexity",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "State **Jensen's inequality** for a convex function $f$ with weights $\\theta_i \\ge 0$ that sum to $1$.",
+      "body": "$f\\!\\left(\\sum_i \\theta_i \\mathbf{x}_i\\right) \\le \\sum_i \\theta_i f(\\mathbf{x}_i)$: the function of a weighted average is at most the weighted average of the function.\n\nThe two-point case is the definition of convexity. In probability language the same statement reads $f(\\mathbb{E}[X]) \\le \\mathbb{E}[f(X)]$, with the weights playing the role of probabilities.\n\nExample: For $f(x) = x^2$ and the values $1, 2, 6$ with equal weights, $f(\\text{mean}) = 3^2 = 9$ and the mean of $f$ is $\\frac{1 + 4 + 36}{3} \\approx 13.67$.\n\nWhy it matters: Jensen's inequality is behind many bounds in machine learning, and it shows at once that variance (mean of squares minus square of the mean) is never negative.",
+      "searchQuery": "Jensen's inequality convex function weighted average",
+      "refs": [
+        "MML §7.3",
+        "D2L v1.0 §12.2"
+      ],
+      "tags": [
+        "convexity",
+        "jensen"
+      ]
+    },
+    {
+      "id": "calc-hessian-test-convexity-theorem",
+      "unit": "convexity",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **second-order condition for convexity** of a twice differentiable function on an open convex set.",
+      "body": "$f$ is convex if and only if its Hessian $H(\\mathbf{x})$ is positive semidefinite at every point of the set, meaning $\\mathbf{u}^\\top H(\\mathbf{x})\\,\\mathbf{u} \\ge 0$ for all $\\mathbf{u}$, or equivalently all eigenvalues are $\\ge 0$.\n\nPositive semidefinite is positive definite with \"$> 0$\" relaxed to \"$\\ge 0$\", so zero curvature in some direction is allowed. In one variable this is $f''(x) \\ge 0$ everywhere.\n\nWhy: Convexity says no direction curves downward anywhere, and $\\mathbf{u}^\\top H\\mathbf{u}$ is the curvature along $\\mathbf{u}$.\n\nWatch out: If $H$ is positive definite everywhere, $f$ is strictly convex. The converse fails: $x^4$ is strictly convex, but $f''(0) = 0$.",
+      "searchQuery": "second order condition convexity Hessian positive semidefinite",
+      "refs": [
+        "MML §7.3",
+        "D2L v1.0 §12.2"
+      ],
+      "tags": [
+        "convexity",
+        "hessian"
+      ]
+    },
+    {
+      "id": "calc-least-squares-convex-problem",
+      "unit": "convexity",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Show that the least-squares loss $L(\\mathbf{w}) = \\frac1n\\|X\\mathbf{w} - \\mathbf{y}\\|^2$ is convex in $\\mathbf{w}$. When is it strictly convex?",
+      "body": "Its Hessian is $\\dfrac{2}{n}X^\\top X$, which is positive semidefinite everywhere, so $L$ is convex. It is positive definite, and $L$ strictly convex, when $X$ has full column rank.\n\nSteps:\n1. Differentiate the gradient $\\frac2n X^\\top(X\\mathbf{w} - \\mathbf{y})$ once more: $H = \\frac2n X^\\top X$, independent of $\\mathbf{w}$.\n2. For any $\\mathbf{u}$, $\\mathbf{u}^\\top X^\\top X\\mathbf{u} = \\|X\\mathbf{u}\\|^2 \\ge 0$, so $H$ is positive semidefinite.\n3. $\\|X\\mathbf{u}\\|^2 = 0$ only if $X\\mathbf{u} = \\mathbf{0}$. If the columns of $X$ are linearly independent that forces $\\mathbf{u} = \\mathbf{0}$, so $H$ is positive definite.\n\nWhy it matters: Least squares therefore has one global minimum when the features are independent, and gradient descent cannot get stuck in a worse local one.\n\nWatch out: With redundant (collinear) features, $H$ has a zero eigenvalue. The minimum is then a flat line or plane of equally good weights.",
+      "searchQuery": "least squares convex Hessian 2/n X transpose X positive semidefinite",
+      "refs": [
+        "MML §7.3",
+        "D2L v1.0 §12.2"
+      ],
+      "tags": [
+        "convexity",
+        "mse",
+        "hessian"
+      ]
+    },
+    {
+      "id": "calc-strong-convexity-concept",
+      "unit": "convexity",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is **strong convexity**, and what does it guarantee?",
+      "body": "A twice differentiable $f$ is $\\mu$-strongly convex ($\\mu > 0$) if every eigenvalue of its Hessian is at least $\\mu$ everywhere. It guarantees a unique global minimizer and, if the curvature is also bounded above, geometric convergence of gradient descent with a small enough step.\n\nEquivalently, $f$ curves up at least as much as the bowl $\\frac\\mu2\\|\\mathbf{x}\\|^2$: $f(\\mathbf{y}) \\ge f(\\mathbf{x}) + \\nabla f(\\mathbf{x})^\\top(\\mathbf{y} - \\mathbf{x}) + \\frac\\mu2\\|\\mathbf{y} - \\mathbf{x}\\|^2$.\n\nPrecisely: if every Hessian eigenvalue also stays at most $L$ and the step size is below $2/L$, the distance to the minimizer shrinks by at least a fixed factor below $1$ at every step.\n\nExample: $f(x) = \\frac\\mu2 x^2$ is $\\mu$-strongly convex. $x^4$ and $e^x$ on $\\mathbb{R}$ are convex but not strongly convex, because their curvature falls to $0$ somewhere or in the limit.\n\nWhy it matters: Without strong convexity, the minimum may be a flat set and progress near it can slow to a crawl. With it, the ratio $L/\\mu$ of the largest to the smallest curvature (the condition number) sets the convergence speed.",
+      "searchQuery": "strong convexity mu Hessian eigenvalue lower bound unique minimizer",
+      "refs": [
+        "MML §7.3",
+        "D2L v1.0 §12.2"
+      ],
+      "tags": [
+        "convexity"
+      ]
+    },
+    {
+      "id": "calc-local-minimum-global-theorem",
+      "unit": "convexity",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the theorem about **local and global minima** of a convex function, and give the idea of the proof.",
+      "body": "If $f$ is convex on a convex set, every local minimum is a **global minimum**, that is, no point of the set has a lower value.\n\nProof idea:\n1. Suppose $\\mathbf{x}^*$ is a local minimum but some $\\mathbf{y}$ has $f(\\mathbf{y}) < f(\\mathbf{x}^*)$.\n2. For $\\theta$ close to $1$, the point $\\mathbf{z} = \\theta\\mathbf{x}^* + (1 - \\theta)\\mathbf{y}$ is arbitrarily close to $\\mathbf{x}^*$.\n3. Convexity gives $f(\\mathbf{z}) \\le \\theta f(\\mathbf{x}^*) + (1 - \\theta) f(\\mathbf{y}) < f(\\mathbf{x}^*)$.\n4. That contradicts $\\mathbf{x}^*$ being the lowest point nearby.\n\nWhy it matters: A method that finds any point with zero gradient has solved a convex problem. The set of global minimizers is itself convex and may contain more than one point.",
+      "searchQuery": "convex function local minimum is global minimum proof",
+      "refs": [
+        "MML §7.3",
+        "D2L v1.0 §12.2"
+      ],
+      "tags": [
+        "convexity",
+        "optimization"
+      ]
+    },
+    {
+      "id": "calc-local-not-global-counterexample",
+      "unit": "convexity",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Give a one-variable function that has a local minimum which is not a global minimum, and so cannot be convex.",
+      "body": "$f(x) = x^4 - 2x^2 + 0.5x$\n\nSetting $f'(x) = 4x^3 - 4x + 0.5 = 0$ gives three roots: $x \\approx -1.057$, $0.127$ and $0.930$. Where $f''(x) = 12x^2 - 4 > 0$, the first and last are minima. Their values are $f(-1.057) \\approx -1.515$ and $f(0.930) \\approx -0.517$.\n\nSo $x \\approx 0.930$ is a local minimum, but not a global one. By the local-is-global theorem, $f$ is therefore not convex. Indeed $f'' < 0$ for $|x| < 1/\\sqrt3 \\approx 0.577$.\n\nWatch out: The roots depend on the $0.5x$ term, which tilts the two valleys. Without it, $x^4 - 2x^2$ has two equally deep minima, at $x = \\pm 1$.",
+      "searchQuery": "nonconvex function two local minima x^4 - 2x^2 + 0.5x",
+      "refs": [
+        "MML §7.3",
+        "D2L v1.0 §12.2"
+      ],
+      "tags": [
+        "convexity",
+        "non-convex"
+      ]
+    },
+    {
+      "id": "calc-random-chord-test-code",
+      "unit": "convexity",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This test samples random chords. What does it print? (NumPy; `np.log1p(v)` is $\\ln(1 + v)$.)\n\n```python\nimport numpy as np\nsoftplus = lambda x: np.log1p(np.exp(x))\nrng = np.random.default_rng(0)\na, b = rng.normal(size=(2, 1000))\nt = rng.uniform(size=1000)\nfor f in (softplus, np.sin):\n    print(np.all(f(t*a + (1-t)*b) <= t*f(a) + (1-t)*f(b) + 1e-12))\n```",
+      "body": "True and False, on two lines.\n\nSoftplus is convex, so its chords always lie above the graph. $\\sin$ is not convex: for some sampled pairs, the graph at the in-between point rises above the chord.\n\nWatch out: A random test can refute convexity, as it does for $\\sin$. It can never prove it. \"True\" only means no counterexample turned up among 1000 samples. The `1e-12` allows for rounding.\n\nTip: A random test is only a quick screen. To prove convexity, use the Hessian condition instead.",
+      "searchQuery": "numpy random chord test convexity softplus sin",
+      "refs": [
+        "MML §7.3",
+        "D2L v1.0 §12.2"
+      ],
+      "tags": [
+        "convexity",
+        "numpy"
+      ]
+    },
+    {
+      "id": "calc-gd-two-minima-code",
+      "unit": "convexity",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "Gradient descent with step $0.02$ runs for 500 steps on $f(x) = x^4 - 2x^2 + 0.5x$ from two starting points. What does this print?\n\n```python\nfp = lambda x: 4*x**3 - 4*x + 0.5   # f'(x)\nfor x in (-2.0, 2.0):\n    for _ in range(500):\n        x -= 0.02 * fp(x)\n    print(round(x, 4))\n```",
+      "body": "-1.0575 and 0.9304, on two lines.\n\nEach run converges to the minimum of the valley it started in. The run from $x = 2$ is trapped in the shallower valley at $0.930$, where $f \\approx -0.517$, and never finds the global minimum at $-1.057$ where $f \\approx -1.515$.\n\nKey idea: On a non-convex function the end point depends on the starting point. On a convex one, every run that converges ends at a global minimum.\n\nWatch out: Nothing in the gradient reveals that a better valley exists. This is why neural-network training results vary with the random initialization.",
+      "searchQuery": "gradient descent nonconvex two local minima depends on start python",
+      "refs": [
+        "MML §7.3",
+        "MML §7.1"
+      ],
+      "tags": [
+        "convexity",
+        "gradient-descent",
+        "non-convex"
+      ]
+    },
+    {
+      "id": "calc-logistic-loss-convex-problem",
+      "unit": "convexity",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "For one example $(\\mathbf{x}, y)$ the logistic loss is $\\ell(\\mathbf{w}) = \\ln(1 + e^{z}) - y z$ with $z = \\mathbf{w}^\\top\\mathbf{x}$. Its Hessian in $\\mathbf{w}$ is $\\sigma(z)(1 - \\sigma(z))\\,\\mathbf{x}\\mathbf{x}^\\top$. Is $\\ell$ convex? For $\\mathbf{x} = (1, 2)^\\top$ at $\\mathbf{w} = \\mathbf{0}$, find the Hessian's eigenvalues.",
+      "body": "Yes, $\\ell$ is convex (positive semidefinite Hessian everywhere), but not strongly convex. The eigenvalues are $0$ and $1.25$.\n\nSteps:\n1. $\\sigma(0) = \\frac12$, so the scalar factor is $\\frac12 \\cdot \\frac12 = \\frac14$.\n2. $H = \\frac14\\begin{pmatrix} 1 & 2 \\\\ 2 & 4 \\end{pmatrix} = \\begin{pmatrix} 0.25 & 0.5 \\\\ 0.5 & 1 \\end{pmatrix}$.\n3. $\\mathbf{u}^\\top H\\mathbf{u} = \\frac14(\\mathbf{x}^\\top\\mathbf{u})^2 \\ge 0$ for every $\\mathbf{u}$, so $H$ is positive semidefinite. The eigenvalues are $0$ (direction $(2, -1)$, perpendicular to $\\mathbf{x}$) and $\\frac14\\|\\mathbf{x}\\|^2 = 1.25$.\n\nWhy it matters: A sum of such terms over many examples is convex too, so logistic regression has no bad local minima. A flat direction for one example is typically removed by other examples, as long as the inputs span all directions.",
+      "searchQuery": "logistic regression loss convex Hessian sigma(1-sigma) x x transpose eigenvalues",
+      "refs": [
+        "MML §7.3",
+        "D2L v1.0 §12.2"
+      ],
+      "tags": [
+        "convexity",
+        "hessian",
+        "sigmoid"
+      ]
+    },
+    {
+      "id": "calc-neural-network-nonconvex-concept",
+      "unit": "convexity",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why is the loss of a neural network not convex in its weights?",
+      "body": "Weights multiply each other across layers, and products like $w_1 w_2$ create curvature of both signs, so the Hessian is not positive semidefinite everywhere: the **non-convex loss landscape** has saddles and many separated minima.\n\nExample: A two-weight \"network\" with output $w_1 w_2 x$, input $x = 1$ and target $1$ has loss $(w_1 w_2 - 1)^2$. At the origin its Hessian is $\\begin{pmatrix} 0 & -2 \\\\ -2 & 0 \\end{pmatrix}$, with eigenvalues $\\pm 2$, a saddle. The points $(1, 1)$ and $(-1, -1)$ both have loss $0$, but their midpoint $(0, 0)$ has loss $1$, which convexity forbids.\n\nWatch out: Non-convex does not mean untrainable. Gradient descent works well on networks in practice, but in general nothing guarantees that it reaches the global minimum, and different starts reach different solutions.\n\nWhy it matters: Near a minimum the loss is close to a convex bowl, so convex results such as the step-size limit $2/\\lambda_{\\max}$ from the condition-number card still describe how learning rates behave locally.",
+      "searchQuery": "neural network loss non-convex saddle points two layer w1 w2 example",
+      "refs": [
+        "MML §7.3",
+        "D2L v1.0 §12.2"
+      ],
+      "tags": [
+        "convexity",
+        "non-convex",
+        "saddle"
+      ]
+    },
+    {
+      "id": "calc-gradient-descent-definition",
+      "unit": "gradient-descent",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "State the update rule of **gradient descent** for minimizing a loss $L(\\mathbf{w})$.",
+      "body": "$\\mathbf{w} \\leftarrow \\mathbf{w} - \\eta\\,\\nabla L(\\mathbf{w})$: repeatedly step a little way against the gradient.\n\nEach step uses the linearization of $L$, which says the negative gradient is the direction of fastest decrease. You repeat until the gradient is near zero or a step budget runs out.\n\nExample: With $L(w) = (w - 3)^2$ the gradient is $2(w - 3)$. At $w = 0$ it is $-6$, so the step $-\\eta(-6)$ moves $w$ upward, toward $3$.\n\nKey idea: When it converges (the learning rate must be small enough, as later cards show), gradient descent ends at a stationary point, where $\\nabla L = \\mathbf{0}$. For a convex loss that is a global minimum. For a non-convex one it may be a local minimum or a saddle.",
+      "searchQuery": "gradient descent update rule w minus eta gradient",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.3"
+      ],
+      "tags": [
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "calc-learning-rate-definition",
+      "unit": "gradient-descent",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **learning rate** $\\eta$ in gradient descent, and what happens if it is too small or too large?",
+      "body": "The positive scalar that scales each step, $\\Delta\\mathbf{w} = -\\eta\\,\\nabla L$. Too small makes progress painfully slow, and too large makes the loss oscillate or blow up.\n\nIt is a hyperparameter: you choose it, and training does not learn it. The gradient tells you the direction and the local slope, but only the learning rate decides how far to trust that slope.\n\nExample: At slope $-6$, $\\eta = 0.1$ moves $w$ by $0.6$, while $\\eta = 1$ moves it by $6$, which can fly past the minimum.\n\nWatch out: The right scale depends on the curvature of the loss, specifically on its largest Hessian eigenvalue. The next cards make that precise.",
+      "searchQuery": "learning rate eta step size gradient descent too large too small",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.3"
+      ],
+      "tags": [
+        "gradient-descent",
+        "learning-rate"
+      ]
+    },
+    {
+      "id": "calc-gd-hand-steps-problem",
+      "unit": "gradient-descent",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Apply gradient descent with $\\eta = 0.25$ for three steps to $L(w) = (w - 3)^2$, starting at $w_0 = 0$. What is $w_3$?",
+      "body": "$w_3 = 2.625$\n\nThe gradient is $L'(w) = 2(w - 3)$, so each step is $w \\leftarrow w - 0.25 \\cdot 2(w - 3) = w - 0.5(w - 3)$.\n\nSteps:\n1. $w_1 = 0 - 0.5(0 - 3) = 1.5$\n2. $w_2 = 1.5 - 0.5(1.5 - 3) = 2.25$\n3. $w_3 = 2.25 - 0.5(2.25 - 3) = 2.625$\n\nCheck: The distance to the minimum at $3$ goes $3, 1.5, 0.75, 0.375$. It halves every step because each step multiplies the error by $1 - 2\\eta = 0.5$.",
+      "searchQuery": "gradient descent by hand three steps quadratic (w-3)^2 learning rate 0.25",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.3"
+      ],
+      "answer": "2.625",
+      "acceptedAnswers": [
+        "21/8"
+      ],
+      "answerDisplay": "$2.625$",
+      "tags": [
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "calc-quadratic-update-contraction",
+      "unit": "gradient-descent",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "For $f(x) = \\frac{L}{2}x^2$ with $L > 0$, what does one gradient descent step do to $x$?",
+      "body": "$x_{k+1} = (1 - \\eta L)\\,x_k$, so after $k$ steps $x_k = (1 - \\eta L)^k x_0$.\n\nWhy: The gradient is $f'(x) = L x$, so $x_{k+1} = x_k - \\eta L x_k$. Here $L$ is the curvature, the second derivative of $f$.\n\nExample: With $L = 4$ and $\\eta = 0.1$, each step multiplies $x$ by $0.6$. Starting at $1$ you get $0.6, 0.36, 0.216, \\dots$\n\nKey idea: Everything depends on the single factor $1 - \\eta L$. Its size must be below $1$ for the steps to shrink, and its sign decides whether $x$ approaches from one side or flips side every step.",
+      "searchQuery": "gradient descent quadratic 1 - eta L contraction factor each step",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.3"
+      ],
+      "tags": [
+        "gradient-descent",
+        "stability"
+      ]
+    },
+    {
+      "id": "calc-gd-stability-theorem",
+      "unit": "gradient-descent",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "For $f(x) = \\frac{L}{2}x^2$ with $L > 0$, for which learning rates $\\eta$ does gradient descent converge to $0$ from every starting point?",
+      "body": "Exactly when $0 < \\eta < 2/L$ (**step-size stability**).\n\nProof: The iteration is $x_k = (1 - \\eta L)^k x_0$. This tends to $0$ for every $x_0$ if and only if $|1 - \\eta L| < 1$, that is, $-1 < 1 - \\eta L < 1$, which gives $0 < \\eta L < 2$.\n\nRegimes: For $\\eta \\le 1/L$ the factor is in $[0, 1)$ and $x$ shrinks steadily. For $1/L < \\eta < 2/L$ the factor is negative, so $x$ flips sign each step but still shrinks. At $\\eta = 2/L$ it bounces between $\\pm x_0$ forever, and above $2/L$ it grows.\n\nWhy it matters: Near a minimum, a smooth loss is close to a quadratic, and $L$ becomes the largest Hessian eigenvalue there, the steepest curvature. The learning rate must stay below $2/L$ for that direction, however flat the rest of the loss is.",
+      "searchQuery": "gradient descent converges iff learning rate less than 2/L quadratic",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.3"
+      ],
+      "checkpoint": true,
+      "tags": [
+        "gradient-descent",
+        "stability"
+      ]
+    },
+    {
+      "id": "calc-gd-regimes-example",
+      "unit": "gradient-descent",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "For $f(x) = 2x^2$ (so $L = 4$) and $x_0 = 1$, describe gradient descent with $\\eta = 0.1$, $0.25$, $0.4$, $0.5$ and $0.6$.",
+      "body": "The factor $1 - 4\\eta$ is $0.6$, $0$, $-0.6$, $-1$ and $-1.4$, giving smooth decay, one-step solution, shrinking oscillation, endless bouncing and divergence.\n\n- $\\eta = 0.1$: $x$ goes $1, 0.6, 0.36, \\dots$, steady shrinking.\n- $\\eta = 0.25 = 1/L$: $x$ jumps to $0$ in a single step.\n- $\\eta = 0.4$: $x$ goes $1, -0.6, 0.36, -0.216, \\dots$, oscillating but shrinking.\n- $\\eta = 0.5 = 2/L$: $x$ goes $1, -1, 1, -1, \\dots$, stuck forever.\n- $\\eta = 0.6$: $x$ goes $1, -1.4, 1.96, -2.74, \\dots$, growing.\n\nKey idea: The best single step on this one-dimensional quadratic is $1/L$. Going beyond it does not speed things up, and beyond $2/L$ it makes things worse.",
+      "searchQuery": "gradient descent learning rate regimes oscillation divergence example 2x^2",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.3"
+      ],
+      "tags": [
+        "gradient-descent",
+        "stability"
+      ]
+    },
+    {
+      "id": "calc-bigger-learning-rate-misconception",
+      "unit": "gradient-descent",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is \"a bigger learning rate always trains faster\" false?",
+      "body": "On a quadratic with curvature $L$, a learning rate $\\eta$ above $1/L$ makes each step overshoot the minimum and one above $2/L$ makes the loss grow, so there is a best learning rate, not a larger-is-better one.\n\nThe convergence factor is $|1 - \\eta L|$. It is smallest at $\\eta = 1/L$ (zero in one dimension) and rises again for larger $\\eta$, reaching $1$ at $2/L$.\n\nIn practice, a loss that rises or turns into NaN during training usually means the learning rate is too high. One that is flat and barely falling suggests it is too low.\n\nTip: When training is unstable, lowering the learning rate by a factor of about three to ten is the first thing to try.",
+      "searchQuery": "larger learning rate faster misconception overshoot diverge 2/L",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.3"
+      ],
+      "tags": [
+        "gradient-descent",
+        "learning-rate"
+      ]
+    },
+    {
+      "id": "calc-mse-one-step-problem",
+      "unit": "gradient-descent",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A model $\\hat{y} = w x$ has one weight and loss $L(w) = \\frac1n\\sum_i (w x_i - y_i)^2$ on the data $(x, y) = (1, 2)$ and $(2, 4)$. Do one gradient descent step from $w = 0$ with $\\eta = 0.05$. What is the new $w$?",
+      "body": "$w = 0.5$, and the loss drops from $10$ to $5.625$.\n\nThe gradient is $L'(w) = \\frac2n\\sum_i x_i (w x_i - y_i)$.\n\nSteps:\n1. At $w = 0$: $\\frac22\\,[1 \\cdot (-2) + 2 \\cdot (-4)] = -10$.\n2. Update: $w = 0 - 0.05 \\cdot (-10) = 0.5$.\n3. Loss before: $\\frac{4 + 16}{2} = 10$. After, with $w = 0.5$: $\\frac{(0.5 - 2)^2 + (1 - 4)^2}{2} = \\frac{2.25 + 9}{2} = 5.625$.\n\nCheck: The data lie on $y = 2x$, so the best weight is $2$. One step moved a quarter of the way there.",
+      "searchQuery": "gradient descent one step linear regression mean squared error by hand",
+      "refs": [
+        "MML §7.1",
+        "MML §5.5"
+      ],
+      "answer": "0.5",
+      "acceptedAnswers": [
+        "1/2"
+      ],
+      "answerDisplay": "$0.5$",
+      "tags": [
+        "gradient-descent",
+        "mse"
+      ]
+    },
+    {
+      "id": "calc-batch-gd-linear-regression-code",
+      "unit": "gradient-descent",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this batch gradient descent for linear regression print? (NumPy.)\n\n```python\nimport numpy as np\nX = np.array([[1., 0], [1, 1], [1, 2], [1, 3]])\ny = np.array([1., 3, 5, 7])\nw = np.zeros(2)\nfor _ in range(200):\n    w -= 0.1 * (2 / len(y)) * X.T @ (X @ w - y)\nprint(np.round(w, 3))\n```",
+      "body": "[1. 2.]\n\nThe data satisfy $y = 1 + 2x$ exactly, so the minimum has zero loss at $\\mathbf{w} = (1, 2)$ (intercept and slope). \"Batch\" means every step uses all four examples.\n\nThe Hessian is $\\frac2n X^\\top X$ with eigenvalues about $0.595$ and $8.41$. The step $0.1$ is below $2/8.41 \\approx 0.238$, so it is stable. The slow direction shrinks by $1 - 0.1 \\cdot 0.595 \\approx 0.94$ per step, and $0.94^{200}$ is tiny.\n\nWatch out: A larger step like $0.25$ is above $2/\\lambda_{\\max} \\approx 0.238$ and would diverge on this same data.",
+      "searchQuery": "batch gradient descent linear regression numpy loop converge to weights",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.3"
+      ],
+      "tags": [
+        "gradient-descent",
+        "numpy",
+        "linear-regression"
+      ]
+    },
+    {
+      "id": "calc-loss-curve-code",
+      "unit": "gradient-descent",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "The loop records the loss before each update. What does it print? (NumPy.)\n\n```python\nimport numpy as np\nX = np.array([[1., 0], [1, 1], [1, 2], [1, 3]])\ny = np.array([1., 3, 5, 7])\nw, losses = np.zeros(2), []\nfor _ in range(100):\n    r = X @ w - y\n    losses.append(np.mean(r ** 2))\n    w -= 0.1 * (2 / len(y)) * X.T @ r\nprint(round(losses[0], 2), losses[-1] < 1e-3)\n```",
+      "body": "21.0 True\n\nAt $\\mathbf{w} = \\mathbf{0}$ the residuals are $-\\mathbf{y}$, so the first loss is $\\frac{1 + 9 + 25 + 49}{4} = 21$. After 100 steps the loss has fallen below $10^{-3}$.\n\nPassing `losses` to `plt.semilogy(losses)` draws the loss curve. Here the data fit exactly, so the lowest possible loss is $0$, and with a fixed step the loss soon shrinks by a nearly constant factor (about $0.885$) each step: on the log axis the curve is close to a straight line. When the lowest possible loss is above $0$, it is the gap to that minimum that shrinks this way.\n\nTip: Record the loss before the update, as here, so entry 0 is the starting loss. Plot the curve on a log axis to judge speed, since a linear axis hides everything after the first few steps.",
+      "searchQuery": "gradient descent record loss each step loss curve numpy list",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.3"
+      ],
+      "tags": [
+        "gradient-descent",
+        "loss-curve",
+        "numpy"
+      ]
+    },
+    {
+      "id": "calc-loss-curve-concept",
+      "unit": "gradient-descent",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is a **loss curve**, and what do its common shapes tell you?",
+      "body": "A plot of the loss against training step (or pass over the data). A smooth steady decline means healthy training, and the shape of any departure points to the cause.\n\n- Falls then flattens: converging, or stuck near a plateau, saddle or minimum.\n- Barely moves from the start: learning rate too low, or gradients vanishing.\n- Rises, spikes, or becomes NaN: learning rate too high, or numerical overflow.\n- Noisy but trending down: normal when each step uses a random subset of the data (the next card).\n\nTip: Plot loss on a log axis, and also plot the loss on data held out from training. A training curve that keeps falling while the held-out curve rises usually means the model is memorizing its training data.\n\nWhy it matters: On a microcontroller you may only get a printed number per step, so knowing these shapes lets you diagnose training from a short log.",
+      "searchQuery": "loss curve training shapes diagnose learning rate too high flat noisy",
+      "refs": [
+        "D2L v1.0 §12.3",
+        "D2L v1.0 §12.5"
+      ],
+      "tags": [
+        "loss-curve"
+      ]
+    },
+    {
+      "id": "calc-sgd-minibatch-concept",
+      "unit": "gradient-descent",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What are **stochastic gradient descent** and **minibatches**, and why do they work?",
+      "body": "Instead of the full gradient $\\frac1n\\sum_{i=1}^n \\nabla\\ell_i$, where $\\ell_i$ is the loss on example $i$, SGD uses the average over a small random subset of $B$ examples, a minibatch. It is a cheaper, noisy estimate that is correct on average (unbiased).\n\nA step costs time proportional to $B$ rather than $n$, and the noise in the estimate typically shrinks like $1/\\sqrt{B}$. Many noisy steps usually beat a few exact ones.\n\nExample: With $n = 60{,}000$ examples and $B = 64$, one pass over the data makes $\\lceil 60000/64 \\rceil = 938$ updates, versus a single update for full-batch gradient descent.\n\nWatch out: Because of the noise, SGD with a constant step size usually does not settle exactly at the minimum (the exception is when every example's own gradient is zero there, as when the model fits all the data exactly). The weights keep jittering around it, so the learning rate is often lowered over time. Minibatches must be drawn at random, or reshuffled each pass, to stay unbiased.",
+      "searchQuery": "stochastic gradient descent minibatch noisy estimate unbiased batch size",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.4",
+        "D2L v1.0 §12.5"
+      ],
+      "tags": [
+        "sgd",
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "calc-momentum-concept",
+      "unit": "gradient-descent",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is **momentum** in gradient descent, and what problem does it ease?",
+      "body": "Momentum keeps a running average of past gradients, a velocity, and steps along it instead of along the current gradient alone. It speeds progress along directions where gradients agree and damps zigzagging where they flip sign.\n\nIn a long narrow valley (large condition number) the gradient points mostly across the valley and only slightly along it. Across-valley components alternate in sign and cancel in the average, while the small along-valley components keep adding up.\n\nExample: A ball rolling downhill builds up speed on a steady slope but shakes off small side-to-side kicks.\n\nWatch out: Momentum adds inertia. If the momentum coefficient $\\beta$ (the fraction of the velocity kept from one step to the next) is too close to $1$, the weights overshoot and swing around the minimum before settling.",
+      "searchQuery": "momentum gradient descent running average of gradients velocity narrow valley",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.6"
+      ],
+      "tags": [
+        "momentum",
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "calc-momentum-update-formula",
+      "unit": "gradient-descent",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "Write the **momentum** update with coefficient $\\beta \\in [0, 1)$ and learning rate $\\eta$.",
+      "body": "$\\mathbf{v} \\leftarrow \\beta\\,\\mathbf{v} + \\nabla L(\\mathbf{w})$, then $\\mathbf{w} \\leftarrow \\mathbf{w} - \\eta\\,\\mathbf{v}$, starting from $\\mathbf{v} = \\mathbf{0}$.\n\nThe velocity $\\mathbf{v}$ is a decaying sum of all earlier gradients: the newest has weight $1$, the one before it $\\beta$, then $\\beta^2$, and so on. With $\\beta = 0$ it reduces to plain gradient descent.\n\nWatch out: Libraries and papers differ in where $\\eta$ and a factor $(1 - \\beta)$ appear. This form matches the one used by PyTorch's SGD, but check the documentation before comparing numbers across frameworks.\n\nTypical value: $\\beta = 0.9$ is the common choice.",
+      "searchQuery": "momentum update rule v = beta v + gradient w = w - eta v",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.6"
+      ],
+      "tags": [
+        "momentum",
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "calc-momentum-effective-step-numbers",
+      "unit": "gradient-descent",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "With the momentum update $\\mathbf{v} \\leftarrow \\beta\\mathbf{v} + \\mathbf{g}$ and $\\mathbf{w} \\leftarrow \\mathbf{w} - \\eta\\mathbf{v}$, how large does the step become when the gradient $\\mathbf{g}$ stays constant, and what is that for $\\beta = 0.9$ and $0.99$?",
+      "body": "The step tends to $\\eta\\,\\mathbf{g}/(1 - \\beta)$: $10\\,\\eta\\mathbf{g}$ for $\\beta = 0.9$ and $100\\,\\eta\\mathbf{g}$ for $\\beta = 0.99$.\n\nAt a steady state $\\mathbf{v} = \\beta\\mathbf{v} + \\mathbf{g}$, so $\\mathbf{v} = \\mathbf{g}/(1 - \\beta)$. This is the geometric sum $1 + \\beta + \\beta^2 + \\cdots$.\n\nConditions: The gradient must really be constant, as on a long steady slope. Near a minimum, where gradients flip sign, the velocity stays much smaller. The formula applies to the form with no $(1-\\beta)$ factor.\n\nWhy it matters: Switching on momentum with $\\beta = 0.9$ is like multiplying the learning rate by up to $10$ along consistent directions, so a rate that was stable without it can be too high with it.",
+      "searchQuery": "momentum effective learning rate 1/(1-beta) steady gradient 10 times",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.6"
+      ],
+      "tags": [
+        "momentum",
+        "learning-rate"
+      ]
+    },
+    {
+      "id": "calc-momentum-loop-code",
+      "unit": "gradient-descent",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "Momentum with $\\beta = 0.9$ and $\\eta = 0.1$ minimizes $f(w) = (w - 3)^2$ from $w = 0$. What does this print? (Python 3.)\n\n```python\nw, v = 0.0, 0.0\nfor _ in range(3):\n    g = 2 * (w - 3)\n    v = 0.9 * v + g\n    w -= 0.1 * v\n    print(round(w, 4))\n```",
+      "body": "0.6, 1.62 and 2.814, on three lines.\n\nSteps: $g = -6$ gives $v = -6$ and $w = 0.6$. Then $g = -4.8$ gives $v = 0.9(-6) - 4.8 = -10.2$ and $w = 1.62$. Then $g = -2.76$ gives $v = 0.9(-10.2) - 2.76 = -11.94$ and $w = 2.814$.\n\nPlain gradient descent with the same $\\eta = 0.1$ reaches only $0.6, 1.08, 1.464$ in three steps. The velocity has built up speed, and the step size keeps growing while the gradient keeps its sign.\n\nWatch out: The next steps overshoot the minimum at $3$. A velocity of $-11.94$ carries $w$ past it before the gradient reverses the velocity.",
+      "searchQuery": "momentum python loop velocity beta 0.9 example output",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.6"
+      ],
+      "tags": [
+        "momentum",
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "calc-ill-conditioned-step-limit-problem",
+      "unit": "gradient-descent",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Gradient descent runs on $f(x, y) = x^2 + 25y^2$. For which learning rates does it converge from every start, and which coordinate sets the speed?",
+      "body": "$0 < \\eta < 2/50 = 0.04$, a limit set by the steep $y$ direction. The flat $x$ direction sets the speed.\n\nThe Hessian is $\\mathrm{diag}(2, 50)$, so the steepest curvature is $L = 50$ and the flattest is $2$. Each coordinate evolves independently: $x \\leftarrow (1 - 2\\eta)x$ and $y \\leftarrow (1 - 50\\eta)y$. Both factors have size below $1$ exactly when $0 < \\eta < 0.04$.\n\nExample: With $\\eta = 0.02$, $y$ goes to $0$ in one step, but $x$ shrinks by only $4\\%$ per step. To shrink $x$ by a factor of $1000$ takes $\\ln 1000 / (-\\ln 0.96) \\approx 169.2$, so $170$ steps.\n\nWhy it matters: The condition number $50/2 = 25$ is why plain gradient descent crawls here. Momentum or rescaling the coordinates are the standard remedies.",
+      "searchQuery": "gradient descent ill-conditioned quadratic step size limit condition number",
+      "refs": [
+        "MML §7.1",
+        "D2L v1.0 §12.3"
+      ],
+      "tags": [
+        "gradient-descent",
+        "stability",
+        "hessian"
+      ]
+    },
+    {
+      "id": "calc-lagrange-multiplier-problem",
+      "unit": "gradient-descent",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Minimize $f(x, y) = x^2 + y^2$ subject to $x + y = 1$ using a **Lagrange multiplier** $\\lambda$, and interpret $\\lambda$.",
+      "body": "The minimum is at $x = y = \\frac12$ with $f = \\frac12$ and $\\lambda = -1$. The size of $\\lambda$ is the rate at which the optimal value changes as the constraint is relaxed.\n\nA Lagrange multiplier is an extra unknown that weights the constraint. Form $\\mathcal{L}(x, y, \\lambda) = x^2 + y^2 + \\lambda(x + y - 1)$ and set all its partial derivatives to zero.\n\nSteps:\n1. $\\frac{\\partial\\mathcal{L}}{\\partial x} = 2x + \\lambda = 0$ and $\\frac{\\partial\\mathcal{L}}{\\partial y} = 2y + \\lambda = 0$, so $x = y = -\\lambda/2$.\n2. $\\frac{\\partial\\mathcal{L}}{\\partial\\lambda} = x + y - 1 = 0$ gives $-\\lambda = 1$, so $\\lambda = -1$ and $x = y = \\frac12$.\n\nMeaning: At the optimum $\\nabla f = -\\lambda\\nabla g$ with $g = x + y - 1$, so the objective's level curves are tangent to the constraint line. If the constraint becomes $x + y = 1 + \\varepsilon$, the optimal value is $\\frac{(1+\\varepsilon)^2}{2}$, whose rate of change at $\\varepsilon = 0$ is $1 = -\\lambda$.\n\nWatch out: The sign of $\\lambda$ depends on writing $+\\lambda g$ or $-\\lambda g$. The constraint's gradient and the objective's must be parallel in either case.",
+      "searchQuery": "Lagrange multiplier constrained optimization minimize x^2+y^2 subject to x+y=1",
+      "refs": [
+        "MML §7.2"
+      ],
+      "tags": [
+        "lagrange",
+        "optimization"
+      ]
+    }
+  ]
+}
