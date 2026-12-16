@@ -27,6 +27,8 @@ export type PackProgress = {
   cardCount: number;
   startedCount: number;
   masteredCount: number;
+  /** Cards of this pack that are archived; all of them when the pack is archived. */
+  archivedCount: number;
 };
 
 /** All categories with their packs, in display order. */
@@ -82,6 +84,7 @@ export async function fetchPackProgress(): Promise<PackProgress[]> {
       cardCount: row.card_count ?? 0,
       startedCount: row.started_count ?? 0,
       masteredCount: row.mastered_count ?? 0,
+      archivedCount: row.archived_count ?? 0,
     }));
 }
 
@@ -93,6 +96,20 @@ export async function addPack(packId: string, perDay: number): Promise<number> {
     p_per_day: perDay,
     p_today: localToday(),
   });
+  if (error) throw error;
+  return data;
+}
+
+/** Takes the pack's cards out of reviews, keeping them and their progress; returns how many. */
+export async function archivePack(packId: string): Promise<number> {
+  const { data, error } = await supabase.rpc('archive_pack', { p_pack_id: packId, p_today: localToday() });
+  if (error) throw error;
+  return data;
+}
+
+/** Brings an archived pack back, its due dates moved on by the days it was archived. */
+export async function restorePack(packId: string): Promise<number> {
+  const { data, error } = await supabase.rpc('restore_pack', { p_pack_id: packId, p_today: localToday() });
   if (error) throw error;
   return data;
 }

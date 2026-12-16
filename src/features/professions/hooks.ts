@@ -7,6 +7,7 @@ import { isNetworkError, isNotDueError } from '@/lib/errors';
 import { queryKeys } from '@/lib/queryClient';
 
 import {
+  archiveProfession,
   fetchCheckpointCards,
   fetchDueCards,
   fetchModuleCards,
@@ -15,6 +16,7 @@ import {
   openNextCard,
   reportCard,
   resetProfession,
+  restoreProfession,
   reviewProfessionCard,
   startProfession,
   type ReportReason,
@@ -141,6 +143,30 @@ export function useResetProfession() {
   return useMutation({
     mutationFn: (id: string) => resetProfession(id),
     onSuccess: () => refresh({ detail: true }),
+  });
+}
+
+export function useArchiveProfession() {
+  const queryClient = useQueryClient();
+  const refresh = useRefreshProfessions();
+  return useMutation({
+    mutationFn: (id: string) => archiveProfession(id),
+    onSuccess: (_, id) => {
+      refresh({ detail: true });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.professionDue(id) });
+    },
+  });
+}
+
+export function useRestoreProfession() {
+  const queryClient = useQueryClient();
+  const refresh = useRefreshProfessions();
+  return useMutation({
+    mutationFn: (id: string) => restoreProfession(id),
+    onSuccess: (_, id) => {
+      refresh({ detail: true });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.professionDue(id) });
+    },
   });
 }
 

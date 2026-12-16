@@ -20,6 +20,7 @@ export function PackCard({ pack, progress, compact = false }: PackCardProps) {
   const { colors } = useTheme();
   const look = categoryLook(pack.categoryId);
   const added = Boolean(progress && progress.cardCount > 0);
+  const archived = Boolean(progress && progress.archivedCount > 0);
   const mastered = progress ? progress.masteredCount / Math.max(1, pack.cardCount) : 0;
 
   return (
@@ -27,7 +28,7 @@ export function PackCard({ pack, progress, compact = false }: PackCardProps) {
       onPress={() => router.push({ pathname: '/pack/[id]', params: { id: pack.id } })}
       scaleTo={0.97}
       accessibilityRole="button"
-      accessibilityLabel={`${pack.title}, ${pack.course}, ${pack.cardCount} cards${added ? ', added' : ''}`}
+      accessibilityLabel={`${pack.title}, ${pack.course}, ${pack.cardCount} cards${archived ? ', archived' : added ? ', added' : ''}`}
       style={[
         styles.card,
         compact ? styles.compact : styles.grow,
@@ -42,7 +43,7 @@ export function PackCard({ pack, progress, compact = false }: PackCardProps) {
         </Text>
         {added ? (
           <View style={styles.addedBadge}>
-            <Icon name="check-bold" size={14} color={look.color} />
+            <Icon name={archived ? 'archive-outline' : 'check-bold'} size={14} color={archived ? colors.textMuted : look.color} />
           </View>
         ) : null}
       </LinearGradient>
@@ -59,7 +60,14 @@ export function PackCard({ pack, progress, compact = false }: PackCardProps) {
           <Text style={{ fontFamily: fonts.bold, fontSize: 13 }} tone="subtle">
             {pack.cardCount} cards
           </Text>
-          {added ? (
+          {archived ? (
+            <View style={[styles.addPill, { backgroundColor: colors.surfaceSunken }]}>
+              <Icon name="archive-outline" size={14} color={colors.textMuted} />
+              <Text style={{ fontFamily: fonts.extrabold, fontSize: 12 }} color={colors.textMuted}>
+                Archived
+              </Text>
+            </View>
+          ) : added ? (
             <View style={styles.progressWrap}>
               <View style={[styles.track, { backgroundColor: colors.surfaceSunken }]}>
                 <View style={[styles.fill, { backgroundColor: look.color, width: `${Math.max(4, mastered * 100)}%` }]} />

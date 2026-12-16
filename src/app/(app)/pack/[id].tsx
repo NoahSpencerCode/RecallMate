@@ -21,7 +21,7 @@ import { useToast } from '@/components/Toast';
 import { useMemories } from '@/features/memories/hooks';
 import { categoryLook } from '@/features/packs/categories';
 import { neural } from '@/features/neural/neuralBus';
-import { useAddPack, usePack, usePackProgress, useRemovePack } from '@/features/packs/hooks';
+import { useAddPack, useArchivePack, usePack, usePackProgress, useRemovePack, useRestorePack } from '@/features/packs/hooks';
 import { friendlyError, isGoneError } from '@/lib/errors';
 import { haptics } from '@/lib/haptics';
 import { useToday } from '@/lib/useToday';
@@ -46,6 +46,9 @@ export default function PackDetail() {
   const memories = useMemories();
   const addPack = useAddPack();
   const removePack = useRemovePack();
+  const archivePack = useArchivePack();
+  const restorePack = useRestorePack();
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const [pace, setPace] = useState<number>(5);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [celebrate, setCelebrate] = useState(0);
@@ -53,6 +56,7 @@ export default function PackDetail() {
   const look = categoryLook(pack.data?.categoryId);
   const mine = progress.data?.find((p) => p.packId === id);
   const added = Boolean(mine && mine.cardCount > 0);
+  const archived = Boolean(mine && mine.archivedCount > 0);
   const dueFromPack = (memories.data ?? []).filter((m) => m.pack_id === id && m.due_on <= today).length;
   const typed = pack.data?.cards.filter((c) => c.hasAnswer).length ?? 0;
 
@@ -75,6 +79,29 @@ export default function PackDetail() {
         onError: (error) => toast({ tone: 'error', message: friendlyError(error) }),
       },
     );
+  }
+
+  function archive() {
+    archivePack.mutate(id, {
+      onSuccess: () => {
+        setConfirmArchive(false);
+        toast({ tone: 'info', icon: 'archive-outline', message: 'Pack archived. Restore it any time from this page.' });
+      },
+      onError: (error) => {
+        setConfirmArchive(false);
+        toast({ tone: 'error', message: friendlyError(error) });
+      },
+    });
+  }
+
+  function restore() {
+    restorePack.mutate(id, {
+      onSuccess: () => {
+        haptics.success();
+        toast({ tone: 'success', icon: 'archive-arrow-up-outline', message: 'Pack restored. It picks up where you left off.' });
+      },
+      onError: (error) => toast({ tone: 'error', message: friendlyError(error) }),
+    });
   }
 
   function remove() {
@@ -161,7 +188,28 @@ export default function PackDetail() {
 
         <View style={[styles.body, { paddingHorizontal: isWide ? spacing.xxxl : spacing.xl }]}>
           {pack.data ? (
-            added && mine ? (
+            added && mine && archived ? (
+              <Animated.View entering={FadeIn.duration(250)}>
+                <Card>
+                  <View style={styles.addedRow}>
+                    <View style={[styles.check, { backgroundColor: colors.surfaceSunken }]}>
+                      <Icon name="archive-outline" size={22} color={colors.textMuted} />
+                    </View>
+                    <View style={styles.flex}>
+                      <Text variant="subheading">Archived</Text>
+                      <Text variant="small" tone="muted">
+                        {mine.cardCount} cards kept with their progress ({mine.startedCount} started, {mine.masteredCount} mastered).
+                        They stay out of your reviews until you restore the pack.
+                      </Text>
+                    </View>
+                  </View>
+                  <View style={styles.actions}>
+                    <Button title="Restore pack" icon="archive-arrow-up-outline" size="md" loading={restorePack.isPending} onPress={restore} />
+                    <Button title="Remove pack" variant="dangerGhost" size="md" icon="delete-outline" onPress={() => setConfirmRemove(true)} />
+                  </View>
+                </Card>
+              </Animated.View>
+            ) : added && mine ? (
               <Animated.View entering={ZoomIn.springify().damping(14)}>
                 <Card accent={look.color}>
                   <View style={styles.addedRow}>
@@ -196,6 +244,7 @@ export default function PackDetail() {
                     {mine.cardCount < pack.data.cardCount ? (
                       <Button title="Add missing cards" variant="secondary" size="md" icon="plus" loading={addPack.isPending} onPress={add} />
                     ) : null}
+                    <Button title="Archive" variant="ghost" size="md" icon="archive-outline" onPress={() => setConfirmArchive(true)} />
                     <Button title="Remove pack" variant="dangerGhost" size="md" icon="delete-outline" onPress={() => setConfirmRemove(true)} />
                   </View>
                 </Card>
@@ -277,6 +326,17 @@ export default function PackDetail() {
 
       {celebrate > 0 ? <Confetti key={celebrate} originY={0.35} /> : null}
 
+      <ConfirmDialog
+        visible={confirmArchive}
+        title="Archive this pack?"
+        message="Its cards leave your reviews and new ones stop arriving. Your progress is kept, and restoring picks up where you left off."
+        confirmLabel="Archive"
+        tone="primary"
+        icon="archive-outline"
+        loading={archivePack.isPending}
+        onConfirm={archive}
+        onCancel={() => setConfirmArchive(false)}
+      />
       <ConfirmDialog
         visible={confirmRemove}
         title="Remove this pack?"

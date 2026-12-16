@@ -41,6 +41,8 @@ export default function Professions() {
   const today = useToday();
   const professions = useProfessions(today);
   const tileWidth = isWide ? '48.5%' : '100%';
+  const active = (professions.data ?? []).filter((p) => !p.archived_on);
+  const archived = (professions.data ?? []).filter((p) => p.archived_on);
 
   return (
     <Screen
@@ -72,13 +74,32 @@ export default function Professions() {
       ) : professions.isError ? (
         <LoadError title="Couldn’t load professions" onRetry={() => void professions.refetch()} retrying={professions.isFetching} />
       ) : (
-        <View style={styles.grid}>
-          {(professions.data ?? []).map((profession, index) => (
-            <Animated.View key={profession.id} entering={enterItem(index)} style={{ width: tileWidth }}>
-              <ProfessionTile profession={profession} />
-            </Animated.View>
-          ))}
-        </View>
+        <>
+          <View style={styles.grid}>
+            {active.map((profession, index) => (
+              <Animated.View key={profession.id} entering={enterItem(index)} style={{ width: tileWidth }}>
+                <ProfessionTile profession={profession} />
+              </Animated.View>
+            ))}
+          </View>
+          {archived.length ? (
+            <View style={styles.archived}>
+              <Text variant="heading" accessibilityRole="header">
+                Archived
+              </Text>
+              <Text variant="small" tone="muted">
+                Out of your reviews, with all your progress kept. Open one to restore it.
+              </Text>
+              <View style={styles.grid}>
+                {archived.map((profession) => (
+                  <View key={profession.id} style={{ width: tileWidth }}>
+                    <ProfessionTile profession={profession} />
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+        </>
       )}
 
       <Card>
@@ -108,6 +129,7 @@ export default function Professions() {
 }
 
 const styles = StyleSheet.create({
+  archived: { gap: spacing.sm },
   intro: { gap: spacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   cardTitle: { marginBottom: spacing.lg },

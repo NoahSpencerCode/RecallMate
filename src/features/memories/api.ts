@@ -13,13 +13,17 @@ export type MemoryInput = {
 
 const PAGE_SIZE = 1000;
 
-/** Every memory the signed-in user owns (Row Level Security scopes the query). */
+/**
+ * Every memory the signed-in user owns (Row Level Security scopes the query),
+ * except cards of archived study packs: those stay out of reviews and the Library until restored.
+ */
 export async function fetchMemories(): Promise<Memory[]> {
   const all: Memory[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await supabase
       .from('memories')
       .select('*')
+      .is('archived_on', null)
       .order('due_on', { ascending: true })
       .order('created_at', { ascending: true })
       .order('id', { ascending: true })

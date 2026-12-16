@@ -28,6 +28,7 @@ type State =
   | { kind: 'card'; card: ProfessionCard; openedToday: number }
   | { kind: 'reviews_due'; due: number }
   | { kind: 'done' }
+  | { kind: 'archived' }
   | { kind: 'error'; message: string };
 
 const showKeyboardTips =
@@ -67,6 +68,8 @@ export default function OpenNextCard() {
         } else if (result.status === 'reviews_due') {
           setState({ kind: 'reviews_due', due: result.due });
           AccessibilityInfo.announceForAccessibility(`${result.due} cards are due. Review them before opening more.`);
+        } else if (result.status === 'archived') {
+          setState({ kind: 'archived' });
         } else {
           setState({ kind: 'done' });
         }
@@ -151,6 +154,18 @@ export default function OpenNextCard() {
             onPress={() => router.replace({ pathname: '/review', params: { profession: id } })}
           />
           <Button title={`Back to ${name}`} variant="ghost" onPress={close} />
+        </EmptyState>
+      </View>
+    );
+  } else if (state.kind === 'archived') {
+    content = (
+      <View style={styles.center}>
+        <EmptyState
+          icon="archive-outline"
+          color={look.color}
+          title="This profession is archived"
+          message="Restore it on its page to open new cards again. Your progress is kept.">
+          <Button title={`Back to ${name}`} onPress={close} />
         </EmptyState>
       </View>
     );

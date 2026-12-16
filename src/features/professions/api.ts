@@ -31,6 +31,8 @@ export type ProfessionSummary = {
   goal?: string | null;
   /** What reaching the goal means, shown under About; null for the default PhD note. */
   goal_note?: string | null;
+  /** The local date it was archived, or null while it is active. */
+  archived_on?: string | null;
   planned_cards: number;
   released_cards: number;
   enrolled: boolean;
@@ -94,7 +96,8 @@ export type ProfessionCard = ReviewCard & {
 export type OpenResult =
   | { status: 'opened'; card: ProfessionCard; opened_today: number }
   | { status: 'reviews_due'; due: number }
-  | { status: 'done' };
+  | { status: 'done' }
+  | { status: 'archived' };
 
 /** A row on a module page; `stage` is null for cards not opened yet. */
 export type ModuleCard = {
@@ -182,6 +185,18 @@ export async function reviewProfessionCard({ id, passed, attempts }: ReviewGrade
     p_today: localToday(),
     p_attempts: attempts,
   });
+  if (error) throw error;
+}
+
+/** Takes the profession out of reviews and stops new cards, keeping all progress. */
+export async function archiveProfession(id: string): Promise<void> {
+  const { error } = await supabase.rpc('archive_profession', { p_profession_id: id, p_today: localToday() });
+  if (error) throw error;
+}
+
+/** Brings an archived profession back, its due dates moved on by the days it was archived. */
+export async function restoreProfession(id: string): Promise<void> {
+  const { error } = await supabase.rpc('restore_profession', { p_profession_id: id, p_today: localToday() });
   if (error) throw error;
 }
 

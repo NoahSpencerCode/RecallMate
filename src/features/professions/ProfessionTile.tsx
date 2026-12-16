@@ -25,10 +25,13 @@ export function ProfessionTile({ profession }: { profession: ProfessionSummary }
   const done = barTotals(segments).done;
   const percent = formatPercent(done);
   const started = profession.enrolled;
+  const archived = Boolean(profession.archived_on);
 
   const status = !started
     ? `${profession.planned_cards.toLocaleString()} cards, from zero to ${goal}`
-    : profession.due_today > 0
+    : archived
+      ? 'Archived'
+      : profession.due_today > 0
       ? `${profession.due_today} due`
       : 'Ready for new cards';
 
@@ -64,7 +67,14 @@ export function ProfessionTile({ profession }: { profession: ProfessionSummary }
               ? `${percent} to ${goal} · ${profession.opened.toLocaleString()} ${profession.opened === 1 ? 'card' : 'cards'} opened`
               : status}
           </Text>
-          {started ? (
+          {archived ? (
+            <View style={[styles.pill, { backgroundColor: colors.surfaceSunken }]}>
+              <Icon name="archive-outline" size={14} color={colors.textMuted} />
+              <Text style={{ fontFamily: fonts.extrabold, fontSize: 12 }} color={colors.textMuted}>
+                Archived
+              </Text>
+            </View>
+          ) : started ? (
             <View
               style={[
                 styles.pill,
