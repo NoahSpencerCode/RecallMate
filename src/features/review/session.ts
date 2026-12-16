@@ -36,3 +36,15 @@ export function attemptsFor({
 }): number {
   return typed ? Math.max(1, misses + (passed && !overridden ? 1 : 0)) : 1;
 }
+
+/** Moves the card at `index` to the end of the queue: a skipped card comes back after the rest. */
+export function skipToEnd<C>(queue: readonly C[], index: number): C[] {
+  if (index < 0 || index >= queue.length - 1) return [...queue];
+  return [...queue.slice(0, index), ...queue.slice(index + 1), queue[index]];
+}
+
+/** Cards skipped earlier today go to the end of a new session, keeping their order. */
+export function orderSkippedLast<C extends { id: string }>(cards: readonly C[], skipped: ReadonlySet<string>): C[] {
+  if (!skipped.size) return [...cards];
+  return [...cards.filter((card) => !skipped.has(card.id)), ...cards.filter((card) => skipped.has(card.id))];
+}

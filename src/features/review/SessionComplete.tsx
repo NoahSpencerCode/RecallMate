@@ -27,11 +27,13 @@ import type { SessionAction } from './types';
 type SessionCompleteProps = {
   reviewed: number;
   correct: number;
+  /** Cards skipped and not reviewed since: still due today. */
+  skipped?: number;
   /** The buttons under the stats; the first is the main one. */
   actions: SessionAction[];
 };
 
-export function SessionComplete({ reviewed, correct, actions }: SessionCompleteProps) {
+export function SessionComplete({ reviewed, correct, skipped = 0, actions }: SessionCompleteProps) {
   const { colors } = useTheme();
   const today = useToday();
   const { data: progress } = useProgress(today);
@@ -54,8 +56,10 @@ export function SessionComplete({ reviewed, correct, actions }: SessionCompleteP
     transform: [{ rotate: `${wobble.get() * 6}deg` }, { translateY: -4 * Math.abs(wobble.get()) }],
   }));
 
-  const headline =
-    accuracy === 100 ? 'Flawless!' : accuracy >= 80 ? 'Nailed it!' : accuracy >= 50 ? 'Solid session!' : 'Every rep counts!';
+  const onlySkipped = reviewed === 0 && skipped > 0;
+  const headline = onlySkipped
+    ? 'Saved for later'
+    : accuracy === 100 ? 'Flawless!' : accuracy >= 80 ? 'Nailed it!' : accuracy >= 50 ? 'Solid session!' : 'Every rep counts!';
 
   return (
     <View style={styles.root}>
@@ -75,8 +79,13 @@ export function SessionComplete({ reviewed, correct, actions }: SessionCompleteP
             {headline}
           </Text>
           <Text variant="body" tone="muted" align="center">
-            {reviewed === 1 ? 'You reviewed 1 card.' : `You reviewed ${reviewed} cards.`} Misses come back tomorrow,
-            and everything you got right moves further out.
+            {onlySkipped
+              ? `You skipped ${skipped === 1 ? 'a card' : `${skipped} cards`}. ${skipped === 1 ? 'It’s' : 'They’re'} still due today, at the end of your reviews.`
+              : `${reviewed === 1 ? 'You reviewed 1 card.' : `You reviewed ${reviewed} cards.`} Misses come back tomorrow, and everything you got right moves further out.${
+                  skipped > 0
+                    ? ` ${skipped === 1 ? '1 skipped card is' : `${skipped} skipped cards are`} still due today, at the end of your reviews.`
+                    : ''
+                }`}
           </Text>
         </Animated.View>
 
@@ -87,12 +96,14 @@ export function SessionComplete({ reviewed, correct, actions }: SessionCompleteP
               Reviewed
             </Text>
           </View>
-          <View style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <AnimatedNumber value={accuracy} variant="number" format={(n) => `${Math.round(n)}%`} color={colors.success} />
-            <Text variant="caption" tone="muted">
-              Accuracy
-            </Text>
-          </View>
+          {reviewed > 0 ? (
+            <View style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <AnimatedNumber value={accuracy} variant="number" format={(n) => `${Math.round(n)}%`} color={colors.success} />
+              <Text variant="caption" tone="muted">
+                Accuracy
+              </Text>
+            </View>
+          ) : null}
           <View style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <AnimatedNumber value={progress?.current_streak ?? 0} variant="number" color={palette.orange} />
             <Text variant="caption" tone="muted">
@@ -116,7 +127,7 @@ export function SessionComplete({ reviewed, correct, actions }: SessionCompleteP
         </Animated.View>
       </ScrollView>
 
-      <Confetti originY={0.25} count={48} />
+      {onlySkipped ? null : <Confetti originY={0.25} count={48} />}
     </View>
   );
 }

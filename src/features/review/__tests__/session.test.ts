@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { attemptsFor, dueCards, requeue, withoutLast } from '../session';
+import { attemptsFor, dueCards, orderSkippedLast, requeue, skipToEnd, withoutLast } from '../session';
 
 describe('dueCards', () => {
   const cards = [
@@ -68,5 +68,37 @@ describe('attemptsFor', () => {
 
   it('never reports zero tries', () => {
     expect(attemptsFor({ typed: true, misses: 0, passed: false, overridden: false })).toBe(1);
+  });
+});
+
+describe('skipToEnd', () => {
+  const ids = (list: { id: string }[]) => list.map((c) => c.id).join('');
+  const queue = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+
+  it('moves the current card behind everything else', () => {
+    expect(ids(skipToEnd(queue, 1))).toBe('acdb');
+    expect(ids(skipToEnd(queue, 0))).toBe('bcda');
+  });
+
+  it('leaves the queue alone when the card is already last', () => {
+    expect(ids(skipToEnd(queue, 3))).toBe('abcd');
+  });
+
+  it('does not change the original queue', () => {
+    skipToEnd(queue, 0);
+    expect(ids(queue)).toBe('abcd');
+  });
+});
+
+describe('orderSkippedLast', () => {
+  const ids = (list: { id: string }[]) => list.map((c) => c.id).join('');
+  const queue = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
+
+  it('puts cards skipped earlier today at the end, keeping both groups in order', () => {
+    expect(ids(orderSkippedLast(queue, new Set(['c', 'a'])))).toBe('bdac');
+  });
+
+  it('keeps the order when nothing was skipped', () => {
+    expect(ids(orderSkippedLast(queue, new Set()))).toBe('abcd');
   });
 });
