@@ -2,7 +2,6 @@
   "profession": "mathematics",
   "module": "real-analysis-1",
   "tier": 3,
-  "partial": true,
   "cards": [
     {
       "id": "real-ordered-field",
@@ -550,7 +549,6 @@
       "title": "State the **Heine–Borel theorem** for subsets of $\\mathbb{R}$.",
       "body": "For $K\\subseteq\\mathbb{R}$ the following are equivalent: (a) $K$ is closed and bounded; (b) every sequence in $K$ has a subsequence converging to a point of $K$; (c) every open cover of $K$ has a finite subcover.\n\nWhy it matters: it turns the abstract property (c) into the checkable property (a), and (b) is the form used in practice. The extreme value theorem and uniform continuity on $[a,b]$ both come from it.\n\nKey idea: (a)$\\Rightarrow$(b) is Bolzano–Weierstrass plus closedness of $K$ (limits stay in $K$). (b)$\\Rightarrow$(a) uses the closure characterization: a sequence escaping to infinity, or converging to a point outside $K$, has no good subsequence. (a)$\\Rightarrow$(c) is the proof outlined on the next card. (c)$\\Rightarrow$(a): the cover $\\{(-n,n)\\}$ forces boundedness, and for a limit point $p\\notin K$ the cover by complements of $[p-\\tfrac1n,p+\\tfrac1n]$ has no finite subcover.\n\nWatch out: Each half of \"closed and bounded\" is needed. $(0,1]$ is bounded and not closed, and $[0,\\infty)$ is closed and not bounded; neither is compact.",
       "searchQuery": "Heine-Borel theorem closed and bounded compact real line",
-      "checkpoint": true,
       "refs": [
         "Abbott, Understanding Analysis 2e, ch. 3",
         "Rudin, PMA 3e, ch. 2 (Theorem 2.41)"
@@ -964,6 +962,996 @@
       "refs": [
         "Abbott, Understanding Analysis 2e, ch. 4",
         "Rudin, PMA 3e, ch. 4"
+      ]
+    },
+    {
+      "id": "real-differentiable-function-definition",
+      "unit": "differentiation",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define what it means for $f:I\\to\\mathbb{R}$ to be **differentiable** at a point $c$ of an interval $I$, and say what differentiability implies about continuity.",
+      "body": "$f$ is differentiable at $c$ if $f'(c)=\\lim_{x\\to c}\\dfrac{f(x)-f(c)}{x-c}$ exists as a real number; then $f$ is continuous at $c$.\n\nWhy: for $x\\ne c$ we have $f(x)-f(c)=\\dfrac{f(x)-f(c)}{x-c}\\,(x-c)\\to f'(c)\\cdot 0=0$.\n\nKey idea: a **differentiable function** on $I$ is one that is differentiable at every point of $I$ (at an endpoint of $I$ the limit is one-sided).\n\nWatch out: the converse fails. $f(x)=|x|$ is continuous at $0$ but the difference quotient is $+1$ from the right and $-1$ from the left, so there is no limit. A later card shows a continuous function with no derivative anywhere.",
+      "searchQuery": "differentiable at a point definition derivative limit difference quotient",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 5",
+        "Rudin, PMA 3e, ch. 5"
+      ]
+    },
+    {
+      "id": "real-taylor-polynomial-and-remainder",
+      "unit": "differentiation",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "If $f$ has derivatives up to order $n$ at $c$, define its **Taylor polynomial** $T_n(x)$ of degree $n$ at $c$ and the **remainder** $R_n(x)$.",
+      "body": "$T_n(x)=\\sum_{k=0}^{n}\\dfrac{f^{(k)}(c)}{k!}(x-c)^k$ and $R_n(x)=f(x)-T_n(x)$.\n\n$T_n$ is the polynomial of degree at most $n$ whose derivatives at $c$ of orders $0,1,\\dots,n$ agree with those of $f$. Every statement about how well $T_n$ approximates $f$ is a statement about $R_n$.\n\nKey idea: if $f^{(n)}(c)$ exists, then $R_n(x)/(x-c)^n\\to 0$ as $x\\to c$, so $T_n$ is the best polynomial approximation near $c$ in this local sense. The later cards give exact formulas for $R_n$ (Lagrange, Cauchy, integral forms), which are what let you bound the error away from $c$.\n\nWatch out: the Taylor polynomial exists as soon as the derivatives exist, but $R_n(x)\\to0$ as $n\\to\\infty$ is a separate, often false, statement (see the $e^{-1/x^2}$ card in the power series unit).",
+      "searchQuery": "Taylor polynomial remainder definition degree n at c",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6 (Taylor series)",
+        "Rudin, PMA 3e, ch. 5"
+      ]
+    },
+    {
+      "id": "real-mean-value-theorem-statement",
+      "unit": "differentiation",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **mean value theorem** with its hypotheses, and give the key idea of its proof from Rolle's theorem.",
+      "body": "If $f$ is continuous on $[a,b]$ and differentiable on $(a,b)$, then there is $c\\in(a,b)$ with $f(b)-f(a)=f'(c)(b-a)$.\n\nKey idea: subtract the secant line. Let $h(x)=f(x)-f(a)-\\dfrac{f(b)-f(a)}{b-a}(x-a)$. Then $h$ is continuous on $[a,b]$, differentiable on $(a,b)$ and $h(a)=h(b)=0$, so Rolle's theorem gives $c$ with $h'(c)=0$, which is the claim.\n\nWhy it matters: it turns information about $f'$ into information about $f$ over a whole interval. If $f'=0$ then $f$ is constant, and if $|f'|\\le M$ then $|f(x)-f(y)|\\le M|x-y|$ ($f$ is Lipschitz).\n\nWatch out: differentiability is needed at every interior point. $f(x)=|x|$ on $[-1,1]$ has $f(1)-f(-1)=0$ but $f'$ is never $0$. The theorem also fails for vector-valued $f$, and it gives no way to locate $c$.",
+      "searchQuery": "mean value theorem statement hypotheses proof Rolle",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 5",
+        "Rudin, PMA 3e, ch. 5"
+      ]
+    },
+    {
+      "id": "real-darboux-theorem",
+      "unit": "differentiation",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Darboux's theorem** on the intermediate values of a derivative.",
+      "body": "If $f$ is differentiable on $[a,b]$ and $\\lambda$ lies strictly between $f'(a)$ and $f'(b)$, then $f'(c)=\\lambda$ for some $c\\in(a,b)$.\n\nSo a derivative has the intermediate value property even when $f'$ is not continuous.\n\nWhy it matters: it limits what a derivative can look like. A derivative cannot have a jump discontinuity, so the step function $\\operatorname{sgn}(x)$ on an interval around $0$ is not the derivative of any function. Derivatives can still be discontinuous, as with $x^2\\sin(1/x)$ extended by $0$ at $0$, whose derivative oscillates near $0$.\n\nWatch out: the theorem does not say $f'$ is continuous. Having the intermediate value property is weaker than continuity.",
+      "searchQuery": "Darboux theorem derivative intermediate value property",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 5",
+        "Rudin, PMA 3e, ch. 5"
+      ],
+      "tags": [
+        "derivatives"
+      ]
+    },
+    {
+      "id": "real-darboux-proof-idea",
+      "unit": "differentiation",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the proof of Darboux's theorem for $f$ differentiable on $[a,b]$ with $f'(a)<\\lambda<f'(b)$.",
+      "body": "Apply the extreme value theorem to $g(x)=f(x)-\\lambda x$ and show the minimum is not at an endpoint.\n\n1. $g$ is differentiable on $[a,b]$ with $g'(a)=f'(a)-\\lambda<0$ and $g'(b)=f'(b)-\\lambda>0$.\n2. $g$ is continuous on $[a,b]$, so it attains its minimum at some $c\\in[a,b]$.\n3. Since $g'(a)<0$, the difference quotient $\\frac{g(x)-g(a)}{x-a}$ is negative for $x$ slightly above $a$, so $g(x)<g(a)$ there. The minimum is not at $a$.\n4. Since $g'(b)>0$ and $x-b<0$ for $x<b$, the quotient $\\frac{g(x)-g(b)}{x-b}$ is positive for $x$ slightly below $b$, so $g(x)<g(b)$ there. The minimum is not at $b$.\n5. So $c\\in(a,b)$ is an interior minimum, hence $g'(c)=0$, that is $f'(c)=\\lambda$. The case $f'(a)>\\lambda>f'(b)$ is the same with a maximum.\n\nWatch out: do not try to apply the mean value theorem to $f'$. That would need $f'$ to be differentiable, or at least continuous, which is not assumed.",
+      "searchQuery": "Darboux theorem proof extreme value interior minimum",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 5",
+        "Rudin, PMA 3e, ch. 5"
+      ]
+    },
+    {
+      "id": "real-lhopital-rule-statement",
+      "unit": "differentiation",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **L'Hôpital's rule** for the $0/0$ case at the left end of an interval: the exact hypotheses on $f,g$ and the conclusion.",
+      "body": "Let $f,g$ be differentiable on $(a,b)$ with $g'(x)\\ne0$ there, $f(x)\\to0$ and $g(x)\\to0$ as $x\\to a^+$, and $\\dfrac{f'(x)}{g'(x)}\\to L$ as $x\\to a^+$, where $L\\in[-\\infty,\\infty]$. Then $\\dfrac{f(x)}{g(x)}\\to L$ as $x\\to a^+$.\n\nThe same holds with $x\\to b^-$, and for $a=-\\infty$ or $b=\\infty$. The $\\infty/\\infty$ version needs only $g(x)\\to\\pm\\infty$.\n\nWhy it works: $g'\\ne0$ forces $g(x)\\ne0$ on $(a,b)$ (a zero $g(x_1)=0$ would give, by Rolle on $[a,x_1]$ after setting $g(a)=0$, a zero of $g'$), so the quotient is defined. The proof then runs through the Cauchy mean value theorem, as the next card shows.\n\nWatch out: the rule needs the limit of $f'/g'$ to exist. With $f(x)=x^2\\sin(1/x)$ and $g(x)=x$, $f/g=x\\sin(1/x)\\to0$, yet $f'/g'=2x\\sin(1/x)-\\cos(1/x)$ has no limit at $0$. Existence of $\\lim f/g$ does not give existence of $\\lim f'/g'$.",
+      "searchQuery": "L'Hopital rule statement hypotheses 0/0 derivative quotient limit",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 5",
+        "Rudin, PMA 3e, ch. 5"
+      ]
+    },
+    {
+      "id": "real-lhopital-proof-idea",
+      "unit": "differentiation",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch why L'Hôpital's rule holds in the $0/0$ case as $x\\to a^+$, using the Cauchy mean value theorem (if $f,g$ are continuous on $[a,x]$ and differentiable on $(a,x)$, there is $\\xi\\in(a,x)$ with $[f(x)-f(a)]\\,g'(\\xi)=[g(x)-g(a)]\\,f'(\\xi)$).",
+      "body": "Extend $f,g$ by $f(a)=g(a)=0$, apply the Cauchy mean value theorem on $[a,x]$ to write $f(x)/g(x)=f'(\\xi_x)/g'(\\xi_x)$, and let $x\\to a^+$.\n\n1. Setting $f(a)=g(a)=0$ makes $f,g$ continuous on $[a,b)$ because $f,g\\to0$.\n2. For $x\\in(a,b)$ the Cauchy mean value theorem gives $\\xi_x\\in(a,x)$ with $f(x)\\,g'(\\xi_x)=g(x)\\,f'(\\xi_x)$.\n3. Since $g'\\ne0$, we get $g(x)\\ne0$ (else Rolle would give a zero of $g'$) and $\\dfrac{f(x)}{g(x)}=\\dfrac{f'(\\xi_x)}{g'(\\xi_x)}$.\n4. As $x\\to a^+$ we have $\\xi_x\\to a^+$ by the squeeze $a<\\xi_x<x$, so the right side tends to $L$.\n\nWhy the Cauchy mean value theorem holds: apply Rolle's theorem to $h(t)=[f(x)-f(a)]\\,g(t)-[g(x)-g(a)]\\,f(t)$, which satisfies $h(a)=h(x)$.\n\nWatch out: step 4 uses that $f'/g'$ has a limit, which is exactly what the hypothesis supplies. The point $\\xi_x$ is unknown, so no limit can be taken unless the quotient converges along every approach to $a$.",
+      "searchQuery": "L'Hopital rule proof Cauchy mean value theorem xi",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 5",
+        "Rudin, PMA 3e, ch. 5"
+      ]
+    },
+    {
+      "id": "real-taylor-theorem-lagrange",
+      "unit": "differentiation",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Taylor's theorem** with the **Lagrange remainder**, with all hypotheses, and give the key idea of its proof.",
+      "body": "For $x\\ne c$: if $f^{(n)}$ is continuous on the closed interval between $c$ and $x$ and $f^{(n+1)}$ exists on the open interval, then $f(x)=T_n(x)+\\dfrac{f^{(n+1)}(\\xi)}{(n+1)!}(x-c)^{n+1}$ for some $\\xi$ strictly between $c$ and $x$.\n\nSo the **Lagrange remainder** is $R_n(x)=\\dfrac{f^{(n+1)}(\\xi)}{(n+1)!}(x-c)^{n+1}$. For $n=0$ this is the mean value theorem.\n\nKey idea: define $M$ by $R_n(x)=M\\,\\dfrac{(x-c)^{n+1}}{(n+1)!}$ and let $g(t)=f(t)-T_n(t)-M\\dfrac{(t-c)^{n+1}}{(n+1)!}$. Then $g(c)=g'(c)=\\dots=g^{(n)}(c)=0$ and $g(x)=0$. Rolle gives $\\xi_1$ with $g'(\\xi_1)=0$, then $\\xi_2$ with $g''(\\xi_2)=0$, and so on, up to $g^{(n+1)}(\\xi)=0$, that is $f^{(n+1)}(\\xi)=M$.\n\nWatch out: $\\xi$ depends on $x$, $c$ and $n$ and is not computable in general. The theorem gives a bound, such as $|R_n(x)|\\le \\frac{\\sup|f^{(n+1)}|}{(n+1)!}|x-c|^{n+1}$, not a formula.",
+      "searchQuery": "Taylor theorem Lagrange remainder statement proof Rolle repeated",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6 (Taylor series)",
+        "Rudin, PMA 3e, ch. 5"
+      ]
+    },
+    {
+      "id": "real-weierstrass-nowhere-differentiable",
+      "unit": "differentiation",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Give an example of a continuous function $f:\\mathbb{R}\\to\\mathbb{R}$ that is **nowhere differentiable**, and say why the difference quotients blow up.",
+      "body": "Let $\\varphi(x)=|x|$ on $[-1,1]$ extended with period $2$, and $f(x)=\\sum_{n=0}^{\\infty}\\left(\\tfrac34\\right)^n\\varphi(4^nx)$.\n\nThe sum is continuous. Since $0\\le\\varphi\\le1$, the partial sum $S_N$ through $n=N$ satisfies $|f(x)-S_N(x)|\\le\\sum_{n>N}\\left(\\tfrac34\\right)^n=4\\left(\\tfrac34\\right)^{N+1}$ for every $x$, a bound that does not depend on $x$. So $|f(x)-f(y)|\\le|S_N(x)-S_N(y)|+8\\left(\\tfrac34\\right)^{N+1}$, and continuity of the finite sum $S_N$ gives continuity of $f$. Yet $f$ has no derivative at any point.\n\nKey idea: fix $x$ and, for each $m$, take $\\delta_m=\\pm\\tfrac12\\,4^{-m}$ with the sign chosen so that no integer lies strictly between $4^mx$ and $4^m(x+\\delta_m)$. Let $\\gamma_n$ be the quotient of the $n$th term, $\\dfrac{\\varphi(4^n(x+\\delta_m))-\\varphi(4^nx)}{\\delta_m}$.\n- For $n>m$, $4^n\\delta_m$ is an even integer, so $\\gamma_n=0$ by periodicity.\n- For $n=m$, $\\varphi$ is linear with slope $\\pm1$ between the two points, so $|\\gamma_m|=4^m$.\n- For $n<m$, $|\\gamma_n|\\le4^n$ since $\\varphi$ is $1$-Lipschitz.\n\nHence the quotient of $f$ is at least $3^m-\\sum_{n<m}3^n=\\tfrac{3^m+1}{2}$ in absolute value, which tends to $\\infty$ as $\\delta_m\\to0$.\n\nWeierstrass's original (1872) example was $\\sum a^n\\cos(b^n\\pi x)$ with $0<a<1$, $b$ an odd integer and $ab>1+\\tfrac{3\\pi}{2}$; Hardy later showed $ab\\ge1$ suffices. The example above is the simpler one given by Rudin.",
+      "searchQuery": "continuous nowhere differentiable function example Weierstrass construction",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 5",
+        "Rudin, PMA 3e, ch. 7 (the nowhere-differentiable example)"
+      ]
+    },
+    {
+      "id": "real-problem-cauchy-remainder",
+      "unit": "differentiation",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $f^{(n)}$ be continuous on the closed interval between $c$ and $x\\ne c$, and let $f^{(n+1)}$ exist on the open interval. Prove the **Cauchy form** of the remainder: $R_n(x)=\\dfrac{f^{(n+1)}(\\xi)}{n!}(x-\\xi)^n(x-c)$ for some $\\xi$ between $c$ and $x$.",
+      "body": "Apply the mean value theorem to $F(t)=f(x)-\\sum_{k=0}^n\\dfrac{f^{(k)}(t)}{k!}(x-t)^k$ on the interval between $c$ and $x$.\n\n1. $F(x)=f(x)-f(x)=0$, since every term with $k\\ge1$ contains $(x-x)^k=0$.\n2. $F(c)=f(x)-T_n(x)=R_n(x)$.\n3. Differentiating, each $k$-term gives $\\dfrac{f^{(k+1)}(t)}{k!}(x-t)^k-\\dfrac{f^{(k)}(t)}{(k-1)!}(x-t)^{k-1}$ (the second part absent for $k=0$). The sum telescopes: $F'(t)=-\\dfrac{f^{(n+1)}(t)}{n!}(x-t)^n$.\n4. The mean value theorem gives $\\xi$ strictly between $c$ and $x$ with $F(x)-F(c)=F'(\\xi)(x-c)$, that is $-R_n(x)=-\\dfrac{f^{(n+1)}(\\xi)}{n!}(x-\\xi)^n(x-c)$.\n\nWhy it matters: the factor $(x-\\xi)^n$ is the useful part. For $f(x)=\\log(1+x)$ and $-1<x<0$ one gets $|R_n(x)|\\le\\dfrac{|x|^{n+1}}{1+x}\\to0$, so the Taylor series converges to $\\log(1+x)$ there. The Lagrange form is awkward in this range because $\\xi$ may be near $-1$.\n\nTip: the same argument with the Cauchy mean value theorem applied to $F$ and $G(t)=(x-t)^{n+1}$ recovers the Lagrange form.",
+      "searchQuery": "Cauchy form of Taylor remainder proof mean value theorem telescoping",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6 (Taylor series)",
+        "Rudin, PMA 3e, ch. 5"
+      ]
+    },
+    {
+      "id": "real-problem-interpolation-error",
+      "unit": "differentiation",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $f$ have $n+1$ continuous derivatives on $[a,b]$ and let $x_0<\\dots<x_n$ be points of $[a,b]$. Let $p$ be a polynomial of degree at most $n$ with $p(x_i)=f(x_i)$ for all $i$ (the **interpolating polynomial**). Prove that for each $x\\in[a,b]$ there is $\\xi\\in(a,b)$ with $f(x)-p(x)=\\dfrac{f^{(n+1)}(\\xi)}{(n+1)!}\\prod_{i=0}^n(x-x_i)$, and deduce a bound for linear interpolation ($n=1$, nodes $a,b$).",
+      "body": "$f(x)-p(x)=\\dfrac{f^{(n+1)}(\\xi)}{(n+1)!}\\prod_{i}(x-x_i)$, so linear interpolation at $a,b$ has $\\max|f-p|\\le\\dfrac{(b-a)^2}{8}\\max|f''|$.\n\n1. If $x$ is a node both sides are $0$. Otherwise let $\\omega(t)=\\prod_i(t-x_i)$, so $\\omega(x)\\ne0$, and put $K=\\dfrac{f(x)-p(x)}{\\omega(x)}$.\n2. Let $g(t)=f(t)-p(t)-K\\omega(t)$. Then $g$ vanishes at the $n+2$ distinct points $x_0,\\dots,x_n,x$.\n3. By Rolle's theorem $g'$ has at least $n+1$ zeros between them, $g''$ at least $n$, and so on: $g^{(n+1)}$ has a zero $\\xi$ in $(a,b)$.\n4. Since $p^{(n+1)}=0$ and $\\omega^{(n+1)}=(n+1)!$, we get $0=g^{(n+1)}(\\xi)=f^{(n+1)}(\\xi)-K(n+1)!$, so $K=f^{(n+1)}(\\xi)/(n+1)!$.\n\nLinear case: $|(x-a)(x-b)|\\le\\dfrac{(b-a)^2}{4}$ (largest at the midpoint) and $1/2!$ give the bound $\\dfrac{(b-a)^2}{8}\\max|f''|$.\n\nExample: for $f=e^x$ on $[0,1]$ the bound is $e/8\\approx0.34$, and the true maximum error of the chord is about $0.21$.\n\nWatch out: the zero count needs the nodes to be distinct. It is the same Rolle argument as in Taylor's theorem, with the $n+1$ zeros spread out instead of piled at $c$.",
+      "searchQuery": "polynomial interpolation error formula Rolle theorem higher derivative",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 5",
+        "Rudin, PMA 3e, ch. 5"
+      ]
+    },
+    {
+      "id": "real-problem-limit-via-taylor",
+      "unit": "differentiation",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Compute $\\displaystyle\\lim_{x\\to0}\\left(\\frac1{x^2}-\\frac1{\\sin^2x}\\right)$ using Taylor's theorem with the Lagrange remainder.",
+      "body": "$-\\dfrac13$.\n\nWrite $\\sin x=x-\\dfrac{x^3}{6}+x^5\\rho(x)$. By the Lagrange remainder of degree $4$ (the $x^4$ term vanishes), $|\\rho(x)|\\le\\dfrac1{120}$ for all $x$, because $|\\sin^{(5)}|\\le1$.\n\n1. Combine the fractions: $\\dfrac1{x^2}-\\dfrac1{\\sin^2x}=\\dfrac{\\sin^2x-x^2}{x^2\\sin^2x}=\\dfrac{(\\sin x-x)(\\sin x+x)}{x^2\\sin^2x}$.\n2. Numerator: $\\sin x-x=-\\dfrac{x^3}{6}+x^5\\rho$ and $\\sin x+x=2x-\\dfrac{x^3}{6}+x^5\\rho$. Their product is $-\\dfrac{x^4}{3}+x^6\\,r(x)$ with $r$ bounded near $0$.\n3. Denominator: $\\sin x=x(1+O(x^2))$ gives $x^2\\sin^2x=x^4(1+O(x^2))$.\n4. The quotient is $\\dfrac{-\\tfrac13+x^2r(x)}{1+O(x^2)}\\to-\\dfrac13$.\n\nTip: L'Hôpital works but needs four rounds of differentiation of messy quotients. Taylor's theorem replaces each function by a polynomial plus an error whose size is controlled once and for all.\n\nWatch out: write the error as a bounded multiple of the next power of $x$. Dropping it (\"$\\sin x\\approx x-x^3/6$\") hides whether the discarded terms are small enough relative to $x^4$.",
+      "searchQuery": "limit 1/x^2 - 1/sin^2 x Taylor expansion Lagrange remainder",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6 (Taylor series)",
+        "Rudin, PMA 3e, ch. 5"
+      ]
+    },
+    {
+      "id": "real-upper-lower-sums-definition",
+      "unit": "riemann-integral",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "For a bounded $f:[a,b]\\to\\mathbb{R}$ and a partition $P=\\{a=x_0<x_1<\\dots<x_n=b\\}$, define the **upper sum** $U(f,P)$ and the **lower sum** $L(f,P)$.",
+      "body": "$U(f,P)=\\sum_{i=1}^n M_i\\,\\Delta x_i$ and $L(f,P)=\\sum_{i=1}^n m_i\\,\\Delta x_i$, where $\\Delta x_i=x_i-x_{i-1}$, $M_i=\\sup_{[x_{i-1},x_i]}f$ and $m_i=\\inf_{[x_{i-1},x_i]}f$.\n\nKey idea: $U$ and $L$ are areas of rectangle families that sit above and below the graph (for $f\\ge0$), so every Riemann sum for $P$ lies between $L(f,P)$ and $U(f,P)$.\n\nExample: $f(x)=x$ on $[0,1]$ with $P=\\{0,\\tfrac12,1\\}$ gives $L=0\\cdot\\tfrac12+\\tfrac12\\cdot\\tfrac12=\\tfrac14$ and $U=\\tfrac12\\cdot\\tfrac12+1\\cdot\\tfrac12=\\tfrac34$.\n\nWatch out: $f$ must be bounded so that every $M_i$ and $m_i$ is finite. The sup and inf need not be attained unless $f$ is continuous.",
+      "searchQuery": "upper sum lower sum partition definition Darboux",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 6"
+      ]
+    },
+    {
+      "id": "real-refinement-definition",
+      "unit": "riemann-integral",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **refinement** of a partition $P$ of $[a,b]$, and how do upper and lower sums behave under refinement?",
+      "body": "A refinement of $P$ is a partition $P'\\supseteq P$, obtained by adding points. Then $L(f,P)\\le L(f,P')\\le U(f,P')\\le U(f,P)$.\n\nWhy: adding a point splits one subinterval in two. On each piece the sup is at most the old sup, and the inf is at least the old inf, so $U$ can only drop and $L$ can only rise.\n\nKey idea: any two partitions $P,Q$ have the common refinement $P\\cup Q$, so $L(f,P)\\le L(f,P\\cup Q)\\le U(f,P\\cup Q)\\le U(f,Q)$. Every lower sum is at most every upper sum, even for different partitions.\n\nWhy it matters: this is what makes the upper integral (the infimum of the upper sums) and the lower integral (the supremum of the lower sums) well behaved, with lower $\\le$ upper.",
+      "searchQuery": "refinement of partition upper lower sums monotone common refinement",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 6"
+      ]
+    },
+    {
+      "id": "real-riemann-integrable-definition",
+      "unit": "riemann-integral",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **upper and lower integrals** of a bounded $f:[a,b]\\to\\mathbb{R}$, and say when $f$ is **Riemann integrable**.",
+      "body": "$\\overline{\\int}f=\\inf_P U(f,P)$ and $\\underline{\\int}f=\\sup_P L(f,P)$; $f$ is Riemann integrable when they are equal, and the common value is $\\int_a^bf$.\n\nThe inequality $\\underline{\\int}f\\le\\overline{\\int}f$ always holds, by the common-refinement argument.\n\nKey idea: this Darboux form agrees with the limit-of-Riemann-sums definition for bounded functions, but it is easier to work with, because inf and sup replace a limit over tags.\n\nExample: for a constant $f=k$ every $U(f,P)=L(f,P)=k(b-a)$, so $\\int_a^bk=k(b-a)$.\n\nWatch out: boundedness is part of the definition. An unbounded function is never Riemann integrable. That is why the improper integral is a separate notion.",
+      "searchQuery": "Riemann integrable definition upper integral lower integral Darboux",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 6"
+      ]
+    },
+    {
+      "id": "real-measure-zero-definition",
+      "unit": "riemann-integral",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define what it means for $A\\subseteq\\mathbb{R}$ to have **measure zero**.",
+      "body": "$A$ has measure zero if for every $\\varepsilon>0$ there are countably many open intervals $I_1,I_2,\\dots$ with $A\\subseteq\\bigcup_kI_k$ and $\\sum_k|I_k|<\\varepsilon$ (where $|I_k|$ is the length).\n\nExample: every countable set has measure zero. List it as $x_1,x_2,\\dots$ and cover $x_k$ by an interval of length $\\varepsilon/2^{k+1}$; the total length is at most $\\varepsilon/2$. The Cantor set has measure zero too, though it is uncountable.\n\nKey idea: a countable union of measure-zero sets has measure zero (use $\\varepsilon/2^j$ for the $j$th set), but an interval of positive length never has measure zero.\n\nWatch out: measure zero is about size, not about being sparse. $\\mathbb{Q}\\cap[0,1]$ is dense and has measure zero. Conversely, a **fat Cantor set**, built like the Cantor set but removing at step $n$ a middle interval of length $4^{-n}$ from each of the $2^{n-1}$ remaining intervals, is nowhere dense, yet the removed lengths add up to only $\\tfrac12$, so it does not have measure zero.",
+      "searchQuery": "measure zero set definition countable cover intervals total length",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 11"
+      ],
+      "tags": [
+        "measure"
+      ]
+    },
+    {
+      "id": "real-riemann-criterion",
+      "unit": "riemann-integral",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State **Riemann's integrability criterion** for a bounded $f:[a,b]\\to\\mathbb{R}$.",
+      "body": "$f$ is Riemann integrable on $[a,b]$ if and only if for every $\\varepsilon>0$ there is a partition $P$ with $U(f,P)-L(f,P)<\\varepsilon$.\n\nWhy ($\\Leftarrow$): $0\\le\\overline{\\int}f-\\underline{\\int}f\\le U(f,P)-L(f,P)<\\varepsilon$ for every $\\varepsilon$, so the two integrals agree.\n\nWhy ($\\Rightarrow$): choose $P_1$ with $U(f,P_1)<\\int f+\\varepsilon/2$ and $P_2$ with $L(f,P_2)>\\int f-\\varepsilon/2$; on the common refinement $P_1\\cup P_2$ the gap $U-L$ is less than $\\varepsilon$.\n\nWhy it matters: it replaces a statement about two infima and suprema by one you can verify with a single well-chosen partition. Nearly every integrability proof (continuous, monotone, sums, products) goes through it.",
+      "searchQuery": "Riemann criterion integrability U minus L less than epsilon",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 6"
+      ]
+    },
+    {
+      "id": "real-continuous-integrable-proof-idea",
+      "unit": "riemann-integral",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch why a continuous $f:[a,b]\\to\\mathbb{R}$ is Riemann integrable, using Riemann's criterion.",
+      "body": "Uniform continuity makes every oscillation $M_i-m_i$ small once the partition is fine enough.\n\n1. $f$ is bounded and uniformly continuous on $[a,b]$ (extreme value theorem, Heine–Cantor).\n2. Given $\\varepsilon>0$, choose $\\delta>0$ with $|f(s)-f(t)|<\\dfrac{\\varepsilon}{b-a}$ whenever $|s-t|<\\delta$.\n3. Take a partition $P$ whose subintervals all have length less than $\\delta$, for example equal pieces.\n4. On each piece $f$ attains its max and min (extreme value theorem) at points less than $\\delta$ apart, so $M_i-m_i<\\dfrac{\\varepsilon}{b-a}$.\n5. Then $U(f,P)-L(f,P)=\\sum(M_i-m_i)\\Delta x_i<\\dfrac{\\varepsilon}{b-a}\\sum\\Delta x_i=\\varepsilon$.\n\nWatch out: uniform continuity is what lets one $\\delta$ serve the whole interval. Working from the pointwise definition of continuity alone, $\\delta$ would depend on the point, and this argument would give no single mesh size for the partition. A similar sum-of-gaps argument shows that an increasing $f$ is integrable: with $n$ equal pieces of length $h=\\frac{b-a}{n}$ the gaps telescope, $U-L=h\\,(f(b)-f(a))$.",
+      "searchQuery": "continuous function Riemann integrable proof uniform continuity partition",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 6"
+      ]
+    },
+    {
+      "id": "real-fundamental-theorem-evaluation",
+      "unit": "riemann-integral",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **fundamental theorem of calculus** in its evaluation form: how $\\int_a^bf$ is computed from an antiderivative, with the hypotheses.",
+      "body": "If $f$ is Riemann integrable on $[a,b]$ and $F$ is continuous on $[a,b]$ with $F'(x)=f(x)$ for every $x\\in(a,b)$, then $\\int_a^bf=F(b)-F(a)$.\n\nKey idea: for any partition $P$, the mean value theorem on each $[x_{i-1},x_i]$ gives $t_i$ in that interval with $F(x_i)-F(x_{i-1})=f(t_i)\\,\\Delta x_i$. Summing, $F(b)-F(a)=\\sum f(t_i)\\Delta x_i$, which lies between $L(f,P)$ and $U(f,P)$ for every $P$. Since $f$ is integrable, the only number between all lower and upper sums is $\\int_a^bf$.\n\nTip: for continuous $f$, the mean value theorem applied to $F(x)=\\int_a^xf$ (whose derivative is $f$) gives the mean value theorem for integrals: $\\int_a^bf=f(c)(b-a)$ for some $c\\in(a,b)$.\n\nWatch out: integrability of $f=F'$ is a real hypothesis. $F(x)=x^2\\sin(1/x^2)$ with $F(0)=0$ is differentiable everywhere, but $F'$ is unbounded near $0$, so $F'$ is not Riemann integrable and the formula has no meaning for it.",
+      "searchQuery": "fundamental theorem of calculus evaluation F(b)-F(a) hypotheses mean value",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 6"
+      ]
+    },
+    {
+      "id": "real-fundamental-theorem-derivative-proof-idea",
+      "unit": "riemann-integral",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the proof that if $f$ is Riemann integrable on $[a,b]$ and $F(x)=\\int_a^xf$, then $F$ is continuous, and $F'(x_0)=f(x_0)$ wherever $f$ is continuous at $x_0$.",
+      "body": "Bound $F$ by the size of $f$, and compare the difference quotient with $f(x_0)$ using continuity at $x_0$.\n\n1. Continuity: if $|f|\\le B$ then $|F(y)-F(x)|=\\left|\\int_x^yf\\right|\\le B|y-x|$, so $F$ is Lipschitz.\n2. For $x\\ne x_0$, since $f(x_0)=\\dfrac1{x-x_0}\\int_{x_0}^xf(x_0)\\,dt$,\n$$\\frac{F(x)-F(x_0)}{x-x_0}-f(x_0)=\\frac1{x-x_0}\\int_{x_0}^x\\bigl(f(t)-f(x_0)\\bigr)\\,dt.$$\n3. Given $\\varepsilon>0$ choose $\\delta$ with $|f(t)-f(x_0)|<\\varepsilon$ for $|t-x_0|<\\delta$.\n4. For $0<|x-x_0|<\\delta$ the integrand is below $\\varepsilon$ in absolute value on the range of integration, so the right side is at most $\\varepsilon$ in absolute value.\n\nWatch out: if $f$ is only integrable, $F$ is continuous but can fail to be differentiable at points of discontinuity of $f$. For the indicator $f=\\mathbf 1_{[1/2,1]}$ on $[0,1]$ (equal to $1$ on $[\\tfrac12,1]$ and $0$ elsewhere), $F(x)=\\max(0,x-\\tfrac12)$ has a corner at $\\tfrac12$.",
+      "searchQuery": "fundamental theorem of calculus accumulation function derivative proof continuity point",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 6"
+      ]
+    },
+    {
+      "id": "real-lebesgue-criterion",
+      "unit": "riemann-integral",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Lebesgue's criterion** for Riemann integrability, and use it to say why sums, products, $|f|$ and monotone functions are integrable.",
+      "body": "A bounded $f:[a,b]\\to\\mathbb{R}$ is Riemann integrable if and only if the set of points where $f$ is discontinuous has measure zero.\n\nConsequences:\n- If $f,g$ are integrable, the discontinuity set of $f+g$, of $fg$, and of $|f|$ lies inside the union of their discontinuity sets, which has measure zero. So $f+g$, $fg$, $|f|$, $\\max(f,g)$ and $\\min(f,g)$ are integrable.\n- A monotone function has at most countably many discontinuities, so it is integrable. A continuous function has none.\n\nWhy it works: the sum $U-L$ is controlled by the oscillation of $f$; points of discontinuity are exactly where the oscillation does not shrink, and these points must be coverable by intervals of small total length.\n\nWatch out: compositions are not covered. If $f$ is Thomae's function and $g=\\mathbf 1_{(0,1]}$ (integrable), then $g\\circ f$ equals $1$ at rationals of $[0,1]$ and $0$ at irrationals, which is not integrable. A continuous outer function $g$ is safe.",
+      "searchQuery": "Lebesgue criterion Riemann integrability discontinuities measure zero",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 11 (Lebesgue's criterion)"
+      ]
+    },
+    {
+      "id": "real-example-thomae-integrable",
+      "unit": "riemann-integral",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Use Lebesgue's criterion to show that Thomae's function $f$ on $[0,1]$ (with $f(p/q)=1/q$ in lowest terms, $f=0$ at irrationals) is Riemann integrable, and find $\\int_0^1f$.",
+      "body": "$f$ is integrable and $\\int_0^1f=0$.\n\n1. $0\\le f\\le1$, so $f$ is bounded.\n2. $f$ is continuous at every irrational and discontinuous exactly at the rationals of $[0,1]$.\n3. The rationals in $[0,1]$ are countable, so they have measure zero. Lebesgue's criterion gives integrability.\n4. Every subinterval contains an irrational point, where $f=0$, so every $m_i=0$ and $L(f,P)=0$ for all $P$. Hence $\\underline{\\int}f=0$, and since $f$ is integrable the integral equals $0$.\n\nWhy it matters: the discontinuities of an integrable function can be dense. Lebesgue's criterion asks only that they form a set of measure zero, not that they avoid any interval.\n\nTip: a direct proof is also easy. For $\\varepsilon>0$ only finitely many points have $f\\ge\\varepsilon$; cover them by few short intervals and use partitions that isolate them, so $U(f,P)<2\\varepsilon$.",
+      "searchQuery": "Thomae function Riemann integrable integral zero Lebesgue criterion",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 11 (Lebesgue's criterion)"
+      ]
+    },
+    {
+      "id": "real-dirichlet-function-not-integrable",
+      "unit": "riemann-integral",
+      "kind": "counterexample",
+      "difficulty": 4,
+      "title": "Show that Dirichlet's function $D=\\mathbf 1_{\\mathbb{Q}}$ restricted to $[0,1]$ ($D=1$ at rationals, $0$ at irrationals) is not Riemann integrable.",
+      "body": "For every partition $P$ of $[0,1]$, $U(D,P)=1$ and $L(D,P)=0$, so $\\overline{\\int}D=1\\ne0=\\underline{\\int}D$.\n\nWhy: every subinterval contains both a rational (so $M_i=1$) and an irrational (so $m_i=0$), by density of $\\mathbb{Q}$ and of its complement. Then $U=\\sum1\\cdot\\Delta x_i=1$ and $L=0$.\n\nKey idea: Lebesgue's criterion agrees: $D$ is discontinuous at every point of $[0,1]$, a set of length $1$, which does not have measure zero.\n\nWhy it matters: $D$ is the limit at every point of the integrable functions $D_n=\\mathbf 1_{\\{q_1,\\dots,q_n\\}}$ (each integrable with integral $0$, where $q_1,q_2,\\dots$ lists the rationals of $[0,1]$), yet $D$ is not integrable. The Riemann integral does not survive pointwise limits, which is a main motivation for Lebesgue's integral.",
+      "searchQuery": "Dirichlet function not Riemann integrable upper lower sums",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 6"
+      ]
+    },
+    {
+      "id": "real-problem-taylor-integral-remainder",
+      "unit": "riemann-integral",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $f$ have a continuous $(n+1)$st derivative on an interval containing $c$ and $x$. Prove by integration by parts that $R_n(x)=\\displaystyle\\int_c^x\\frac{f^{(n+1)}(t)}{n!}(x-t)^n\\,dt$, and deduce the Lagrange form.",
+      "body": "$R_n(x)=\\displaystyle\\int_c^x\\frac{f^{(n+1)}(t)}{n!}(x-t)^n\\,dt$, by induction on $n$ using integration by parts.\n\nBase $n=0$: $f(x)-f(c)=\\int_c^xf'(t)\\,dt$ by the fundamental theorem of calculus.\n\nStep: write $I_n=\\int_c^x\\frac{f^{(n+1)}(t)}{n!}(x-t)^n\\,dt$ and take $u=f^{(n)}(t)$, $dv=\\dfrac{(x-t)^{n-1}}{(n-1)!}dt$, $v=-\\dfrac{(x-t)^n}{n!}$. Then\n$$I_{n-1}=\\left[-f^{(n)}(t)\\frac{(x-t)^n}{n!}\\right]_c^x+I_n=\\frac{f^{(n)}(c)}{n!}(x-c)^n+I_n.$$\nIf $I_{n-1}=R_{n-1}(x)$, then $I_n=R_{n-1}(x)-\\dfrac{f^{(n)}(c)}{n!}(x-c)^n=R_n(x)$.\n\nLagrange form (for $c<x$; the case $x<c$ is similar): the weight $w(t)=\\dfrac{(x-t)^n}{n!}\\ge0$ has $\\int_c^xw=\\dfrac{(x-c)^{n+1}}{(n+1)!}$. Let $m$ and $M$ be the minimum and maximum of $f^{(n+1)}$ on $[c,x]$. Then $m\\int_c^xw\\le R_n(x)\\le M\\int_c^xw$, so the intermediate value theorem for the continuous $f^{(n+1)}$ gives $\\xi\\in[c,x]$ with $R_n(x)=f^{(n+1)}(\\xi)\\int_c^xw=\\dfrac{f^{(n+1)}(\\xi)}{(n+1)!}(x-c)^{n+1}$.\n\nWhy it matters: the integral form needs $f^{(n+1)}$ continuous but gives an exact formula, so it also produces the Cauchy form and the Lagrange form as special cases.",
+      "searchQuery": "Taylor theorem integral form remainder integration by parts induction",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 6"
+      ],
+      "tags": [
+        "taylor"
+      ]
+    },
+    {
+      "id": "real-problem-change-of-variables",
+      "unit": "riemann-integral",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $f$ be continuous on an interval $I$ and let $g:[a,b]\\to I$ have a continuous derivative. Prove the **change of variables formula** $\\displaystyle\\int_a^bf(g(t))\\,g'(t)\\,dt=\\int_{g(a)}^{g(b)}f(x)\\,dx$.",
+      "body": "Let $F(x)=\\int_{g(a)}^xf$; then $(F\\circ g)'=f(g)\\,g'$, and the evaluation form of the fundamental theorem finishes it.\n\n1. $f$ is continuous, so by the derivative form of the fundamental theorem $F$ is differentiable on $I$ with $F'=f$.\n2. By the chain rule, $F\\circ g$ is differentiable on $[a,b]$ with $(F\\circ g)'(t)=f(g(t))\\,g'(t)$, which is continuous, hence integrable.\n3. The evaluation form gives $\\int_a^bf(g(t))g'(t)\\,dt=F(g(b))-F(g(a))$.\n4. Since $F(g(a))=0$ and $F(g(b))=\\int_{g(a)}^{g(b)}f$, the formula follows.\n\nExample: with $g(t)=\\sin t$ on $[0,\\pi]$, $\\int_0^\\pi\\cos(\\sin t)\\cos t\\,dt=\\int_0^0\\cos x\\,dx=0$. Here $g$ is not monotone.\n\nWatch out: $g$ need not be monotone or one-to-one, and $g(a)>g(b)$ is allowed, with the usual convention for reversed limits. What is required is that $g(t)$ stays inside $I$, where $f$ is continuous.",
+      "searchQuery": "change of variables formula integral substitution proof chain rule",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 6"
+      ]
+    },
+    {
+      "id": "real-problem-dirichlet-integral-improper",
+      "unit": "riemann-integral",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "For $f$ integrable on every $[0,R]$, the **improper integral** is $\\int_0^\\infty f=\\lim_{R\\to\\infty}\\int_0^Rf$ when the limit exists. Show that $\\int_0^\\infty\\dfrac{\\sin x}{x}\\,dx$ converges (take the integrand to be $1$ at $x=0$), but $\\int_0^\\infty\\left|\\dfrac{\\sin x}{x}\\right|dx$ does not.",
+      "body": "The first converges (to $\\pi/2$, which needs more tools to prove), the second diverges to $+\\infty$.\n\nConvergence: the integrand is continuous on $[0,1]$. For $R>1$, integrate by parts:\n$$\\int_1^R\\frac{\\sin x}{x}\\,dx=\\cos1-\\frac{\\cos R}{R}-\\int_1^R\\frac{\\cos x}{x^2}\\,dx.$$\nAs $R\\to\\infty$, $\\cos R/R\\to0$, and $\\int_1^R\\frac{\\cos x}{x^2}dx$ has a limit: since $\\left|\\frac{\\cos x}{x^2}\\right|\\le\\frac1{x^2}$ and $\\int_1^\\infty x^{-2}dx<\\infty$, it converges absolutely (comparison test for integrals), and absolute convergence implies convergence (Cauchy criterion, as for series). So $\\lim_{R\\to\\infty}\\int_0^R\\frac{\\sin x}{x}dx$ exists.\n\nDivergence: on $[(k-1)\\pi,k\\pi]$ we have $\\frac1x\\ge\\frac1{k\\pi}$ and $\\int|\\sin x|dx=2$, so\n$$\\int_0^{n\\pi}\\frac{|\\sin x|}{x}dx\\ge\\sum_{k=1}^n\\frac2{k\\pi}=\\frac2\\pi\\sum_{k=1}^n\\frac1k\\to\\infty.$$\n\nWhy it matters: this is the improper-integral analog of a conditionally convergent series. The cancellation of positive and negative arches is what makes it converge.\n\nWatch out: on a closed bounded interval there is no such gap, since a Riemann integrable $f$ always has $|f|$ integrable too (Lebesgue's criterion). For improper integrals, convergence of $\\int_0^\\infty f$ does not give convergence of $\\int_0^\\infty|f|$.",
+      "searchQuery": "improper integral sin x over x converges conditionally not absolutely",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 7",
+        "Rudin, PMA 3e, ch. 6"
+      ]
+    },
+    {
+      "id": "real-pointwise-convergence-definition",
+      "unit": "uniform-convergence",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define **pointwise convergence** $f_n\\to f$ on a set $E$ for functions $f_n:E\\to\\mathbb{R}$.",
+      "body": "$f_n\\to f$ pointwise on $E$ if for every $x\\in E$, $f_n(x)\\to f(x)$; that is, for all $x\\in E$ and $\\varepsilon>0$ there is $N$ (depending on $x$ and $\\varepsilon$) with $|f_n(x)-f(x)|<\\varepsilon$ for all $n\\ge N$.\n\nExample: $f_n(x)=x/n$ on $\\mathbb{R}$ converges pointwise to $0$, but $N$ must grow with $|x|$: $|f_n(x)|<\\varepsilon$ needs $n>|x|/\\varepsilon$.\n\nWhy it matters: each point is treated separately, so pointwise convergence preserves almost nothing. A pointwise limit of continuous functions can be discontinuous, and limits of integrals and derivatives need not be integrals and derivatives of the limit.\n\nWatch out: the order of quantifiers is the whole definition. In pointwise convergence $N$ may depend on $x$; the next card removes that dependence.",
+      "searchQuery": "pointwise convergence of functions definition quantifiers",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-uniform-convergence-definition",
+      "unit": "uniform-convergence",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define **uniform convergence** $f_n\\to f$ on $E$, and express it with the **sup norm** $\\|g\\|_\\infty=\\sup_{x\\in E}|g(x)|$.",
+      "body": "$f_n\\to f$ uniformly on $E$ if for every $\\varepsilon>0$ there is $N$ such that $|f_n(x)-f(x)|<\\varepsilon$ for all $n\\ge N$ and all $x\\in E$; equivalently $\\|f_n-f\\|_\\infty\\to0$.\n\nThe only change from pointwise convergence is that $N$ no longer depends on $x$: one index works for the whole set at once.\n\nKey idea: to test it, compute (or bound) $\\sup_{x\\in E}|f_n(x)-f(x)|$ and check that it tends to $0$. Geometrically, the graph of $f_n$ eventually lies inside the $\\varepsilon$-band around the graph of $f$.\n\nExample: $x/n\\to0$ uniformly on $[-R,R]$ since the sup norm is $R/n$, but not uniformly on $\\mathbb{R}$, where $\\|x/n\\|_\\infty=\\infty$.\n\nWatch out: $\\|g\\|_\\infty$ is finite only for bounded $g$, and on $C[a,b]$ it is the maximum norm that gave the metric $d(f,g)=\\max|f-g|$. Uniform convergence is convergence in that metric.",
+      "searchQuery": "uniform convergence definition sup norm epsilon N independent of x",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-uniform-cauchy-criterion",
+      "unit": "uniform-convergence",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define **uniformly Cauchy** for $(f_n)$ on $E$, and state the **uniform Cauchy criterion**.",
+      "body": "$(f_n)$ is uniformly Cauchy on $E$ if for every $\\varepsilon>0$ there is $N$ with $|f_n(x)-f_m(x)|<\\varepsilon$ for all $m,n\\ge N$ and all $x\\in E$. The criterion: $(f_n)$ is uniformly Cauchy on $E$ if and only if it converges uniformly on $E$ to some function.\n\nWhy: if $(f_n)$ is uniformly Cauchy, each $(f_n(x))$ is a Cauchy sequence of reals, so it converges to a number $f(x)$. Letting $m\\to\\infty$ in $|f_n(x)-f_m(x)|<\\varepsilon$ gives $|f_n(x)-f(x)|\\le\\varepsilon$ for $n\\ge N$ and all $x$. The converse is the triangle inequality.\n\nWhy it matters: it tests uniform convergence without knowing the limit. It is how the Weierstrass M-test (a later card in this unit) is proved. Combined with the next card (a uniform limit of continuous functions is continuous), it shows that $C[a,b]$ with the sup metric is complete.",
+      "searchQuery": "uniformly Cauchy criterion uniform convergence without knowing the limit",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-uniform-limit-continuous",
+      "unit": "uniform-convergence",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the theorem on **uniform limits of continuous functions**.",
+      "body": "If $f_n:E\\to\\mathbb{R}$ are continuous and $f_n\\to f$ uniformly on $E$, then $f$ is continuous on $E$.\n\nWhy it matters: it is the main reason uniform convergence is the right notion. It also shows that $C[a,b]$ is closed under uniform limits, so it is complete in the sup metric.\n\nExample: the continuous functions $x^n$ on $[0,1]$ converge pointwise to a function with a jump at $1$. By the theorem the convergence cannot be uniform.\n\nWatch out: the converse fails. A continuous limit does not force uniform convergence: $f_n(x)=n x e^{-n x^2}$ on $[0,1]$ converges pointwise to the continuous function $0$ but not uniformly. Dini's theorem, later in this unit, gives a partial converse under extra hypotheses.",
+      "searchQuery": "uniform limit of continuous functions is continuous theorem",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-uniform-limit-continuous-proof-idea",
+      "unit": "uniform-convergence",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the $\\varepsilon/3$ proof that a uniform limit $f$ of continuous functions $f_n$ is continuous at $c$.",
+      "body": "Pick one $f_N$ uniformly close to $f$, then use the continuity of that single $f_N$ at $c$.\n\n1. Given $\\varepsilon>0$, uniform convergence gives $N$ with $|f_N(x)-f(x)|<\\varepsilon/3$ for all $x\\in E$.\n2. $f_N$ is continuous at $c$, so there is $\\delta>0$ with $|f_N(x)-f_N(c)|<\\varepsilon/3$ when $|x-c|<\\delta$.\n3. For such $x$, insert $f_N$ between: $|f(x)-f(c)|\\le|f(x)-f_N(x)|+|f_N(x)-f_N(c)|+|f_N(c)-f(c)|<\\varepsilon$.\n\nWhy it works: the first and third terms are small at every point because the convergence is uniform, so the same $N$ serves at $x$ and at $c$. With pointwise convergence the index $N$ for $x$ and for $c$ would differ, and the argument breaks.\n\nTip: the same three-term pattern (\"approximate, use the approximant, approximate back\") is used again for equicontinuity and for Arzelà–Ascoli.",
+      "searchQuery": "epsilon over three proof uniform limit continuous function",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-uniform-convergence-integral-interchange",
+      "unit": "uniform-convergence",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the theorem that lets a limit pass through an integral under uniform convergence.",
+      "body": "If $f_n$ are Riemann integrable on $[a,b]$ and $f_n\\to f$ uniformly, then $f$ is Riemann integrable and $\\int_a^bf_n\\to\\int_a^bf$.\n\nKey idea: $\\left|\\int_a^bf_n-\\int_a^bf\\right|\\le\\|f_n-f\\|_\\infty\\,(b-a)\\to0$. For integrability of $f$, given $\\varepsilon$ take $n$ with $\\|f_n-f\\|_\\infty<\\frac{\\varepsilon}{3(b-a)}$ and a partition $P$ with $U(f_n,P)-L(f_n,P)<\\varepsilon/3$; then $U(f,P)-L(f,P)<\\varepsilon$.\n\nWhy it matters: it justifies integrating a series term by term whenever the series converges uniformly.\n\nWatch out: pointwise convergence is not enough, even when every $f_n$ and the limit are continuous. The counterexample $nxe^{-nx^2}$ on $[0,1]$, later in this unit, breaks this: it tends to $0$ at every point, but its integrals tend to $\\tfrac12$. The interval must also be bounded: $\\frac1n\\mathbf 1_{[0,n]}\\to0$ uniformly on $\\mathbb{R}$ but each integral is $1$.",
+      "searchQuery": "uniform convergence interchange limit and integral theorem Riemann integrable",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-uniform-convergence-derivative-theorem",
+      "unit": "uniform-convergence",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the theorem on when $\\lim f_n'$ equals $(\\lim f_n)'$ for differentiable $f_n$ on $[a,b]$.",
+      "body": "If $f_n$ are differentiable on $[a,b]$, $f_n'\\to g$ uniformly on $[a,b]$, and $(f_n(x_0))$ converges for some $x_0\\in[a,b]$, then $f_n\\to f$ uniformly on $[a,b]$ for some differentiable $f$, and $f'=g$.\n\nKey idea: the mean value theorem applied to $f_n-f_m$ gives $|(f_n-f_m)(x)-(f_n-f_m)(t)|\\le|x-t|\\,\\|f_n'-f_m'\\|_\\infty$. So $(f_n)$ is uniformly Cauchy once it is Cauchy at $x_0$; the same inequality applied to difference quotients then shows $f'=g$.\n\nWhy it matters: the hypothesis is on the derivatives. Uniform convergence of $f_n$ alone says nothing about $f_n'$.\n\nWatch out: $f_n(x)=\\dfrac{\\sin(nx)}{\\sqrt n}$ converges uniformly to $0$ (since $|f_n|\\le1/\\sqrt n$), but $f_n'(x)=\\sqrt n\\cos(nx)$ does not converge, for example at $x=0$ where it equals $\\sqrt n$. Here $f_n'$ is not uniformly convergent, so the theorem does not apply.",
+      "searchQuery": "uniform convergence of derivatives theorem differentiate limit f_n prime",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-dini-theorem",
+      "unit": "uniform-convergence",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Dini's theorem**.",
+      "body": "If $K$ is compact, each $f_n:K\\to\\mathbb{R}$ is continuous, the limit $f=\\lim f_n$ (pointwise) is continuous, and $f_n(x)\\le f_{n+1}(x)$ for all $n$ and $x$, then $f_n\\to f$ uniformly on $K$. The same holds for a decreasing sequence.\n\nKey idea: let $g_n=f-f_n\\ge0$, which is continuous and decreases pointwise to $0$. For fixed $\\varepsilon>0$ the sets $K_n=\\{x:g_n(x)\\ge\\varepsilon\\}$ are closed in $K$ and nested decreasing, with empty intersection (every point eventually has $g_n<\\varepsilon$). So their complements $K\\setminus K_n$ are open in $K$, increasing, and cover $K$. By compactness finitely many of them cover $K$, so the largest one does: $K\\setminus K_N=K$. Then $K_N$ is empty, that is, $g_n<\\varepsilon$ on all of $K$ for $n\\ge N$.\n\nWatch out: each hypothesis is needed. $x^n$ on $[0,1)$ decreases to the continuous $0$, but $K=[0,1)$ is not compact and the convergence is not uniform. On $K=[0,1]$ the same sequence decreases to a discontinuous limit.",
+      "searchQuery": "Dini theorem monotone convergence compact uniform continuous limit",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-weierstrass-m-test-proof-idea",
+      "unit": "uniform-convergence",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "State the **Weierstrass M-test** and sketch its proof via the uniform Cauchy criterion.",
+      "body": "If $|f_k(x)|\\le M_k$ for all $x\\in E$ and $\\sum M_k<\\infty$, then $\\sum f_k$ converges uniformly (and absolutely) on $E$.\n\n1. Let $S_n=\\sum_{k=1}^nf_k$. For $n>m$ and every $x\\in E$, $|S_n(x)-S_m(x)|\\le\\sum_{k=m+1}^n|f_k(x)|\\le\\sum_{k=m+1}^nM_k$.\n2. Since $\\sum M_k$ converges, the Cauchy criterion for series gives $N$ with $\\sum_{k=m+1}^nM_k<\\varepsilon$ for $n>m\\ge N$.\n3. So $|S_n(x)-S_m(x)|<\\varepsilon$ for all $x$ and all $n>m\\ge N$: $(S_n)$ is uniformly Cauchy.\n4. By the uniform Cauchy criterion, $S_n$ converges uniformly on $E$.\n\nTip: the bound also controls the error, $\\|f-S_m\\|_\\infty\\le\\sum_{k>m}M_k$.\n\nWatch out: the $M_k$ must not depend on $x$. The test is sufficient, not necessary: $\\sum_{k\\ge1}(-1)^kx^k/k$ converges uniformly on $[0,1]$ (the alternating series error bound is at most $1/(n+1)$ for every $x$), yet $\\sup_{[0,1]}|f_k|=1/k$ and $\\sum1/k$ diverges, so no summable $M_k$ exists.",
+      "searchQuery": "Weierstrass M-test statement proof uniform Cauchy series of functions",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-xn-pointwise-not-uniform",
+      "unit": "uniform-convergence",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Show that $f_n(x)=x^n$ converges pointwise on $[0,1]$ but not uniformly, and say on which sets the convergence is uniform.",
+      "body": "The pointwise limit is $f(x)=0$ for $0\\le x<1$ and $f(1)=1$, and $\\sup_{x\\in[0,1)}|x^n-f(x)|=1$ for every $n$; the convergence is uniform on $[0,r]$ for each fixed $r<1$.\n\nWhy the convergence is not uniform: each $f_n$ is continuous but $f$ jumps at $1$, so by the theorem on uniform limits the convergence cannot be uniform. Directly: for any $n$, $x=2^{-1/n}$ has $f_n(x)=\\tfrac12$.\n\nWhy it is uniform on $[0,r]$: there $\\|x^n\\|_{\\infty,[0,r]}=r^n\\to0$. On $[0,1)$ it is not, since the sup stays $1$.\n\nKey idea: the convergence is slow near the point $1$ where the limit changes character, so the needed $N$ blows up as $x\\to1^-$ (to get $x^n<\\tfrac12$ you need $n>\\log\\tfrac12/\\log x$, which is unbounded).\n\nWatch out: uniform convergence on every compact subset of $[0,1)$ does not give uniform convergence on $[0,1)$ itself.",
+      "searchQuery": "x^n on [0,1] converges pointwise not uniformly sup norm",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-n-x-exp-bump-integral-fails",
+      "unit": "uniform-convergence",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Show that $f_n(x)=nxe^{-nx^2}$ on $[0,1]$ converges pointwise to $0$ but $\\int_0^1f_n\\not\\to\\int_0^1 0$.",
+      "body": "$\\int_0^1f_n\\,dx=\\dfrac{1-e^{-n}}{2}\\to\\dfrac12\\ne0$, while $f_n\\to0$ at every point of $[0,1]$.\n\nPointwise: $f_n(0)=0$, and for $x>0$, $f_n(x)=nxe^{-nx^2}\\to0$ because the exponential decays faster than any power of $n$.\n\nIntegral: the substitution $u=nx^2$ gives $\\int_0^1nxe^{-nx^2}dx=\\left[-\\tfrac12e^{-nx^2}\\right]_0^1=\\tfrac12\\bigl(1-e^{-n}\\bigr)$.\n\nWhy it fails: the graph is a bump of area about $\\tfrac12$ that moves toward $0$ and gets taller. Its maximum is at $x=1/\\sqrt{2n}$ with value $\\sqrt{n/2}\\,e^{-1/2}\\to\\infty$, so $\\|f_n\\|_\\infty\\to\\infty$ and the convergence is not uniform.\n\nWatch out: this is a sequence of continuous functions with a continuous limit, so the failure of the interchange is not due to a bad limit function. It is due to the lack of uniform control.",
+      "searchQuery": "limit and integral do not commute moving bump counterexample",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-problem-m-test-termwise-integral",
+      "unit": "uniform-convergence",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Show that $f(x)=\\sum_{n=1}^\\infty\\dfrac{\\cos nx}{n^2}$ converges uniformly on $\\mathbb{R}$ to a continuous function, and compute $\\displaystyle\\int_0^\\pi f(x)\\cos x\\,dx$.",
+      "body": "$\\dfrac{\\pi}{2}$.\n\nConvergence: $\\left|\\dfrac{\\cos nx}{n^2}\\right|\\le\\dfrac1{n^2}$ and $\\sum n^{-2}<\\infty$, so the M-test gives uniform convergence on $\\mathbb{R}$. The partial sums are continuous, so $f$ is continuous.\n\nIntegral: multiplying by the bounded function $\\cos x$ keeps the bound $\\dfrac1{n^2}$, so $\\sum\\dfrac{\\cos nx\\cos x}{n^2}$ also converges uniformly on $[0,\\pi]$ and the integral can be taken termwise:\n$$\\int_0^\\pi f(x)\\cos x\\,dx=\\sum_{n=1}^\\infty\\frac1{n^2}\\int_0^\\pi\\cos nx\\cos x\\,dx.$$\nFor $n=1$ the integral is $\\int_0^\\pi\\cos^2x\\,dx=\\pi/2$. For $n\\ge2$, $\\cos nx\\cos x=\\tfrac12[\\cos(n-1)x+\\cos(n+1)x]$ integrates to $0$ over $[0,\\pi]$. So the sum is $\\dfrac{\\pi}{2}\\cdot1$.\n\nWatch out: do not differentiate termwise. $\\sum -\\sin(nx)/n$ converges for every $x$, but not uniformly near $0$ (its sum has a jump there, and the partial sums are continuous), so the derivative theorem does not apply.",
+      "searchQuery": "Weierstrass M-test cos nx over n squared termwise integration",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-problem-dini-exponential-limit",
+      "unit": "uniform-convergence",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Show that $f_n(x)=\\left(1+\\dfrac xn\\right)^n$ converges uniformly to $e^x$ on $[0,1]$ (take $f_n\\to e^x$ pointwise as known), and say whether it converges uniformly on $[0,\\infty)$.",
+      "body": "Uniformly on $[0,1]$ by Dini's theorem; not uniformly on $[0,\\infty)$.\n\nMonotone: for $x\\ge0$, apply the arithmetic–geometric mean inequality (the geometric mean of nonnegative numbers is at most their arithmetic mean) to the $n+1$ numbers $1+\\frac xn$ (repeated $n$ times) and $1$:\n$$\\left(1+\\frac xn\\right)^n\\cdot1\\le\\left(\\frac{n(1+x/n)+1}{n+1}\\right)^{n+1}=\\left(1+\\frac{x}{n+1}\\right)^{n+1}.$$\nSo $f_n(x)\\le f_{n+1}(x)$ for every $x\\ge0$.\n\nDini: $[0,1]$ is compact, each $f_n$ is continuous, $f_n\\uparrow e^x$ pointwise and $e^x$ is continuous. Dini's theorem gives uniform convergence. The same proof works on $[0,R]$ for every $R$.\n\nNot on $[0,\\infty)$: for fixed $n$, $f_n$ is a polynomial of degree $n$ while $e^x$ grows faster than any polynomial, so $e^x-f_n(x)\\to\\infty$ as $x\\to\\infty$, and $\\|f_n-e^x\\|_\\infty=\\infty$ for every $n$.\n\nWhy it matters: Dini lets you upgrade pointwise to uniform convergence for free when the sequence is monotone and the setting is compact, with no explicit sup computation.",
+      "searchQuery": "Dini theorem application (1+x/n)^n uniform convergence e^x",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7"
+      ]
+    },
+    {
+      "id": "real-problem-leibniz-rule",
+      "unit": "uniform-convergence",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $f(x,y)$ and $\\partial f/\\partial y$ be continuous on $[a,b]\\times[c,d]$ and $F(y)=\\int_a^bf(x,y)\\,dx$. Prove that $F$ is differentiable and $F'(y)=\\displaystyle\\int_a^b\\frac{\\partial f}{\\partial y}(x,y)\\,dx$.",
+      "body": "$F'(y)=\\displaystyle\\int_a^b\\frac{\\partial f}{\\partial y}(x,y)\\,dx$: the difference quotients of $f$ in $y$ converge uniformly in $x$.\n\n1. Fix $y$ and $\\varepsilon>0$. $\\partial f/\\partial y$ is continuous on a compact set, hence uniformly continuous: there is $\\delta>0$ with $\\left|\\frac{\\partial f}{\\partial y}(x,y')-\\frac{\\partial f}{\\partial y}(x,y)\\right|<\\varepsilon$ whenever $|y'-y|<\\delta$, for all $x\\in[a,b]$.\n2. For $0<|h|<\\delta$ and each $x$, the mean value theorem in the variable $y$ gives $\\theta=\\theta(x,h)$ between $0$ and $1$ with $\\dfrac{f(x,y+h)-f(x,y)}{h}=\\dfrac{\\partial f}{\\partial y}(x,y+\\theta h)$.\n3. Hence $\\left|\\dfrac{f(x,y+h)-f(x,y)}{h}-\\dfrac{\\partial f}{\\partial y}(x,y)\\right|<\\varepsilon$ for all $x\\in[a,b]$.\n4. The left side is continuous in $x$, so integrating over $[a,b]$:\n$$\\left|\\frac{F(y+h)-F(y)}{h}-\\int_a^b\\frac{\\partial f}{\\partial y}(x,y)\\,dx\\right|\\le\\varepsilon\\,(b-a).$$\n(At $y=c$ or $y=d$ the derivative is one-sided.)\n\nWatch out: the integral is over a fixed compact interval and the bound in step 1 is uniform in $x$; both matter. The joint continuity of $\\partial f/\\partial y$ is what delivers uniformity. Continuity in $y$ alone for each fixed $x$ would not.",
+      "searchQuery": "differentiation under the integral sign Leibniz rule proof uniform continuity",
+      "refs": [
+        "Rudin, PMA 3e, ch. 9 (differentiation of integrals)"
+      ]
+    },
+    {
+      "id": "real-radius-of-convergence-definition",
+      "unit": "power-series-and-special-functions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **radius of convergence** $R$ of a power series $\\sum_{n\\ge0}a_n(x-c)^n$ and state the dichotomy it gives.",
+      "body": "$R=\\sup\\{|x-c|:\\sum a_n(x-c)^n\\text{ converges}\\}\\in[0,\\infty]$; the series converges absolutely for $|x-c|<R$ and diverges for $|x-c|>R$.\n\nWhy: if the series converges at $x_1\\ne c$, its terms tend to $0$, so $|a_n||x_1-c|^n\\le B$ for some $B$. For $|x-c|<|x_1-c|$ put $q=\\frac{|x-c|}{|x_1-c|}<1$; then $|a_n(x-c)^n|\\le Bq^n$, a geometric bound, so the series converges absolutely at $x$. Divergence beyond $R$ is immediate from the definition of the supremum.\n\nExample: $\\sum x^n$ has $R=1$, $\\sum x^n/n!$ has $R=\\infty$, and $\\sum n!\\,x^n$ has $R=0$. The set where a power series converges, the **interval of convergence**, is $(c-R,c+R)$ plus possibly one or both endpoints.\n\nWatch out: nothing is claimed at $|x-c|=R$. There the series can converge or diverge, as the three cases $\\sum x^n$, $\\sum x^n/n$ and $\\sum x^n/n^2$ at $x=\\pm1$ show.",
+      "searchQuery": "radius of convergence power series definition supremum dichotomy",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 8"
+      ]
+    },
+    {
+      "id": "real-analytic-function-definition",
+      "unit": "power-series-and-special-functions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **real analytic function** $f$ on an open interval, and say how the coefficients are determined.",
+      "body": "$f$ is real analytic at $c$ if there are $r>0$ and numbers $a_n$ with $f(x)=\\sum_{n\\ge0}a_n(x-c)^n$ for all $|x-c|<r$; it is real analytic on an open interval if it is so at every point of it. Then necessarily $a_n=\\dfrac{f^{(n)}(c)}{n!}$.\n\nWhy the coefficients are forced: by termwise differentiation the series can be differentiated any number of times inside its radius, and the $n$th derivative at $c$ is $n!\\,a_n$.\n\nWhy it matters: analytic functions are rigid. If $f$ is analytic on an interval and vanishes on a sequence of distinct points converging to a point of the interval, then $f\\equiv0$. Polynomials, $\\exp$, $\\sin$, $\\cos$ and the sum of every power series (on the open interval $|x-c|<R$) are analytic.\n\nWatch out: the series must converge to $f$ itself near $c$. Having derivatives of all orders (being **smooth**) is not enough, and neither is having a convergent Taylor series: the $e^{-1/x^2}$ counterexample later in this unit is smooth but not analytic.",
+      "searchQuery": "real analytic function definition power series locally Taylor coefficients",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 8"
+      ]
+    },
+    {
+      "id": "real-cauchy-hadamard-formula",
+      "unit": "power-series-and-special-functions",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Cauchy–Hadamard formula** for the radius of convergence of $\\sum a_n(x-c)^n$.",
+      "body": "$R=\\dfrac1{\\limsup_{n\\to\\infty}|a_n|^{1/n}}$, with the conventions $1/0=\\infty$ and $1/\\infty=0$.\n\nWhy: apply the root test to the terms $a_n(x-c)^n$. Since $\\limsup|a_n(x-c)^n|^{1/n}=|x-c|\\,\\limsup|a_n|^{1/n}$, this is below $1$ exactly when $|x-c|<R$ and above $1$ exactly when $|x-c|>R$.\n\nWhy it matters: the $\\limsup$ always exists, so unlike the ratio test the formula never fails, and it works for series with gaps ($a_n=0$ for many $n$).\n\nExample: for $\\sum n!\\,x^n$, $(n!)^{1/n}\\to\\infty$ so $R=0$; for $\\sum x^n/n$, $n^{-1/n}\\to1$ so $R=1$.\n\nWatch out: $\\lim|a_n/a_{n+1}|$ gives $R$ when it exists, but it can fail to exist while $\\limsup|a_n|^{1/n}$ still does. The formula says nothing about the endpoints $|x-c|=R$.",
+      "searchQuery": "Cauchy-Hadamard formula radius of convergence limsup root",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 3"
+      ],
+      "tags": [
+        "series"
+      ]
+    },
+    {
+      "id": "real-power-series-termwise-differentiation",
+      "unit": "power-series-and-special-functions",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State what a power series with radius $R>0$ does on $(c-R,c+R)$: the uniform convergence and term-by-term differentiation theorem.",
+      "body": "If $f(x)=\\sum a_n(x-c)^n$ has radius $R>0$, the series converges uniformly on $[c-r,c+r]$ for every $0<r<R$, $f$ is differentiable on $(c-R,c+R)$ and $f'(x)=\\sum_{n\\ge1}na_n(x-c)^{n-1}$, which also has radius $R$.\n\nKey idea: for $r<R$ the series converges absolutely at $c+r$, so the M-test with $M_n=|a_n|r^n$ gives uniform convergence on $[c-r,c+r]$. The differentiated series has the same radius because $n^{1/n}\\to1$, so it too converges uniformly on each $[c-r,c+r]$, and the derivative theorem for uniform limits gives $f'=\\sum na_n(x-c)^{n-1}$.\n\nConsequence: repeating gives that $f$ is infinitely differentiable, with $a_n=f^{(n)}(c)/n!$, and the series can be integrated term by term.\n\nWatch out: uniform convergence is on each $[c-r,c+r]$ with $r<R$, not on all of $(c-R,c+R)$ in general; $\\sum x^n$ is not uniformly convergent on $(-1,1)$. This is enough, because differentiability is a local property.",
+      "searchQuery": "power series term by term differentiation uniform convergence radius",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 8"
+      ]
+    },
+    {
+      "id": "real-abel-theorem",
+      "unit": "power-series-and-special-functions",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Abel's theorem** for a power series $\\sum a_nx^n$ whose series converges at the endpoint $x=1$.",
+      "body": "If $\\sum_{n\\ge0}a_n$ converges to $S$, then $\\sum a_nx^n$ converges for $|x|<1$ and $\\displaystyle\\lim_{x\\to1^-}\\sum_{n\\ge0}a_nx^n=S$.\n\nSo the sum of the power series is continuous from the left at the endpoint of the interval of convergence, whenever the series converges there.\n\nWhy it matters: it lets you evaluate numerical series from known power series, for example $\\sum_{n\\ge0}\\frac{(-1)^n}{2n+1}=\\frac\\pi4$ from the series for $\\arctan x$, without any estimate of the error at the endpoint.\n\nWatch out: the converse is false. $\\sum(-1)^nx^n=\\frac1{1+x}\\to\\frac12$ as $x\\to1^-$, but $\\sum(-1)^n$ diverges. A converse needs extra hypotheses, such as $na_n\\to0$ (Tauber's theorem).",
+      "searchQuery": "Abel's theorem power series endpoint limit continuity",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 8"
+      ],
+      "tags": [
+        "series"
+      ]
+    },
+    {
+      "id": "real-abel-theorem-proof-idea",
+      "unit": "power-series-and-special-functions",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the proof of Abel's theorem: if $\\sum a_n=S$, then $\\sum a_nx^n\\to S$ as $x\\to1^-$.",
+      "body": "Rewrite the power series in terms of the partial sums $s_n=a_0+\\dots+a_n$ by summation by parts, then compare $s_n$ with $S$.\n\n1. For $0<x<1$, $f(x)=\\sum a_nx^n=\\sum(s_n-s_{n-1})x^n=(1-x)\\sum_{n\\ge0}s_nx^n$ (with $s_{-1}=0$; the series converge since $(s_n)$ is bounded).\n2. Since $(1-x)\\sum x^n=1$, we get $f(x)-S=(1-x)\\sum_{n\\ge0}(s_n-S)x^n$.\n3. Given $\\varepsilon>0$, choose $N$ with $|s_n-S|<\\varepsilon/2$ for $n>N$.\n4. Split the sum: the part $n\\le N$ is at most $(1-x)\\sum_{n\\le N}|s_n-S|$, which tends to $0$ as $x\\to1^-$. The part $n>N$ is at most $(1-x)\\frac\\varepsilon2\\sum_{n>N}x^n\\le\\frac\\varepsilon2$.\n5. Hence $\\limsup_{x\\to1^-}|f(x)-S|\\le\\varepsilon/2$ for every $\\varepsilon>0$, so the limit is $S$.\n\nWatch out: the weights $(1-x)x^n$ are nonnegative and add to $1$; this is what makes the tail estimate in step 4 work. Without convergence of $\\sum a_n$ there is no such $N$.",
+      "searchQuery": "Abel theorem proof summation by parts partial sums",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 8"
+      ]
+    },
+    {
+      "id": "real-exp-function-addition-law",
+      "unit": "power-series-and-special-functions",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "Define the **exponential function** by its power series. State its addition law and what follows (positivity, monotonicity, and the logarithm).",
+      "body": "$\\exp(x)=\\sum_{n\\ge0}\\dfrac{x^n}{n!}$ converges for all real $x$ and satisfies $\\exp(x+y)=\\exp(x)\\exp(y)$ for all real $x,y$.\n\nConsequences:\n- $\\exp(x)\\exp(-x)=1$, so $\\exp(x)\\ne0$; since $\\exp(x)\\ge1>0$ for $x\\ge0$, $\\exp(x)>0$ for every real $x$.\n- $\\exp'=\\exp>0$, so $\\exp$ is strictly increasing. From $\\exp(x)\\ge1+x$ for $x\\ge0$ it tends to $\\infty$, and $\\exp(-x)=1/\\exp(x)\\to0$, so $\\exp$ is a bijection $\\mathbb{R}\\to(0,\\infty)$.\n- Its inverse is $\\log:(0,\\infty)\\to\\mathbb{R}$, and from $\\exp'(\\log y)\\log'(y)=1$ we get $\\log'(y)=1/y$ and $\\log(yz)=\\log y+\\log z$.\n\nWhy it matters: this defines $e=\\exp(1)$ and $e^x=\\exp(x)$ for all real $x$ with no appeal to geometry or to limits of $(1+x/n)^n$. The addition law gives $\\exp(q)=e^q$ for rational $q$.\n\nWatch out: the addition law is a theorem here, not part of the definition. The next card shows how it is derived.",
+      "searchQuery": "exponential function power series addition law exp(x+y) logarithm inverse",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 8"
+      ]
+    },
+    {
+      "id": "real-exp-addition-law-proof-idea",
+      "unit": "power-series-and-special-functions",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch a proof that $\\exp(x+y)=\\exp(x)\\exp(y)$ using term-by-term differentiation ($\\exp'=\\exp$, $\\exp(0)=1$).",
+      "body": "Show that $\\varphi(x)=\\exp(x+y)\\exp(-x)$ has derivative $0$, so it is constant.\n\n1. $\\exp$ has radius $\\infty$ (ratio test: $|x|/(n+1)\\to0$), so by termwise differentiation $\\exp'=\\exp$, and $\\exp(0)=1$.\n2. Fix $y$. By the product and chain rules, $\\varphi'(x)=\\exp(x+y)\\exp(-x)-\\exp(x+y)\\exp(-x)=0$.\n3. A function with zero derivative on an interval is constant (mean value theorem), so $\\varphi(x)=\\varphi(0)=\\exp(y)$.\n4. With $y=0$: $\\exp(x)\\exp(-x)=1$, so $\\exp(-x)=1/\\exp(x)$.\n5. Hence $\\exp(x+y)=\\dfrac{\\exp(y)}{\\exp(-x)}=\\exp(x)\\exp(y)$.\n\nTip: an alternative route multiplies the two series by the Cauchy product (absolutely convergent series) and collapses the $n$th term with the binomial theorem: $\\sum_{k}\\frac{x^k}{k!}\\frac{y^{n-k}}{(n-k)!}=\\frac{(x+y)^n}{n!}$.\n\nWatch out: this proof needs $\\exp'=\\exp$, which comes from termwise differentiation. It is a typical use of the theorem on power series.",
+      "searchQuery": "exp addition law proof derivative constant function product rule",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 8"
+      ]
+    },
+    {
+      "id": "real-example-sin-cos-from-series",
+      "unit": "power-series-and-special-functions",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Define $\\sin x=\\sum_{n\\ge0}\\frac{(-1)^nx^{2n+1}}{(2n+1)!}$ and $\\cos x=\\sum_{n\\ge0}\\frac{(-1)^nx^{2n}}{(2n)!}$. Derive their derivatives and the identity relating them.",
+      "body": "$\\sin'=\\cos$, $\\cos'=-\\sin$, $\\sin^2+\\cos^2=1$, with $\\sin0=0$ and $\\cos0=1$.\n\n1. Both series have radius $\\infty$ (ratio test), so they define functions on all of $\\mathbb{R}$ that can be differentiated term by term.\n2. Differentiating $\\sin$: $\\sum\\frac{(-1)^n(2n+1)x^{2n}}{(2n+1)!}=\\sum\\frac{(-1)^nx^{2n}}{(2n)!}=\\cos x$. Differentiating $\\cos$: $\\sum_{n\\ge1}\\frac{(-1)^n2n\\,x^{2n-1}}{(2n)!}=-\\sum_{m\\ge0}\\frac{(-1)^mx^{2m+1}}{(2m+1)!}=-\\sin x$.\n3. $h=\\sin^2+\\cos^2$ has $h'=2\\sin\\cos-2\\cos\\sin=0$, so $h$ is constant, and $h(0)=0+1=1$.\n\nKey idea: $\\sin$ and $\\cos$ both solve $y''=-y$ and the initial data $(y(0),y'(0))$ are $(0,1)$ and $(1,0)$, so by uniqueness for linear differential equations these series agree with the trigonometric functions of the unit circle.\n\nTip: substituting $ix$ into the series for $\\exp$ and separating real and imaginary parts gives $\\exp(ix)=\\cos x+i\\sin x$.",
+      "searchQuery": "sin cos power series definition derivatives Pythagorean identity",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 8"
+      ]
+    },
+    {
+      "id": "real-smooth-not-analytic-counterexample",
+      "unit": "power-series-and-special-functions",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Give a function $f:\\mathbb{R}\\to\\mathbb{R}$ with derivatives of all orders that is **not** real analytic at $0$.",
+      "body": "$f(x)=e^{-1/x^2}$ for $x\\ne0$, $f(0)=0$: it is infinitely differentiable and $f^{(k)}(0)=0$ for all $k$, yet $f(x)>0$ for $x\\ne0$.\n\nWhy: for $x\\ne0$, induction gives $f^{(k)}(x)=p_k(1/x)\\,e^{-1/x^2}$ with $p_k$ a polynomial. With $u=1/|x|$, $u^me^{-u^2}\\to0$ as $u\\to\\infty$ for every $m$, so $f^{(k)}(x)\\to0$ as $x\\to0$. Then $f^{(k+1)}(0)=\\lim_{x\\to0}\\frac{f^{(k)}(x)-0}{x}=0$ by the same estimate.\n\nWhy it is not analytic: if $f=\\sum a_nx^n$ near $0$, then $a_n=f^{(n)}(0)/n!=0$ for all $n$, so $f\\equiv0$ near $0$, contradicting $f(x)>0$. The Taylor series at $0$ converges everywhere (it is $0$) but does not equal $f$.\n\nWhy it matters: smoothness (derivatives of all orders) is much weaker than analyticity. The same argument (now with $u^me^{-u}\\to0$) shows that $g(x)=e^{-1/x}$ for $x>0$, $g(x)=0$ for $x\\le0$, is smooth, so $g(x)\\,g(1-x)$ is a smooth function that is positive on $(0,1)$ and $0$ everywhere else. No analytic function on $\\mathbb{R}$ can do this: one that vanishes on an interval vanishes everywhere.",
+      "searchQuery": "e^{-1/x^2} smooth not analytic Taylor series zero counterexample",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 8"
+      ]
+    },
+    {
+      "id": "real-problem-lacunary-radius",
+      "unit": "power-series-and-special-functions",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Find the radius of convergence and the interval of convergence of $\\sum_{n\\ge0}2^nx^{n^2}$.",
+      "body": "$R=1$, and the interval of convergence is $(-1,1)$.\n\nWrite the series as $\\sum_ka_kx^k$ with $a_k=2^n$ if $k=n^2$ and $a_k=0$ otherwise.\n\n1. For $k=n^2\\ge1$, $|a_k|^{1/k}=2^{n/n^2}=2^{1/n}\\to1$; for other $k$ it is $0$.\n2. So $\\limsup_k|a_k|^{1/k}=1$ and the Cauchy–Hadamard formula gives $R=1$.\n3. At $x=\\pm1$ the terms are $2^n(\\pm1)^{n^2}$, which do not tend to $0$, so the series diverges at both endpoints.\n\nWatch out: the coefficient-ratio formula $R=\\lim|a_k/a_{k+1}|$ is unusable here, because $a_{k+1}/a_k$ is $0/0$ or undefined for most $k$. The ratio test still works on the nonzero terms themselves (their ratios $2|x|^{2n+1}$ tend to $0$ for $|x|<1$ and to $\\infty$ for $|x|>1$), but the Cauchy–Hadamard formula (with $\\limsup$) handles series with gaps directly.\n\nTip: the coefficients $2^n$ grow like $2^{\\sqrt k}$ in the index $k=n^2$, which is subexponential in $k$. That is exactly why $\\limsup|a_k|^{1/k}=1$ and the radius is $1$.",
+      "searchQuery": "radius of convergence 2^n x^(n^2) lacunary series Cauchy-Hadamard",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 8"
+      ]
+    },
+    {
+      "id": "real-problem-leibniz-series-abel",
+      "unit": "power-series-and-special-functions",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Prove that $1-\\frac13+\\frac15-\\frac17+\\cdots=\\frac\\pi4$, using the power series of $\\arctan x$ and Abel's theorem. (You may use $\\arctan'x=\\frac1{1+x^2}$.)",
+      "body": "$\\displaystyle\\sum_{n\\ge0}\\frac{(-1)^n}{2n+1}=\\arctan1=\\frac\\pi4$.\n\n1. For $|t|<1$, $\\dfrac1{1+t^2}=\\sum_{n\\ge0}(-1)^nt^{2n}$ (geometric series with ratio $-t^2$), with radius $1$.\n2. Integrate term by term from $0$ to $x$ (allowed inside the radius): $\\arctan x=\\sum_{n\\ge0}\\dfrac{(-1)^nx^{2n+1}}{2n+1}$ for $|x|<1$, since $\\arctan0=0$.\n3. At $x=1$ the series $\\sum\\frac{(-1)^n}{2n+1}$ converges by the alternating series test (terms decrease to $0$).\n4. Abel's theorem gives $\\sum\\frac{(-1)^n}{2n+1}=\\lim_{x\\to1^-}\\arctan x=\\arctan1=\\frac\\pi4$, because $\\arctan$ is continuous at $1$.\n\nWatch out: the termwise integration is justified only for $|x|<1$. The identity at $x=1$ is exactly what Abel's theorem adds, since $x=1$ lies on the boundary of the interval of convergence.",
+      "searchQuery": "Leibniz series pi over 4 arctan Abel theorem",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 8"
+      ]
+    },
+    {
+      "id": "real-equicontinuous-family-definition",
+      "unit": "arzela-ascoli",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define an **equicontinuous family** $\\mathcal F$ of functions on a compact metric space $(K,d)$.",
+      "body": "$\\mathcal F$ is equicontinuous if for every $\\varepsilon>0$ there is $\\delta>0$ such that $|f(x)-f(y)|<\\varepsilon$ for all $f\\in\\mathcal F$ and all $x,y\\in K$ with $d(x,y)<\\delta$.\n\nKey idea: it is uniform continuity with one $\\delta$ shared by the whole family. Every member is then uniformly continuous, and one $\\delta$ controls them all.\n\nExample: a family of functions with a common Lipschitz constant $L$ is equicontinuous: take $\\delta=\\varepsilon/L$.\n\nWatch out: a family of continuous functions need not be equicontinuous, even if each member is nice. $\\{x^n\\}$ on $[0,1]$ is not: $x^n$ rises by $1-(1-\\tfrac1n)^n\\ge1-\\tfrac1e>\\tfrac12$ between $x=1-\\tfrac1n$ and $x=1$, so no single $\\delta$ works for $\\varepsilon=\\tfrac12$. On a compact $K$, requiring the $\\delta$ to depend on the point $x$ but not on $f$ gives an equivalent condition, by the same compactness argument that proves the Heine–Cantor theorem.",
+      "searchQuery": "equicontinuous family definition delta independent of function",
+      "refs": [
+        "Rudin, PMA 3e, ch. 7 (Equicontinuous Families of Functions)",
+        "Munkres, Topology 2e, §45, §47"
+      ]
+    },
+    {
+      "id": "real-uniformly-bounded-family-definition",
+      "unit": "arzela-ascoli",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **uniformly bounded family** $\\mathcal F$ of functions on $K$, and contrast it with a pointwise bounded family.",
+      "body": "$\\mathcal F$ is uniformly bounded if there is $M$ with $|f(x)|\\le M$ for all $f\\in\\mathcal F$ and all $x\\in K$, that is, $\\sup_{f\\in\\mathcal F}\\|f\\|_\\infty<\\infty$.\n\nIt is pointwise bounded if for each $x\\in K$ there is $M_x$ with $|f(x)|\\le M_x$ for all $f\\in\\mathcal F$; here the bound may depend on $x$.\n\nWrite $C(K)$ for the continuous functions $K\\to\\mathbb{R}$ with the sup metric $d(f,g)=\\max_K|f-g|$, as for $C[a,b]$.\n\nWhy it matters: for $\\mathcal F\\subseteq C(K)$, uniformly bounded means bounded in this metric: the \"bounded\" in \"closed and bounded\". Together with equicontinuity, it is what the Arzelà–Ascoli theorem needs.\n\nWatch out: pointwise bounded does not give uniformly bounded in general. The spikes $f_n(x)=n\\max\\bigl(0,\\,1-n|x-\\tfrac1n|\\bigr)$ on $[0,1]$ tend to $0$ at every point, so they are pointwise bounded, but $f_n(1/n)=n$ gives $\\|f_n\\|_\\infty\\to\\infty$. On a compact set, equicontinuity bridges the gap: pointwise bounded plus equicontinuous implies uniformly bounded.",
+      "searchQuery": "uniformly bounded family of functions definition pointwise bounded",
+      "refs": [
+        "Rudin, PMA 3e, ch. 7 (Equicontinuous Families of Functions)",
+        "Munkres, Topology 2e, §45, §47"
+      ]
+    },
+    {
+      "id": "real-arzela-ascoli-theorem",
+      "unit": "arzela-ascoli",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Arzelà–Ascoli theorem** in its sequence form on a compact metric space $K$.",
+      "body": "If $(f_n)$ is a sequence in $C(K)$ that is pointwise bounded and equicontinuous, then it is uniformly bounded and has a uniformly convergent subsequence.\n\nThe limit of the subsequence is automatically continuous, since it is a uniform limit of continuous functions.\n\nWhy it matters: it is the compactness theorem for function spaces. Bolzano–Weierstrass says bounded sequences in $\\mathbb{R}$ have convergent subsequences; in $C(K)$ boundedness alone is not enough, and equicontinuity is the missing ingredient. It is how existence theorems (for example for differential equations, or minimizers) are proved by extracting a convergent subsequence.\n\nWatch out: both hypotheses are essential. $f_n(x)=n$ is equicontinuous but not bounded; $f_n(x)=x^n$ on $[0,1]$ is bounded but not equicontinuous, and no subsequence converges uniformly. Compactness of $K$ is also needed: on $\\mathbb{R}$, the moving tents $f_n(x)=\\max(0,1-|x-n|)$ are bounded and $1$-Lipschitz, but each has sup norm $1$ while they tend to $0$ at every point, so no subsequence converges uniformly.",
+      "searchQuery": "Arzela-Ascoli theorem statement bounded equicontinuous uniformly convergent subsequence",
+      "refs": [
+        "Rudin, PMA 3e, ch. 7 (Equicontinuous Families of Functions)",
+        "Munkres, Topology 2e, §45, §47"
+      ]
+    },
+    {
+      "id": "real-arzela-ascoli-characterization",
+      "unit": "arzela-ascoli",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "A subset $A$ of a metric space is **relatively compact** if its closure $\\overline A$ is compact. Characterize the relatively compact subsets of $C(K)$ ($K$ compact metric, sup metric).",
+      "body": "$\\mathcal F\\subseteq C(K)$ is relatively compact if and only if it is uniformly bounded and equicontinuous.\n\nEquivalently, every sequence in $\\mathcal F$ has a subsequence converging uniformly to a function of $C(K)$ (the limit may lie outside $\\mathcal F$). In particular, $\\mathcal F$ is compact if and only if it is closed, uniformly bounded and equicontinuous.\n\nWhy it matters: this is the $C(K)$ replacement for Heine–Borel. In $\\mathbb{R}^n$, closed and bounded means compact; in $C(K)$ one needs closed, bounded and equicontinuous.\n\nDirection ($\\Leftarrow$) is the sequence form of Arzelà–Ascoli (applied to sequences in $\\mathcal F$, and then in its closure). Direction ($\\Rightarrow$) is proved in a proof-idea card later in this unit: a compact closure is totally bounded, so for each $\\varepsilon$ finitely many members of $\\mathcal F$ come within $\\varepsilon$ of every member, and that forces both properties.\n\nWatch out: a closed bounded set in $C[0,1]$ is usually not compact. The closed unit ball $\\{\\|f\\|_\\infty\\le1\\}$ is not, since it contains $x^n$.",
+      "searchQuery": "relatively compact subsets of C(K) Arzela-Ascoli characterization equicontinuous bounded",
+      "refs": [
+        "Rudin, PMA 3e, ch. 7 (Equicontinuous Families of Functions)",
+        "Munkres, Topology 2e, §45, §47"
+      ]
+    },
+    {
+      "id": "real-arzela-ascoli-diagonal-proof-idea",
+      "unit": "arzela-ascoli",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the proof of the Arzelà–Ascoli theorem (sequence form) by a diagonal argument.",
+      "body": "Choose a subsequence converging at the points of a countable dense set, then use equicontinuity and compactness to show it is uniformly Cauchy.\n\n1. Uniform boundedness: cover $K$ by finitely many balls $B(y_i,\\delta)$, where $\\delta$ is the equicontinuity constant for $\\varepsilon=1$. Each $x\\in K$ lies in one of them, so $|f_n(x)|\\le|f_n(y_i)|+1\\le\\max_i\\sup_n|f_n(y_i)|+1$ for all $n$, which is finite by pointwise boundedness at the finitely many centers.\n2. $K$ has a countable dense set $D=\\{x_1,x_2,\\dots\\}$: for each $m$, total boundedness gives finitely many points whose $\\frac1m$-balls cover $K$; take all of these points together.\n3. The bounded real sequence $(f_n(x_1))$ has a convergent subsequence; from it extract one converging at $x_2$, and so on. The diagonal sequence $g_k$ (the $k$th term of the $k$th subsequence) converges at every $x_i\\in D$.\n4. Given $\\varepsilon$, take $\\delta$ from equicontinuity and finitely many $x_{i_1},\\dots,x_{i_m}\\in D$ whose $\\delta$-balls cover $K$. Choose $N$ with $|g_j(x_{i_l})-g_k(x_{i_l})|<\\varepsilon$ for $j,k\\ge N$ and all $l$.\n5. For any $x\\in K$ pick $x_{i_l}$ within $\\delta$: $|g_j(x)-g_k(x)|\\le|g_j(x)-g_j(x_{i_l})|+|g_j(x_{i_l})-g_k(x_{i_l})|+|g_k(x_{i_l})-g_k(x)|<3\\varepsilon$.\n6. So $(g_k)$ is uniformly Cauchy, hence uniformly convergent.\n\nWatch out: convergence at the points of $D$ alone says nothing about other points. Equicontinuity is what transfers it to all of $K$, through the three-term estimate in step 5.",
+      "searchQuery": "Arzela-Ascoli proof diagonal argument countable dense set subsequence",
+      "refs": [
+        "Rudin, PMA 3e, ch. 7 (Equicontinuous Families of Functions)",
+        "Munkres, Topology 2e, §45, §47"
+      ]
+    },
+    {
+      "id": "real-arzela-ascoli-necessity-proof-idea",
+      "unit": "arzela-ascoli",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch why a relatively compact $\\mathcal F\\subseteq C(K)$ must be uniformly bounded and equicontinuous.",
+      "body": "A compact closure has a finite $\\varepsilon$-net, and finitely many continuous functions are uniformly continuous and bounded.\n\n1. $\\overline{\\mathcal F}$ is compact, hence totally bounded: given $\\varepsilon>0$, finitely many balls of radius $\\varepsilon/6$ cover it. In each ball that meets $\\mathcal F$ pick one $f_i\\in\\mathcal F$; then every $f\\in\\mathcal F$ satisfies $\\|f-f_i\\|_\\infty<\\varepsilon/3$ for some $i\\in\\{1,\\dots,m\\}$.\n2. Bounded: $\\|f\\|_\\infty\\le\\max_i\\|f_i\\|_\\infty+\\varepsilon/3$ for all $f\\in\\mathcal F$.\n3. Each $f_i$ is continuous on the compact $K$, so uniformly continuous (Heine–Cantor): choose $\\delta_i$ for $\\varepsilon/3$ and let $\\delta=\\min_i\\delta_i$, which is positive since the minimum is over finitely many.\n4. If $d(x,y)<\\delta$ and $\\|f-f_i\\|_\\infty<\\varepsilon/3$, then $|f(x)-f(y)|\\le|f(x)-f_i(x)|+|f_i(x)-f_i(y)|+|f_i(y)-f(y)|<\\varepsilon$.\n\nWatch out: the finiteness of the net is what makes $\\delta=\\min\\delta_i$ positive. This is the reverse of the argument for Arzelà–Ascoli and uses the same three-term estimate.",
+      "searchQuery": "relatively compact implies equicontinuous and bounded proof totally bounded",
+      "refs": [
+        "Rudin, PMA 3e, ch. 7 (Equicontinuous Families of Functions)",
+        "Munkres, Topology 2e, §45, §47"
+      ]
+    },
+    {
+      "id": "real-example-c1-ball-relatively-compact",
+      "unit": "arzela-ascoli",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Let $C^1[0,1]$ be the set of functions with a continuous derivative on $[0,1]$. Show that $\\mathcal F=\\{f\\in C^1[0,1]:\\|f\\|_\\infty\\le1,\\ \\|f'\\|_\\infty\\le1\\}$ is relatively compact in $C[0,1]$ but not compact.",
+      "body": "$\\mathcal F$ is uniformly bounded by $1$ and $1$-Lipschitz, hence relatively compact, but its closure contains a function that is not $C^1$, so $\\mathcal F$ is not closed and not compact.\n\nRelatively compact: by the mean value theorem $|f(x)-f(y)|\\le\\|f'\\|_\\infty|x-y|\\le|x-y|$, so $\\mathcal F$ is equicontinuous (take $\\delta=\\varepsilon$) and uniformly bounded. Arzelà–Ascoli applies.\n\nNot compact: for $n\\ge2$ let $f_n(x)=\\sqrt{(x-\\tfrac12)^2+\\tfrac1{n^2}}$. Then $f_n\\in C^1$, $0\\le f_n\\le\\sqrt{\\tfrac14+\\tfrac14}<1$ and $|f_n'(x)|=\\dfrac{|x-\\frac12|}{f_n(x)}\\le1$, so $f_n\\in\\mathcal F$. Also $0\\le f_n(x)-|x-\\tfrac12|\\le\\tfrac1n$, so $f_n\\to|x-\\tfrac12|$ uniformly. The limit is not differentiable at $\\tfrac12$, so it lies outside $\\mathcal F$.\n\nWhy it matters: relative compactness is the right notion when limits may escape the class by losing regularity. The closure of $\\mathcal F$ is contained in the set of $1$-Lipschitz functions bounded by $1$.\n\nWatch out: bounding derivatives gives compactness in the sup metric only after taking the closure. The limit of $C^1$ functions with $|f'|\\le1$ is Lipschitz, not necessarily $C^1$.",
+      "searchQuery": "relatively compact not compact C1 functions bounded derivative closure Lipschitz",
+      "refs": [
+        "Rudin, PMA 3e, ch. 7 (Equicontinuous Families of Functions)",
+        "Munkres, Topology 2e, §45, §47"
+      ]
+    },
+    {
+      "id": "real-sin-nx-no-convergent-subsequence",
+      "unit": "arzela-ascoli",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Give a uniformly bounded sequence of infinitely differentiable functions on $[0,\\pi]$ with no uniformly convergent subsequence, and explain which hypothesis of Arzelà–Ascoli fails.",
+      "body": "$f_n(x)=\\sin(nx)$: $|f_n|\\le1$, but the sequence is not equicontinuous and no subsequence converges uniformly.\n\nNot equicontinuous: $f_n(0)=0$ and $f_n\\!\\left(\\frac\\pi{2n}\\right)=1$, with $\\frac\\pi{2n}\\to0$, so no single $\\delta$ gives $|f_n(x)-f_n(y)|<\\tfrac12$ for all $n$.\n\nNo uniformly convergent subsequence: for integers $m\\ne n$, $\\int_0^\\pi\\sin mx\\,\\sin nx\\,dx=0$ and $\\int_0^\\pi\\sin^2nx\\,dx=\\frac\\pi2$. Hence $\\int_0^\\pi(f_m-f_n)^2dx=\\pi$. If a subsequence were uniformly Cauchy, then $\\int_0^\\pi(f_m-f_n)^2\\le\\pi\\|f_m-f_n\\|_\\infty^2\\to0$, contradicting $\\pi$.\n\nWhy it matters: smoothness and a uniform bound on the functions are not enough. Each $f_n$ climbs from $0$ to $1$ over an interval of length $\\frac\\pi{2n}\\to0$ (its slopes $n\\cos nx$ are unbounded), and a rise of fixed size over shrinking intervals is exactly what equicontinuity rules out. A common bound on the derivatives would prevent it.\n\nWatch out: this is a sequence in the closed unit ball of $C[0,\\pi]$. It shows again that the ball is not compact.",
+      "searchQuery": "sin(nx) bounded sequence no uniformly convergent subsequence not equicontinuous",
+      "refs": [
+        "Rudin, PMA 3e, ch. 7 (Equicontinuous Families of Functions)",
+        "Munkres, Topology 2e, §45, §47"
+      ]
+    },
+    {
+      "id": "real-problem-kernel-operator-compact",
+      "unit": "arzela-ascoli",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $k:[0,1]^2\\to\\mathbb{R}$ be continuous and $(Tf)(x)=\\int_0^1k(x,y)f(y)\\,dy$ for $f\\in C[0,1]$. Show that $\\{Tf:\\|f\\|_\\infty\\le1\\}$ is relatively compact in $C[0,1]$.",
+      "body": "The image of the unit ball is uniformly bounded and equicontinuous, so Arzelà–Ascoli applies.\n\n1. $k$ is continuous on the compact square, hence bounded, $|k|\\le B$, and uniformly continuous.\n2. Bounded: $|Tf(x)|\\le\\int_0^1|k(x,y)||f(y)|\\,dy\\le B$ whenever $\\|f\\|_\\infty\\le1$.\n3. Given $\\varepsilon>0$, uniform continuity of $k$ gives $\\delta>0$ with $|k(x,y)-k(x',y)|<\\varepsilon$ for all $y$ whenever $|x-x'|<\\delta$.\n4. Then for $\\|f\\|_\\infty\\le1$ and $|x-x'|<\\delta$: $|Tf(x)-Tf(x')|\\le\\int_0^1|k(x,y)-k(x',y)||f(y)|\\,dy\\le\\varepsilon$.\n5. Step 4 shows each $Tf$ is continuous (so $Tf\\in C[0,1]$) and the family is equicontinuous. By the characterization theorem it is relatively compact.\n\nWhy it matters: this is the prototype of a compact operator: it maps bounded sets to relatively compact sets. It is the starting point of the theory of integral equations.\n\nWatch out: the bound in step 4 is uniform in $f$ because the integral averages $f$ against a kernel whose variation is controlled uniformly in $y$. For an operator like $f\\mapsto f'$ nothing similar holds.",
+      "searchQuery": "integral operator continuous kernel compact Arzela-Ascoli relatively compact",
+      "refs": [
+        "Rudin, PMA 3e, ch. 7 (Equicontinuous Families of Functions)",
+        "Munkres, Topology 2e, §45, §47"
+      ]
+    },
+    {
+      "id": "real-problem-subsequence-principle",
+      "unit": "arzela-ascoli",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $(f_n)$ be a uniformly bounded, equicontinuous sequence in $C[0,1]$ such that $f_n(x)$ converges for every $x\\in[0,1]$ to some $f(x)$. Prove that $f_n\\to f$ uniformly.",
+      "body": "Argue by contradiction: a non-uniform sequence has a subsequence staying away from $f$, and Arzelà–Ascoli extracts a further subsequence that must converge uniformly to $f$.\n\n1. Suppose $f_n\\not\\to f$ uniformly. Then there are $\\varepsilon>0$ and a subsequence $(f_{n_k})$ with $\\|f_{n_k}-f\\|_\\infty\\ge\\varepsilon$ for all $k$.\n2. $(f_{n_k})$ is still uniformly bounded and equicontinuous, so by Arzelà–Ascoli it has a further subsequence $(f_{n_{k_j}})$ converging uniformly to some $g\\in C[0,1]$.\n3. Uniform convergence implies pointwise convergence, and $f_{n_{k_j}}(x)\\to f(x)$ since the whole sequence converges pointwise to $f$. So $g=f$.\n4. Then $\\|f_{n_{k_j}}-f\\|_\\infty\\to0$, contradicting $\\ge\\varepsilon$.\n\nTip: this \"subsequence principle\" is a standard way to upgrade results. If every subsequence has a further subsequence converging to the same limit, the whole sequence converges to it.\n\nWatch out: equicontinuity cannot be dropped. $f_n(x)=x^n$ converges pointwise on $[0,1]$ and is uniformly bounded, but not uniformly.",
+      "searchQuery": "pointwise convergence equicontinuous implies uniform convergence subsequence argument",
+      "refs": [
+        "Rudin, PMA 3e, ch. 7 (Equicontinuous Families of Functions)",
+        "Munkres, Topology 2e, §45, §47"
+      ]
+    },
+    {
+      "id": "real-problem-lipschitz-ball-compact",
+      "unit": "arzela-ascoli",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $\\mathcal F=\\{f:[0,1]\\to\\mathbb{R}:\\ f(0)=0,\\ |f(x)-f(y)|\\le|x-y|\\text{ for all }x,y\\}$. Show that $\\mathcal F$ is compact in $C[0,1]$ and deduce that $\\Phi(f)=\\int_0^1f(x)\\cos(2\\pi x)\\,dx$ attains a maximum on $\\mathcal F$.",
+      "body": "$\\mathcal F$ is closed, uniformly bounded and equicontinuous, hence compact; $\\Phi$ is continuous, so it attains its maximum on $\\mathcal F$.\n\n1. Bounded: $|f(x)|=|f(x)-f(0)|\\le x\\le1$.\n2. Equicontinuous: $|f(x)-f(y)|\\le|x-y|$ for every $f$, so $\\delta=\\varepsilon$ works. Each $f\\in\\mathcal F$ is continuous, so $\\mathcal F\\subseteq C[0,1]$.\n3. Closed: if $f_n\\in\\mathcal F$ and $f_n\\to f$ uniformly, then $f(0)=\\lim f_n(0)=0$ and $|f(x)-f(y)|=\\lim|f_n(x)-f_n(y)|\\le|x-y|$, so $f\\in\\mathcal F$.\n4. By the characterization theorem $\\mathcal F$ is relatively compact; being closed, it is compact.\n5. $|\\Phi(f)-\\Phi(g)|\\le\\int_0^1|f-g|\\,|\\cos2\\pi x|\\,dx\\le\\|f-g\\|_\\infty$, so $\\Phi$ is continuous on $C[0,1]$. A continuous real function on a compact set attains its maximum.\n\nWhy it matters: this is the direct method for existence of an optimizer: compactness in the sup metric, plus continuity of the functional. Finding the maximizer itself takes more work.\n\nWatch out: without the Lipschitz bound, the set $\\{f:\\|f\\|_\\infty\\le1\\}$ is not compact and a continuous functional can fail to attain its supremum.",
+      "searchQuery": "Lipschitz functions compact in C[0,1] Arzela-Ascoli maximum of continuous functional",
+      "refs": [
+        "Rudin, PMA 3e, ch. 7 (Equicontinuous Families of Functions)",
+        "Munkres, Topology 2e, §45, §47"
+      ]
+    },
+    {
+      "id": "real-bernstein-polynomial-definition",
+      "unit": "stone-weierstrass",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **Bernstein polynomial** $B_nf$ of a function $f:[0,1]\\to\\mathbb{R}$.",
+      "body": "$B_nf(x)=\\sum_{k=0}^nf\\!\\left(\\frac kn\\right)\\binom nk x^k(1-x)^{n-k}$, a polynomial of degree at most $n$ in $x$.\n\nKey idea: the weights $w_k(x)=\\binom nkx^k(1-x)^{n-k}$ are the binomial probabilities of $k$ successes in $n$ trials with success probability $x$. So $B_nf(x)=E\\bigl[f(S/n)\\bigr]$, where $S$ is the number of successes (binomial with $n$ trials and success probability $x$): the average of $f$ at points near $x$, since $S/n$ concentrates near $x$.\n\nFacts: $B_nf(0)=f(0)$ and $B_nf(1)=f(1)$; $B_n$ is linear and positive (if $f\\ge0$ then $B_nf\\ge0$); $B_n$ reproduces $1$ and $x$.\n\nExample: for $f(t)=t$, $B_nf(x)=E[S/n]=x$ for every $n$.\n\nWatch out: $B_nf$ is built from the values $f(k/n)$ but does not interpolate them. For example $B_2f(\\tfrac12)=\\tfrac14f(0)+\\tfrac12f(\\tfrac12)+\\tfrac14f(1)$, which differs from $f(\\tfrac12)$ unless $f(\\tfrac12)=\\tfrac12\\bigl(f(0)+f(1)\\bigr)$. Only the values at $0$ and $1$ are always matched (and linear functions are reproduced exactly).",
+      "searchQuery": "Bernstein polynomial definition binomial weights f(k/n)",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
+      ]
+    },
+    {
+      "id": "real-subalgebra-of-continuous-functions",
+      "unit": "stone-weierstrass",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **subalgebra** of $C(K)$, the real-valued continuous functions on a compact set $K$.",
+      "body": "A nonempty $\\mathcal A\\subseteq C(K)$ is a subalgebra if $f,g\\in\\mathcal A$ and $c\\in\\mathbb{R}$ imply $f+g$, $cf$ and $fg\\in\\mathcal A$.\n\nExamples: polynomials on $[a,b]$; all of $C(K)$; $\\{f:f(x_0)=0\\}$ for a fixed $x_0\\in K$.\n\nKey idea: the uniform closure $\\overline{\\mathcal A}$ (all uniform limits of sequences in $\\mathcal A$) is again a subalgebra, because sums, scalar multiples and products of uniformly convergent sequences of bounded functions converge uniformly to the sum, multiple and product of the limits. This is the first step of the Stone–Weierstrass proof.\n\nWatch out: closed under multiplication is the extra requirement beyond a vector space. The odd polynomials on $[-1,1]$ form a vector space but not a subalgebra, since $x\\cdot x=x^2$ is even.",
+      "searchQuery": "subalgebra of C(K) definition closed under multiplication uniform closure",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
+      ]
+    },
+    {
+      "id": "real-separates-points-definition",
+      "unit": "stone-weierstrass",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define what it means for a family $\\mathcal A$ of functions on $K$ to **separate points**.",
+      "body": "$\\mathcal A$ separates points of $K$ if for all $x\\ne y$ in $K$ there is $f\\in\\mathcal A$ with $f(x)\\ne f(y)$.\n\nExample: on $[a,b]$ the single function $f(x)=x$ separates points, so the polynomials do. On the unit circle $\\{(\\cos t,\\sin t)\\}$ the function $X=\\cos t$ alone does not (it takes the same value at $t$ and $-t$), but $X$ and $Y=\\sin t$ together do.\n\nWhy it matters: it is a necessary condition for density. If every function in $\\mathcal A$ takes equal values at two points $x\\ne y$, so does every uniform limit of members of $\\mathcal A$, and then $\\mathcal A$ cannot be dense in $C(K)$ (which has functions that separate $x$ and $y$).\n\nWatch out: separating points does not require a single function to be injective, and different pairs may be separated by different functions.",
+      "searchQuery": "separates points family of functions definition Stone-Weierstrass",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
+      ]
+    },
+    {
+      "id": "real-weierstrass-approximation-theorem",
+      "unit": "stone-weierstrass",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Weierstrass approximation theorem**.",
+      "body": "If $f$ is continuous on $[a,b]$, then for every $\\varepsilon>0$ there is a polynomial $p$ with $|f(x)-p(x)|<\\varepsilon$ for all $x\\in[a,b]$.\n\nEquivalently, polynomials are **uniformly dense** in $C[a,b]$: every continuous function on $[a,b]$ is a uniform limit of polynomials. On $[0,1]$ the Bernstein polynomials $B_nf$ do it explicitly.\n\nWhy it matters: a continuous function need not be differentiable anywhere, yet it can be uniformly approximated by polynomials, which are as smooth as possible. Taylor series cannot do this.\n\nWatch out: the interval must be compact. No polynomial $p$ is uniformly close to $e^x$ on $[0,\\infty)$, since $e^x-p(x)\\to\\infty$ (the exponential outgrows every polynomial). Also the approximating polynomials generally change completely with $\\varepsilon$; they are not the partial sums of a single power series.",
+      "searchQuery": "Weierstrass approximation theorem continuous function uniform limit of polynomials",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
+      ]
+    },
+    {
+      "id": "real-stone-weierstrass-theorem",
+      "unit": "stone-weierstrass",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Stone–Weierstrass theorem** for real-valued functions on a compact metric space $K$.",
+      "body": "If $\\mathcal A\\subseteq C(K)$ is a subalgebra that contains the constants and separates points of $K$, then $\\mathcal A$ is uniformly dense in $C(K)$.\n\nThat is, every $f\\in C(K)$ is a uniform limit of functions in $\\mathcal A$. The condition \"contains the constants\" can be weakened to \"vanishes at no point\": for every $x\\in K$ some $f\\in\\mathcal A$ has $f(x)\\ne0$.\n\nWhy it matters: it generalizes Weierstrass's theorem from polynomials on an interval to any algebra of functions rich enough to tell points apart. Polynomials in several variables, trigonometric polynomials and sums of products $\\sum p_i(x)q_i(y)$ all follow.\n\nWatch out: each hypothesis matters. Without separation of points, the even polynomials on $[-1,1]$ fail. Without constants (or non-vanishing), $\\{f:f(0)=0\\}$ fails. For complex-valued functions the algebra must also be closed under complex conjugation: polynomials in $z=e^{i\\theta}$ on the unit circle are not dense, since $\\int_0^{2\\pi}p(e^{i\\theta})e^{i\\theta}d\\theta=0$ for every polynomial $p$ but equals $2\\pi$ for $\\overline z=e^{-i\\theta}$.",
+      "searchQuery": "Stone-Weierstrass theorem subalgebra separates points contains constants dense",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
+      ],
+      "checkpoint": true
+    },
+    {
+      "id": "real-trigonometric-polynomials-dense",
+      "unit": "stone-weierstrass",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "A **trigonometric polynomial** is $T(x)=a_0+\\sum_{k=1}^N(a_k\\cos kx+b_k\\sin kx)$ with real coefficients. State the density theorem for continuous periodic functions and how it follows from Stone–Weierstrass.",
+      "body": "Every continuous $f:\\mathbb{R}\\to\\mathbb{R}$ with $f(x+2\\pi)=f(x)$ is a uniform limit on $\\mathbb{R}$ of trigonometric polynomials.\n\nProof: continuous $2\\pi$-periodic functions correspond to continuous functions on the compact unit circle $K=\\{(\\cos t,\\sin t)\\}$. Let $\\mathcal A$ be the polynomials in the coordinate functions $X=\\cos t$, $Y=\\sin t$.\n- $\\mathcal A$ is a subalgebra containing the constants.\n- It separates points: the point $(\\cos t,\\sin t)$ is exactly the pair $(X,Y)$ of values.\n- The product-to-sum formulas ($\\cos a\\cos b=\\tfrac12[\\cos(a-b)+\\cos(a+b)]$ and similar) show that every member of $\\mathcal A$ is a trigonometric polynomial, and the angle-addition formulas put every $\\cos kt$ and $\\sin kt$ in $\\mathcal A$. So $\\mathcal A$ is exactly the set of trigonometric polynomials.\n\nStone–Weierstrass finishes it.\n\nWhy it matters: every continuous periodic function is uniformly close to a finite sum of sines and cosines, the basic fact behind Fourier analysis.\n\nWatch out: the partial sums of the **Fourier series** of a continuous $f$ (the trigonometric polynomials with $a_0=\\frac1{2\\pi}\\int_0^{2\\pi}f$, $a_k=\\frac1\\pi\\int_0^{2\\pi}f(x)\\cos kx\\,dx$ and $b_k=\\frac1\\pi\\int_0^{2\\pi}f(x)\\sin kx\\,dx$) need not converge to $f$ (they can diverge at a point). The theorem says suitable trigonometric polynomials approximate, not that these particular partial sums do.",
+      "searchQuery": "trigonometric polynomials uniformly dense continuous periodic functions Stone-Weierstrass",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
+      ]
+    },
+    {
+      "id": "real-bernstein-weierstrass-proof-idea",
+      "unit": "stone-weierstrass",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch Bernstein's proof that $B_nf\\to f$ uniformly on $[0,1]$ for continuous $f$.",
+      "body": "The weights $w_k(x)=\\binom nkx^k(1-x)^{n-k}$ concentrate near $k/n\\approx x$, and $f$ is uniformly continuous and bounded.\n\n1. Identities (from the binomial distribution): $\\sum_kw_k(x)=1$, $\\sum_k\\frac knw_k(x)=x$ and $\\sum_k\\left(\\frac kn-x\\right)^2w_k(x)=\\frac{x(1-x)}n\\le\\frac1{4n}$.\n2. Let $|f|\\le M$. Given $\\varepsilon>0$, uniform continuity gives $\\delta>0$ with $|f(s)-f(t)|<\\varepsilon/2$ whenever $|s-t|<\\delta$.\n3. Since $\\sum w_k=1$, $|B_nf(x)-f(x)|\\le\\sum_k\\left|f\\!\\left(\\tfrac kn\\right)-f(x)\\right|w_k(x)$.\n4. Terms with $|k/n-x|<\\delta$ contribute less than $\\varepsilon/2$ in total.\n5. For $|k/n-x|\\ge\\delta$, bound $|f(k/n)-f(x)|\\le2M$ and $1\\le\\frac{(k/n-x)^2}{\\delta^2}$; these terms contribute at most $\\frac{2M}{\\delta^2}\\sum(\\frac kn-x)^2w_k\\le\\frac{M}{2n\\delta^2}$.\n6. Choose $n$ with $\\frac M{2n\\delta^2}<\\frac\\varepsilon2$: then $|B_nf(x)-f(x)|<\\varepsilon$ for all $x\\in[0,1]$ at once.\n\nWatch out: $\\delta$ and $n$ are chosen before $x$, and the variance bound is uniform in $x$. That is where uniform continuity and the factor $x(1-x)\\le\\frac14$ enter. For a general interval $[a,b]$ rescale to $[0,1]$.",
+      "searchQuery": "Bernstein proof Weierstrass approximation variance binomial uniform continuity",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
+      ]
+    },
+    {
+      "id": "real-stone-weierstrass-proof-idea",
+      "unit": "stone-weierstrass",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the proof of the Stone–Weierstrass theorem for a subalgebra $\\mathcal A\\subseteq C(K)$ that contains constants and separates points.",
+      "body": "Show the closure $\\mathcal B=\\overline{\\mathcal A}$ is closed under $\\max$ and $\\min$, can interpolate at two points, and then squeeze any $f$ between a $\\min$ and a $\\max$ of such functions.\n\n1. $\\mathcal B$ is a closed subalgebra containing the constants.\n2. $f\\in\\mathcal B\\Rightarrow|f|\\in\\mathcal B$: if $|f|\\le a$, the Weierstrass theorem gives polynomials $p_j\\to|t|$ uniformly on $[-a,a]$, and $p_j\\circ f\\in\\mathcal B$ converges uniformly to $|f|$. Hence $\\max(f,g)=\\tfrac12(f+g+|f-g|)$ and $\\min(f,g)$ lie in $\\mathcal B$.\n3. Two-point interpolation: for $x\\ne y$ and reals $\\alpha,\\beta$ take $h\\in\\mathcal A$ with $h(x)\\ne h(y)$ and set $g=\\alpha+(\\beta-\\alpha)\\dfrac{h-h(x)}{h(y)-h(x)}$; then $g(x)=\\alpha$, $g(y)=\\beta$.\n4. Fix $f\\in C(K)$, $\\varepsilon>0$, and $x\\in K$. For each $y$ take $g_y\\in\\mathcal B$ with $g_y(x)=f(x)$, $g_y(y)=f(y)$. The open sets $\\{t:g_y(t)<f(t)+\\varepsilon\\}$ contain $y$, so finitely many cover $K$ (compactness); their minimum $h_x\\in\\mathcal B$ satisfies $h_x<f+\\varepsilon$ everywhere and $h_x(x)=f(x)$.\n5. The open sets $\\{t:h_x(t)>f(t)-\\varepsilon\\}$ contain $x$, so finitely many cover $K$; their maximum $g\\in\\mathcal B$ satisfies $f-\\varepsilon<g<f+\\varepsilon$ on $K$.\n\nWatch out: the proof uses the Weierstrass theorem (for $|t|$) and compactness twice. Both are essential.",
+      "searchQuery": "Stone-Weierstrass proof lattice max min two point interpolation compactness",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
+      ]
+    },
+    {
+      "id": "real-example-polynomials-in-two-variables-dense",
+      "unit": "stone-weierstrass",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Use Stone–Weierstrass to show that finite sums $\\sum_{i}p_i(x)q_i(y)$ of products of polynomials are uniformly dense in $C([0,1]\\times[0,1])$.",
+      "body": "They form a subalgebra containing constants and separating points of the compact square, so Stone–Weierstrass applies.\n\n- Subalgebra: sums and scalar multiples are of the same form, and $\\left(\\sum_ip_i(x)q_i(y)\\right)\\left(\\sum_jr_j(x)s_j(y)\\right)=\\sum_{i,j}(p_ir_j)(x)\\,(q_is_j)(y)$ is again of that form.\n- Constants: take $p=q=1$.\n- Separates points: if $(x,y)\\ne(x',y')$ then $x\\ne x'$ (use $h(x,y)=x$) or $y\\ne y'$ (use $h(x,y)=y$).\n- The square is closed and bounded in $\\mathbb{R}^2$, hence compact.\n\nConsequence: every continuous function of two variables on the square is a uniform limit of polynomials in $x$ and $y$.\n\nWhy it matters: this is the standard way to reduce statements about continuous functions of several variables to separated-variable ones. It is used to approximate kernels $k(x,y)$ in integral operators by finite-rank ones.\n\nTip: the same argument works for any compact $K_1\\times K_2$ and any algebras dense in $C(K_1)$ and $C(K_2)$.",
+      "searchQuery": "polynomials in two variables dense continuous functions square Stone-Weierstrass example",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
+      ]
+    },
+    {
+      "id": "real-even-polynomials-not-dense-counterexample",
+      "unit": "stone-weierstrass",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Show that the even polynomials $\\{p(x^2)\\}$ on $[-1,1]$ form a subalgebra containing the constants that is not dense in $C[-1,1]$. Which Stone–Weierstrass hypothesis fails?",
+      "body": "Separation of points fails: every even polynomial takes the same value at $x$ and $-x$, so $f(x)=x$ is not a uniform limit of them.\n\nWhy: for any even $g$, $\\max\\bigl(|x-g(x)|,|{-x}-g(-x)|\\bigr)=\\max\\bigl(|x-g(x)|,|x+g(x)|\\bigr)\\ge|x|$. Taking $x=1$ gives $\\|f-g\\|_\\infty\\ge1$. So $f(x)=x$ stays at distance at least $1$ from every even function, in particular from every even polynomial.\n\nKey idea: the set is a subalgebra (products of even polynomials are even polynomials) containing the constants, so only the \"separates points\" hypothesis is violated.\n\nContrast: on $[0,1]$ the same family $\\{p(x^2)\\}$ does separate points ($x^2$ is injective there), so polynomials in $x^2$ are uniformly dense in $C[0,1]$.\n\nWatch out: the failure is not about degrees or smoothness. The algebra cannot tell $x$ from $-x$, so every uniform limit of its members is even too.",
+      "searchQuery": "even polynomials not dense C[-1,1] separate points fails counterexample",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
+      ]
+    },
+    {
+      "id": "real-problem-zero-moments",
+      "unit": "stone-weierstrass",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $f\\in C[0,1]$ satisfy $\\int_0^1f(x)\\,x^n\\,dx=0$ for all $n=0,1,2,\\dots$. Prove that $f\\equiv0$.",
+      "body": "Use the Weierstrass theorem to approximate $f$ by polynomials, then show $\\int_0^1f^2=0$.\n\n1. By linearity, $\\int_0^1f(x)p(x)\\,dx=0$ for every polynomial $p$.\n2. By the Weierstrass approximation theorem, choose polynomials $p_k$ with $\\|f-p_k\\|_\\infty\\to0$.\n3. Then $\\int_0^1f^2=\\int_0^1f\\,(f-p_k)\\,dx$ (since $\\int fp_k=0$) and $\\left|\\int_0^1f(f-p_k)\\right|\\le\\|f\\|_\\infty\\|f-p_k\\|_\\infty\\to0$. So $\\int_0^1f^2=0$.\n4. If $f(x_0)\\ne0$ for some $x_0$, continuity gives an interval around $x_0$ (inside $[0,1]$) where $f^2\\ge\\tfrac12f(x_0)^2$, so $\\int_0^1f^2>0$, a contradiction. Hence $f\\equiv0$.\n\nWhy it matters: this is a uniqueness theorem: a continuous function on $[0,1]$ is determined by its moments $\\int fx^n$. The same argument works with any family whose span is uniformly dense, for example $\\int_0^{2\\pi}f(x)\\cos kx\\,dx=\\int_0^{2\\pi}f(x)\\sin kx\\,dx=0$ for all $k$ forces a continuous $2\\pi$-periodic $f$ to vanish.\n\nWatch out: continuity of $f$ is used twice, once to approximate it uniformly and once in step 4. For a merely Riemann integrable $f$, step 2 fails: such an $f$ need not be a uniform limit of polynomials. One first takes a continuous $g$ with $\\int_0^1|f-g|<\\varepsilon$ (possible by Riemann's criterion), then a polynomial $p$ uniformly close to $g$. The estimate $\\left|\\int_0^1f(f-p)\\right|\\le\\|f\\|_\\infty\\int_0^1|f-p|$ then still gives $\\int_0^1f^2=0$, hence $f=0$ at every point where $f$ is continuous.",
+      "searchQuery": "zero moments continuous function vanishes Weierstrass approximation theorem",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
+      ]
+    },
+    {
+      "id": "real-problem-bernstein-of-x-squared",
+      "unit": "stone-weierstrass",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Compute the Bernstein polynomial $B_nf$ for $f(t)=t^2$, and find $\\sup_{x\\in[0,1]}|B_nf(x)-f(x)|$.",
+      "body": "$B_n(t^2)(x)=x^2+\\dfrac{x(1-x)}n$, so the supremum of the error is $\\dfrac1{4n}$.\n\nUse the probabilistic form $B_nf(x)=E\\bigl[f(S/n)\\bigr]$, where $S$ is binomial with $n$ trials and success probability $x$, so $E[S]=nx$ and $\\text{Var}(S)=nx(1-x)$.\n\n1. $E\\bigl[(S/n)^2\\bigr]=\\text{Var}(S/n)+\\bigl(E[S/n]\\bigr)^2=\\dfrac{x(1-x)}n+x^2$.\n2. So $B_nf(x)-f(x)=\\dfrac{x(1-x)}n\\ge0$.\n3. The function $x(1-x)$ on $[0,1]$ has maximum $\\tfrac14$ at $x=\\tfrac12$, so $\\sup|B_nf-f|=\\dfrac1{4n}$.\n\nCheck: for $n=1$, $B_1f(x)=f(0)(1-x)+f(1)x=x$, and $x-x^2\\le\\tfrac14$, matching $\\frac1{4\\cdot1}$.\n\nWhy it matters: the error $\\frac1{4n}$ decreases only like $1/n$, even for a polynomial $f$ of degree $2$. Bernstein polynomials converge reliably but slowly, which is why they are used for existence proofs and shape-preserving approximation (they preserve monotonicity and convexity) rather than for fast numerics.",
+      "searchQuery": "Bernstein polynomial of x squared compute error 1/(4n) binomial variance",
+      "refs": [
+        "Abbott, Understanding Analysis 2e, ch. 6",
+        "Rudin, PMA 3e, ch. 7 (The Stone–Weierstrass Theorem)"
       ]
     }
   ]

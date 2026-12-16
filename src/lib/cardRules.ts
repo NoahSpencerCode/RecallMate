@@ -67,10 +67,10 @@ export function typedAnswerProblems(
   const hasAnswer = card.answer !== undefined && card.answer !== null;
   if (hasAnswer) {
     problems.push(...plainAnswerProblems(`${at} answer`, card.answer));
-    const seen = new Set([normalizeAnswer(String(card.answer))]);
+    const seen = new Set([normalizeAnswer(String(card.answer), { decimalComma: false })]);
     for (const alt of card.acceptedAnswers ?? []) {
       problems.push(...plainAnswerProblems(`${at} acceptedAnswers`, alt));
-      const normalized = normalizeAnswer(String(alt));
+      const normalized = normalizeAnswer(String(alt), { decimalComma: false });
       if (seen.has(normalized)) problems.push(`${at}: accepted answer "${String(alt)}" is the same as another after normalizing`);
       seen.add(normalized);
     }

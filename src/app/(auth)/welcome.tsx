@@ -22,7 +22,7 @@ import { gradients, radii, spacing, useIsWide, useScreenBackground, useTheme } f
 
 const PERKS: { icon: IconName; text: string }[] = [
   { icon: 'calendar-sync-outline', text: 'Reviews spaced on a Fibonacci schedule: 1, 1, 2, 3, 5, 8 days…' },
-  { icon: 'school-outline', text: 'Course packs, plus Professions that take a whole field from zero to PhD' },
+  { icon: 'school-outline', text: 'Course packs, plus Professions that take a whole field from zero to expert level' },
   { icon: 'fire', text: 'Streaks and progress that make the habit stick' },
 ];
 

@@ -6,7 +6,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(47);
+select plan(52);
 
 insert into auth.users (id, email, aud, role, instance_id)
 values
@@ -38,7 +38,25 @@ values
   ('test-prof/d1', 'test-prof', 'test-prof/deep', 1000000, 'theorem', 8, false, 'Deep 1?', 'Deep one', false),
   ('test-prof/d2', 'test-prof', 'test-prof/deep', 1000001, 'theorem', 9, true, 'Deep 2?', 'Deep two', false);
 
+-- A craft finishes at "Pro", not "PhD", and can teach techniques.
+insert into public.professions (id, name, tagline, description, icon, accent, gradient, planned_cards, position, goal, goal_note)
+values ('test-craft', 'Test Craft', 'For tests', 'A fixture.', 'guitar-acoustic', '#E8590C', array['#F59F00', '#E8590C'], 1, 98,
+        'Pro', 'Playing also takes practice.');
+insert into public.profession_tiers (profession_id, tier, slug, name, milestone, summary, planned_cards)
+values ('test-craft', 0, 'start', 'Start', 'Pro', 'You can play.', 1);
+insert into public.profession_modules (id, profession_id, tier, position, title, summary, planned_cards)
+values ('test-craft/hands', 'test-craft', 0, 0, 'Hands', 'Use your hands.', 1);
+insert into public.profession_cards (id, profession_id, module_id, position, kind, difficulty, checkpoint, title, body, retired)
+values ('test-craft/t1', 'test-craft', 'test-craft/hands', 0, 'technique', 1, false, 'How do you hammer on?', 'Fast and firm.', false);
+
 -- ---------------------------------------------------------------- safety
+select is((select goal from public.professions where id = 'test-prof'), 'PhD',
+  'a profession finishes at PhD unless it says otherwise');
+select is((select kind from public.profession_cards where id = 'test-craft/t1'), 'technique', 'cards can teach a technique');
+select throws_ok(
+  $$ insert into public.profession_cards (id, profession_id, module_id, position, kind, difficulty, title, body)
+     values ('test-craft/bad', 'test-craft', 'test-craft/hands', 1, 'vibe', 1, 'Bad?', 'Bad') $$,
+  '23514', null, 'unknown card kinds are refused');
 select is(
   (select count(*)::int from pg_tables where schemaname = 'public' and not rowsecurity), 0,
   'every public table has row level security on');
@@ -129,6 +147,11 @@ grant select on overview to authenticated;
 select is((select (p ->> 'opened')::int from overview), 6, 'the overview counts opened cards');
 select is((select (p ->> 'released_cards')::int from overview), 6, 'and released cards, without retired ones');
 select is((select (p ->> 'opened_today')::int from overview), 6, 'and cards opened today');
+select is(
+  (select (value ->> 'goal') || ' / ' || (value ->> 'goal_note')
+     from jsonb_array_elements(public.get_profession_overview(current_date)) where value ->> 'id' = 'test-craft'),
+  'Pro / Playing also takes practice.', 'the overview carries each profession''s goal and its note');
+select is((select p ->> 'goal' from overview), 'PhD', 'including the default');
 
 select is(
   (select (t -> 'modules' -> 0 ->> 'opened')::int

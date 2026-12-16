@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "memories": {
                   Row: {
-                    "accepted_answers": (string)[],"answer": string | null,"answer_display": string | null,"body": string,"created_at": string,"due_on": string,"id": string,"lapse_count": number,"last_reviewed_on": string | null,"pack_card_id": string | null,"pack_id": string | null,"review_count": number,"search_query": string | null,"stage": number,"title": string,"updated_at": string,"user_id": string
+                    "accepted_answers": (string)[],"answer": string | null,"answer_display": string | null,"archived_on": string | null,"body": string,"created_at": string,"due_on": string,"id": string,"lapse_count": number,"last_reviewed_on": string | null,"pack_card_id": string | null,"pack_id": string | null,"review_count": number,"search_query": string | null,"stage": number,"title": string,"updated_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepted_answers"?: (string)[],"answer"?: string | null,"answer_display"?: string | null,"body"?: string,"created_at"?: string,"due_on": string,"id"?: string,"lapse_count"?: number,"last_reviewed_on"?: string | null,"pack_card_id"?: string | null,"pack_id"?: string | null,"review_count"?: number,"search_query"?: string | null,"stage"?: number,"title": string,"updated_at"?: string,"user_id"?: string
+                    "accepted_answers"?: (string)[],"answer"?: string | null,"answer_display"?: string | null,"archived_on"?: string | null,"body"?: string,"created_at"?: string,"due_on": string,"id"?: string,"lapse_count"?: number,"last_reviewed_on"?: string | null,"pack_card_id"?: string | null,"pack_id"?: string | null,"review_count"?: number,"search_query"?: string | null,"stage"?: number,"title": string,"updated_at"?: string,"user_id"?: string
                   }
                   Update: {
-                    "accepted_answers"?: (string)[],"answer"?: string | null,"answer_display"?: string | null,"body"?: string,"created_at"?: string,"due_on"?: string,"id"?: string,"lapse_count"?: number,"last_reviewed_on"?: string | null,"pack_card_id"?: string | null,"pack_id"?: string | null,"review_count"?: number,"search_query"?: string | null,"stage"?: number,"title"?: string,"updated_at"?: string,"user_id"?: string
+                    "accepted_answers"?: (string)[],"answer"?: string | null,"answer_display"?: string | null,"archived_on"?: string | null,"body"?: string,"created_at"?: string,"due_on"?: string,"id"?: string,"lapse_count"?: number,"last_reviewed_on"?: string | null,"pack_card_id"?: string | null,"pack_id"?: string | null,"review_count"?: number,"search_query"?: string | null,"stage"?: number,"title"?: string,"updated_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -159,14 +159,14 @@ isOneToOne: false
                   ]
                 },"profession_enrollments": {
                   Row: {
-                    "profession_id": string,"start_position": number,"started_at": string,"user_id": string
+                    "archived_on": string | null,"profession_id": string,"start_position": number,"started_at": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "profession_id": string,"start_position"?: number,"started_at"?: string,"user_id": string
+                    "archived_on"?: string | null,"profession_id": string,"start_position"?: number,"started_at"?: string,"user_id": string
                   }
                   Update: {
-                    "profession_id"?: string,"start_position"?: number,"started_at"?: string,"user_id"?: string
+                    "archived_on"?: string | null,"profession_id"?: string,"start_position"?: number,"started_at"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -225,14 +225,14 @@ isOneToOne: false
                   ]
                 },"professions": {
                   Row: {
-                    "accent": string,"description": string,"gradient": (string)[],"icon": string,"id": string,"name": string,"planned_cards": number,"position": number,"tagline": string
+                    "accent": string,"description": string,"goal": string,"goal_note": string | null,"gradient": (string)[],"icon": string,"id": string,"name": string,"planned_cards": number,"position": number,"tagline": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "accent": string,"description": string,"gradient": (string)[],"icon": string,"id": string,"name": string,"planned_cards": number,"position"?: number,"tagline": string
+                    "accent": string,"description": string,"goal"?: string,"goal_note"?: string | null,"gradient": (string)[],"icon": string,"id": string,"name": string,"planned_cards": number,"position"?: number,"tagline": string
                   }
                   Update: {
-                    "accent"?: string,"description"?: string,"gradient"?: (string)[],"icon"?: string,"id"?: string,"name"?: string,"planned_cards"?: number,"position"?: number,"tagline"?: string
+                    "accent"?: string,"description"?: string,"goal"?: string,"goal_note"?: string | null,"gradient"?: (string)[],"icon"?: string,"id"?: string,"name"?: string,"planned_cards"?: number,"position"?: number,"tagline"?: string
                   }
                   Relationships: [
                     
@@ -268,7 +268,7 @@ isOneToOne: false
           Views: {
             "my_pack_progress": {
                   Row: {
-                    "card_count": number | null,"mastered_count": number | null,"pack_id": string | null,"started_count": number | null
+                    "archived_count": number | null,"card_count": number | null,"mastered_count": number | null,"pack_id": string | null,"started_count": number | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -285,6 +285,12 @@ isOneToOne: false
           Functions: {
             "add_pack":
 { Args: { "p_pack_id": string,"p_per_day"?: number,"p_today": string }; Returns: number
+                           },
+"archive_pack":
+{ Args: { "p_pack_id": string,"p_today": string }; Returns: number
+                           },
+"archive_profession":
+{ Args: { "p_profession_id": string,"p_today": string }; Returns: undefined
                            },
 "assert_local_today":
 { Args: { "p_today": string }; Returns: undefined
@@ -326,11 +332,18 @@ isOneToOne: false
 "reset_profession":
 { Args: { "p_profession_id": string }; Returns: undefined
                            },
+"restore_pack":
+{ Args: { "p_pack_id": string,"p_today": string }; Returns: number
+                           },
+"restore_profession":
+{ Args: { "p_profession_id": string,"p_today": string }; Returns: undefined
+                           },
 "review_memory":
 { Args: { "p_attempts"?: number,"p_memory_id": string,"p_passed": boolean,"p_today": string }; Returns: {
               "accepted_answers": (string)[],
 "answer": string | null,
 "answer_display": string | null,
+"archived_on": string | null,
 "body": string,
 "created_at": string,
 "due_on": string,
@@ -373,7 +386,8 @@ isOneToOne: false
       } },
 "start_profession":
 { Args: { "p_profession_id": string,"p_start_tier"?: number }; Returns: {
-              "profession_id": string,
+              "archived_on": string | null,
+"profession_id": string,
 "start_position": number,
 "started_at": string,
 "user_id": string

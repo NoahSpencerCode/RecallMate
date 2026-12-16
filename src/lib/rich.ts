@@ -5,6 +5,8 @@
  *   $$…$$       display math, on its own line
  *   `…`         inline code
  *   ```lang     a code block, closed by ```
+ *               (```chord draws guitar chord boxes, see src/lib/chords.ts;
+ *               ```tab is guitar tablature, shown as monospace text)
  *   **…**       a highlighted key term
  *   \$          a literal dollar sign
  *
@@ -14,6 +16,8 @@
  * A "$" only opens math when a non-space follows it, and only closes it when
  * a non-space precedes it and no digit follows, so "$5 or $10" stays text.
  */
+import { chordText } from './chords';
+
 export type RichSegment =
   | { kind: 'text'; text: string; strong?: boolean }
   | { kind: 'math'; tex: string; display: boolean }
@@ -139,7 +143,15 @@ export function hasMarkup(input: string): boolean {
 /** Readable plain text: for screen readers, search, and where math can't be typeset. */
 export function plainText(input: string): string {
   return parseRich(input)
-    .map((segment) => (segment.kind === 'text' ? segment.text : segment.kind === 'code' ? segment.code : texToPlain(segment.tex)))
+    .map((segment) =>
+      segment.kind === 'text'
+        ? segment.text
+        : segment.kind === 'code'
+          ? segment.lang === 'chord'
+            ? chordText(segment.code)
+            : segment.code
+          : texToPlain(segment.tex),
+    )
     .join('');
 }
 

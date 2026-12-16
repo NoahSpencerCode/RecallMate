@@ -17,8 +17,15 @@ import { Skeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { useToast } from '@/components/Toast';
 import { CurriculumMap } from '@/features/professions/CurriculumMap';
-import { useProfession, useProfessionDetail, useResetProfession, useStartProfession } from '@/features/professions/hooks';
-import { professionLook } from '@/features/professions/looks';
+import {
+  useArchiveProfession,
+  useProfession,
+  useProfessionDetail,
+  useResetProfession,
+  useRestoreProfession,
+  useStartProfession,
+} from '@/features/professions/hooks';
+import { goalNote, professionGoal, professionLook } from '@/features/professions/looks';
 import {
   barSegments,
   barTotals,
@@ -45,10 +52,15 @@ export default function ProfessionPage() {
   const detail = useProfessionDetail(id, today);
   const start = useStartProfession();
   const reset = useResetProfession();
+  const archive = useArchiveProfession();
+  const restore = useRestoreProfession();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmArchive, setConfirmArchive] = useState(false);
 
   const profession = overview.profession;
   const look = professionLook(profession);
+  const goal = professionGoal(profession);
+  const note = goalNote(profession);
   const tiers = detail.data?.tiers ?? [];
   const segments = barSegments(tiersFromDetail(tiers));
   const totals = barTotals(segments);
@@ -56,6 +68,7 @@ export default function ProfessionPage() {
   const current = currentTier(segments, profession?.next?.tier);
   const placedOut = tiers.reduce((n, t) => n + t.placed_out, 0);
   const enrolled = Boolean(profession?.enrolled);
+  const archived = Boolean(profession?.archived_on);
   const due = profession?.due_today ?? 0;
   const remaining = profession ? Math.max(0, profession.planned_cards - profession.opened - placedOut) : 0;
   const pace =
@@ -85,6 +98,29 @@ export default function ProfessionPage() {
         onError: (error) => toast({ tone: 'error', message: friendlyError(error) }),
       },
     );
+  }
+
+  function archiveProfession() {
+    archive.mutate(id, {
+      onSuccess: () => {
+        setConfirmArchive(false);
+        toast({ tone: 'info', icon: 'archive-outline', message: `${profession?.name ?? 'This profession'} is archived. Restore it any time.` });
+      },
+      onError: (error) => {
+        setConfirmArchive(false);
+        toast({ tone: 'error', message: friendlyError(error) });
+      },
+    });
+  }
+
+  function restoreProfession() {
+    restore.mutate(id, {
+      onSuccess: () => {
+        haptics.success();
+        toast({ tone: 'success', icon: 'archive-arrow-up-outline', message: 'Restored. You pick up where you left off.' });
+      },
+      onError: (error) => toast({ tone: 'error', message: friendlyError(error) }),
+    });
   }
 
   function resetProgress() {
@@ -128,6 +164,19 @@ export default function ProfessionPage() {
           fullWidth
           onPress={() => router.push({ pathname: '/profession/[id]/placement', params: { id } })}
         />
+      </View>
+    );
+  } else if (archived) {
+    action = (
+      <View style={styles.actions}>
+        <View style={[styles.doneNote, { backgroundColor: colors.surfaceSunken, borderColor: colors.border }]}>
+          <Icon name="archive-outline" size={22} color={colors.textMuted} />
+          <Text variant="small" style={styles.flex}>
+            Archived. Its cards are out of your reviews and no new ones open. Your progress is kept, and restoring
+            picks up where you left off.
+          </Text>
+        </View>
+        <Button title="Restore" icon="archive-arrow-up-outline" fullWidth loading={restore.isPending} onPress={restoreProfession} />
       </View>
     );
   } else if (due > 0) {
@@ -187,7 +236,7 @@ export default function ProfessionPage() {
                   <Icon name={look.icon} size={34} color="#FFFFFF" />
                 </View>
                 <Text variant="label" color="rgba(255,255,255,0.9)">
-                  Profession · zero to PhD
+                  {`Profession · zero to ${goal}`}
                 </Text>
                 <Text variant="hero" color="#FFFFFF">
                   {profession.name}
@@ -208,7 +257,7 @@ export default function ProfessionPage() {
         <View style={[styles.body, { paddingHorizontal: isWide ? spacing.xxxl : spacing.xl }]}>
           <Card accent={look.color}>
             <View style={styles.progressHead}>
-              <Text variant="subheading">{enrolled ? `${percent} of the way to PhD` : 'Your road to PhD'}</Text>
+              <Text variant="subheading">{enrolled ? `${percent} of the way to ${goal}` : `Your road to ${goal}`}</Text>
               {enrolled && current ? (
                 <Text variant="small" tone="muted">
                   {profession?.next ? `Card ${profession.next.rank.toLocaleString()} of ${profession.planned_cards.toLocaleString()} · ` : ''}
@@ -225,7 +274,7 @@ export default function ProfessionPage() {
                 segments={segments}
                 color={look.color}
                 labels
-                accessibilityLabel={`${percent} of the way to PhD${current ? `, ${current.name}` : ''}`}
+                accessibilityLabel={`${percent} of the way to ${goal}${current ? `, ${current.name}` : ''}`}
                 style={styles.bar}
               />
             ) : (
@@ -249,10 +298,10 @@ export default function ProfessionPage() {
 
           <Animated.View entering={FadeIn.duration(250)} style={styles.actionArea}>
             {action}
-            {enrolled && profession?.next ? (
+            {enrolled && !archived && profession?.next ? (
               <InfoLine icon="arrow-right-circle-outline" text={`Up next: ${profession.next.module_title}`} />
             ) : null}
-            {enrolled && profession && profession.opened_today > 0 ? (
+            {enrolled && !archived && profession && profession.opened_today > 0 ? (
               <InfoLine
                 icon="calendar-arrow-right"
                 text={`You’ve opened ${profession.opened_today} today, so expect about ${profession.due_tomorrow} ${
@@ -260,12 +309,12 @@ export default function ProfessionPage() {
                 } tomorrow.`}
               />
             ) : null}
-            {enrolled ? (
+            {enrolled && !archived ? (
               <InfoLine
                 icon="speedometer"
                 text={
                   pace?.days
-                    ? `At your pace (${pace.perDay >= 10 ? Math.round(pace.perDay) : pace.perDay.toFixed(1)} a day) you’d reach PhD in ${describeDuration(pace.days)}.`
+                    ? `At your pace (${pace.perDay >= 10 ? Math.round(pace.perDay) : pace.perDay.toFixed(1)} a day) you’d reach ${goal} in ${describeDuration(pace.days)}.`
                     : 'Open a few cards a day and a pace estimate shows up here.'
                 }
               />
@@ -288,15 +337,15 @@ export default function ProfessionPage() {
               <Text variant="heading">About</Text>
               <Card>
                 <Text variant="body">{profession.description}</Text>
-                <View style={[styles.note, { backgroundColor: colors.surfaceSunken }]}>
-                  <Icon name="school-outline" size={20} color={look.color} />
-                  <Text variant="small" tone="muted" style={styles.flex}>
-                    <Text variant="smallStrong">What “PhD level” means here. </Text>
-                    By the last card you’ll know what a PhD candidate who has passed the field’s qualifying exams
-                    knows, and you’ll be able to read current research. A PhD also requires original research, which
-                    no set of cards can give you.
-                  </Text>
-                </View>
+                {note ? (
+                  <View style={[styles.note, { backgroundColor: colors.surfaceSunken }]}>
+                    <Icon name="school-outline" size={20} color={look.color} />
+                    <Text variant="small" tone="muted" style={styles.flex}>
+                      <Text variant="smallStrong">{`${note.title} `}</Text>
+                      {note.text}
+                    </Text>
+                  </View>
+                ) : null}
               </Card>
               {enrolled ? (
                 <View style={styles.settings}>
@@ -307,6 +356,15 @@ export default function ProfessionPage() {
                     icon="debug-step-over"
                     onPress={() => router.push({ pathname: '/profession/[id]/placement', params: { id } })}
                   />
+                  {archived ? null : (
+                    <Button
+                      title="Archive this profession"
+                      variant="ghost"
+                      size="sm"
+                      icon="archive-outline"
+                      onPress={() => setConfirmArchive(true)}
+                    />
+                  )}
                   <Button
                     title="Reset this profession"
                     variant="dangerGhost"
@@ -321,6 +379,17 @@ export default function ProfessionPage() {
         </View>
       </ScrollView>
 
+      <ConfirmDialog
+        visible={confirmArchive}
+        title={`Archive ${profession?.name ?? 'this profession'}?`}
+        message="Its cards leave your reviews and no new ones open. Your progress is kept, and restoring picks up where you left off."
+        confirmLabel="Archive"
+        tone="primary"
+        icon="archive-outline"
+        loading={archive.isPending}
+        onConfirm={archiveProfession}
+        onCancel={() => setConfirmArchive(false)}
+      />
       <ConfirmDialog
         visible={confirmReset}
         title={`Reset ${profession?.name ?? 'this profession'}?`}

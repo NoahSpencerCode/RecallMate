@@ -1,0 +1,504 @@
+{
+  "profession": "embedded-ai",
+  "module": "numerical-computing",
+  "tier": 3,
+  "cards": [
+    {
+      "id": "numerical-relative-rounding-error-definition",
+      "unit": "rounding-error-and-conditioning",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **relative rounding error** model for floating-point arithmetic, and what bound does round-to-nearest give for FP32 and FP16?",
+      "body": "$\\mathrm{fl}(x \\circ y) = (x \\circ y)(1 + \\delta)$ with $|\\delta| \\le u = \\varepsilon/2$: $u = 2^{-24} \\approx 6.0\\times10^{-8}$ for FP32 and $u = 2^{-11} \\approx 4.9\\times10^{-4}$ for FP16.\n\nEach basic operation ($+, -, \\times, \\div$) returns the exactly rounded result of the true one, so its error is a small fraction of the result itself, not a fixed amount. Here $\\varepsilon$ is machine epsilon, the gap between 1 and the next float.\n\nCondition: This holds for results in the normal range, with round to nearest and no overflow. Subnormal results lose relative accuracy, and an overflow gives infinity.\n\nWatch out: Relative means the absolute error grows with the value. In FP16, a result near 2,000 can be off by 0.5, though its relative error obeys the same bound as a result near 1.",
+      "searchQuery": "relative rounding error bound unit roundoff fp32 fp16 2^-24 floating point model",
+      "refs": [
+        "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)",
+        "Goodfellow, Bengio & Courville, Deep Learning (2016), ch. 4, 4.1"
+      ],
+      "tags": [
+        "numerical-computing",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "numerical-epsilon-table-numbers",
+      "unit": "rounding-error-and-conditioning",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "What is machine epsilon $\\varepsilon$ for FP32, FP16 and BF16, and roughly how many decimal digits does each carry?",
+      "body": "FP32: $2^{-23} \\approx 1.19\\times10^{-7}$ (about 7 digits). FP16: $2^{-10} \\approx 9.8\\times10^{-4}$ (about 3 digits). BF16: $2^{-7} \\approx 7.8\\times10^{-3}$ (about 2 digits).\n\nEpsilon is $2^{-f}$ for $f$ fraction bits: 23 for FP32, 10 for FP16 and 7 for BF16. The digit counts are $\\log_{10}(1/\\varepsilon)$: 6.9, 3.0 and 2.1.\n\nWhy it matters: BF16 trades precision for FP32's exponent range, so it survives large values but only separates numbers that differ by about 1 part in 128.\n\nCondition: With round to nearest, the largest relative rounding error is half of each $\\varepsilon$.",
+      "searchQuery": "machine epsilon fp32 fp16 bf16 values decimal digits 1.19e-7 9.8e-4",
+      "refs": [
+        "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "numerical-integer-limit-numbers",
+      "unit": "rounding-error-and-conditioning",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "Up to what whole number can FP32, FP16 and BF16 count by exactly 1?",
+      "body": "FP32 up to $2^{24} = 16{,}777{,}216$, FP16 up to $2^{11} = 2{,}048$ and BF16 up to $2^{8} = 256$.\n\nThe significand has 24, 11 and 8 bits (with the hidden bit), so every integer up to $2^{24}$, $2^{11}$ and $2^{8}$ is exact. Above that the spacing is 2: the next float after 16,777,216 in FP32 is 16,777,218, and 16,777,217 is not representable.\n\nExample: A pixel counter stored as FP16 stops incrementing at 2,048, since $2048 + 1$ rounds back to 2,048 (ties go to the even neighbor).\n\nTip: Store counts, indices and timestamps in integers.",
+      "searchQuery": "largest exact integer float32 2^24 16777216 fp16 2048 bf16 256",
+      "refs": [
+        "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "numerical-accumulation-error-concept",
+      "unit": "rounding-error-and-conditioning",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why does adding many small values to a large running sum lose them, and what are the usual fixes?",
+      "body": "Once each small term is below half the spacing (ulp) of the running sum, every addition rounds back to the same sum (**accumulation error**); fix it with a wider accumulator, pairwise summation or Kahan summation.\n\nIn FP16, adding 0.1 over and over stalls at exactly 256: there the spacing is 0.25, so each 0.1, less than half of it, rounds away. Before the stall, every addition still rounds a little, and the error grows with the sum.\n\nFixes: accumulate in a wider type (FP32 or int32 for FP16 and int8 data), sum in pairs or blocks (pairwise summation, which NumPy's `sum` uses), or track the lost low part (Kahan summation).\n\nExample: Summing $10^5$ copies of FP32 $0.1$ one at a time gives about 9998.6 instead of 10,000.",
+      "searchQuery": "floating point accumulation error large running sum small values absorbed fixes",
+      "refs": [
+        "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)",
+        "Goodfellow, Bengio & Courville, Deep Learning (2016), ch. 4, 4.1"
+      ],
+      "tags": [
+        "numerical-computing",
+        "rounding"
+      ]
+    },
+    {
+      "id": "numerical-condition-number-definition",
+      "unit": "rounding-error-and-conditioning",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is the **condition number** $\\kappa(A)$ of an invertible matrix $A$, and what does it say about solving $A\\mathbf{x} = \\mathbf{b}$?",
+      "body": "$\\kappa(A) = \\sigma_{\\max}/\\sigma_{\\min}$, the ratio of the largest to the smallest singular value; the relative error in $\\mathbf{x}$ can be up to $\\kappa(A)$ times the relative error in $\\mathbf{b}$ or $A$.\n\nA matrix that squeezes some direction nearly flat ($\\sigma_{\\min}$ small) makes the inverse enormous in that direction, so tiny input errors, including rounding, get magnified. A singular matrix has $\\kappa = \\infty$, and an orthogonal matrix has $\\kappa = 1$.\n\nRule of thumb: You lose about $\\log_{10}\\kappa$ decimal digits in the worst case.\n\nWatch out: $\\kappa$ belongs to the problem, not the algorithm. Even an exact algorithm solves the problem as stored, so the rounding already in $A$ and $\\mathbf{b}$ is magnified up to $\\kappa$ times.",
+      "searchQuery": "condition number sigma max over sigma min linear system error amplification",
+      "refs": [
+        "Goodfellow, Bengio & Courville, Deep Learning (2016), ch. 4, 4.2"
+      ],
+      "tags": [
+        "numerical-computing",
+        "linear-algebra"
+      ]
+    },
+    {
+      "id": "numerical-subtraction-exact-misconception",
+      "unit": "rounding-error-and-conditioning",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it false that subtracting two nearly equal floats is harmless because the subtraction itself is exact?",
+      "body": "The subtraction is exact (Sterbenz lemma: if $y/2 \\le x \\le 2y$, then $x - y$ is exactly representable), but the inputs already carry rounding errors, and the cancellation exposes them.\n\nLeading digits cancel and what remains is mostly the earlier rounding error, so the relative error of the difference can be large or total. This is catastrophic cancellation.\n\nExample: In FP32, $10000.1$ and $10000.2$ are each stored with an error of up to about $0.0005$, or about 5 parts in $10^8$. Their difference should be 0.1, but FP32 gives $0.1005859$, off by 0.6%, and the error can reach about 1%.\n\nTip: Rewrite the formula to avoid the subtraction, or subtract before the rounding that does the damage: take the mean out of the data before squaring, as a two-pass variance does.",
+      "searchQuery": "catastrophic cancellation subtraction exact Sterbenz lemma inputs rounding error",
+      "refs": [
+        "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "rounding"
+      ]
+    },
+    {
+      "id": "numerical-problem-condition-digits",
+      "unit": "rounding-error-and-conditioning",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A square matrix has singular values $8$, $2$ and $0.001$. Estimate the condition number and how many correct digits to expect from solving a system with it in FP32 ($\\approx 7$ digits) and FP16 ($\\approx 3$ digits).",
+      "body": "$\\kappa = 8/0.001 = 8000$, so about $\\log_{10} 8000 \\approx 3.9$ digits are lost: roughly 3 digits survive in FP32 and none in FP16.\n\nFP32: $7 - 3.9 \\approx 3$ digits. FP16: $3 - 3.9 < 0$, meaning the answer may be wrong in every digit.\n\nWhy it matters: A model with an ill-conditioned weight or covariance matrix may work in float32 and break at half precision, because the format has less room to spare.\n\nWatch out: This is the worst case, a guide and not a guarantee. A given right-hand side may lose fewer digits.",
+      "searchQuery": "condition number 8000 digits lost fp32 fp16 singular values solve system",
+      "refs": [
+        "Goodfellow, Bengio & Courville, Deep Learning (2016), ch. 4, 4.2"
+      ],
+      "tags": [
+        "numerical-computing",
+        "linear-algebra"
+      ]
+    },
+    {
+      "id": "numerical-code-variance-cancellation",
+      "unit": "rounding-error-and-conditioning",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A running-statistics routine uses $\\mathrm{Var}(x) = E[x^2] - E[x]^2$. What does this print in FP32? The true variance is about $0.0067$. (Python 3, NumPy.)\n\n```python\nimport numpy as np\nx = np.array([10000.1, 10000.2, 10000.3], dtype=np.float32)\nnaive = (x * x).mean() - x.mean() ** 2\ntwopass = ((x - x.mean()) ** 2).mean()\nprint(float(naive), round(float(twopass), 4))\n```",
+      "body": "`-8.0 0.0067`\n\n$E[x^2]$ is about $10^8$, where FP32 numbers are 8 apart, so both $E[x^2]$ and $E[x]^2$ are only known to within a few units and their difference is pure rounding noise: here it is even negative, which no variance can be.\n\nThe two-pass version subtracts the mean first. The deviations are about 0.1, which FP32 stores with plenty of relative accuracy, so the result is right.\n\nWatch out: The naive formula is exact in real arithmetic and fine when the mean is small relative to the spread. It fails when the mean is large. Welford's online update avoids the problem in one pass.",
+      "searchQuery": "variance cancellation float32 E[x^2] minus mean squared negative variance two pass",
+      "refs": [
+        "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "rounding"
+      ]
+    },
+    {
+      "id": "numerical-overflow-underflow-concept",
+      "unit": "stable-softmax-and-logsumexp",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "At what input does $e^x$ **overflow** in FP32 and in FP16, and where does it **underflow** to zero in FP32?",
+      "body": "FP32 overflows above $x \\approx 88.7$ and FP16 above $x \\approx 11.1$; FP32 underflows to 0 below about $x \\approx -104$.\n\nOverflow: $e^x$ exceeds the largest finite value ($3.4\\times10^{38}$ in FP32, 65,504 in FP16), so the result is infinity: $\\ln(3.4\\times10^{38}) = 88.72$ and $\\ln 65504 = 11.09$. **Underflow:** the result is below half the smallest subnormal, so it rounds to 0: FP32's smallest subnormal is $2^{-149}$, and half of it is $e^{-103.97}$.\n\nWhy it matters: A logit above 88 is possible in a real network, and a naive exponential then gives infinity, and NaN from $\\infty/\\infty$.\n\nWatch out: If the hardware flushes subnormals to zero, underflow starts near $x \\approx -87$. FP64 overflows at about 709, so it only moves the cliff.",
+      "searchQuery": "exp overflow 88.7 float32 11.1 float16 underflow softmax logits",
+      "refs": [
+        "Goodfellow, Bengio & Courville, Deep Learning (2016), ch. 4, 4.1",
+        "Goldberg, What Every Computer Scientist Should Know About Floating-Point Arithmetic (ACM Computing Surveys, 1991)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "softmax"
+      ]
+    },
+    {
+      "id": "numerical-stable-softmax-definition",
+      "unit": "stable-softmax-and-logsumexp",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "How is a **numerically stable softmax** computed, and why does it give the same answer as $e^{x_i}/\\sum_j e^{x_j}$?",
+      "body": "$\\mathrm{softmax}(x)_i = \\dfrac{e^{x_i - m}}{\\sum_j e^{x_j - m}}$ with $m = \\max_j x_j$.\n\nMultiplying numerator and denominator by $e^{-m}$ changes nothing, since softmax is unchanged when every logit shifts by the same constant. After the shift, the largest exponent is $e^0 = 1$ and all others are at most 1, so $e^{x_j - m} \\le 1$ cannot overflow and the denominator lies between 1 and the number of classes.\n\nExample: Logits $(100, 103)$ become $(-3, 0)$ and give $(0.047, 0.953)$. In FP32, computing $e^{100}$ directly gives infinity.\n\nWatch out: Entries far below the maximum may still underflow to 0. That is harmless for the probabilities, which are tiny anyway.",
+      "searchQuery": "numerically stable softmax subtract max logit shift invariance",
+      "checkpoint": true,
+      "refs": [
+        "Goodfellow, Bengio & Courville, Deep Learning (2016), ch. 4, 4.1"
+      ],
+      "tags": [
+        "numerical-computing",
+        "softmax"
+      ]
+    },
+    {
+      "id": "numerical-code-naive-vs-stable-softmax",
+      "unit": "stable-softmax-and-logsumexp",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print for the logits $(1000, 1001, 1002)$ in FP32? (NumPy; `naive` is the textbook formula, and `e` subtracts the max first.)\n\n```python\nimport numpy as np\nx = np.array([1000, 1001, 1002], dtype=np.float32)\nnaive = np.exp(x) / np.exp(x).sum()\ne = np.exp(x - x.max())\nprint(naive, e / e.sum())\n```",
+      "body": "`[nan nan nan] [0.09003057 0.24472848 0.66524094]` (NumPy also warns about overflow).\n\n`np.exp(1000)` overflows FP32 to infinity, and $\\infty/\\infty$ is NaN for every class. After subtracting 1002, the exponents are $-2, -1, 0$, which are harmless.\n\nThe two versions compute the same mathematical function. The only difference is whether the intermediate $e^{x}$ fits in the format.\n\nTip: Switching to float64 only moves the overflow point to about 709. Subtract the max whatever the type.",
+      "searchQuery": "numpy softmax overflow nan logits 1000 subtract max float32",
+      "refs": [
+        "Goodfellow, Bengio & Courville, Deep Learning (2016), ch. 4, 4.1"
+      ],
+      "tags": [
+        "numerical-computing",
+        "softmax"
+      ]
+    },
+    {
+      "id": "numerical-logsumexp-formula",
+      "unit": "stable-softmax-and-logsumexp",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "State the **log-sum-exp trick** for computing $\\mathrm{LSE}(x) = \\log\\sum_i e^{x_i}$ without overflow.",
+      "body": "$\\mathrm{LSE}(x) = m + \\log\\sum_i e^{x_i - m}$, with $m = \\max_i x_i$.\n\nFactoring $e^m$ out of every term gives $\\sum_i e^{x_i} = e^m\\sum_i e^{x_i - m}$, and the log of a product is a sum. Every exponent in the remaining sum is at most 0, so the sum lies between 1 and $n$ and its log is safe.\n\nWhy it matters: It is the engine behind log-softmax, $\\log\\mathrm{softmax}(x)_i = x_i - \\mathrm{LSE}(x)$, and the cross-entropy loss.\n\nCheck: The result is at least $m$ and at most $m + \\log n$, which makes a quick test of any implementation.",
+      "searchQuery": "log-sum-exp trick formula max shift logsumexp stable",
+      "refs": [
+        "Goodfellow, Bengio & Courville, Deep Learning (2016), ch. 4, 4.1"
+      ],
+      "tags": [
+        "numerical-computing",
+        "softmax"
+      ]
+    },
+    {
+      "id": "numerical-problem-logsumexp-equal",
+      "unit": "stable-softmax-and-logsumexp",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Compute $\\log\\sum_i e^{x_i}$ (natural log) for $x = (1000, 1000, 1000)$ by hand, and say what the naive formula returns in FP32.",
+      "body": "$1000 + \\ln 3 \\approx 1001.0986$; the naive formula returns infinity.\n\nWith $m = 1000$: $\\sum e^{x_i - m} = 3$, so the result is $1000 + \\ln 3 = 1001.0986$. Sanity check: it lies between $m$ and $m + \\ln 3$, as it must.\n\nNaively, $e^{1000}$ overflows FP32 to infinity, so the sum is infinity and $\\log \\infty = \\infty$: the true answer is finite, the computed one is not.\n\nWhy it matters: The softmax of equal logits is $1/3$ each, whatever their size. The stable formula gets that right for any scale.",
+      "searchQuery": "log sum exp 1000 1000 1000 1001.0986 naive overflow infinity",
+      "refs": [
+        "Goodfellow, Bengio & Courville, Deep Learning (2016), ch. 4, 4.1"
+      ],
+      "tags": [
+        "numerical-computing",
+        "softmax"
+      ]
+    },
+    {
+      "id": "numerical-log-softmax-misconception",
+      "unit": "stable-softmax-and-logsumexp",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it false that $\\log(\\mathrm{softmax}(x))$ is safe to compute because softmax outputs lie in $[0, 1]$, and what do frameworks do instead?",
+      "body": "A softmax probability can underflow to exactly 0, and then $\\log 0 = -\\infty$; frameworks compute log-softmax directly as $x_i - \\mathrm{LSE}(x)$, and fuse it with the loss.\n\nExample: In FP32 the logits $(20, -100)$ give a second probability of about $e^{-120} \\approx 10^{-52}$, far below the smallest FP32 subnormal ($1.4\\times10^{-45}$), so it rounds to 0. The loss for that class should be 120, but the naive result is infinity.\n\n**Fused cross-entropy** computes the loss from logits in one step as $L = \\mathrm{LSE}(z) - z_c$, never forming the probabilities. The result is finite and accurate, and the gradient (softmax minus one-hot label) is simple.\n\nWatch out: Passing probabilities from your own softmax layer into a loss that expects logits applies the softmax twice and quietly gives wrong training results.",
+      "searchQuery": "log softmax underflow log zero minus infinity fused cross entropy logits",
+      "refs": [
+        "Goodfellow, Bengio & Courville, Deep Learning (2016), ch. 4, 4.1"
+      ],
+      "tags": [
+        "numerical-computing",
+        "softmax"
+      ]
+    },
+    {
+      "id": "numerical-code-fused-vs-naive-loss",
+      "unit": "stable-softmax-and-logsumexp",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A model outputs logits $(80, -30)$ in FP32 and the true class is the second one. What does this print? (NumPy.)\n\n```python\nimport numpy as np\nz = np.array([80, -30], dtype=np.float32)\nnaive = -np.log(np.exp(z) / np.exp(z).sum())[1]\nm = z.max()\nprint(naive, np.log(np.exp(z - m).sum()) + m - z[1])\n```",
+      "body": "`inf 110.0` (the naive line also triggers a divide-by-zero warning).\n\n$e^{80} \\approx 5.5\\times10^{34}$ fits in FP32, but the second probability is $e^{-110} \\approx 10^{-48}$, below the smallest FP32 subnormal, so it underflows to 0 and $-\\log 0 = \\infty$.\n\nThe second expression is $\\mathrm{LSE}(z) - z_c$. Here $\\mathrm{LSE} = 80 + \\log(1 + e^{-110}) = 80.0$, so the loss is $80 - (-30) = 110$, the correct value.\n\nWatch out: A single infinite loss in a batch makes the average infinite and the gradient step NaN. This is a common cause of training suddenly exploding.",
+      "searchQuery": "numpy cross entropy underflow inf fused logsumexp loss logits 80 -30",
+      "refs": [
+        "Goodfellow, Bengio & Courville, Deep Learning (2016), ch. 4, 4.1"
+      ],
+      "tags": [
+        "numerical-computing",
+        "softmax"
+      ]
+    },
+    {
+      "id": "numerical-im2col-definition",
+      "unit": "im2col-and-gemm",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **im2col** (also called **lowering**), and how does it turn a 2-D convolution into a matrix multiply?",
+      "body": "Unroll each $K\\times K\\times C_{in}$ input patch into one column of a matrix, so the convolution becomes (weights matrix) $\\times$ (patch matrix).\n\nThe weights form a $C_{out}\\times(K^2C_{in})$ matrix: one row per output channel, holding that channel's flattened kernel (also called a filter). The patch matrix is $(K^2C_{in})\\times(H_{out}W_{out})$, one column per output position. The product is $C_{out}\\times(H_{out}W_{out})$, which reshapes to the output tensor for one image.\n\nExample: Each output value is the dot product of a kernel row with a patch column, the same sum of products that the convolution defines.\n\nNote: Like most deep learning libraries, this computes cross-correlation (the kernel is not flipped).",
+      "searchQuery": "im2col lowering convolution to matrix multiply patch columns GEMM",
+      "refs": [
+        "Chetlur et al., cuDNN: Efficient Primitives for Deep Learning, https://arxiv.org/abs/1410.0759",
+        "Sze, Chen, Yang & Emer, Efficient Processing of Deep Neural Networks: A Tutorial and Survey (Proc. IEEE, 2017)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "im2col"
+      ]
+    },
+    {
+      "id": "numerical-im2col-memory-blowup-concept",
+      "unit": "im2col-and-gemm",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How much larger is the im2col matrix than the input tensor it comes from?",
+      "body": "About $K^2$ times larger for stride 1 with same-size output, since each input value is copied into up to $K^2$ different patches.\n\nThe input has $C_{in}HW$ values and the patch matrix has $K^2C_{in}H_{out}W_{out}$. With stride $s$ the ratio is about $K^2/s^2$, and with no padding it is slightly lower because border pixels are used fewer times.\n\nWhy it matters: A $3\\times3$ layer needs about 9 times the input's memory as scratch space. On a microcontroller with a few hundred kB of SRAM this can decide whether a layer fits.\n\nTip: Embedded libraries avoid the full buffer with partial im2col. CMSIS-NN expands only about 2 columns at a time and multiplies those, which keeps the matrix-multiply speedup with a far smaller scratch buffer.",
+      "searchQuery": "im2col memory blowup K squared times input scratch buffer",
+      "refs": [
+        "Chetlur et al., cuDNN: Efficient Primitives for Deep Learning, https://arxiv.org/abs/1410.0759",
+        "Sze, Chen, Yang & Emer, Efficient Processing of Deep Neural Networks: A Tutorial and Survey (Proc. IEEE, 2017)",
+        "Lai, Suda & Chandra, CMSIS-NN: Efficient Neural Network Kernels for Arm Cortex-M CPUs (2018), https://arxiv.org/abs/1801.06601"
+      ],
+      "tags": [
+        "numerical-computing",
+        "im2col"
+      ]
+    },
+    {
+      "id": "numerical-gemm-why-fast-concept",
+      "unit": "im2col-and-gemm",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why is a tuned GEMM (from a **BLAS** library) fast enough to make im2col's extra memory worth it?",
+      "body": "Matrix multiply does far more arithmetic than it has data ($n^3$ MACs on $3n^2$ values for two $n\\times n$ matrices), and tuned libraries use **blocking** to keep each loaded tile in cache and registers for many multiply-accumulates, which is called **data reuse**.\n\nAn $M\\times K$ times $K\\times N$ product does $MNK$ MACs on only $MK + KN + MN$ values, so there is plenty of reuse to exploit. BLAS (Basic Linear Algebra Subprograms) is the standard interface; implementations such as OpenBLAS and MKL hand-tune blocking sizes and vector-instruction kernels for each processor.\n\nResult: A convolution written as direct nested loops usually gets far less reuse, and spends its time waiting for memory, not computing.\n\nWatch out: The speedup depends on matrix sizes. Very small or oddly shaped matrices, such as a layer with 3 input channels, reuse less and run below peak.",
+      "searchQuery": "GEMM BLAS blocking tiling data reuse cache registers why fast",
+      "refs": [
+        "Chetlur et al., cuDNN: Efficient Primitives for Deep Learning, https://arxiv.org/abs/1410.0759",
+        "Sze, Chen, Yang & Emer, Efficient Processing of Deep Neural Networks: A Tutorial and Survey (Proc. IEEE, 2017)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "im2col"
+      ]
+    },
+    {
+      "id": "numerical-im2col-buffer-size-numbers",
+      "unit": "im2col-and-gemm",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "A $3\\times3$ convolution with 64 input channels runs on a $56\\times56$ input (stride 1, same padding). How big is its im2col matrix in elements and in int8 bytes, relative to the input?",
+      "body": "$576 \\times 3136 = 1{,}806{,}336$ elements, about 1.8 MB in int8, which is 9 times the input's $64\\times56\\times56 = 200{,}704$ bytes.\n\nRows: $K^2C_{in} = 9\\times64 = 576$. Columns: $H_{out}W_{out} = 56\\times56 = 3{,}136$. The ratio is exactly $K^2 = 9$ here, because stride 1 with same padding keeps the output size equal to the input size.\n\nCondition: One image, one layer, int8 elements. Float32 would be four times larger, about 7.2 MB.",
+      "searchQuery": "im2col buffer size 576 x 3136 3x3 convolution 64 channels 56x56 int8",
+      "refs": [
+        "Chetlur et al., cuDNN: Efficient Primitives for Deep Learning, https://arxiv.org/abs/1410.0759",
+        "Sze, Chen, Yang & Emer, Efficient Processing of Deep Neural Networks: A Tutorial and Survey (Proc. IEEE, 2017)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "im2col"
+      ]
+    },
+    {
+      "id": "numerical-im2col-macs-numbers",
+      "unit": "im2col-and-gemm",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "A $3\\times3$ convolution maps a $64\\times56\\times56$ input to 64 output channels (stride 1, same padding). How many MACs and FLOPs does it take, and does im2col change the count?",
+      "body": "$115{,}605{,}504$ MACs ($\\approx 116$ M), which is about 231 MFLOPs; im2col does not change it.\n\nThe GEMM multiplies a $64\\times576$ weight matrix by a $576\\times3136$ patch matrix, so it costs $64\\times3136\\times576 = 115{,}605{,}504$ MACs. A direct convolution has the same count: $H_{out}W_{out}C_{out}K^2C_{in} = 3136\\times64\\times9\\times64$.\n\nWhy it matters: Lowering moves the data into a shape the matrix-multiply code likes, but the arithmetic is the same. What it costs is extra memory and memory traffic, not extra MACs.\n\nCondition: Convention is 1 MAC $= 2$ FLOPs, and bias and activation are not counted.",
+      "searchQuery": "convolution MACs 64 channels 56x56 3x3 115.6 million MACs im2col same count",
+      "refs": [
+        "Sze, Chen, Yang & Emer, Efficient Processing of Deep Neural Networks: A Tutorial and Survey (Proc. IEEE, 2017)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "im2col"
+      ]
+    },
+    {
+      "id": "numerical-problem-im2col-shape",
+      "unit": "im2col-and-gemm",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A $5\\times5$ convolution with 16 filters is applied to a $3\\times32\\times32$ input (stride 1, no padding). What are the shapes of the weight matrix, the im2col matrix and the output?",
+      "body": "Weights $16\\times75$, im2col matrix $75\\times784$, output $16\\times784$, which reshapes to $16\\times28\\times28$.\n\nOutput size: $32 - 5 + 1 = 28$ in each direction, so $H_{out}W_{out} = 784$. Patch length: $K^2C_{in} = 25\\times3 = 75$.\n\nCheck by MACs: $16\\times75\\times784 = 940{,}800$, the same as $28\\times28\\times16\\times25\\times3$.\n\nWatch out: Input size, padding and stride set the number of columns: $H_{out} = \\lfloor (H + 2P - K)/s \\rfloor + 1$.",
+      "searchQuery": "im2col matrix shape 5x5 convolution 16 filters 3x32x32 input 75 x 784",
+      "checkpoint": true,
+      "refs": [
+        "Chetlur et al., cuDNN: Efficient Primitives for Deep Learning, https://arxiv.org/abs/1410.0759",
+        "Sze, Chen, Yang & Emer, Efficient Processing of Deep Neural Networks: A Tutorial and Survey (Proc. IEEE, 2017)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "im2col"
+      ]
+    },
+    {
+      "id": "numerical-problem-im2col-stride-memory",
+      "unit": "im2col-and-gemm",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A $3\\times3$ convolution has 32 input channels, a $40\\times40$ input, stride 2 and padding 1. How many int8 bytes does the full im2col matrix take, and how does that compare with the input?",
+      "body": "$288\\times400 = 115{,}200$ bytes, which is 2.25 times the input's 51,200 bytes.\n\nOutput size: $\\lfloor(40 + 2 - 3)/2\\rfloor + 1 = 20$, so there are $20\\times20 = 400$ columns of $3\\times3\\times32 = 288$ entries. The input has $32\\times40\\times40 = 51{,}200$ bytes.\n\nThe ratio is $K^2/s^2 = 9/4$: stride 2 means patches overlap less, so fewer copies are made.\n\nWhy it matters: On an MCU with 128 KiB (131,072 bytes) of SRAM, this scratch buffer alone takes 88% of it, before the input and output activations are counted.",
+      "searchQuery": "im2col scratch buffer stride 2 padding 1 3x3 32 channels 40x40 bytes",
+      "refs": [
+        "Chetlur et al., cuDNN: Efficient Primitives for Deep Learning, https://arxiv.org/abs/1410.0759",
+        "Sze, Chen, Yang & Emer, Efficient Processing of Deep Neural Networks: A Tutorial and Survey (Proc. IEEE, 2017)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "im2col"
+      ]
+    },
+    {
+      "id": "numerical-code-im2col-numpy",
+      "unit": "im2col-and-gemm",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "This lowers a $3\\times3$ filter on a $4\\times4$ single-channel input to a matrix product. What is `cols.shape`, and what does the program print (the two lists are equal)? (NumPy.)\n\n```python\nimport numpy as np\nfrom numpy.lib.stride_tricks import sliding_window_view as swv\nx = np.arange(16.).reshape(4, 4) ** 2\nk = np.array([[1., 0, -1], [2, 0, -2], [1, 0, -1]])\ncols = swv(x, (3, 3)).reshape(-1, 9).T\nprint(cols.shape, (k.reshape(1, 9) @ cols).reshape(2, 2).tolist())\nprint(sum(k[i, j] * x[i:i+2, j:j+2] for i in range(3) for j in range(3)).tolist())\n```",
+      "body": "`(9, 4) [[-80.0, -96.0], [-144.0, -160.0]]`, then the same list again.\n\nThere are $2\\times2 = 4$ output positions and each patch has 9 values, so the im2col matrix is $9\\times4$ (`cols`, one column per patch). The $1\\times9$ weight row times it gives the four outputs, which are reshaped to $2\\times2$.\n\nThe second line computes the same output directly, as nine shifted, scaled copies of the input added together. Both give the cross-correlation of the input with $k$.\n\nWatch out: The column order, here row-major patches, must match the order in which the weights are flattened. A mismatch gives plausible but wrong numbers.",
+      "searchQuery": "numpy im2col sliding_window_view convolution matrix multiply 3x3 patches",
+      "refs": [
+        "Chetlur et al., cuDNN: Efficient Primitives for Deep Learning, https://arxiv.org/abs/1410.0759"
+      ],
+      "tags": [
+        "numerical-computing",
+        "im2col"
+      ]
+    },
+    {
+      "id": "numerical-winograd-definition",
+      "unit": "winograd-and-fft-convolution",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **Winograd minimal filtering** $F(2\\times2, 3\\times3)$, and how many multiplies does it use for a $2\\times2$ output tile?",
+      "body": "It computes a $2\\times2$ output tile of a $3\\times3$ convolution from a $4\\times4$ input tile as $Y = A^{\\top}\\big[(G\\,g\\,G^{\\top}) \\odot (B^{\\top} d\\,B)\\big]A$, using 16 elementwise multiplies instead of 36.\n\nHere $g$ is the $3\\times3$ kernel, $d$ the $4\\times4$ input tile, $\\odot$ elementwise multiplication, and $G$, $B$, $A$ small fixed matrices with entries such as $0, \\pm1, \\pm\\tfrac12$. Direct convolution needs $4\\times9 = 36$ multiplies for 4 outputs; $16$ is $2.25\\times$ fewer.\n\nWhy it works: Winograd's minimal filtering algorithms compute $m$ outputs of an $r$-tap filter with the fewest possible multiplications, $m + r - 1$, by trading multiplications for additions.\n\nNote: The kernel transform $G\\,g\\,G^\\top$ can be computed once, ahead of time.",
+      "searchQuery": "Winograd F(2x2,3x3) minimal filtering 16 multiplies instead of 36 2.25x",
+      "refs": [
+        "Lavin & Gray, Fast Algorithms for Convolutional Neural Networks (CVPR 2016), https://arxiv.org/abs/1509.09308"
+      ],
+      "tags": [
+        "numerical-computing",
+        "winograd"
+      ]
+    },
+    {
+      "id": "numerical-winograd-multiply-count-formula",
+      "unit": "winograd-and-fft-convolution",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "How many multiplies does Winograd $F(m\\times m, r\\times r)$ need for one $m\\times m$ output tile, compared with direct convolution?",
+      "body": "$(m + r - 1)^2$ for Winograd, versus $m^2r^2$ for direct convolution.\n\nIn one dimension, $F(m, r)$ needs $m + r - 1$ multiplies where direct filtering needs $mr$. The 2-D algorithm nests two 1-D ones, so the counts square.\n\nExample: $F(2\\times2, 3\\times3)$: $(2+3-1)^2 = 16$ against $4\\times9 = 36$, a factor of 2.25. $F(2, 3)$ in 1-D: 4 multiplies against 6.\n\nWatch out: This counts only multiplies. The three transforms add many additions, which is why the real speedup is smaller than the ratio suggests.",
+      "searchQuery": "Winograd multiplies (m+r-1)^2 formula direct m^2 r^2 output tile",
+      "refs": [
+        "Lavin & Gray, Fast Algorithms for Convolutional Neural Networks (CVPR 2016), https://arxiv.org/abs/1509.09308"
+      ],
+      "tags": [
+        "numerical-computing",
+        "winograd"
+      ]
+    },
+    {
+      "id": "numerical-winograd-f4x4-numbers",
+      "unit": "winograd-and-fft-convolution",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "How many multiplies does $F(4\\times4, 3\\times3)$ use per $4\\times4$ output tile, and how does that compare with direct convolution and with $F(2\\times2, 3\\times3)$?",
+      "body": "36 multiplies against 144 for direct convolution: 4 times fewer, compared with 2.25 times for $F(2\\times2, 3\\times3)$.\n\nThe input tile is $6\\times6$, and $(4 + 3 - 1)^2 = 36$. Direct convolution needs $16\\times9 = 144$.\n\nWhy it matters: Larger tiles save more multiplies but their transform matrices contain larger and more awkward constants, so the transforms cost more additions and the rounding error grows.\n\nCondition: Multiply counts per tile for stride 1 and a $3\\times3$ kernel. The real saving for a layer is smaller: the transforms cost extra work, and edge tiles are partly wasted when the output size is not a multiple of 4.",
+      "searchQuery": "Winograd F(4x4,3x3) 36 multiplies versus 144 four times fewer",
+      "refs": [
+        "Lavin & Gray, Fast Algorithms for Convolutional Neural Networks (CVPR 2016), https://arxiv.org/abs/1509.09308"
+      ],
+      "tags": [
+        "numerical-computing",
+        "winograd"
+      ]
+    },
+    {
+      "id": "numerical-fft-winograd-direct-concept",
+      "unit": "winograd-and-fft-convolution",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Which convolution method suits which case: FFT convolution, Winograd, or direct / im2col?",
+      "body": "FFT for large kernels, Winograd for $3\\times3$ kernels at stride 1, and direct or im2col plus GEMM for everything else (strided, $1\\times1$, tiny channel counts, or memory-tight cases).\n\n**FFT convolution** turns the convolution into an elementwise product of transforms. Its cost depends little on the kernel size, so it wins for large kernels, but it needs padding, complex numbers and big buffers, and it is wasteful for $3\\times3$.\n\n**Winograd** suits small kernels at stride 1: its transform constants, extra additions and rounding error grow quickly with tile and kernel size, and the standard algorithms assume stride 1. A $1\\times1$ convolution is already a matrix multiply, so there is nothing to gain.\n\nWatch out: Fewer operations is not always faster: transform overhead, memory traffic and numeric error decide the winner on a given device.",
+      "searchQuery": "FFT convolution versus Winograd versus direct im2col which to choose kernel size",
+      "refs": [
+        "Sze, Chen, Yang & Emer, Efficient Processing of Deep Neural Networks: A Tutorial and Survey (Proc. IEEE, 2017)",
+        "Lavin & Gray, Fast Algorithms for Convolutional Neural Networks (CVPR 2016), https://arxiv.org/abs/1509.09308"
+      ],
+      "tags": [
+        "numerical-computing",
+        "winograd"
+      ]
+    },
+    {
+      "id": "numerical-winograd-int8-misconception",
+      "unit": "winograd-and-fft-convolution",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it false that Winograd convolution is a free speedup that works unchanged in int8?",
+      "body": "The transforms widen the value range and bring in fractional constants, so int8 inputs and kernels no longer fit int8 arithmetic without extra bits or scaling, and accuracy can suffer.\n\nFor $F(2\\times2, 3\\times3)$ the input transform $B^\\top d\\,B$ adds up to 4 input values, so a signed int8 input (up to 128 in magnitude) can reach 512: 2 extra bits, or a 10-bit value. The kernel transform $G\\,g\\,G^\\top$ includes $\\tfrac12$ factors, so integer kernels become fractions.\n\nLarger tiles such as $F(4\\times4, 3\\times3)$ use larger constants and amplify error more. This is the low-precision numerical error that limits Winograd on quantized models.\n\nTip: Run the elementwise products in wider integers or FP16, or use small tiles with rescaled kernels, and always check accuracy on the quantized model.",
+      "searchQuery": "Winograd convolution int8 accuracy transform widens range low precision error",
+      "refs": [
+        "Lavin & Gray, Fast Algorithms for Convolutional Neural Networks (CVPR 2016), https://arxiv.org/abs/1509.09308",
+        "Fernandez-Marques, Whatmough, Mundy & Mattina, Searching for Winograd-aware Quantized Networks (MLSys 2020), https://arxiv.org/abs/2002.10711",
+        "Sze, Chen, Yang & Emer, Efficient Processing of Deep Neural Networks: A Tutorial and Survey (Proc. IEEE, 2017)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "winograd",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "numerical-problem-winograd-layer-count",
+      "unit": "winograd-and-fft-convolution",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A $3\\times3$ layer with 64 input and 64 output channels has a $56\\times56$ output. Compare its multiplies using direct convolution and using $F(2\\times2, 3\\times3)$, ignoring the transforms.",
+      "body": "Direct: $115{,}605{,}504$ multiplies; Winograd: $51{,}380{,}224$, which is $2.25\\times$ fewer.\n\nDirect: $56\\times56\\times64\\times64\\times9 = 115{,}605{,}504$. Winograd: the output splits into $28\\times28 = 784$ tiles of $2\\times2$. Each tile needs 16 multiplies per (input channel, output channel) pair, so $784\\times16\\times64\\times64 = 51{,}380{,}224$.\n\nWhy it matters: For each of the 16 positions inside a transformed tile, the products summed over input channels form one matrix multiply (here $64\\times64$ weights times $64\\times784$ tiles), so Winograd still ends in GEMMs: 16 smaller ones instead of one large one.\n\nWatch out: The $2.25\\times$ is an upper limit on the speedup. The transforms add additions and memory traffic, which are not counted here.",
+      "searchQuery": "Winograd layer multiplies 56x56 64 channels 51 million versus 115 million direct",
+      "refs": [
+        "Lavin & Gray, Fast Algorithms for Convolutional Neural Networks (CVPR 2016), https://arxiv.org/abs/1509.09308",
+        "Sze, Chen, Yang & Emer, Efficient Processing of Deep Neural Networks: A Tutorial and Survey (Proc. IEEE, 2017)"
+      ],
+      "tags": [
+        "numerical-computing",
+        "winograd"
+      ]
+    },
+    {
+      "id": "numerical-code-winograd-1d",
+      "unit": "winograd-and-fft-convolution",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "This computes 2 outputs of a 3-tap filter with only 4 multiplies, using the 1-D Winograd $F(2,3)$ algorithm. What does it print? (Python 3, NumPy.)\n\n```python\nimport numpy as np\nd = np.array([1., 2, 4, 8]); g = np.array([1., 2, 3])\nm1 = (d[0] - d[2]) * g[0]\nm2 = (d[1] + d[2]) * (g[0] + g[1] + g[2]) / 2\nm3 = (d[2] - d[1]) * (g[0] - g[1] + g[2]) / 2\nm4 = (d[1] - d[3]) * g[2]\nprint([float(m1 + m2 + m3), float(m2 - m3 - m4)], np.correlate(d, g, \"valid\").tolist())\n```",
+      "body": "`[17.0, 34.0] [17.0, 34.0]`\n\nThe two outputs are $y_0 = d_0g_0 + d_1g_1 + d_2g_2 = 1 + 4 + 12 = 17$ and $y_1 = d_1g_0 + d_2g_1 + d_3g_2 = 2 + 8 + 24 = 34$. Direct evaluation takes 6 multiplies; the code uses 4: $m_1 = -3$, $m_2 = 18$, $m_3 = 2$, $m_4 = -18$, then $y_0 = m_1 + m_2 + m_3$ and $y_1 = m_2 - m_3 - m_4$.\n\nPart of the work is moved into the sums and differences of the inputs (done per tile), and the filter factors (like $(g_0 + g_1 + g_2)/2$) can be precomputed once per kernel.\n\nWatch out: The $\\tfrac12$ in the filter terms is the kind of constant that makes the integer versions of Winograd awkward.",
+      "searchQuery": "python Winograd F(2,3) one dimensional four multiplies correlate check",
+      "refs": [
+        "Lavin & Gray, Fast Algorithms for Convolutional Neural Networks (CVPR 2016), https://arxiv.org/abs/1509.09308"
+      ],
+      "tags": [
+        "numerical-computing",
+        "winograd"
+      ]
+    }
+  ]
+}

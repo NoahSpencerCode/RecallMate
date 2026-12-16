@@ -1,0 +1,651 @@
+{
+  "profession": "embedded-ai",
+  "module": "sensor-feature-extraction",
+  "tier": 3,
+  "cards": [
+    {
+      "id": "sfx-stft-definition",
+      "unit": "stft-and-spectrograms",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **short-time Fourier transform (STFT)** of a sampled signal?",
+      "body": "Cut the signal into short **frames**, multiply each by a window function, and take one FFT per frame.\n\nWhy: One FFT of a whole recording says which frequencies are present but not when. Short frames give a spectrum for each moment.\n\nA frame holds $W$ consecutive samples (the **frame length**, or window). Each new frame starts $S$ samples after the previous one (the **frame stride**, or hop), so frames overlap whenever $S < W$.\n\nExample: 1 s of 16 kHz audio with $W = 480$ samples (30 ms) and $S = 320$ samples (20 ms) gives 49 frames, each with its own spectrum.\n\nWatch out: Skipping the window function is the same as using a rectangular window. Its high side lobes let a strong tone leak into distant bins and bury weak ones.",
+      "searchQuery": "short-time Fourier transform frames window FFT per frame",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)",
+        "Smith, DSP Guide, ch. 22"
+      ]
+    },
+    {
+      "id": "sfx-spectrogram-definition",
+      "unit": "stft-and-spectrograms",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **spectrogram** as a data array?",
+      "body": "A 2-D array of spectrum magnitudes with one axis for time (one entry per STFT frame) and one for frequency (one entry per bin).\n\nEntry $(t, k)$ is the size of frequency bin $k$ in frame $t$. A real FFT of $N$ samples gives $N/2 + 1$ bins, so with one row per frame, as in this module, the array is (number of frames) × ($N/2 + 1$).\n\nKey idea: A spectrogram turns audio into something that looks like a small grayscale image, so models built for images, such as convolutional networks, can read it.\n\nWatch out: Tools disagree on which axis comes first. TensorFlow's `tf.signal.stft` returns frames × bins, while librosa's `stft` returns bins × frames. Match the layout the model was trained with.",
+      "searchQuery": "spectrogram array rows frames columns frequency bins",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)",
+        "TensorFlow API docs: tf.signal.stft",
+        "librosa docs: librosa.stft"
+      ]
+    },
+    {
+      "id": "sfx-time-frequency-tradeoff",
+      "unit": "stft-and-spectrograms",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How does the frame length trade time resolution against frequency resolution in an STFT?",
+      "body": "A longer frame separates close frequencies better but blurs when things happen; a shorter frame does the opposite.\n\nWhy: Frequencies closer together than about $1/T$ hertz cannot be told apart in a frame lasting $T$ seconds, and with a Hann window they need about $2/T$. A 30 ms frame resolves roughly 33 Hz (about 67 Hz with Hann); a 5 ms frame only about 200 Hz (400 Hz with Hann). But a sound that starts and stops inside one frame is smeared across the whole frame.\n\nExample: Steady vowels and low hums reward long frames. Clicks, drum hits and consonants reward short ones. Keyword spotting commonly settles on 20 to 40 ms.\n\nWatch out: Zero-padding a short frame to a longer FFT gives more closely spaced bins, but it only interpolates. It does not add real resolution.",
+      "searchQuery": "STFT frame length time frequency resolution trade-off",
+      "refs": [
+        "Smith, DSP Guide, ch. 22"
+      ]
+    },
+    {
+      "id": "sfx-log-magnitude",
+      "unit": "stft-and-spectrograms",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why do audio features take the **log magnitude** of the spectrum instead of the raw magnitude?",
+      "body": "The log compresses the huge range of spectral magnitudes, so quiet detail is not swamped by a few loud peaks.\n\nWhy: Ears judge loudness roughly on a log scale, and speech spans several orders of magnitude between bins. Taking $20\\log_{10}|X|$ (in dB) puts a ratio of 1000 in amplitude at 60 dB.\n\nExample: Bins with magnitudes 1000 and 1 differ by 60 dB. On a linear scale the weak bin is 0.1% of the peak and nearly invisible to a network; in dB they become 60 and 0, numbers of similar size.\n\nWatch out: $\\log(0)$ is $-\\infty$. Add a small floor $\\varepsilon$ (or clip at a noise floor) before the log, or silent frames will produce infinities or NaNs.",
+      "searchQuery": "log magnitude spectrogram dB compress dynamic range",
+      "refs": [
+        "Smith, DSP Guide, ch. 22"
+      ]
+    },
+    {
+      "id": "sfx-frame-count-formula",
+      "unit": "stft-and-spectrograms",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "An STFT uses frame length $W$ and frame stride $S$ (both in samples) on a signal of $L$ samples, and keeps only full frames. How many frames does it produce?",
+      "body": "$$1 + \\left\\lfloor \\frac{L - W}{S} \\right\\rfloor \\quad (L \\ge W)$$\n\nWhy: The first frame ends at sample $W$. Each further frame needs $S$ more samples, so the number of extra frames is however many whole strides fit in the leftover $L - W$ samples.\n\nExample: 1 s at 16 kHz, 30 ms window, 20 ms stride: $L = 16000$, $W = 480$, $S = 320$. Then $1 + \\lfloor 15520/320 \\rfloor = 1 + 48 = 49$ frames.\n\nWatch out: A partial frame at the end is dropped unless you pad the signal. If $L < W$ there are no full frames at all.",
+      "searchQuery": "STFT number of frames formula 1 + floor (L - W) / S",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)"
+      ]
+    },
+    {
+      "id": "sfx-fft-bins-512",
+      "unit": "stft-and-spectrograms",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "A real FFT of 512 samples from a 16 kHz signal gives how many bins, and how far apart are they in hertz?",
+      "body": "257 bins, spaced $16000/512 = 31.25\\,\\mathrm{Hz}$ apart, from 0 Hz up to 8 kHz.\n\nWhy: A real input has a conjugate-symmetric spectrum, so only bins $0$ to $N/2$ carry information: $512/2 + 1 = 257$. Bin $k$ sits at $k \\cdot f_s/N$, and bin 256 is the Nyquist frequency, 8000 Hz.\n\nWhy it matters: This is the width of every spectrogram row before the bins are grouped into fewer frequency channels, and 257 values is what you must store per frame.\n\nWatch out: A 30 ms frame has only 480 samples. Padding it with zeros to 512 gives the 31.25 Hz spacing, but the real resolution is still set by the 30 ms frame.",
+      "searchQuery": "512 point real FFT 257 bins 31.25 Hz spacing 16 kHz",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)"
+      ],
+      "tags": [
+        "spectrogram-sizes"
+      ]
+    },
+    {
+      "id": "sfx-micro-speech-input-size",
+      "unit": "stft-and-spectrograms",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "The micro_speech keyword model from TensorFlow Lite for Microcontrollers (TFLM) takes a spectrogram of how many frames by how many channels, and how many bytes is one input as int8?",
+      "body": "$49 \\times 40 = 1960$ values, which is 1,960 bytes as int8.\n\nThe example frames 16 kHz audio with a 30 ms window and a 20 ms stride, which fits 49 full frames in each 1 s input, and squeezes each frame's power spectrum into 40 frequency channels. The model then picks among four classes: silence, unknown, \"yes\" and \"no\".\n\nWhy it matters: One second of raw 16-bit audio is 32,000 bytes. The feature array is about 16 times smaller and is the only thing the network sees.\n\nTip: At under 2 KB, the input fits easily even on an MCU with only tens of kilobytes of SRAM.",
+      "searchQuery": "micro_speech spectrogram 49 by 40 int8 1960 bytes",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)"
+      ],
+      "tags": [
+        "spectrogram-sizes"
+      ],
+      "asOf": "2026-12-15"
+    },
+    {
+      "id": "sfx-spectrogram-shape-memory",
+      "unit": "stft-and-spectrograms",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "1 s of 16 kHz audio (16,000 samples) is framed with a 32 ms window (512 samples) and a 16 ms stride (256 samples). Each frame gets a 512-point real FFT. What is the spectrogram's shape, and how many bytes does it take as float32?",
+      "body": "61 frames × 257 bins, which is 62,708 bytes as float32.\n\n1. Frames: $1 + \\lfloor (16000 - 512)/256 \\rfloor = 1 + \\lfloor 60.5 \\rfloor = 61$.\n2. Bins: $512/2 + 1 = 257$.\n3. Values: $61 \\times 257 = 15{,}677$; at 4 bytes each, $15{,}677 \\times 4 = 62{,}708$ bytes.\n\nWatch out: The last frame ends at sample $60 \\cdot 256 + 512 = 15872$, so the final 128 samples (8 ms) are never used.\n\nWhy it matters: 62.7 kB is about a quarter of a 256 KiB SRAM. That is one reason MCU front ends store int8 values and group the 257 bins into a few dozen frequency channels.",
+      "searchQuery": "spectrogram shape memory 61 frames 257 bins float32 bytes",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)"
+      ],
+      "checkpoint": true
+    },
+    {
+      "id": "sfx-stft-two-second-frames",
+      "unit": "stft-and-spectrograms",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A 2 s recording is framed with a 25 ms window and a 10 ms stride, keeping only full frames. How many frames does the STFT produce? Give the number only.",
+      "body": "198\n\nWork in milliseconds: $L = 2000$, $W = 25$, $S = 10$. Frames $= 1 + \\lfloor (2000 - 25)/10 \\rfloor = 1 + \\lfloor 197.5 \\rfloor = 198$.\n\nWatch out: The last frame ends at $197 \\cdot 10 + 25 = 1995$ ms, so the final 5 ms are never covered by a full frame. Rounding $197.5$ up to 198 and then adding 1 gives the wrong 199.\n\nTip: If the ending matters (for example a short sound right at the end), pad the signal with zeros so the last partial frame becomes a full one.",
+      "searchQuery": "STFT frame count 2 seconds 25 ms window 10 ms stride",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)"
+      ],
+      "answer": "198"
+    },
+    {
+      "id": "sfx-numpy-stft-shapes",
+      "unit": "stft-and-spectrograms",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print? Assume NumPy, and note that `np.fft.rfft(..., n=512)` zero-pads each frame to 512 samples along the last axis.\n\n```python\nimport numpy as np\nx = np.zeros(16000)\nW, S = 480, 320\nn = 1 + (len(x) - W) // S\nframes = np.stack([x[i*S:i*S+W] for i in range(n)])\nspec = np.abs(np.fft.rfft(frames * np.hanning(W), n=512))\nprint(frames.shape, spec.shape)\n```",
+      "body": "`(49, 480) (49, 257)`\n\nThe list comprehension cuts $n = 1 + (16000 - 480)//320 = 49$ frames of 480 samples. Multiplying by `np.hanning(W)` broadcasts the window across every row. `rfft` runs along the last axis and returns $512/2 + 1 = 257$ bins per frame.\n\nWatch out: Without `n=512`, `rfft` would use the frame length and return $480/2 + 1 = 241$ bins instead.\n\nTip: Print `shape` after every stage of a feature pipeline. Most feature bugs on a device are shape or ordering bugs.",
+      "searchQuery": "numpy STFT frames hanning rfft shape 49 257",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)"
+      ]
+    },
+    {
+      "id": "sfx-mel-scale-definition",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **mel scale**, and why do audio features use it?",
+      "body": "A pitch scale in which equal steps sound equally far apart: roughly linear below about 1 kHz and logarithmic above.\n\nWhy: The same 100 Hz step sounds large from 100 Hz to 200 Hz (an octave) but tiny from 7000 Hz to 7100 Hz. A scale built from listening tests gives low frequencies more room and squeezes the highs.\n\nBy convention 1000 Hz is about 1000 mel. Features that group frequencies in mel steps put many narrow bands where speech carries its cues and a few wide bands at the top.\n\nKey idea: Mel spacing spends your few feature slots where listeners can tell sounds apart.",
+      "searchQuery": "mel scale definition perceptual pitch scale audio features",
+      "refs": [
+        "Edge Impulse docs: MFE block",
+        "Warden & Situnayake, TinyML, ch. 7-8"
+      ]
+    },
+    {
+      "id": "sfx-triangular-filterbank",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **triangular filterbank** in audio feature extraction?",
+      "body": "A set of overlapping triangular weights over the spectrum's bins, evenly spaced on the mel scale; each one sums the power under its triangle into one number.\n\nEach triangle rises from 0 to 1 at its center frequency and falls back to 0 at the centers of its neighbors, so neighboring filters overlap. Filters are narrow at low frequencies and wide at high ones.\n\nExample: A 40-filter bank turns a 257-bin power spectrum into 40 numbers. As a matrix it is $40 \\times 257$, and applying it is one matrix–vector product.\n\nWatch out: If the FFT has few bins, the lowest filters can cover only one or two bins, or none. Check that every filter has some weight.",
+      "searchQuery": "triangular mel filterbank overlapping triangles power spectrum",
+      "refs": [
+        "Edge Impulse docs: MFE block"
+      ]
+    },
+    {
+      "id": "sfx-mfcc-definition",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What are **MFCCs** (mel-frequency cepstral coefficients)?",
+      "body": "The first few (usually about 13) coefficients of the discrete cosine transform (DCT) of a frame's log mel-filterbank energies.\n\nThe DCT rewrites the 40 or so log energies as a sum of cosine shapes of increasing wiggliness. Coefficient 0 follows the overall level; coefficient 1 the broad tilt; higher ones finer ripples. These are the **cepstral coefficients**.\n\nWhy: Neighboring mel filters overlap, so their energies are strongly correlated. The DCT concentrates the smooth spectral shape (which carries vowel and consonant identity) in the first few coefficients. Dropping the rest discards fine ripples such as individual pitch harmonics.\n\nExample: 40 log mel energies in, 13 MFCCs out: one $13 \\times 40$ matrix product per frame.",
+      "searchQuery": "MFCC definition DCT of log mel energies 13 coefficients",
+      "refs": [
+        "Edge Impulse docs: MFCC block",
+        "Warden & Situnayake, TinyML, ch. 7-8"
+      ]
+    },
+    {
+      "id": "sfx-mfe-pipeline",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Describe the **MFE** (mel-filterbank energies, a log-mel spectrogram) pipeline for one audio frame.",
+      "body": "Window the frame, take its FFT, form the power spectrum, apply the triangular mel filterbank, then take the log of each filter's energy.\n\nThe frame turns into one vector of $M$ log energies (for example $M = 40$). Stacking the vectors of all frames gives a **log-mel spectrogram** of shape (frames × $M$).\n\nWhy: Each stage has a job. The power spectrum drops phase, the filterbank groups bins the way hearing does and shrinks the data, and the log compresses dynamic range.\n\nTip: Edge Impulse, an online platform for building ML models for embedded devices, has an MFE block with a noise-floor setting in dB: values below the floor are set to zero, which suppresses quiet background noise.",
+      "searchQuery": "MFE pipeline window FFT power spectrum mel filterbank log",
+      "refs": [
+        "Edge Impulse docs: MFE block"
+      ],
+      "asOf": "2026-12-15"
+    },
+    {
+      "id": "sfx-mfcc-vs-mfe",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "When do Edge Impulse's docs point to MFCC and when to MFE?",
+      "body": "MFCC for human speech (the docs call it the reference block for speech recognition); MFE mostly for non-voice sounds that the human ear can tell apart.\n\nMFE keeps the log filter energies in frequency order, so the result looks like a picture whose neighboring pixels are related. That suits 2-D convolutions, a common reason to feed MFE to convolutional models, though the docs themselves do not tie the choice to the model type. MFCC mixes all filters through the DCT and keeps about 13 numbers per frame, a smaller input for a small model.\n\nWatch out: This is guidance, not a law. The MFCC docs add that it can also perform well on some non-human voice use cases. Try both on your own data and compare accuracy and memory.",
+      "searchQuery": "Edge Impulse MFCC versus MFE speech non-voice sounds convolutional",
+      "refs": [
+        "Edge Impulse docs: MFE block",
+        "Edge Impulse docs: MFCC block"
+      ],
+      "asOf": "2026-12-15"
+    },
+    {
+      "id": "sfx-mel-formula",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Convert a frequency $f$ in hertz to the mel scale using the common formula.",
+      "body": "$$m = 2595\\,\\log_{10}\\!\\left(1 + \\frac{f}{700}\\right)$$\n\nInverse: $f = 700\\left(10^{m/2595} - 1\\right)$.\n\nWhy: For small $f$ the curve is nearly a straight line; for large $f$ the $1$ becomes negligible and $m$ grows like $\\log f$. This gives the linear-then-logarithmic shape.\n\nWatch out: A second version uses the natural log: $m = 1127\\ln(1 + f/700)$, since $2595/\\ln 10 \\approx 1127$. Both are the same curve. Mixing the constants from one with the log of the other gives a wrong scale.\n\nTip: Place filter edges equally spaced in $m$, then convert each edge back to hertz with the inverse.",
+      "searchQuery": "mel scale formula 2595 log10 1 + f/700",
+      "refs": [
+        "Edge Impulse docs: MFE block"
+      ]
+    },
+    {
+      "id": "sfx-pre-emphasis-formula",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "Write the **pre-emphasis** filter that is applied to audio before framing.",
+      "body": "$$y[n] = x[n] - \\alpha\\,x[n-1], \\quad \\alpha \\approx 0.97$$\n\nIt is a first-order FIR high-pass filter: it subtracts a fraction of the previous sample. The value 0.97 is, for example, the default in the Kaldi speech toolkit.\n\nWhy: Speech energy falls off with frequency, so the high bands would be tiny next to the low ones. With $\\alpha = 0.97$ the gain is $1 - \\alpha = 0.03$ (about $-30$ dB) at 0 Hz and $1 + \\alpha = 1.97$ (about $+6$ dB) at the Nyquist frequency, which evens out the spectrum.\n\nWatch out: Pre-emphasis shrinks a DC offset to 3% of its size but does not remove it, so a large offset still needs its own removal. In Edge Impulse's MFCC block, a coefficient of 0 means no filtering.",
+      "searchQuery": "pre-emphasis filter y[n] = x[n] - 0.97 x[n-1] speech",
+      "refs": [
+        "Edge Impulse docs: MFCC block",
+        "Kaldi compute-mfcc-feats options (preemphasis-coefficient)"
+      ]
+    },
+    {
+      "id": "sfx-mel-values-numbers",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "Using $m = 2595\\log_{10}(1 + f/700)$, roughly what mel values do 1 kHz, 4 kHz and 8 kHz have?",
+      "body": "About 1000, 2146 and 2840 mel.\n\nBy design 1000 Hz comes out at 1000 mel ($2595 \\log_{10}(1 + 1000/700) = 999.99$).\n\nWhy it matters: The band from 4 kHz to 8 kHz is half of the hertz axis but only $2840 - 2146 = 694$ mel, about 24% of the mel range. The first 1 kHz takes 35% of it. So a mel filterbank spends about a third of its filters below 1 kHz and about a quarter above 4 kHz.\n\nTip: These three anchor values let you sanity-check any mel function you write.",
+      "searchQuery": "mel values 1000 Hz 4000 Hz 8000 Hz 2146 2840",
+      "refs": [
+        "Edge Impulse docs: MFE block"
+      ]
+    },
+    {
+      "id": "sfx-mlperf-kws-input",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "The MLPerf Tiny keyword-spotting benchmark feeds its model MFCCs for 1 s of audio. What is the input shape, and how many values is that?",
+      "body": "$49 \\times 10$, which is 490 values.\n\n49 frames, with 10 MFCCs kept per frame. The reference training code frames each 1 s clip with a 30 ms window and a 20 ms stride, as micro_speech does: $1 + \\lfloor(1000 - 30)/20\\rfloor = 49$. It takes the log of 40 mel-band energies and keeps the first 10 MFCCs. The task uses Speech Commands v2 clips.\n\nWhy it matters: Compare with micro_speech's $49 \\times 40 = 1960$ filterbank values. The MFCC input is four times smaller, 490 bytes as int8.\n\nWatch out: The benchmark excludes feature extraction from the timed measurement and feeds the device pre-computed features. On your device, MFCC extraction costs time and energy on top of the model's.",
+      "searchQuery": "MLPerf Tiny keyword spotting 49 x 10 MFCC input",
+      "refs": [
+        "Banbury et al., MLPerf Tiny Benchmark, §4.3, https://arxiv.org/abs/2106.07597",
+        "mlcommons/tiny, benchmark/training/keyword_spotting (kws_util.py, get_dataset.py), https://github.com/mlcommons/tiny"
+      ],
+      "asOf": "2026-12-15"
+    },
+    {
+      "id": "sfx-first-mel-filter-center",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A 16 kHz system builds 40 triangular filters between 0 and 8000 Hz, with filter edges equally spaced in mel (42 edge points including both ends). The first triangle rises from the 0 Hz edge, peaks at the second edge and falls to zero at the third. Roughly what is the first filter's center frequency, in hertz?",
+      "body": "About 44 Hz.\n\n1. Top edge: $m(8000) = 2595\\log_{10}(1 + 8000/700) \\approx 2840$ mel.\n2. 41 equal steps between 42 edges: $2840/41 \\approx 69.3$ mel per step.\n3. The first center is the second edge, at 69.3 mel: $f = 700(10^{69.3/2595} - 1) \\approx 44.4$ Hz.\n\nCheck: the second filter is centered near 91.6 Hz, only 47 Hz higher, while the last one sits near 7481 Hz, about 519 Hz below the top edge.\n\nWatch out: With a 256-point FFT at 16 kHz the bins are 62.5 Hz apart, so the first filter (0 to 91.6 Hz) holds just one bin. Too many filters for too few bins gives low filters that are almost empty.",
+      "searchQuery": "40 mel filters 0 to 8000 Hz first filter center frequency",
+      "refs": [
+        "Edge Impulse docs: MFE block"
+      ]
+    },
+    {
+      "id": "sfx-code-mel-roundtrip",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport math\ndef hz_to_mel(f): return 2595 * math.log10(1 + f / 700)\ndef mel_to_hz(m): return 700 * (10 ** (m / 2595) - 1)\nprint(round(hz_to_mel(700)),\n      round(mel_to_hz(hz_to_mel(5000))))\n```",
+      "body": "`781 5000`\n\nAt $f = 700$ the log argument is $1 + 1 = 2$, so $m = 2595\\log_{10}2 = 2595 \\times 0.30103 \\approx 781.2$, which rounds to 781. The second value goes there and back: `mel_to_hz` inverts `hz_to_mel`, so 5000 Hz returns as 5000 (up to rounding error).\n\nTip: Test every conversion pair with a round trip. It catches a mismatch between the two functions, such as a different log base in each, but not the same mistake made in both, so also check an anchor value: 1000 Hz should give about 1000 mel.",
+      "searchQuery": "python hz to mel mel to hz round trip 781",
+      "refs": [
+        "Edge Impulse docs: MFE block"
+      ]
+    },
+    {
+      "id": "sfx-code-dct-flat-spectrum",
+      "unit": "mel-filterbanks-and-mfcc",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print? It builds a 13 × 40 DCT matrix and applies it to a flat log-mel vector (every energy is 2.0).\n\n```python\nimport numpy as np\nN, K = 40, 13\nn = np.arange(N); k = np.arange(K)[:, None]\nD = np.sqrt(2 / N) * np.cos(np.pi * k * (2 * n + 1) / (2 * N))\nD[0] /= np.sqrt(2)\nc = D @ np.full(N, 2.0)\nprint(D.shape, round(c[0], 2), np.abs(c[1:]).max() < 1e-9)\n```",
+      "body": "`(13, 40) 12.65 True`\n\nThe matrix has 13 rows (one per MFCC) and 40 columns (one per mel filter). Row 0 is constant, $1/\\sqrt{N}$, so $c_0 = 40 \\times 2 / \\sqrt{40} = 2\\sqrt{40} \\approx 12.65$.\n\nEvery other row is a cosine that sums to zero over the 40 filters, so a flat spectrum gives exactly zero (up to rounding) in coefficients 1 to 12.\n\nKey idea: Higher MFCCs measure how the spectrum's shape varies from filter to filter, and coefficient 0 measures its overall level.\n\nWatch out: Libraries scale the DCT differently (orthonormal or not), so MFCC values from two tools can differ by a fixed factor per coefficient (often one for coefficient 0 and another for the rest) even when both are correct.",
+      "searchQuery": "python DCT matrix 13 by 40 MFCC flat spectrum c0",
+      "refs": [
+        "Edge Impulse docs: MFE block",
+        "Warden & Situnayake, TinyML, ch. 7-8"
+      ]
+    },
+    {
+      "id": "sfx-resize-and-crop",
+      "unit": "image-preprocessing",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What do **resizing** and **center-cropping** do to a camera image before it reaches a model, and how do they differ?",
+      "body": "Resizing rescales the whole image to the model's input size; center-cropping cuts out a centered region (often a square) and throws the rest away.\n\nExample: A 320×240 frame is cropped to its central 240×240 square (starting at column 40), then resized to 96×96. Resizing 320×240 straight to 96×96 would squash the 4:3 shape and distort objects.\n\nWatch out: Both choices change what the model sees. A crop can cut off objects at the edges; squashing changes their shape. Whatever you choose must match what the training images went through.",
+      "searchQuery": "image resize center crop model input aspect ratio",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 9-10",
+        "Edge Impulse docs: image block"
+      ]
+    },
+    {
+      "id": "sfx-grayscale-definition",
+      "unit": "image-preprocessing",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **grayscale**, and how is it computed from an RGB pixel? (RGB is a **color space** that stores each pixel as red, green and blue channel values.)",
+      "body": "One brightness value per pixel, a weighted sum of the channels: $Y' = 0.299R + 0.587G + 0.114B$ (ITU-R BT.601).\n\nGreen gets the largest weight because eyes are most sensitive to it. Edge Impulse's image block uses this conversion when you pick grayscale.\n\nWhy it matters: A grayscale image has one channel instead of three, so the input buffer and the first layer's weights shrink by about a factor of 3. TFLM's person-detection example uses 96×96 grayscale.\n\nWatch out: A plain average $(R+G+B)/3$ gives different values. If training used one formula and the device uses the other, the model sees slightly shifted inputs.",
+      "searchQuery": "grayscale conversion RGB weights 0.299 0.587 0.114 BT.601",
+      "refs": [
+        "Edge Impulse docs: image block",
+        "TFLM person_detection example training_a_model.md"
+      ]
+    },
+    {
+      "id": "sfx-downsampling-aliasing",
+      "unit": "image-preprocessing",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why can shrinking a camera image to 96×96 by keeping only every Nth pixel give jagged, flickering results?",
+      "body": "**Aliasing**: detail finer than the new pixel grid can represent folds into false coarse patterns. Average the pixels (low-pass) before you decimate.\n\nWhy: This is the Nyquist limit applied to space. On a grid whose pixels are $N$ times farther apart, a pattern needs at least two new pixels per repeat (one light, one dark); any finer pattern cannot be shown and aliases.\n\nExample: One-pixel-wide black and white stripes, with every 2nd pixel kept, come out all white or all black, depending on the grid's phase. A real texture such as a brick wall turns into moire.\n\nTip: Plain bilinear interpolation reads only four neighbors, so large reductions still skip pixels. Area averaging (OpenCV's `INTER_AREA`, for example) reads them all and is the usual choice when shrinking.",
+      "searchQuery": "aliasing downsampling images moire area averaging resize",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 9-10",
+        "OpenCV docs: resize interpolation flags"
+      ]
+    },
+    {
+      "id": "sfx-pixel-normalization",
+      "unit": "image-preprocessing",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How is a uint8 pixel $p$ turned into the model input for a float model scaled to $[0, 1]$, and for an int8 quantized model?",
+      "body": "Float: $x = p/255$. Int8: $q = \\mathrm{round}(x/S) + Z$ using the model's input scale $S$ and zero-point $Z$; with $S = 1/255$ and $Z = -128$ this is simply $q = p - 128$.\n\nWhy: Quantization says $r = S(q - Z)$. Training saw real values $r = p/255$, so the device must produce the integer $q$ that the converter paired with that real value.\n\nExample: $p = 200$ gives $x = 0.784$ for a float model, and $q = 200 - 128 = 72$ for the int8 model above. A pixel of 0 maps to $-128$ and 255 to $127$.\n\nWatch out: Read $S$ and $Z$ from the model's input tensor. Models trained on $[-1, 1]$ ($x = p/127.5 - 1$, as in TFLM's person-detection training notes) have different $S$ and $Z$.",
+      "searchQuery": "pixel normalization int8 input scale zero point uint8 minus 128",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 9-10",
+        "Edge Impulse docs: image block"
+      ]
+    },
+    {
+      "id": "sfx-image-buffer-bytes",
+      "unit": "image-preprocessing",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "How many bytes is one 96×96 image as a uint8 tensor in RGB, and in grayscale? Use **HWC** layout (height, then width, then channels, with a pixel's channels next to each other).",
+      "body": "27,648 bytes for RGB ($96 \\times 96 \\times 3$) and 9,216 bytes for grayscale ($96 \\times 96 \\times 1$).\n\nHWC means the bytes run R, G, B for pixel (0, 0), then R, G, B for pixel (0, 1), and so on, row by row. This is NHWC with a batch of 1.\n\nWhy it matters: These are the sizes of the model's input tensor. A single copy of the 27.6 kB RGB frame is a visible slice of a small MCU's SRAM, and float32 would be four times larger (110,592 bytes).\n\nTip: If you can choose, use grayscale: the question to ask is whether color carries the label, such as a red ball, or only shape does.",
+      "searchQuery": "96x96x3 uint8 27648 bytes 96x96 grayscale 9216 HWC",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 9-10"
+      ],
+      "tags": [
+        "input-buffers"
+      ]
+    },
+    {
+      "id": "sfx-camera-frame-vs-input",
+      "unit": "image-preprocessing",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "A camera set to QQVGA (160×120, a quarter of QVGA's 320×240) delivers frames in RGB565 (2 bytes per pixel). How big is that frame buffer, and how does it compare with a 96×96×3 uint8 model input?",
+      "body": "38,400 bytes, about 1.4 times the 27,648-byte model input.\n\n$160 \\times 120 = 19{,}200$ pixels, times 2 bytes. The model input is $96 \\times 96 \\times 3 = 27{,}648$ bytes, so frame and input together take 66,048 bytes.\n\nWhy it matters: A QVGA frame in the same format is 153,600 bytes, four times more, which by itself fills 59% of a 256 KiB SRAM. Capturing near the model's input size keeps the frame buffer small, and the image is shrunk to 96×96 anyway.\n\nWatch out: RGB565 packs 5, 6 and 5 bits. Before feeding a model trained on 8-bit RGB you must expand each channel to 8 bits, and the model never sees the exact original values.",
+      "searchQuery": "QQVGA 160x120 RGB565 frame buffer 38400 bytes model input",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 9-10"
+      ],
+      "tags": [
+        "input-buffers"
+      ]
+    },
+    {
+      "id": "sfx-hwc-byte-offset",
+      "unit": "image-preprocessing",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A 96×96 RGB uint8 image is stored in HWC order starting with row 0. At what byte offset is the green value of the pixel in row 10, column 20? Rows and columns count from 0, and the first byte has offset 0. Give the number only.",
+      "body": "2941\n\nOffset $= ((\\text{row} \\times 96) + \\text{col}) \\times 3 + \\text{channel}$.\n\nHere: $((10 \\times 96) + 20) \\times 3 + 1 = 980 \\times 3 + 1 = 2941$. Channel 1 is green (R = 0, G = 1, B = 2).\n\nWatch out: In CHW layout (planes first) the same pixel's green value would be at $1 \\times 9216 + 10 \\times 96 + 20 = 10{,}196$. A model expecting one layout and given the other still runs, but it sees scrambled data.",
+      "searchQuery": "HWC byte offset row column channel 96x96 RGB image",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 9-10"
+      ],
+      "answer": "2941"
+    },
+    {
+      "id": "sfx-code-uint8-to-int8",
+      "unit": "image-preprocessing",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print? Assume NumPy 2.0 and that `p - 128` on a uint8 array stays uint8 (the Python int 128 fits in uint8).\n\n```python\nimport numpy as np\np = np.array([0, 100, 255], dtype=np.uint8)\na = (p - 128).astype(np.int8)\nb = p.astype(np.int16) - 128\nprint(a, b, (p / 255).round(2))\n```",
+      "body": "`[-128  -28  127] [-128  -28  127] [0.   0.39 1.  ]`\n\nBoth routes give the int8 inputs $p - 128$. In the first, `p - 128` wraps around in uint8 to `[128, 228, 127]`, and reinterpreting those bytes as int8 gives the right answer by accident of two's complement. The second widens to int16 first, so no wrap ever happens. The last array is the float version, $p/255$.\n\nWatch out: Depend on the wrap only when you meant to. Widening first is clearer, and with a different zero-point the shifted values can leave the int8 range, so clip them to $[-128, 127]$ before casting instead of letting them wrap.\n\nTip: Compare a few pixels computed by this path against the training pipeline's values before trusting a new preprocessing function.",
+      "searchQuery": "numpy uint8 to int8 subtract 128 wrap around astype",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 9-10"
+      ]
+    },
+    {
+      "id": "sfx-code-int-grayscale",
+      "unit": "image-preprocessing",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print on a 32-bit Cortex-M (or any platform with 32-bit `int`)? The weights approximate the BT.601 grayscale weights as 77/256, 150/256 and 29/256.\n\n```c\n#include <stdint.h>\n#include <stdio.h>\nstatic uint8_t gray(uint8_t r, uint8_t g, uint8_t b) {\n  return (uint8_t)((77 * r + 150 * g + 29 * b) >> 8);\n}\nint main(void) {\n  printf(\"%d %d %d %d\\n\", gray(255,0,0), gray(0,255,0),\n         gray(0,0,255), gray(255,255,255));\n}\n```",
+      "body": "`76 149 28 255`\n\nThe weights sum to $77 + 150 + 29 = 256$, so the shift by 8 divides by the total weight and white stays at 255. Red gives $19635 \\gg 8 = 76$, green $38250 \\gg 8 = 149$ (149.4 truncated) and blue $7395 \\gg 8 = 28$.\n\nWhy: The math is all integer: bytes promote to `int`, the largest sum $255 \\times 256 = 65280$ fits easily, and no float unit is needed.\n\nWatch out: The `>> 8` truncates, so results average about half a level below the float formula and can sit up to about 1.4 below it, partly because 77/256, 150/256 and 29/256 are not exactly the BT.601 weights. Adding 128 before the shift rounds instead and removes that bias. If training used floating-point grayscale, compare a few pixels against it.",
+      "searchQuery": "C integer grayscale 77 150 29 shift 8 RGB to gray",
+      "refs": [
+        "Edge Impulse docs: image block"
+      ]
+    },
+    {
+      "id": "sfx-training-serving-skew",
+      "unit": "image-preprocessing",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it false that a model trained on 96×96 images will work on the device as long as the device also feeds it 96×96 images?",
+      "body": "False: the channel order, layout and normalization must also match training. A mismatch is called **training-serving skew** and quietly ruins accuracy.\n\nNothing crashes, because the shapes fit. The model returns confident-looking but wrong answers.\n\nExample: If the training images were loaded with OpenCV, which uses BGR order, and the camera delivers RGB, red and blue are swapped. A float model trained on $[0,1]$ inputs that is fed raw 0 to 255 values sees inputs 255 times too large. A CHW-trained model given HWC bytes reads scrambled data.\n\nTip: Save one raw camera frame on the device, run it through the training pipeline's preprocessing on a computer, and compare the result byte for byte with the input the device built. Matching bytes show the preprocessing agrees; matching shapes prove nothing.",
+      "searchQuery": "training serving skew channel order layout normalization mismatch",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 9-10",
+        "Edge Impulse docs: image block"
+      ]
+    },
+    {
+      "id": "sfx-imu-gesture-channels-definition",
+      "unit": "imu-features",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What are the six **channels** of a 6-axis IMU recording used for gesture or activity features, in what units, and at roughly what sample rate are they recorded?",
+      "body": "Acceleration along $x$, $y$ and $z$ (in $g$ or $\\mathrm{m/s^2}$, gravity included) and angular rate about $x$, $y$ and $z$ (in $^\\circ/\\mathrm{s}$ or rad/s), sampled together at tens of hertz, such as 50 Hz.\n\nA window of this data is six time series of the same length, and per-axis features are computed for each channel separately. Three statistics per channel, for example, give 18 numbers per window.\n\nWhy: Body motion is slow next to audio, so tens of hertz capture it. The UCI HAR activity dataset, for example, records both sensors at 50 Hz.\n\nWatch out: Only the accelerometer channels carry gravity; the gyroscope channels read close to zero whenever the device is not turning. The channels also differ in scale (a few $g$ against hundreds of $^\\circ/\\mathrm{s}$), so standardize each one with statistics from the training data before the model sees it.",
+      "searchQuery": "6-axis IMU channels acceleration angular rate units sample rate gestures",
+      "refs": [
+        "UCI HAR dataset (Reyes-Ortiz, Anguita et al., ESANN 2013), https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones",
+        "Warden & Situnayake, TinyML, ch. 11-12"
+      ]
+    },
+    {
+      "id": "sfx-peak-to-peak-definition",
+      "unit": "imu-features",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **peak-to-peak** value of one axis over a window, and what do a constant offset and a single spike do to it?",
+      "body": "The window's maximum minus its minimum; a constant offset cancels out of it, but a single spike can set it on its own.\n\nExample: Samples 0.1, 0.3, −0.2 and 0.0 $g$ give $0.3 - (-0.2) = 0.5\\,g$. Add 1 $g$ of gravity to every sample and the result is still $0.5\\,g$. That holds only while the offset is constant: if the device tilts during the window, gravity's share of the axis changes and does move the result.\n\nWhy: Only the two extreme samples matter. Every other sample can change without moving it, and one glitch or knock can dominate it.\n\nTip: Use it alongside the standard deviation, which uses every sample, or clip obvious glitches before you compute it.",
+      "searchQuery": "peak-to-peak window maximum minus minimum offset spike feature",
+      "refs": [
+        "Smith, DSP Guide, ch. 2"
+      ]
+    },
+    {
+      "id": "sfx-spectral-analysis-output",
+      "unit": "imu-features",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What features does Edge Impulse's spectral analysis block compute for each axis of a window when it uses its FFT analysis type?",
+      "body": "Three statistics (RMS, skewness and kurtosis) plus one spectral power value for each FFT bin that survives filtering.\n\nThe block first filters each axis and subtracts its mean, so its RMS equals the standard deviation. Skewness measures how lopsided the values are around their mean; kurtosis measures how heavy the extremes are.\n\nEach bin's value is the largest power seen in that bin across the window's FFT frames, which overlap by half, and by default its base-10 log is taken. The DC (0 Hz) bin is dropped, since the mean is already gone, and the Nyquist bin is kept.\n\nExample: Per Edge Impulse's own example, a 62.5 Hz signal with 3 axes and a 3 Hz low-pass filter gives 3 statistics plus 1 bin (the one covering 1.95 to 5.86 Hz) per axis: 12 features in all.\n\nWatch out: The feature count depends on the FFT length and the filter, so it changes when you change either setting, and the model's input size must change with it. The block's wavelet analysis type computes a different set of features.",
+      "searchQuery": "Edge Impulse spectral analysis RMS skewness kurtosis FFT bins features",
+      "refs": [
+        "Edge Impulse docs: spectral analysis block"
+      ],
+      "asOf": "2026-12-15"
+    },
+    {
+      "id": "sfx-gravity-removal",
+      "unit": "imu-features",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why remove gravity from accelerometer data before computing gesture features, and how is it done?",
+      "body": "Gravity adds a large, nearly constant offset that depends on orientation and hides the motion; a high-pass filter removes it.\n\nWhy: A gesture of $\\pm 0.3\\,g$ riding on a 1 $g$ offset gives window statistics dominated by the offset, and the offset changes whenever the user holds the device differently.\n\nA one-pole high-pass filter is $y[n] = \\alpha\\,(y[n-1] + x[n] - x[n-1])$. Choose the cutoff well below the motion's own frequencies; a few tenths of a hertz is common. The UCI HAR activity dataset, for example, separates gravity from body motion at 0.3 Hz.\n\nWatch out: The filter also removes slow real motion, and sometimes the tilt is the signal (for example, posture). Then keep gravity, or keep a second low-passed copy that holds only the orientation.",
+      "searchQuery": "remove gravity accelerometer high-pass filter gesture features",
+      "refs": [
+        "UCI HAR dataset (Reyes-Ortiz, Anguita et al., ESANN 2013), https://archive.ics.uci.edu/dataset/240/human+activity+recognition+using+smartphones",
+        "Warden & Situnayake, TinyML, ch. 11-12"
+      ]
+    },
+    {
+      "id": "sfx-rms-formula",
+      "unit": "imu-features",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Write the **RMS** (root mean square) of $N$ samples $x_i$, and say how it relates to the standard deviation.",
+      "body": "$$\\mathrm{RMS} = \\sqrt{\\frac{1}{N}\\sum_{i=1}^{N} x_i^2}$$\n\nFor the population standard deviation, $\\mathrm{RMS}^2 = \\text{mean}^2 + \\text{std}^2$. So when the mean is zero, RMS equals the standard deviation.\n\nKey idea: RMS measures the overall strength of the signal, including any offset. Standard deviation measures only the wiggle around the mean.\n\nWatch out: The RMS of an axis that points along gravity comes out near 1 $g$ even when the device is held perfectly still. Remove the mean or high-pass first if you want a motion measure.",
+      "searchQuery": "RMS root mean square formula standard deviation mean relation",
+      "refs": [
+        "Smith, DSP Guide, ch. 2",
+        "Edge Impulse docs: spectral analysis block"
+      ]
+    },
+    {
+      "id": "sfx-edge-impulse-motion-settings",
+      "unit": "imu-features",
+      "kind": "numbers",
+      "difficulty": 4,
+      "title": "In Edge Impulse's end-to-end motion-recognition tutorial with a built-in 3-axis accelerometer, what are the sampling rate, window size and window increase, and how many samples per axis is one window?",
+      "body": "62.5 Hz, a 2,000 ms window and an 80 ms increase; one window is 125 samples per axis, 375 values in all.\n\n$2\\,\\mathrm{s} \\times 62.5\\,\\mathrm{Hz} = 125$ samples per axis, times 3 axes. The window increase of 80 ms is exactly 5 samples ($0.08 \\times 62.5$), which also keeps the stride a whole number of samples.\n\nWhy it matters: Hand gestures are slow compared with audio, so tens of hertz is enough. The tutorial then uses the spectral analysis block with a low-pass filter.\n\nTip: Pick a window long enough to hold one full repetition of the motion you want to recognize.",
+      "searchQuery": "Edge Impulse motion recognition 62.5 Hz 2000 ms window 80 ms increase",
+      "refs": [
+        "Edge Impulse tutorial: motion recognition, https://docs.edgeimpulse.com/tutorials/end-to-end/motion-recognition"
+      ],
+      "asOf": "2026-12-15"
+    },
+    {
+      "id": "sfx-window-statistics-problem",
+      "unit": "imu-features",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "One axis of an accelerometer window, in $\\mathrm{m/s^2}$: 2, 4, 4, 4, 5, 5, 7, 9. Give the mean, RMS, standard deviation (population, dividing by $N$) and peak-to-peak.",
+      "body": "Mean 5, RMS $\\sqrt{29} \\approx 5.39$, standard deviation 2, peak-to-peak 7.\n\n1. Mean: $40/8 = 5$.\n2. RMS: squares sum to $4+16+16+16+25+25+49+81 = 232$; $232/8 = 29$; $\\sqrt{29} \\approx 5.39$.\n3. Standard deviation: deviations from 5 are $-3,-1,-1,-1,0,0,2,4$, squares sum to 32, $32/8 = 4$, so the standard deviation is 2.\n4. Peak-to-peak: $9 - 2 = 7$.\n\nCheck: $\\mathrm{RMS}^2 = 29 = 5^2 + 2^2$.\n\nWatch out: The offset of 5 inflates the RMS to 5.39 but leaves the standard deviation at 2. Without removing the mean first, RMS mostly reports the offset.",
+      "searchQuery": "window statistics mean RMS standard deviation peak-to-peak worked example",
+      "refs": [
+        "Edge Impulse docs: spectral analysis block"
+      ]
+    },
+    {
+      "id": "sfx-imu-fft-bins-problem",
+      "unit": "imu-features",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A 3-axis IMU is sampled at 62.5 Hz and each axis is analyzed with a 64-point real FFT. How far apart are the bins, which bin is closest to a 3 Hz wrist shake, and how many spectral features does one axis give if the DC bin is dropped, the Nyquist bin is kept and there is no filter?",
+      "body": "Bin spacing $62.5/64 \\approx 0.977$ Hz; the 3 Hz shake lands in bin 3 (2.93 Hz); the axis gives 32 spectral features.\n\n1. Spacing: $f_s/N = 62.5/64 = 0.977$ Hz.\n2. Bin index: $3/0.977 = 3.07$, so bin 3, centered at $3 \\times 0.977 = 2.93$ Hz.\n3. A real 64-point FFT has $64/2 + 1 = 33$ bins (0 to 31.25 Hz). Dropping DC leaves 32.\n\nWhy it matters: With 3 statistics per axis, that is $3 \\times (3 + 32) = 105$ features for the window. A smaller FFT or a filter trims the model input.\n\nWatch out: The 3 Hz peak spreads into the neighboring bins 2 and 4, as the window's leakage allows. Features describe bands, not exact frequencies.",
+      "searchQuery": "IMU FFT 64 points 62.5 Hz bin spacing spectral features per axis",
+      "refs": [
+        "Edge Impulse docs: spectral analysis block"
+      ]
+    },
+    {
+      "id": "sfx-code-highpass-step",
+      "unit": "imu-features",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A one-pole high-pass filter $y[n] = \\alpha\\,(y[n-1] + x[n] - x[n-1])$ with $\\alpha = 0.9$ runs on a constant 1.0 $g$ input, starting from $y = 0$ and a previous input of 0. What does this print?\n\n```python\ny, xp, out = 0.0, 0.0, []\nfor _ in range(10):\n    x = 1.0\n    y = 0.9 * (y + x - xp)\n    xp = x\n    out.append(y)\nprint(round(out[0], 2), round(out[1], 2), round(out[9], 2))\n```",
+      "body": "`0.9 0.81 0.35`\n\nThe first sample sees a jump from 0 to 1 (the start-up), so $y_0 = 0.9$. After that the input no longer changes, so each output is $0.9$ times the previous one: $0.81$, then $0.9^{10} \\approx 0.35$ for the tenth. Gravity decays away geometrically, as a high-pass filter should.\n\nWatch out: The start-up transient is not motion. Its time constant here is about $1/(-\\ln 0.9) \\approx 9.5$ samples. Discard a few time constants of output, or let the filter settle before the first window is cut.\n\nTip: Settling at a few time constants is why cutoffs of a fraction of a hertz need seconds of warm-up.",
+      "searchQuery": "high-pass filter step response gravity removal python 0.9",
+      "refs": [
+        "Edge Impulse docs: spectral analysis block"
+      ]
+    },
+    {
+      "id": "sfx-sliding-window-definition",
+      "unit": "streaming-windows",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **sliding window** with a **window stride**, and what is the **overlap** between consecutive windows?",
+      "body": "A window of the newest $W$ samples (or frames) that moves forward by the window stride $S$ before each model run; consecutive windows overlap by $W - S$.\n\nExample: A 1 s window with a 20 ms stride runs the model every 20 ms. Each window shares 980 ms (98%) of its data with the last one.\n\nWhy: The model needs a full window of context but you want a decision soon after each new sound. A small stride keeps decisions frequent without shortening the window.\n\nWatch out: The window stride is how often the model runs. It is not the STFT frame stride inside the feature extractor, though in a spectrogram the window usually moves by whole frames, so it is a multiple of the frame stride.",
+      "searchQuery": "sliding window stride overlap streaming inference",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)",
+        "Warden & Situnayake, TinyML, ch. 7"
+      ]
+    },
+    {
+      "id": "sfx-decision-latency-definition",
+      "unit": "streaming-windows",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **decision latency** in a streaming detector?",
+      "body": "The time between the event happening and the system reporting a decision about it.\n\nIt adds up: waiting for enough of the event to enter the window, waiting up to one stride for the next model run (half a stride on average), computing the features and the inference, and any averaging over several scores.\n\nExample: A keyword that ends at time 0 may first score high only after the window has covered the whole word. With a 20 ms stride the next run starts 0 to 20 ms later, then compute time follows.\n\nWatch out: Lowering inference time alone does not fix latency if most of it is the window length or score averaging.",
+      "searchQuery": "decision latency streaming detector window stride compute time",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)"
+      ]
+    },
+    {
+      "id": "sfx-score-averaging",
+      "unit": "streaming-windows",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why average a model's per-window scores over a short recent span before deciding?",
+      "body": "Averaging smooths out isolated spikes, so one noisy window cannot trigger a detection, at the price of extra latency and a weaker response to very short events.\n\nWhy: With overlapping windows, a real event keeps the score high over many consecutive windows, while noise tends to produce one-off spikes. An average of the recent scores follows the first and ignores the second.\n\nThe averaging span is a trade-off: longer spans reject more false triggers but delay the decision and can dilute short events.\n\nTip: Match the span to how long the score stays high for a real event, and require a minimum number of scores in the span before any decision.",
+      "searchQuery": "score averaging smooth streaming detections false triggers",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)",
+        "Warden & Situnayake, TinyML, ch. 7"
+      ]
+    },
+    {
+      "id": "sfx-suppression-window",
+      "unit": "streaming-windows",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What does a **suppression window** do after a keyword detector fires?",
+      "body": "After a detection it ignores new detections for a set time, so a single utterance triggers once.\n\nWhy: With heavily overlapping windows, dozens of consecutive windows contain the same word, and each can score high. Without suppression you would get a burst of repeated triggers.\n\nExample: Older versions of TFLM's micro_speech example (for instance in TensorFlow 2.4) had a command recognizer with defaults of a 1000 ms averaging window, a detection threshold of 200 out of 255, a 1500 ms suppression time and at least 3 results in the window. Its suppression blocks only a repeat of the same command; a different command can be reported at once.\n\nWatch out: A suppression time that is too long makes the device miss the same command said twice in quick succession.",
+      "searchQuery": "suppression window keyword spotting repeated triggers debounce",
+      "refs": [
+        "TensorFlow v2.4.0, micro_speech recognize_commands.h and .cc, https://github.com/tensorflow/tensorflow/tree/v2.4.0/tensorflow/lite/micro/examples/micro_speech",
+        "Warden & Situnayake, TinyML, ch. 7"
+      ],
+      "asOf": "2026-12-15"
+    },
+    {
+      "id": "sfx-inference-rate-numbers",
+      "unit": "streaming-windows",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "A 1 s window moves with a 20 ms stride. How many inferences per second does the device run, and how long does each have, at most, to finish features plus inference?",
+      "body": "50 inferences per second, each with at most 20 ms.\n\nThe stride is 20 ms, so $1/0.02 = 50$ windows start each second. If a run takes longer than 20 ms, the device falls further behind with every window.\n\nExample: Features plus inference taking 12 ms leaves 8 ms free per stride: a 60% load on the CPU, before counting audio capture and anything else.\n\nTip: Doubling the stride to 40 ms halves the number of model runs per second, but raises worst-case latency by 20 ms and gives score averaging half as many scores for each event.",
+      "searchQuery": "inference rate 1 s window 20 ms stride 50 per second",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)"
+      ]
+    },
+    {
+      "id": "sfx-imu-window-rate-problem",
+      "unit": "streaming-windows",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A gesture model runs on Edge Impulse's motion settings: 3-axis data at 62.5 Hz, a 2 s window and an 80 ms window stride. How many windows run per second, what share of each window's samples was already in the previous window, and how long does each window have to be processed?",
+      "body": "12.5 windows per second, 96% shared (120 of 125 samples per axis), and under 80 ms per window.\n\n1. Rate: $1/0.08 = 12.5$ windows per second.\n2. Shared: a window holds $2 \\times 62.5 = 125$ samples per axis and each stride adds $0.08 \\times 62.5 = 5$, so $120/125 = 96\\%$ carry over.\n3. Deadline: the next window starts 80 ms later, so features plus inference must finish within 80 ms, or the buffer falls behind.\n\nWatch out: Overlap multiplies the work. Back-to-back 2 s windows would run only 0.5 times per second, so this 96% overlap costs 25 times as much computation per second, in exchange for a decision every 80 ms instead of every 2 s.",
+      "searchQuery": "sliding window 62.5 Hz 2 s window 80 ms stride windows per second",
+      "refs": [
+        "Edge Impulse tutorial: motion recognition, https://docs.edgeimpulse.com/tutorials/end-to-end/motion-recognition"
+      ]
+    },
+    {
+      "id": "sfx-averaging-too-long-problem",
+      "unit": "streaming-windows",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A keyword model runs every 20 ms. A detection fires when the average of its last 50 scores (1 s) exceeds 0.8. During one spoken keyword the score is 0.9 for 8 consecutive windows and 0.02 for the other 42. Does it fire, and what is the average? What change would help?",
+      "body": "No: the average is $0.1608$, far below 0.8. Average over a shorter span, about as long as the score stays high.\n\n1. Sum: $8 \\times 0.9 + 42 \\times 0.02 = 7.2 + 0.84 = 8.04$.\n2. Average: $8.04/50 = 0.1608$.\n\nThe 8 high scores contribute only $8/50 \\times 0.9 = 0.144$ to the average; the other 0.0168 comes from the background. To reach 0.8, the other 42 scores would have to average about 0.78, so the background would have to look like the keyword. An average over just the 8 high scores is 0.9 and fires.\n\nWatch out: Shortening the span also lets brief noise through. Keep the span as long as the real event's high scores, set a minimum score count, and test on recordings of both keywords and background noise.",
+      "searchQuery": "score averaging window too long misses keyword threshold example",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)"
+      ],
+      "checkpoint": true
+    },
+    {
+      "id": "sfx-code-ring-buffer-windows",
+      "unit": "streaming-windows",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print? It keeps the last 4 samples in a ring buffer and emits a window every 2 samples once the buffer has filled. Assume 32-bit `int`.\n\n```c\n#include <stdint.h>\n#include <stdio.h>\n#define W 4\n#define S 2\nint main(void) {\n  int16_t buf[W] = {0};\n  unsigned head = 0, n = 0;\n  for (int16_t x = 1; x <= 8; x++) {\n    buf[head] = x; head = (head + 1) % W; n++;\n    if (n >= W && (n - W) % S == 0) {\n      for (unsigned i = 0; i < W; i++) printf(\"%d \", buf[(head + i) % W]);\n      printf(\"| \");\n    }\n  }\n}\n```",
+      "body": "`1 2 3 4 | 3 4 5 6 | 5 6 7 8 |`\n\nEach sample goes in at `head`, which then advances and wraps. After the write, `head` points at the oldest sample, so reading `W` entries from `head` gives the window in time order. The first window is emitted when $n = 4$ (buffer full), then every $S = 2$ samples: $n = 6$ and $n = 8$.\n\nWatch out: Reading the buffer from index 0 instead of `head` gives a rotated window once it has wrapped, such as `5 6 3 4`. The model is then fed samples out of order.\n\nTip: Never start emitting before the buffer has filled; the zero initializer would otherwise look like real silence.",
+      "searchQuery": "C ring buffer sliding window emit every S samples head oldest sample",
+      "refs": [
+        "Warden & Situnayake, TinyML, ch. 7"
+      ]
+    },
+    {
+      "id": "sfx-feature-reuse-misconception",
+      "unit": "streaming-windows",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it false that a keyword spotter with a 49-frame spectrogram and a 20 ms stride must recompute all 49 frames' FFTs and filterbanks at every step?",
+      "body": "False: consecutive windows share 48 of their 49 frames, so shift the feature array by one row and compute only the newest frame.\n\nEach new window adds one 20 ms stride of audio, which is exactly one new frame. Frame features depend only on that frame's samples, so the 48 older rows can be reused. Feature work per step drops by a factor of 49. The model still runs on the whole array.\n\nExample: Keep the spectrogram as a ring buffer of rows (or `memmove` it by one row) and write the new row at the end.\n\nWatch out: Reuse is safe only if no frame's features depend on the rest of the window. Normalizing each window by its own mean breaks it, and stateful stages such as a noise estimate must be fed every frame in order.",
+      "searchQuery": "reuse overlapping spectrogram frames compute only newest frame streaming",
+      "refs": [
+        "TFLM micro_speech example README (tensorflow/tflite-micro)",
+        "Warden & Situnayake, TinyML, ch. 7"
+      ]
+    }
+  ]
+}

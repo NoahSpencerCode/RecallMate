@@ -1,0 +1,921 @@
+{
+  "profession": "mathematics",
+  "module": "number-theory",
+  "tier": 3,
+  "cards": [
+    {
+      "id": "nt-unit-group-mod-n",
+      "unit": "congruences-and-unit-groups",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **unit group modulo $n$**, written $(\\mathbb{Z}/n)^\\times$, and say how many elements it has.",
+      "body": "The set of residue classes $[a]$ modulo $n$ with $\\gcd(a,n)=1$, a group under multiplication of classes, with $\\varphi(n)$ elements.\n\nWhy: $[a]$ has a modular inverse exactly when $\\gcd(a,n)=1$ (Bézout's identity), so these are precisely the invertible classes. A product of two of them is again coprime to $n$, and $[1]$ is the identity.\n\nExample: $(\\mathbb{Z}/12)^\\times=\\{[1],[5],[7],[11]\\}$, so it has $4=\\varphi(12)$ elements. Every element squares to $[1]$, so no element has order $4$ and the group is not cyclic.\n\nWatch out: if $\\gcd(a,n)=d>1$, then $[a]$ is never invertible: a relation $ab\\equiv1\\pmod n$ would force $d\\mid1$.",
+      "searchQuery": "unit group modulo n invertible residue classes",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.1–2.7",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 3"
+      ]
+    },
+    {
+      "id": "nt-totient-prime-power",
+      "unit": "congruences-and-unit-groups",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define **Euler's totient function** $\\varphi(n)$, and give its value at a **prime power modulus** $p^k$ ($p$ prime, $k\\ge1$).",
+      "body": "$\\varphi(n)$ is the number of $a\\in\\{1,\\dots,n\\}$ with $\\gcd(a,n)=1$, and $\\varphi(p^k)=p^k-p^{k-1}=p^{k-1}(p-1)$.\n\nThis is the same function as the Euler phi function met earlier; now it reads as the size of $(\\mathbb{Z}/n)^\\times$.\n\nWhy: the only numbers in $\\{1,\\dots,p^k\\}$ sharing a factor with $p^k$ are the multiples of $p$, and there are $p^{k-1}$ of them.\n\nExample: $\\varphi(27)=27-9=18$ and $\\varphi(8)=8-4=4$.\n\nTip: for a general $n=p_1^{k_1}\\cdots p_s^{k_s}$ the next card (multiplicativity) gives $\\varphi(n)=\\prod_i p_i^{k_i-1}(p_i-1)=n\\prod_i\\left(1-\\frac1{p_i}\\right)$.",
+      "searchQuery": "Euler totient function prime power formula",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.1–2.7",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 3"
+      ]
+    },
+    {
+      "id": "nt-crt-unit-group-product",
+      "unit": "congruences-and-unit-groups",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State what the Chinese remainder theorem says about $(\\mathbb{Z}/mn)^\\times$ when $\\gcd(m,n)=1$, and the consequence for $\\varphi$.",
+      "body": "If $\\gcd(m,n)=1$, then $[a]\\mapsto([a]_m,[a]_n)$ is a one-to-one correspondence $(\\mathbb{Z}/mn)^\\times\\to(\\mathbb{Z}/m)^\\times\\times(\\mathbb{Z}/n)^\\times$ that turns products into coordinatewise products, so $\\varphi(mn)=\\varphi(m)\\varphi(n)$.\n\nKey idea: the Chinese remainder theorem already pairs every class mod $mn$ with exactly one pair of classes (mod $m$, mod $n$). Also $\\gcd(a,mn)=1$ exactly when $\\gcd(a,m)=1$ and $\\gcd(a,n)=1$, so units correspond to pairs of units. Multiplying classes multiplies each coordinate separately.\n\nExample: the $8$ units mod $15$ correspond to the pairs $(u,v)$ with $u\\in(\\mathbb{Z}/3)^\\times$ ($2$ choices) and $v\\in(\\mathbb{Z}/5)^\\times$ ($4$ choices), and $\\varphi(15)=2\\cdot4$.\n\nWatch out: coprimality is essential. $\\varphi(4)=2$, but $\\varphi(2)\\varphi(2)=1$.",
+      "searchQuery": "Chinese remainder theorem unit group totient multiplicative",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.1–2.7",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 3"
+      ]
+    },
+    {
+      "id": "nt-wilson-theorem",
+      "unit": "congruences-and-unit-groups",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State **Wilson's theorem**.",
+      "body": "For an integer $n>1$: $(n-1)!\\equiv-1\\pmod n$ if and only if $n$ is prime.\n\nWhy the composite case fails: if $n=ab$ with $1<a<n$, then $a$ divides $(n-1)!$, so $(n-1)!\\equiv-1\\pmod n$ would give $a\\mid1$.\n\nExample: $4!=24\\equiv-1\\pmod5$, while $5!=120\\equiv0\\pmod6$.\n\nWatch out: this is a characterization of primes, not a practical primality test, because $(n-1)!$ is far too expensive to compute modulo large $n$.",
+      "searchQuery": "Wilson's theorem factorial congruent minus one prime",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.1–2.7",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 3"
+      ]
+    },
+    {
+      "id": "nt-wilson-proof-idea",
+      "unit": "congruences-and-unit-groups",
+      "kind": "proof-idea",
+      "difficulty": 4,
+      "title": "Outline the proof that $(p-1)!\\equiv-1\\pmod p$ for a prime $p$.",
+      "body": "Pair every unit with its inverse: the numbers $2,\\dots,p-2$ cancel in pairs, leaving $(p-1)!\\equiv1\\cdot(p-1)\\equiv-1$.\n\nSteps (for odd $p$; the case $p=2$ is the check $1!\\equiv-1\\pmod2$):\n\n1. Each $a\\in\\{1,\\dots,p-1\\}$ has a unique inverse $a^*\\in\\{1,\\dots,p-1\\}$ modulo $p$.\n2. $a^*=a$ means $a^2\\equiv1$, i.e. $p\\mid(a-1)(a+1)$, so $a\\equiv\\pm1\\pmod p$ (Euclid's lemma).\n3. So $2,\\dots,p-2$ splits into pairs $\\{a,a^*\\}$ with $a\\neq a^*$, and each pair has product $\\equiv1$.\n4. Hence $(p-1)!\\equiv1\\cdot(2\\cdot3\\cdots(p-2))\\cdot(p-1)\\equiv1\\cdot1\\cdot(-1)$.\n\nTip: check $p=7$: the pairs are $\\{2,4\\}$ and $\\{3,5\\}$ (as $2\\cdot4=8\\equiv1$ and $3\\cdot5=15\\equiv1$), so $6!\\equiv6\\equiv-1\\pmod7$.",
+      "searchQuery": "Wilson's theorem proof pair elements with inverses",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.1–2.7",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 3"
+      ]
+    },
+    {
+      "id": "nt-hensel-lemma",
+      "unit": "congruences-and-unit-groups",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State **Hensel's lemma** for lifting a root of a polynomial congruence from modulus $p^k$ to $p^{k+1}$.",
+      "body": "Let $f$ have integer coefficients, $p$ be prime and $k\\ge1$. If $f(a)\\equiv0\\pmod{p^k}$ and $f'(a)\\not\\equiv0\\pmod p$, then exactly one residue $b$ modulo $p^{k+1}$ with $b\\equiv a\\pmod{p^k}$ satisfies $f(b)\\equiv0\\pmod{p^{k+1}}$.\n\nWhy: write $b=a+p^kt$. Expanding, $f(a+p^kt)\\equiv f(a)+p^kt\\,f'(a)\\pmod{p^{k+1}}$, because the remaining terms carry a factor $p^{2k}$ and $2k\\ge k+1$. Dividing by $p^k$, the condition becomes $\\frac{f(a)}{p^k}+t\\,f'(a)\\equiv0\\pmod p$, a linear congruence in $t$ whose coefficient $f'(a)$ is invertible mod $p$. So $t$ is unique mod $p$.\n\nWhy it matters: the lift $b$ again has $f'(b)\\equiv f'(a)\\not\\equiv0\\pmod p$, so the step repeats. A root $a$ mod $p$ with $f'(a)\\not\\equiv0\\pmod p$ (a **simple root**) therefore lifts to exactly one root mod $p^k$ that is $\\equiv a\\pmod p$, for every $k$. For such roots, solving modulo a prime power reduces to solving modulo $p$.\n\nWatch out: if $f'(a)\\equiv0\\pmod p$ the argument fails, and there may be no lift or $p$ different lifts.",
+      "searchQuery": "Hensel's lemma lifting roots modulo prime powers",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.1–2.7",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 3"
+      ]
+    },
+    {
+      "id": "nt-hensel-example",
+      "unit": "congruences-and-unit-groups",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Use Hensel's lemma to lift the root $x\\equiv3$ of $x^2\\equiv2\\pmod7$ to a root modulo $7^3=343$.",
+      "body": "$x\\equiv108\\pmod{343}$, reached through $x\\equiv10\\pmod{49}$.\n\nLet $f(x)=x^2-2$, so $f'(x)=2x$. At $x=3$: $f(3)=7\\equiv0\\pmod7$ and $f'(3)=6\\not\\equiv0\\pmod7$.\n\nLift to $49$: put $x=3+7t$. Then $f(3)+7t\\cdot6\\equiv0\\pmod{49}$ becomes $7+42t\\equiv0$, i.e. $1+6t\\equiv0\\pmod7$, so $t\\equiv1$ and $x\\equiv10$. Check: $10^2-2=98=2\\cdot49$.\n\nLift to $343$: put $x=10+49s$. Then $98+49s\\cdot20\\equiv0\\pmod{343}$ becomes $2+20s\\equiv0\\pmod7$, i.e. $2+6s\\equiv0$, so $s\\equiv2$ and $x\\equiv108$. Check: $108^2-2=11662=34\\cdot343$.\n\nWatch out: the other root mod $7$, namely $x\\equiv4$, lifts independently to $-108\\equiv235\\pmod{343}$. Each simple root lifts to exactly one root, so there are still exactly two roots modulo $343$.",
+      "searchQuery": "Hensel lifting square root of 2 modulo 343",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.1–2.7",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 3"
+      ]
+    },
+    {
+      "id": "nt-problem-square-roots-of-one-mod-360",
+      "unit": "congruences-and-unit-groups",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "How many residues $x$ modulo $360$ satisfy $x^2\\equiv1\\pmod{360}$? (Give the number.)",
+      "body": "16\n\nFactor $360=2^3\\cdot3^2\\cdot5$ and use the Chinese remainder theorem: the number of solutions modulo $360$ is the product of the numbers of solutions modulo $8$, $9$ and $5$.\n\n- Mod $5$: $5\\mid(x-1)(x+1)$, so $x\\equiv\\pm1$. That is $2$ solutions.\n- Mod $9$: a prime dividing both $x-1$ and $x+1$ divides $2$, so $3$ cannot divide both; hence $9$ divides one factor and $x\\equiv\\pm1$. That is $2$ solutions.\n- Mod $8$: $x$ must be odd, and $1^2,3^2,5^2,7^2\\equiv1\\pmod8$. That is $4$ solutions.\n\nTotal: $4\\cdot2\\cdot2=16$.\n\nWatch out: modulo $2^k$ with $k\\ge3$ there are $4$ square roots of $1$, not $2$, because $x-1$ and $x+1$ are both even and can share exactly one factor of $2$.",
+      "searchQuery": "number of solutions x^2 congruent 1 mod 360",
+      "answer": "16",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.1–2.7",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 3"
+      ]
+    },
+    {
+      "id": "nt-multiplicative-order-def",
+      "unit": "primitive-roots",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **multiplicative order** $\\operatorname{ord}_n(a)$ of an integer $a$ with $\\gcd(a,n)=1$.",
+      "body": "The smallest positive integer $k$ with $a^k\\equiv1\\pmod n$; it is the order of the class $[a]$ in $(\\mathbb{Z}/n)^\\times$.\n\nWhy it exists: Euler's theorem gives $a^{\\varphi(n)}\\equiv1$, so the set of such $k$ is nonempty.\n\nKey idea: $a^j\\equiv1\\pmod n$ holds exactly when $\\operatorname{ord}_n(a)\\mid j$ (write $j=q\\cdot\\operatorname{ord}_n(a)+r$ with $0\\le r<\\operatorname{ord}_n(a)$ and use minimality to get $r=0$). In particular $\\operatorname{ord}_n(a)\\mid\\varphi(n)$.\n\nWatch out: the order is only defined when $\\gcd(a,n)=1$, and it depends on the modulus: $\\operatorname{ord}_7(2)=3$ but $\\operatorname{ord}_{11}(2)=10$.",
+      "searchQuery": "multiplicative order of a modulo n definition",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 4"
+      ]
+    },
+    {
+      "id": "nt-order-compute-example",
+      "unit": "primitive-roots",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Compute $\\operatorname{ord}_{13}(5)$. (Give the number.)",
+      "body": "4\n\nSince $\\varphi(13)=12$, the order divides $12$, so only $1,2,3,4,6,12$ are candidates.\n\nCompute powers: $5^1=5\\ne1$ and $5^2=25\\equiv-1\\ne1$, so the order is not $1$ or $2$. Then $5^4=(5^2)^2\\equiv(-1)^2=1$, so the order divides $4$. The only divisor of $4$ left is $4$.\n\nTip: for a large modulus, factor $\\varphi(n)$ and test $a^{\\varphi(n)/q}$ for each prime $q\\mid\\varphi(n)$; the order is $\\varphi(n)$ exactly when none of these equals $1$.",
+      "searchQuery": "order of 5 modulo 13 compute",
+      "answer": "4",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 4"
+      ]
+    },
+    {
+      "id": "nt-primitive-root-def",
+      "unit": "primitive-roots",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **primitive root** modulo $n$.",
+      "body": "An integer $g$ with $\\gcd(g,n)=1$ and $\\operatorname{ord}_n(g)=\\varphi(n)$: its powers $g^0,\\dots,g^{\\varphi(n)-1}$ run through every unit class modulo $n$ exactly once.\n\nSo $g$ is a primitive root precisely when $[g]$ generates $(\\mathbb{Z}/n)^\\times$, which is then a cyclic group.\n\nExample: modulo $11$, $\\operatorname{ord}_{11}(2)=10=\\varphi(11)$, so $2$ is a primitive root. All the primitive roots mod $11$ are the powers $2^k$ with $\\gcd(k,10)=1$, namely $2,8,7,6$, which is $\\varphi(10)=4$ of them.\n\nWatch out: $3$ is not a primitive root mod $11$, because $3^5=243\\equiv1\\pmod{11}$ gives order $5$. A primitive root need not exist for every $n$ (see the classification card).",
+      "searchQuery": "primitive root modulo n definition generator",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 4"
+      ]
+    },
+    {
+      "id": "nt-index-example",
+      "unit": "primitive-roots",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Modulo $11$ with primitive root $2$, the **index** (also called the **discrete logarithm**) of a unit $a$ is the $k\\in\\{0,\\dots,9\\}$ with $2^k\\equiv a\\pmod{11}$. Use indices to compute $7\\cdot9\\bmod11$. (Give the number.)",
+      "body": "8\n\nPowers of $2$ mod $11$ for $k=0,\\dots,9$: $1,2,4,8,5,10,9,7,3,6$. So the index of $7$ is $7$ and the index of $9$ is $6$.\n\nIndices add when numbers multiply, modulo $\\varphi(11)=10$: $7+6=13\\equiv3$, and $2^3=8$. Check: $7\\cdot9=63=55+8\\equiv8$.\n\nKey idea: $\\operatorname{ind}(ab)\\equiv\\operatorname{ind}(a)+\\operatorname{ind}(b)\\pmod{\\varphi(n)}$, exactly like logarithms, and $\\operatorname{ind}(a^k)\\equiv k\\operatorname{ind}(a)$. This turns multiplication and powers into addition and multiplication of exponents.\n\nWatch out: an index depends on the choice of primitive root, and index arithmetic is done modulo $\\varphi(n)$: reduce a sum such as $7+6=13$ to $3$ before reading off the power. This index is unrelated to the index $[G:H]$ of a subgroup.",
+      "searchQuery": "index discrete logarithm modulo 11 primitive root 2",
+      "answer": "8",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 4"
+      ]
+    },
+    {
+      "id": "nt-primitive-root-prime-existence",
+      "unit": "primitive-roots",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **primitive root theorem for primes**.",
+      "body": "Every prime $p$ has a primitive root; in fact there are exactly $\\varphi(p-1)$ primitive roots modulo $p$, so $(\\mathbb{Z}/p)^\\times$ is cyclic.\n\nExample: for $p=7$ there are $\\varphi(6)=2$ primitive roots, $3$ and $5$. The powers of $3$ are $3,2,6,4,5,1$, which covers all six units.\n\nWhy it matters: it lets you write every unit as $g^j$, which gives indices and discrete logarithms and lets you solve congruences $x^k\\equiv a$ (see the card on power residues).\n\nWatch out: the proof only counts, so it gives no formula for a primitive root. You find one by testing small candidates, and $2$ does not always work: $\\operatorname{ord}_7(2)=3$.",
+      "searchQuery": "every prime has a primitive root cyclic group",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 4"
+      ]
+    },
+    {
+      "id": "nt-primitive-root-prime-proof-idea",
+      "unit": "primitive-roots",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline the counting proof that a prime $p$ has a primitive root.",
+      "body": "Let $\\psi(d)$ be the number of classes of order exactly $d$. Show $\\psi(d)\\le\\varphi(d)$ for every $d\\mid p-1$; summing then forces $\\psi(p-1)=\\varphi(p-1)>0$.\n\nSteps:\n\n1. Every unit has some order dividing $p-1$, so $\\sum_{d\\mid p-1}\\psi(d)=p-1$.\n2. If $\\psi(d)>0$, pick $a$ of order $d$. Then $1,a,\\dots,a^{d-1}$ are $d$ distinct roots of $x^d\\equiv1\\pmod p$. A polynomial of degree $d$ has at most $d$ roots modulo a prime (factor theorem), so these are all the roots.\n3. Every class of order $d$ is a root of $x^d\\equiv1$, hence equals some $a^j$. Since $a^j$ has order $d/\\gcd(j,d)$, exactly $\\varphi(d)$ of the $a^j$ have order $d$. So $\\psi(d)\\in\\{0,\\varphi(d)\\}$.\n4. Also $\\sum_{d\\mid p-1}\\varphi(d)=p-1$: sort the fractions $k/(p-1)$ for $1\\le k\\le p-1$ by reduced denominator $d$; exactly $\\varphi(d)$ of them have denominator $d$.\n5. Steps 1, 3, 4 give $p-1=\\sum\\psi(d)\\le\\sum\\varphi(d)=p-1$, so equality holds termwise: $\\psi(p-1)=\\varphi(p-1)\\ge1$.\n\nWatch out: step 2 uses that $p$ is prime. Modulo $8$ the equation $x^2\\equiv1$ has four roots, so root-counting fails for composite moduli.",
+      "searchQuery": "existence of primitive roots modulo prime proof counting orders",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 4"
+      ]
+    },
+    {
+      "id": "nt-primitive-roots-classification",
+      "unit": "primitive-roots",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State exactly which moduli $n\\ge1$ have a primitive root.",
+      "body": "$n$ has a primitive root if and only if $n=1,\\ 2,\\ 4,\\ p^k$ or $2p^k$, where $p$ is an odd prime and $k\\ge1$.\n\nExample: $9$ and $18$ have primitive roots ($2$ works mod $9$: its powers are $2,4,8,7,5,1$, of length $6=\\varphi(9)$). The moduli $8,12,15$ do not.\n\nWhy some fail: modulo $8$ every unit squares to $1$, but $\\varphi(8)=4$. If $n=mn'$ with $\\gcd(m,n')=1$ and $m,n'>2$, then $\\varphi(m)$ and $\\varphi(n')$ are both even, so every unit satisfies $a^{\\operatorname{lcm}(\\varphi(m),\\varphi(n'))}\\equiv1$ by the Chinese remainder theorem, and this lcm is smaller than $\\varphi(m)\\varphi(n')=\\varphi(n)$.\n\nWatch out: powers of $2$ stop at $4$. The group $(\\mathbb{Z}/2^k)^\\times$ is cyclic only for $k\\le2$.",
+      "searchQuery": "which integers have primitive roots 1 2 4 p^k 2p^k",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 4"
+      ]
+    },
+    {
+      "id": "nt-power-residue-index-theorem",
+      "unit": "primitive-roots",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "Let $p$ be prime, $g$ a primitive root mod $p$, $p\\nmid a$, and $\\operatorname{ind}_g(a)$ the $i\\in\\{0,\\dots,p-2\\}$ with $g^i\\equiv a$. Call $a$ a **$k$-th power residue** if $x^k\\equiv a\\pmod p$ has a solution. When is $a$ one, and how many solutions are there?",
+      "body": "With $d=\\gcd(k,p-1)$: $x^k\\equiv a\\pmod p$ is solvable iff $d\\mid\\operatorname{ind}_g(a)$, equivalently $a^{(p-1)/d}\\equiv1\\pmod p$, and then it has exactly $d$ solutions modulo $p$.\n\nWhy: put $x\\equiv g^y$. Then the equation says $ky\\equiv\\operatorname{ind}_g(a)\\pmod{p-1}$, a linear congruence. It is solvable iff $d$ divides $\\operatorname{ind}_g(a)$, and then it has $d$ solutions $y$ modulo $p-1$, which give $d$ distinct $x$ modulo $p$. For the equivalent form, write $a=g^i$: $a^{(p-1)/d}=g^{i(p-1)/d}\\equiv1$ exactly when $(p-1)\\mid i(p-1)/d$, i.e. $d\\mid i$.\n\nExample: $k=2$ and $p=13$ give $d=2$: a unit $a$ has a square root mod $13$ iff $a^{6}\\equiv1$, and then it has exactly two ($x$ and $-x$). For instance $4^6=4096\\equiv1$, and $4\\equiv2^2\\equiv11^2$.\n\nWatch out: the solution count is $d$, not $k$: for $\\gcd(k,p-1)=1$ every unit has exactly one $k$-th root.",
+      "searchQuery": "k-th power residues index criterion gcd(k,p-1)",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 4"
+      ]
+    },
+    {
+      "id": "nt-problem-fourth-power-mod-13",
+      "unit": "primitive-roots",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Use indices to solve $x^4\\equiv3\\pmod{13}$, taking $2$ as the primitive root.",
+      "body": "$x\\equiv2,\\ 3,\\ 10,\\ 11\\pmod{13}$.\n\nPowers of $2$ mod $13$ for $k=0,\\dots,11$: $1,2,4,8,3,6,12,11,9,5,10,7$. So $\\operatorname{ind}(3)=4$.\n\nWrite $x\\equiv2^y$. Then $4y\\equiv4\\pmod{12}$. Here $\\gcd(4,12)=4$ divides $4$, so solutions exist, and there are $4$ of them. Dividing the congruence through by $4$ gives $y\\equiv1\\pmod3$, so $y=1,4,7,10$, and $x=2^y=2,3,11,10$.\n\nCheck: $2^4=16\\equiv3$, $3^4=81\\equiv3$, and since $11\\equiv-2$ and $10\\equiv-3$, their fourth powers equal $2^4$ and $3^4$, which are $\\equiv3$.\n\nWatch out: when you divide a congruence by $d$ the modulus shrinks to $(p-1)/d=3$, so the $d=4$ solutions are $y=1,4,7,10$ modulo $12$. Also test solvability first: $x^4\\equiv5\\pmod{13}$ has no solution because $\\operatorname{ind}(5)=9$ is not a multiple of $4$.",
+      "searchQuery": "solve x^4 congruent 3 mod 13 using indices",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §2.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 4"
+      ]
+    },
+    {
+      "id": "nt-quadratic-residue-def",
+      "unit": "quadratic-residues",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **quadratic residue** modulo an odd prime $p$.",
+      "body": "An integer $a$ with $p\\nmid a$ is a quadratic residue mod $p$ if $x^2\\equiv a\\pmod p$ has a solution; if it has none, $a$ is a quadratic nonresidue.\n\nExample: modulo $11$ the squares of $1,\\dots,5$ are $1,4,9,5,3$. So the residues are $\\{1,3,4,5,9\\}$ and the nonresidues are $\\{2,6,7,8,10\\}$.\n\nKey idea: exactly half the nonzero classes are residues, that is $\\frac{p-1}{2}$ of them. The classes $x$ and $-x$ have the same square, and $x^2\\equiv y^2$ means $p\\mid(x-y)(x+y)$, so $y\\equiv\\pm x$: each residue arises from exactly two values of $x$.\n\nWatch out: multiples of $p$ are neither residues nor nonresidues in this definition. The residue $0$ is treated separately.",
+      "searchQuery": "quadratic residue modulo prime definition",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.1",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5"
+      ]
+    },
+    {
+      "id": "nt-legendre-symbol-def",
+      "unit": "quadratic-residues",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **Legendre symbol** $\\left(\\frac{a}{p}\\right)$.",
+      "body": "For an odd prime $p$: $\\left(\\frac{a}{p}\\right)=0$ if $p\\mid a$, $+1$ if $a$ is a quadratic residue mod $p$, and $-1$ if $a$ is a quadratic nonresidue mod $p$.\n\nIt depends only on $a\\bmod p$.\n\nExample: $\\left(\\frac{3}{11}\\right)=1$ because $5^2\\equiv3$; $\\left(\\frac{2}{11}\\right)=-1$; $\\left(\\frac{22}{11}\\right)=0$.\n\nWatch out: despite the notation it is not a fraction, and the bottom entry must be an odd prime (a generalization to composite bottoms comes later).",
+      "searchQuery": "Legendre symbol definition quadratic residue plus minus 1",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.1",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5"
+      ]
+    },
+    {
+      "id": "nt-euler-criterion",
+      "unit": "quadratic-residues",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State **Euler's criterion**.",
+      "body": "For an odd prime $p$ and any integer $a$: $\\left(\\frac{a}{p}\\right)\\equiv a^{(p-1)/2}\\pmod p$.\n\nWhy it matters: it turns the residue test into one modular exponentiation, which is fast even for huge $p$.\n\nExample: take $a=-1$. Both sides are $\\pm1$, and $1\\not\\equiv-1\\pmod p$, so $\\left(\\frac{-1}{p}\\right)=(-1)^{(p-1)/2}$: $-1$ is a square mod $p$ exactly when $p\\equiv1\\pmod4$. Indeed $5^2=25\\equiv-1\\pmod{13}$, while mod $7$ the squares are $1,2,4$, and $-1\\equiv6$ is not among them.\n\nWatch out: the congruence becomes an equality of $\\pm1$ only because $p$ is odd. Always compute $a^{(p-1)/2}$ modulo $p$ and read $p-1$ as $-1$.",
+      "searchQuery": "Euler's criterion quadratic residue a^((p-1)/2)",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.1",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5"
+      ]
+    },
+    {
+      "id": "nt-euler-criterion-proof-idea",
+      "unit": "quadratic-residues",
+      "kind": "proof-idea",
+      "difficulty": 4,
+      "title": "Outline the proof of Euler's criterion using a primitive root.",
+      "body": "Write $a\\equiv g^j$ for a primitive root $g$: $a$ is a residue iff $j$ is even, and $a^{(p-1)/2}\\equiv g^{j(p-1)/2}$ equals $1$ for even $j$ and $-1$ for odd $j$.\n\nSteps:\n\n1. If $p\\mid a$ both sides are $0$. Otherwise $a\\equiv g^j$ for some $0\\le j<p-1$.\n2. If $j$ is even, $a\\equiv(g^{j/2})^2$ is a residue. Conversely, if $x^2\\equiv a$ with $x\\equiv g^i$, then $g^j\\equiv g^{2i}$, so $j\\equiv2i\\pmod{p-1}$, and $p-1$ is even, so $j$ is even.\n3. For even $j$: $a^{(p-1)/2}\\equiv(g^{p-1})^{j/2}\\equiv1$.\n4. For odd $j$: let $h=g^{(p-1)/2}$. Then $h^2\\equiv1$ and $h\\not\\equiv1$ (the order of $g$ is $p-1$, which is larger than $\\frac{p-1}{2}$), so $h\\equiv-1$ because only $\\pm1$ square to $1$ modulo a prime. Hence $a^{(p-1)/2}\\equiv h^j\\equiv-1$.\n\nTip: check $p=7$, $a=3$: $3^3=27\\equiv-1$, and $3$ is a nonresidue mod $7$ (the squares are $1,2,4$).",
+      "searchQuery": "proof of Euler's criterion primitive root even exponent",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.1",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5"
+      ]
+    },
+    {
+      "id": "nt-legendre-multiplicative",
+      "unit": "quadratic-residues",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **multiplicative property** of the Legendre symbol.",
+      "body": "For an odd prime $p$ and integers $a,b$: $\\left(\\frac{ab}{p}\\right)=\\left(\\frac{a}{p}\\right)\\left(\\frac{b}{p}\\right)$.\n\nWhy: by Euler's criterion, $(ab)^{(p-1)/2}=a^{(p-1)/2}b^{(p-1)/2}$, and two values in $\\{0,1,-1\\}$ that are congruent mod $p$ are equal.\n\nConsequences: residue times residue is a residue, residue times nonresidue is a nonresidue, and the product of two nonresidues is a residue.\n\nExample: mod $11$, the nonresidues $2$ and $6$ have product $12\\equiv1$, a residue.\n\nWatch out: there is no similar rule for sums: $\\left(\\frac{a+b}{p}\\right)$ is not determined by $\\left(\\frac{a}{p}\\right)$ and $\\left(\\frac{b}{p}\\right)$.",
+      "searchQuery": "Legendre symbol multiplicative property product of nonresidues",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.1",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5"
+      ]
+    },
+    {
+      "id": "nt-gauss-lemma",
+      "unit": "quadratic-residues",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Gauss's lemma** for the Legendre symbol.",
+      "body": "Let $p$ be an odd prime with $p\\nmid a$, and let $m$ be the number of $k\\in\\{1,\\dots,\\frac{p-1}{2}\\}$ for which the least positive residue of $ak$ modulo $p$ exceeds $\\frac p2$. Then $\\left(\\frac{a}{p}\\right)=(-1)^{m}$.\n\nWhy: the residues of $a\\cdot1,\\dots,a\\cdot\\frac{p-1}{2}$, after replacing each residue $r>\\frac p2$ by $p-r$, are exactly $1,\\dots,\\frac{p-1}{2}$ in some order. Multiplying them all gives $a^{(p-1)/2}\\cdot\\frac{p-1}{2}!\\equiv(-1)^m\\cdot\\frac{p-1}{2}!\\pmod p$. Cancel the factorial and apply Euler's criterion.\n\nWhy it matters: it turns the symbol into a count, and counting yields the value of $\\left(\\frac{2}{p}\\right)$ and the lattice-point proof of quadratic reciprocity. To evaluate one symbol with large $p$, Euler's criterion is faster.\n\nWatch out: you count residues in the upper half $\\left(\\frac p2,p\\right)$, using the least positive residue, not a signed representative.",
+      "searchQuery": "Gauss's lemma Legendre symbol count residues greater than p/2",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.1",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5"
+      ]
+    },
+    {
+      "id": "nt-gauss-lemma-example",
+      "unit": "quadratic-residues",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Use Gauss's lemma to compute $\\left(\\frac{3}{11}\\right)$. (Give $1$ or $-1$.)",
+      "body": "1\n\nTake $a=3$, $p=11$ and $k=1,\\dots,5$. The least positive residues of $3k$ mod $11$ are $3,6,9,1,4$.\n\nThose exceeding $\\frac{11}{2}=5.5$ are $6$ and $9$, so $m=2$ and $\\left(\\frac{3}{11}\\right)=(-1)^2=+1$.\n\nCheck: $5^2=25\\equiv3\\pmod{11}$, so $3$ is indeed a residue.\n\nTip: only the count of large residues matters, never their exact values.",
+      "searchQuery": "Gauss lemma compute Legendre symbol 3 mod 11",
+      "answer": "1",
+      "acceptedAnswers": [
+        "+1"
+      ],
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.1",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5"
+      ]
+    },
+    {
+      "id": "nt-problem-infinitely-many-primes-1-mod-4",
+      "unit": "quadratic-residues",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Prove that there are infinitely many primes $p\\equiv1\\pmod4$, using $\\left(\\frac{-1}{p}\\right)$.",
+      "body": "For every $n\\ge2$, each prime divisor of $(n!)^2+1$ is larger than $n$ and is $\\equiv1\\pmod4$.\n\nLet $N=(n!)^2+1$. Since $n\\ge2$, $N$ is odd and larger than $1$; let $p$ be a prime divisor of $N$.\n\n1. $p>n$: if $p\\le n$ then $p\\mid n!$, so $p\\mid N-(n!)^2=1$, which is absurd.\n2. $(n!)^2\\equiv-1\\pmod p$, so $-1$ is a quadratic residue mod $p$ and $\\left(\\frac{-1}{p}\\right)=1$.\n3. By Euler's criterion $\\left(\\frac{-1}{p}\\right)=(-1)^{(p-1)/2}$, so $\\frac{p-1}{2}$ is even and $p\\equiv1\\pmod4$.\n4. Since $n$ was arbitrary, there are primes $\\equiv1\\pmod4$ above every bound.\n\nExample: $n=5$ gives $N=14401$, which is itself a prime and equals $4\\cdot3600+1$.\n\nWatch out: $N$ need not be prime ($n=6$ gives $N=13\\cdot39877$); only its prime divisors are controlled. Primes $\\equiv3\\pmod4$ need a different construction.",
+      "searchQuery": "infinitely many primes 1 mod 4 proof n factorial squared plus one",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.1",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5"
+      ]
+    },
+    {
+      "id": "nt-quadratic-reciprocity-law",
+      "unit": "quadratic-reciprocity",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **law of quadratic reciprocity**.",
+      "body": "For distinct odd primes $p,q$: $\\left(\\frac{p}{q}\\right)\\left(\\frac{q}{p}\\right)=(-1)^{\\frac{p-1}{2}\\cdot\\frac{q-1}{2}}$.\n\nEquivalently, $\\left(\\frac{p}{q}\\right)=\\left(\\frac{q}{p}\\right)$ unless $p\\equiv q\\equiv3\\pmod4$, in which case $\\left(\\frac{p}{q}\\right)=-\\left(\\frac{q}{p}\\right)$.\n\nExample: $p=3,\\ q=7$ are both $\\equiv3\\pmod4$, so $\\left(\\frac37\\right)=-\\left(\\frac73\\right)=-\\left(\\frac13\\right)=-1$. Indeed the squares mod $7$ are $1,2,4$, and $3$ is not among them.\n\nWhy it matters: flipping a symbol puts the smaller prime on the bottom, so you can reduce the top modulo it. Alternating flips and reductions evaluates symbols quickly, like the Euclidean algorithm. Gauss, who gave several proofs, called it the golden theorem.\n\nWatch out: the two symbols live modulo different primes. Reciprocity relates them but says nothing when $p=q$, and it is for odd primes only.",
+      "searchQuery": "law of quadratic reciprocity statement odd primes",
+      "checkpoint": true,
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.2–3.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5–6"
+      ]
+    },
+    {
+      "id": "nt-supplementary-laws",
+      "unit": "quadratic-reciprocity",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the two **supplementary laws** of quadratic reciprocity.",
+      "body": "For an odd prime $p$: $\\left(\\frac{-1}{p}\\right)=(-1)^{(p-1)/2}$ and $\\left(\\frac{2}{p}\\right)=(-1)^{(p^2-1)/8}$, so $2$ is a residue iff $p\\equiv\\pm1\\pmod8$.\n\nWhy: the first is Euler's criterion with $a=-1$. For the second, apply Gauss's lemma with $a=2$: the numbers $2k$ for $k=1,\\dots,\\frac{p-1}{2}$ are all below $p$, and $2k>\\frac p2$ exactly when $k>\\frac p4$. So the Gauss's-lemma count is $m=\\frac{p-1}{2}-\\lfloor p/4\\rfloor$, where $\\lfloor x\\rfloor$ is the greatest integer $\\le x$, and its parity depends only on $p\\bmod8$.\n\nExample: $p=7$: $3^2=9\\equiv2$, so $\\left(\\frac27\\right)=1$, and $7\\equiv-1\\pmod8$. $p=5$: the squares are $1,4$, so $\\left(\\frac25\\right)=-1$, and $5\\equiv5\\pmod8$.\n\nWatch out: $-1$ is a residue iff $p\\equiv1\\pmod4$, but $2$ is a residue iff $p\\equiv\\pm1\\pmod8$, which is not the same condition.",
+      "searchQuery": "supplementary laws Legendre symbol -1 and 2 modulo 8",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.2–3.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5–6"
+      ]
+    },
+    {
+      "id": "nt-jacobi-symbol-def",
+      "unit": "quadratic-reciprocity",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **Jacobi symbol** $\\left(\\frac{a}{n}\\right)$ for an odd positive integer $n$.",
+      "body": "If $n=p_1^{e_1}\\cdots p_s^{e_s}$ is odd and positive, $\\left(\\frac{a}{n}\\right)=\\prod_{i}\\left(\\frac{a}{p_i}\\right)^{e_i}$, and $\\left(\\frac{a}{1}\\right)=1$.\n\nFor prime $n$ this is the Legendre symbol.\n\nKey idea: it obeys the same rules, so it can be computed without factoring. It is multiplicative in $a$ and in $n$; $\\left(\\frac{-1}{n}\\right)=(-1)^{(n-1)/2}$; $\\left(\\frac{2}{n}\\right)=(-1)^{(n^2-1)/8}$; and for odd positive coprime $m,n$: $\\left(\\frac{m}{n}\\right)\\left(\\frac{n}{m}\\right)=(-1)^{\\frac{m-1}{2}\\cdot\\frac{n-1}{2}}$.\n\nTip: to evaluate $\\left(\\frac{a}{n}\\right)$, reduce $a$ mod $n$, pull out factors of $2$ with the supplementary law, flip with reciprocity, and repeat, just like the Euclidean algorithm.\n\nWatch out: the bottom entry must be odd and positive, and the symbol is $0$ when $\\gcd(a,n)>1$.",
+      "searchQuery": "Jacobi symbol definition odd positive n product Legendre",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.2–3.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5–6"
+      ]
+    },
+    {
+      "id": "nt-jacobi-computation-example",
+      "unit": "quadratic-reciprocity",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Compute $\\left(\\frac{1001}{9907}\\right)$, where $9907$ is prime, without factoring $1001$, by using reciprocity for the Jacobi symbol. (Give $1$ or $-1$.)",
+      "body": "$-1$\n\nEach step uses reduction mod the bottom entry, the supplementary law, or reciprocity. Reciprocity gives no sign when either number is $\\equiv1\\pmod4$.\n\n$$\\left(\\tfrac{1001}{9907}\\right)=\\left(\\tfrac{9907}{1001}\\right)=\\left(\\tfrac{898}{1001}\\right)=\\left(\\tfrac{2}{1001}\\right)\\left(\\tfrac{449}{1001}\\right)=\\left(\\tfrac{449}{1001}\\right)=\\left(\\tfrac{1001}{449}\\right)=\\left(\\tfrac{103}{449}\\right)=\\left(\\tfrac{449}{103}\\right)=\\left(\\tfrac{37}{103}\\right)=\\left(\\tfrac{103}{37}\\right)=\\left(\\tfrac{29}{37}\\right)=\\left(\\tfrac{37}{29}\\right)=\\left(\\tfrac{8}{29}\\right)=\\left(\\tfrac{2}{29}\\right)=-1$$\n\nDetails: $1001\\equiv1\\pmod4$ (first flip); $9907=9\\cdot1001+898$; $1001\\equiv1\\pmod8$ so $\\left(\\frac{2}{1001}\\right)=1$; $449\\equiv1\\pmod4$; $1001=2\\cdot449+103$; $449=4\\cdot103+37$; $37\\equiv1\\pmod4$; $103=2\\cdot37+29$; $37\\equiv1\\pmod4$; $37=29+8$; $\\left(\\frac{8}{29}\\right)=\\left(\\frac{2}{29}\\right)^3=\\left(\\frac{2}{29}\\right)$; and $29\\equiv5\\pmod8$ gives $-1$.\n\nSo $1001$ is a quadratic nonresidue modulo $9907$.\n\nWatch out: the symbols with bottom $1001=7\\cdot11\\cdot13$, such as $\\left(\\frac{9907}{1001}\\right)$, are Jacobi symbols, used only as bookkeeping. The answer says something about squares only because the original bottom, $9907$, is prime.",
+      "searchQuery": "compute Jacobi symbol 1001 over 9907 reciprocity",
+      "answer": "-1",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.2–3.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5–6"
+      ]
+    },
+    {
+      "id": "nt-eisenstein-proof-idea",
+      "unit": "quadratic-reciprocity",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline Eisenstein's lattice-point proof of quadratic reciprocity. (Write $\\lfloor x\\rfloor$ for the greatest integer $\\le x$.)",
+      "body": "Gauss's lemma, in a floor-sum form, turns each symbol into a parity of a count of integer-coordinate points, and the two counts add up to the size of a rectangle.\n\nLet $p,q$ be distinct odd primes.\n\n1. For odd $a$ with $p\\nmid a$: $\\left(\\frac{a}{p}\\right)=(-1)^{S}$ with $S=\\sum_{k=1}^{(p-1)/2}\\lfloor ak/p\\rfloor$. Reason: write $ak=p\\lfloor ak/p\\rfloor+r_k$ and sum over $k$; the residues $r_k$ below $\\frac p2$ together with $p-r_k$ for those above form $1,\\dots,\\frac{p-1}{2}$, and reducing mod $2$ with $a$ and $p$ odd gives $S\\equiv m\\pmod2$, where $m$ is the Gauss's-lemma count.\n2. Apply this twice: $\\left(\\frac{q}{p}\\right)=(-1)^{S_1}$ with $S_1=\\sum_{x=1}^{(p-1)/2}\\lfloor qx/p\\rfloor$, and $\\left(\\frac{p}{q}\\right)=(-1)^{S_2}$ with $S_2=\\sum_{y=1}^{(q-1)/2}\\lfloor py/q\\rfloor$.\n3. In the rectangle of integer-coordinate points $(x,y)$ with $1\\le x\\le\\frac{p-1}{2}$ and $1\\le y\\le\\frac{q-1}{2}$, the line $y=qx/p$ passes through none of them, since $p\\nmid qx$. $S_1$ counts the points below the line, and $S_2$ counts the points above it.\n4. So $S_1+S_2=\\frac{p-1}{2}\\cdot\\frac{q-1}{2}$, the number of points in the rectangle, which gives $\\left(\\frac{p}{q}\\right)\\left(\\frac{q}{p}\\right)=(-1)^{\\frac{p-1}{2}\\frac{q-1}{2}}$.\n\nWatch out: step 1 needs $a$ odd. That is why the proof applies it to the odd primes $p$ and $q$, and why the factor $2$ is handled separately by the supplementary law.",
+      "searchQuery": "Eisenstein lattice point proof quadratic reciprocity",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.2–3.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5–6"
+      ]
+    },
+    {
+      "id": "nt-gauss-sum-proof-idea",
+      "unit": "quadratic-reciprocity",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline the Gauss-sum proof of quadratic reciprocity. Let $p$ be an odd prime, $\\zeta=e^{2\\pi i/p}$, and define the **Gauss sum** $g=\\sum_{k=1}^{p-1}\\left(\\frac{k}{p}\\right)\\zeta^k$.",
+      "body": "Show $g^2=p^*:=(-1)^{(p-1)/2}p$, then compute $g^q$ modulo another odd prime $q$ in two ways to get $\\left(\\frac qp\\right)\\equiv\\left(\\frac{p^*}{q}\\right)\\pmod q$.\n\nHere \"modulo $q$\" means the difference is $q$ times a combination of powers of $\\zeta$ with integer coefficients.\n\nSteps:\n\n1. Multiplying out $g^2$ and using $\\sum_{k=0}^{p-1}\\zeta^{jk}=0$ for $p\\nmid j$, one finds $g^2=\\left(\\frac{-1}{p}\\right)p=p^*$.\n2. For a prime $q\\ne p$, the binomial theorem gives $(x_1+\\dots+x_n)^q\\equiv x_1^q+\\dots+x_n^q\\pmod q$. So $g^q\\equiv\\sum_k\\left(\\frac kp\\right)\\zeta^{qk}$, using $\\left(\\frac kp\\right)^q=\\left(\\frac kp\\right)$ for odd $q$.\n3. Substituting $j=qk$ and using $\\left(\\frac kp\\right)=\\left(\\frac qp\\right)\\left(\\frac jp\\right)$ gives $g^q\\equiv\\left(\\frac qp\\right)g$.\n4. Also $g^q=g\\cdot(g^2)^{(q-1)/2}=g\\,(p^*)^{(q-1)/2}\\equiv\\left(\\frac{p^*}{q}\\right)g\\pmod q$ by Euler's criterion.\n5. So $\\left(\\left(\\frac qp\\right)-\\left(\\frac{p^*}{q}\\right)\\right)g\\equiv0\\pmod q$. Multiply by $g$: the integer $\\left(\\left(\\frac qp\\right)-\\left(\\frac{p^*}{q}\\right)\\right)p^*$ would be divisible by $q$ as a combination of powers of $\\zeta$, hence by $q$ as an integer, because a rational number that is an integer combination of powers of $\\zeta$ is itself an integer. It is $0$ or $\\pm2p^*$, and $q\\nmid2p^*$, so it is $0$.\n6. Finally $\\left(\\frac{p^*}{q}\\right)=\\left(\\frac{-1}{q}\\right)^{(p-1)/2}\\left(\\frac pq\\right)=(-1)^{\\frac{p-1}{2}\\frac{q-1}{2}}\\left(\\frac pq\\right)$.\n\nWatch out: step 1 is the real computation, and the sign $(-1)^{(p-1)/2}$ in $g^2$ is why $p^*$ rather than $p$ appears.",
+      "searchQuery": "Gauss sum proof of quadratic reciprocity g squared",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.2–3.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5–6"
+      ]
+    },
+    {
+      "id": "nt-problem-three-residue-primes",
+      "unit": "quadratic-reciprocity",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "For which odd primes $p\\ne3$ is $3$ a quadratic residue modulo $p$?",
+      "body": "Exactly when $p\\equiv\\pm1\\pmod{12}$.\n\nApply reciprocity to $\\left(\\frac3p\\right)$ in two cases.\n\n- If $p\\equiv1\\pmod4$: $\\left(\\frac3p\\right)=\\left(\\frac p3\\right)$, which is $1$ iff $p\\equiv1\\pmod3$. Together with $p\\equiv1\\pmod4$ this means $p\\equiv1\\pmod{12}$.\n- If $p\\equiv3\\pmod4$: $\\left(\\frac3p\\right)=-\\left(\\frac p3\\right)$, which is $1$ iff $\\left(\\frac p3\\right)=-1$, i.e. $p\\equiv2\\pmod3$. Together with $p\\equiv3\\pmod4$ this means $p\\equiv11\\pmod{12}$.\n\nCheck: $p=11$: $5^2=25\\equiv3$. $p=13$: $4^2=16\\equiv3$. $p=7$: the squares are $1,2,4$, so $3$ is a nonresidue, and $7\\not\\equiv\\pm1\\pmod{12}$.\n\nTip: when the top is a prime $\\equiv3\\pmod4$, as $3$ is, split by $p\\bmod4$ first; that decides whether reciprocity flips the sign.",
+      "searchQuery": "primes for which 3 is quadratic residue p mod 12",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.2–3.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5–6"
+      ]
+    },
+    {
+      "id": "nt-problem-ten-residue-primes",
+      "unit": "quadratic-reciprocity",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "For which odd primes $p\\ne5$ is $10$ a quadratic residue modulo $p$? Give a condition on $p\\bmod40$.",
+      "body": "Exactly when $p\\equiv\\pm1,\\pm3,\\pm9,\\pm13\\pmod{40}$.\n\nBy multiplicativity, $\\left(\\frac{10}{p}\\right)=\\left(\\frac2p\\right)\\left(\\frac5p\\right)$, so $10$ is a residue iff the two factors are equal.\n\n- $\\left(\\frac2p\\right)=1$ iff $p\\equiv\\pm1\\pmod8$.\n- Since $5\\equiv1\\pmod4$, reciprocity gives $\\left(\\frac5p\\right)=\\left(\\frac p5\\right)$, which is $1$ iff $p\\equiv\\pm1\\pmod5$ (the squares mod $5$ are $1,4$).\n\nBoth $+1$: $p\\equiv\\pm1\\pmod8$ and $p\\equiv\\pm1\\pmod5$, which by the Chinese remainder theorem gives $p\\equiv1,39,9,31\\pmod{40}$.\n\nBoth $-1$: $p\\equiv\\pm3\\pmod8$ and $p\\equiv\\pm2\\pmod5$, giving $p\\equiv3,37,27,13\\pmod{40}$.\n\nCheck: $p=13$: $6^2=36\\equiv10$. $p=31$: $14^2=196=6\\cdot31+10$.\n\nWatch out: do not forget the \"both $-1$\" case, since $(-1)(-1)=+1$.",
+      "searchQuery": "primes for which 10 is quadratic residue modulo 40",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.2–3.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5–6"
+      ]
+    },
+    {
+      "id": "nt-problem-jacobi-symbol-trap",
+      "unit": "quadratic-reciprocity",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Compute the Jacobi symbol $\\left(\\frac{7}{143}\\right)$ and decide whether $x^2\\equiv7\\pmod{143}$ has a solution.",
+      "body": "$\\left(\\frac{7}{143}\\right)=+1$, yet $x^2\\equiv7\\pmod{143}$ has no solution.\n\nSince $143=11\\cdot13$, $\\left(\\frac7{143}\\right)=\\left(\\frac7{11}\\right)\\left(\\frac7{13}\\right)$.\n\nThe squares mod $11$ are $1,3,4,5,9$, which do not include $7$, so $\\left(\\frac7{11}\\right)=-1$. The squares mod $13$ are $1,3,4,9,10,12$, which do not include $7$, so $\\left(\\frac7{13}\\right)=-1$. The product is $+1$.\n\nA solution mod $143$ would reduce to a solution mod $11$, and there is none.\n\nKey idea: for odd $n$ coprime to $a$, $x^2\\equiv a\\pmod n$ is solvable iff $\\left(\\frac{a}{p}\\right)=1$ for every prime $p\\mid n$. The Jacobi symbol multiplies these signs, so $-1$ proves unsolvability, but $+1$ can hide an even number of $-1$ factors.\n\nCheck: by reciprocity, $\\left(\\frac7{143}\\right)=-\\left(\\frac{143}{7}\\right)=-\\left(\\frac37\\right)=+1$, as both $7$ and $143$ are $\\equiv3\\pmod4$.",
+      "searchQuery": "Jacobi symbol plus one but not a square mod 143",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.2–3.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 5–6"
+      ]
+    },
+    {
+      "id": "nt-multiplicative-function-def",
+      "unit": "arithmetic-functions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define an **arithmetic function** and a **multiplicative function**.",
+      "body": "An arithmetic function is a function $f:\\mathbb{Z}_{>0}\\to\\mathbb{C}$; it is multiplicative if $f(1)=1$ and $f(mn)=f(m)f(n)$ whenever $\\gcd(m,n)=1$.\n\nKey idea: a multiplicative function is determined by its values at prime powers: if $n=p_1^{k_1}\\cdots p_s^{k_s}$ then $f(n)=f(p_1^{k_1})\\cdots f(p_s^{k_s})$. If the identity holds for all $m,n$, not just coprime ones, $f$ is completely multiplicative; the functions $n\\mapsto n^s$ are examples.\n\nExample: $\\varphi$ is multiplicative, so $\\varphi(12)=\\varphi(4)\\varphi(3)=2\\cdot2=4$.\n\nWatch out: the product rule needs $\\gcd(m,n)=1$. $\\varphi(2)\\varphi(6)=1\\cdot2=2$, but $\\varphi(12)=4$.",
+      "searchQuery": "multiplicative arithmetic function definition coprime",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §4.1–4.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 2"
+      ]
+    },
+    {
+      "id": "nt-mobius-function-def",
+      "unit": "arithmetic-functions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **Möbius function** $\\mu(n)$.",
+      "body": "$\\mu(1)=1$; $\\mu(n)=(-1)^r$ if $n$ is a product of $r$ distinct primes; and $\\mu(n)=0$ if $n$ is divisible by some square larger than $1$.\n\nAn integer with no square factor larger than $1$ is called squarefree, so $\\mu$ is nonzero exactly on squarefree integers, and there it records the parity of the number of prime factors.\n\nExample: $\\mu(30)=\\mu(2\\cdot3\\cdot5)=-1$, $\\mu(6)=1$, $\\mu(12)=0$ because $4\\mid12$.\n\nKey idea: $\\mu$ is multiplicative (but not completely multiplicative: $\\mu(4)=0\\ne\\mu(2)^2$). For coprime $m,n$: if both are squarefree, so is $mn$, and the numbers of prime factors add; if either is not, neither is $mn$, and both sides are $0$.\n\nWatch out: $\\mu(4)=0$, not $1$. Only squarefree arguments get a nonzero value.",
+      "searchQuery": "Möbius function definition squarefree",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §4.1–4.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 2"
+      ]
+    },
+    {
+      "id": "nt-dirichlet-convolution-def",
+      "unit": "arithmetic-functions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **Dirichlet convolution** $f*g$ of two arithmetic functions.",
+      "body": "$(f*g)(n)=\\sum_{d\\mid n}f(d)\\,g(n/d)$, summed over the positive divisors $d$ of $n$.\n\nKey idea: convolution is commutative and associative, and it has an identity: $\\varepsilon(n)=1$ if $n=1$ and $0$ otherwise, so $f*\\varepsilon=f$.\n\nExample: let $\\mathbf 1(n)=1$ and $\\mathrm{id}(n)=n$. Then $(\\mathbf 1*\\mathbf 1)(n)=\\sum_{d\\mid n}1$ is the number of divisors of $n$, and $(\\mathrm{id}*\\mathbf 1)(n)=\\sum_{d\\mid n}d$ is the sum of the divisors. For instance $(\\mathbf 1*\\mathbf 1)(6)=4$ from $d=1,2,3,6$.\n\nWatch out: $f*g$ is not the pointwise product $f(n)g(n)$.",
+      "searchQuery": "Dirichlet convolution definition sum over divisors",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §4.1–4.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 2"
+      ]
+    },
+    {
+      "id": "nt-convolution-multiplicative-theorem",
+      "unit": "arithmetic-functions",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "If $f$ and $g$ are multiplicative, what can you say about $f*g$? Apply it to the **divisor functions** $\\tau(n)$ (the number of positive divisors of $n$) and $\\sigma(n)$ (their sum).",
+      "body": "$f*g$ is multiplicative. Since $\\tau=\\mathbf 1*\\mathbf 1$ and $\\sigma=\\mathrm{id}*\\mathbf 1$, both $\\tau$ and $\\sigma$ are multiplicative.\n\nWhy: if $\\gcd(m,n)=1$, each divisor $d$ of $mn$ splits uniquely as $d=d_1d_2$ with $d_1\\mid m$ and $d_2\\mid n$, and $\\gcd(d_1,d_2)=1=\\gcd(m/d_1,n/d_2)$. Then $(f*g)(mn)=\\sum_{d_1,d_2}f(d_1)f(d_2)\\,g(m/d_1)g(n/d_2)=(f*g)(m)\\,(f*g)(n)$.\n\nConsequences: $\\tau(p^a)=a+1$ and $\\sigma(p^a)=1+p+\\dots+p^a=\\frac{p^{a+1}-1}{p-1}$, so for $n=\\prod p_i^{a_i}$ we get $\\tau(n)=\\prod(a_i+1)$ and $\\sigma(n)=\\prod\\frac{p_i^{a_i+1}-1}{p_i-1}$.\n\nWatch out: the sum of two multiplicative functions is generally not multiplicative. Convolution, not addition, is the operation that preserves the property.",
+      "searchQuery": "convolution of multiplicative functions is multiplicative divisor functions",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §4.1–4.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 2"
+      ]
+    },
+    {
+      "id": "nt-tau-sigma-example",
+      "unit": "arithmetic-functions",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Find $\\tau(360)$ and $\\sigma(360)$.",
+      "body": "$\\tau(360)=24$ and $\\sigma(360)=1170$.\n\nFactor $360=2^3\\cdot3^2\\cdot5$ and use multiplicativity.\n\n- $\\tau(360)=(3+1)(2+1)(1+1)=4\\cdot3\\cdot2=24$.\n- $\\sigma(360)=\\sigma(2^3)\\,\\sigma(3^2)\\,\\sigma(5)=15\\cdot13\\cdot6=1170$, where $\\sigma(2^3)=1+2+4+8=15$, $\\sigma(3^2)=1+3+9=13$ and $\\sigma(5)=6$.\n\nTip: a quick sanity check is that, for $n>1$, $\\sigma(n)>n$ and $\\tau(n)\\ge2$. Also $\\tau(n)$ is odd exactly when $n$ is a perfect square, and $360$ is not one, so an even answer is expected.",
+      "searchQuery": "number and sum of divisors of 360",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §4.1–4.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 2"
+      ]
+    },
+    {
+      "id": "nt-totient-divisor-sum-proof-idea",
+      "unit": "arithmetic-functions",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline why $\\sum_{d\\mid n}\\varphi(d)=n$ (equivalently $\\varphi*\\mathbf 1=\\mathrm{id}$).",
+      "body": "Both sides are multiplicative functions of $n$, so it is enough to compare them at prime powers, where the sum telescopes to $p^k$.\n\nSteps:\n\n1. $\\varphi$ and $\\mathbf 1$ are multiplicative, so their convolution $\\varphi*\\mathbf 1$ is multiplicative. So is $\\mathrm{id}(n)=n$.\n2. A multiplicative function is determined by its values at prime powers, so it suffices to show $(\\varphi*\\mathbf 1)(p^k)=p^k$ for every prime $p$ and every $k\\ge1$.\n3. The divisors of $p^k$ are $1,p,\\dots,p^k$, and $\\varphi(p^j)=p^j-p^{j-1}$ for $j\\ge1$, so $(\\varphi*\\mathbf 1)(p^k)=1+\\sum_{j=1}^{k}\\left(p^j-p^{j-1}\\right)$.\n4. The sum telescopes to $p^k-1$, so the total is $p^k$. Hence $\\varphi*\\mathbf 1=\\mathrm{id}$.\n\nExample: for $n=12$, $\\varphi(1)+\\varphi(2)+\\varphi(3)+\\varphi(4)+\\varphi(6)+\\varphi(12)=1+1+2+2+2+4=12$, which multiplicativity predicts as $(1+1+2)\\cdot(1+2)=4\\cdot3$.\n\nTip: a counting proof also works, as in the primitive-root proof for $n=p-1$: of the fractions $\\frac kn$ with $1\\le k\\le n$, exactly $\\varphi(d)$ have denominator $d$ in lowest terms, for each $d\\mid n$.",
+      "searchQuery": "sum of Euler phi over divisors equals n multiplicative proof",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §4.1–4.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 2"
+      ]
+    },
+    {
+      "id": "nt-mobius-inversion-theorem",
+      "unit": "arithmetic-functions",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Möbius inversion formula**.",
+      "body": "For arithmetic functions $f,g$: $g(n)=\\sum_{d\\mid n}f(d)$ for all $n$ if and only if $f(n)=\\sum_{d\\mid n}\\mu(d)\\,g(n/d)$ for all $n$.\n\nKey idea: in convolution language, $g=f*\\mathbf 1$ if and only if $f=\\mu*g$, because $\\mu*\\mathbf 1=\\varepsilon$. That identity holds because for $n>1$ with $r\\ge1$ distinct prime factors, only squarefree divisors contribute, and $\\sum_{j=0}^{r}\\binom rj(-1)^j=(1-1)^r=0$.\n\nExample: from $\\sum_{d\\mid n}\\varphi(d)=n$ inversion gives $\\varphi(n)=\\sum_{d\\mid n}\\mu(d)\\frac nd$. For $n=6$: $6\\cdot1-3-2+1=2=\\varphi(6)$.\n\nWatch out: in the inverted sum, $g$ is evaluated at $n/d$, not at $d$.",
+      "searchQuery": "Möbius inversion formula statement",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §4.1–4.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 2"
+      ]
+    },
+    {
+      "id": "nt-legendre-formula-theorem",
+      "unit": "arithmetic-functions",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Legendre's formula** for the exponent $v_p(n!)$ of a prime $p$ in $n!$.",
+      "body": "$v_p(n!)=\\sum_{i\\ge1}\\left\\lfloor\\frac{n}{p^i}\\right\\rfloor$, where $v_p(m)$ is the exponent of $p$ in $m$.\n\nWhy: $\\lfloor n/p^i\\rfloor$ counts the multiples of $p^i$ among $1,\\dots,n$. A number divisible by exactly $e$ powers $p,p^2,\\dots,p^e$ is counted $e$ times in the sum, which is exactly its contribution of $p^e$ to $n!$.\n\nExample: $v_5(100!)=20+4=24$, so $100!$ ends in $24$ zeros (there are more factors of $2$ than of $5$).\n\nTip: an equivalent form is $v_p(n!)=\\frac{n-s_p(n)}{p-1}$, where $s_p(n)$ is the digit sum of $n$ in base $p$. Check: $100=400_5$ has digit sum $4$, and $\\frac{100-4}{4}=24$.",
+      "searchQuery": "Legendre's formula exponent of prime in factorial",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §4.1–4.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 2"
+      ]
+    },
+    {
+      "id": "nt-problem-count-squarefree",
+      "unit": "arithmetic-functions",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A positive integer is **squarefree** if no square larger than $1$ divides it. Use the Möbius function to count the squarefree integers $n\\le100$. (Give the number.)",
+      "body": "61\n\nKey fact: $\\sum_{d^2\\mid n}\\mu(d)$ equals $1$ if $n$ is squarefree and $0$ otherwise. Write $n=m^2k$ with $k$ squarefree and $m$ as large as possible; the $d$ with $d^2\\mid n$ are the divisors of $m$, and $\\sum_{d\\mid m}\\mu(d)=1$ if $m=1$ and $0$ otherwise.\n\nSo the count is\n$$\\sum_{n\\le100}\\ \\sum_{d^2\\mid n}\\mu(d)=\\sum_{d\\le10}\\mu(d)\\left\\lfloor\\frac{100}{d^2}\\right\\rfloor,$$\nbecause $\\lfloor100/d^2\\rfloor$ counts the $n\\le100$ divisible by $d^2$.\n\nThe nonzero terms: $d=1$: $100$; $d=2$: $-25$; $d=3$: $-11$; $d=5$: $-4$; $d=6$: $+2$; $d=7$: $-2$; $d=10$: $+1$. The terms for $d=4,8,9$ vanish since $\\mu=0$.\n\nTotal: $100-25-11-4+2-2+1=61$.\n\nWatch out: do not forget $d=6$ and $d=10$ (positive terms), which correct for double subtraction of numbers divisible by two different prime squares.",
+      "searchQuery": "count squarefree numbers up to 100 Möbius function",
+      "answer": "61",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §4.1–4.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 2"
+      ]
+    },
+    {
+      "id": "nt-problem-twelve-power-in-factorial",
+      "unit": "arithmetic-functions",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Find the largest integer $k$ with $12^k\\mid50!$. (Give $k$.)",
+      "body": "22\n\nWrite $12=2^2\\cdot3$. Then $12^k\\mid50!$ iff $2k\\le v_2(50!)$ and $k\\le v_3(50!)$. Legendre's formula gives\n$$v_2(50!)=25+12+6+3+1=47,\\qquad v_3(50!)=16+5+1=22.$$\n\nSo $k\\le\\lfloor47/2\\rfloor=23$ and $k\\le22$. The smaller bound wins: $k=22$.\n\nWatch out: because $12$ contains $2^2$, the supply of $2$s must be halved ($47$ becomes $23$) before comparing. Even after halving, the factors of $3$ are the limiting resource here.",
+      "searchQuery": "largest power of 12 dividing 50 factorial Legendre",
+      "answer": "22",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §4.1–4.3",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 2"
+      ]
+    },
+    {
+      "id": "nt-diophantine-equation-def",
+      "unit": "linear-and-pythagorean-diophantine",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **Diophantine equation**, and what is a **linear Diophantine equation**?",
+      "body": "A Diophantine equation is a polynomial equation with integer coefficients for which only integer (sometimes rational) solutions count; a linear one has the form $a_1x_1+\\dots+a_kx_k=c$ with all $a_i,c\\in\\mathbb{Z}$, such as $ax+by=c$.\n\nThe questions are different from ordinary algebra: does a solution exist, are there finitely or infinitely many, and can all of them be described?\n\nExample: $2x+4y=7$ has real solutions but no integer ones, since the left side is always even. By contrast $x^2+y^2=z^2$ has infinitely many integer solutions, and $x^4+y^4=z^2$ has none in positive integers.\n\nWhy it matters: there is no single method. Congruences, factorization, continued fractions and infinite descent (later in this unit) are different tools, and no algorithm can decide, for every Diophantine equation, whether it has a solution in integers (Matiyasevich, 1970, completing work of Davis, Putnam and Robinson).",
+      "searchQuery": "Diophantine equation definition integer solutions",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.6, §5.1, §5.3–5.4",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-linear-diophantine-theorem",
+      "unit": "linear-and-pythagorean-diophantine",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State when $ax+by=c$ has integer solutions and describe all of them.",
+      "body": "With $g=\\gcd(a,b)$ ($a,b$ not both $0$): solvable iff $g\\mid c$; if $(x_0,y_0)$ is one solution, all solutions are $x=x_0+\\frac bg t,\\ y=y_0-\\frac ag t$ for $t\\in\\mathbb{Z}$.\n\nWhy: if $g\\mid c$, Bézout's identity $g=au+bv$ gives the solution $x=\\frac cg u,\\ y=\\frac cg v$; and if $g\\nmid c$, the left side is always a multiple of $g$. For two solutions, subtracting gives $a(x-x_0)=-b(y-y_0)$, so $\\frac ag(x-x_0)=-\\frac bg(y-y_0)$ with $\\frac ag,\\frac bg$ coprime. Hence $\\frac bg$ divides $x-x_0$, and the formula follows.\n\nWatch out: $6x+9y=10$ has no solutions because $\\gcd(6,9)=3\\nmid10$. Also, solutions form a one-parameter family; when $a$ and $b$ have the same sign, $x$ and $y$ move in opposite directions as $t$ changes.",
+      "searchQuery": "linear Diophantine equation ax+by=c solvable gcd divides c",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.6, §5.1, §5.3–5.4",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-linear-diophantine-example",
+      "unit": "linear-and-pythagorean-diophantine",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Find all integer solutions of $91x+35y=21$.",
+      "body": "$x=1+5t,\\ y=-2-13t$ for $t\\in\\mathbb{Z}$.\n\nEuclid: $91=2\\cdot35+21$, $35=21+14$, $21=14+7$, $14=2\\cdot7$, so $\\gcd(91,35)=7$. Since $7\\mid21$, solutions exist; divide by $7$ to get $13x+5y=3$.\n\nBack-substitute for $13x+5y=1$: $13=2\\cdot5+3$, $5=3+2$, $3=2+1$, so $1=3-2=3-(5-3)=2\\cdot3-5=2(13-2\\cdot5)-5=2\\cdot13-5\\cdot5$. Multiplying by $3$ gives $13\\cdot6+5\\cdot(-15)=3$.\n\nGeneral solution: $x=6+5t'$, $y=-15-13t'$. Taking $t'=t-1$ gives the tidier $x=1+5t$, $y=-2-13t$. Check at $t=0$: $91\\cdot1+35\\cdot(-2)=21$.\n\nTip: always divide through by the gcd first. The step sizes in the general solution are then the coprime numbers $5$ and $13$.",
+      "searchQuery": "solve 91x+35y=21 all integer solutions",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.6, §5.1, §5.3–5.4",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-pythagorean-triples-parametrization",
+      "unit": "linear-and-pythagorean-diophantine",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "Parametrize all **primitive Pythagorean triples**, i.e. positive integers $x,y,z$ with $x^2+y^2=z^2$ and $\\gcd(x,y,z)=1$.",
+      "body": "Up to swapping $x$ and $y$, they are exactly $(x,y,z)=(m^2-n^2,\\ 2mn,\\ m^2+n^2)$ with $m>n>0$, $\\gcd(m,n)=1$ and $m-n$ odd; each triple arises from exactly one such pair $(m,n)$.\n\nWhy: in a primitive triple exactly one of $x,y$ is even; say $y$ is even, so $x,z$ are odd. Then $\\left(\\frac y2\\right)^2=\\frac{z+x}{2}\\cdot\\frac{z-x}{2}$, and the two factors are coprime, so each is a perfect square: $\\frac{z+x}{2}=m^2$ and $\\frac{z-x}{2}=n^2$. Solving gives the formulas.\n\nExample: $(m,n)=(2,1),(3,2),(4,1)$ give $(3,4,5)$, $(5,12,13)$, $(15,8,17)$.\n\nWatch out: if $m,n$ are both odd or share a factor, the triple is not primitive: $(m,n)=(3,1)$ gives $(8,6,10)=2\\cdot(4,3,5)$.",
+      "searchQuery": "primitive Pythagorean triples parametrization m^2-n^2 2mn",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.6, §5.1, §5.3–5.4",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-two-squares-theorem",
+      "unit": "linear-and-pythagorean-diophantine",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State Fermat's theorem on **sums of two squares** for an odd prime $p$: when is $p=a^2+b^2$ with $a,b\\in\\mathbb{Z}$?",
+      "body": "An odd prime $p$ is a sum of two squares if and only if $p\\equiv1\\pmod4$.\n\nWhy \"only if\": squares are $0$ or $1$ modulo $4$, so $a^2+b^2\\bmod4\\in\\{0,1,2\\}$, never $3$.\n\nExample: $13=4+9$, $29=4+25$, $37=1+36$, while $7$ and $11$ are not sums of two squares.\n\nKey idea: the full answer for a positive integer $n$ is that $n$ is a sum of two squares iff every prime $q\\equiv3\\pmod4$ divides $n$ to an even power. For example $45=3^2\\cdot5=36+9$, but $21=3\\cdot7$ is not.\n\nWatch out: the representation is unique up to order and sign for such a prime, but a composite number can have several essentially different ones, e.g. $65=1+64=16+49$.",
+      "searchQuery": "Fermat two squares theorem p congruent 1 mod 4",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.6, §5.1, §5.3–5.4",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-two-squares-proof-idea",
+      "unit": "linear-and-pythagorean-diophantine",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline the proof that a prime $p\\equiv1\\pmod4$ is a sum of two squares.",
+      "body": "Since $-1$ is a square mod $p$, a pigeonhole argument (Thue's lemma) finds small integers $a,c$ with $a^2+c^2\\equiv0\\pmod p$ and $0<a^2+c^2<2p$, forcing $a^2+c^2=p$.\n\nSteps:\n\n1. $p\\equiv1\\pmod4$ gives $\\left(\\frac{-1}{p}\\right)=1$, so pick $x$ with $x^2\\equiv-1\\pmod p$.\n2. Let $s=\\lfloor\\sqrt p\\rfloor$. Then $(s+1)^2>p$, and $s<\\sqrt p$ because $p$ is not a perfect square. Consider the $(s+1)^2$ pairs $(u,v)$ with $0\\le u,v\\le s$ and the values $ux-v\\bmod p$. There are more pairs than residues, so two different pairs $(u_1,v_1)\\neq(u_2,v_2)$ agree.\n3. Put $a=u_1-u_2$ and $c=v_1-v_2$. Then $c\\equiv ax\\pmod p$, with $|a|,|c|\\le s<\\sqrt p$, and not both $0$.\n4. Squaring, $c^2\\equiv a^2x^2\\equiv-a^2$, so $p\\mid a^2+c^2$.\n5. Also $0<a^2+c^2<2p$, so $a^2+c^2=p$.\n\nExample: $p=13$: $x=5$ since $25\\equiv-1$; the argument finds $a,c$ with $\\{|a|,|c|\\}=\\{2,3\\}$, and $4+9=13$.\n\nWatch out: the strict bound $s<\\sqrt p$, used in steps 3 and 5, needs $p$ not to be a perfect square, which is automatic for a prime.",
+      "searchQuery": "proof prime 1 mod 4 sum of two squares Thue lemma pigeonhole",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.6, §5.1, §5.3–5.4",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-infinite-descent-fourth-powers",
+      "unit": "linear-and-pythagorean-diophantine",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Use **infinite descent** (assume a positive solution exists and produce a strictly smaller one) to show that $x^4+y^4=z^2$ has no solution in positive integers.",
+      "body": "Take a solution with $z$ minimal; the Pythagorean parametrization produces another with a smaller $z$, a contradiction.\n\n1. $\\gcd(x,y)=1$: if a prime $p$ divided both, then $p^4\\mid z^2$, so $p^2\\mid z$ and $(x/p,y/p,z/p^2)$ would be a smaller solution.\n2. Then $(x^2,y^2,z)$ is a primitive Pythagorean triple. Say $y$ is even. Then $x^2=m^2-n^2$, $y^2=2mn$, $z=m^2+n^2$ with $m>n>0$ coprime and of opposite parity.\n3. From $x^2+n^2=m^2$ with $x$ odd: $m$ even would give $x^2+n^2\\equiv2\\pmod4$, impossible, so $m$ is odd and $n$ is even. This is a primitive triple, so $x=r^2-s^2$, $n=2rs$, $m=r^2+s^2$ with $\\gcd(r,s)=1$.\n4. Then $y^2=2mn=4rs(r^2+s^2)$, so $(y/2)^2=rs(r^2+s^2)$ with $r,s,r^2+s^2$ pairwise coprime. Each is therefore a perfect square: $r=a^2$, $s=b^2$, $r^2+s^2=c^2$.\n5. So $a^4+b^4=c^2$ with positive integers, and $c\\le c^2=m<m^2+n^2=z$. This is a smaller solution, contradicting minimality.\n\nWhy it matters: a positive solution of $x^4+y^4=z^4$ would give the solution $(x,y,z^2)$ here, so none exists. This is the exponent-$4$ case of Fermat's last theorem, which says that $x^n+y^n=z^n$ has no solution in positive integers for any $n\\ge3$.",
+      "searchQuery": "infinite descent x^4+y^4=z^2 no solutions Fermat",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.6, §5.1, §5.3–5.4",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-problem-pythagorean-hypotenuse-65",
+      "unit": "linear-and-pythagorean-diophantine",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Find all primitive Pythagorean triples with hypotenuse $65$.",
+      "body": "$(16,63,65)$ and $(33,56,65)$.\n\nA primitive triple has $z=m^2+n^2$ with $m>n>0$, $\\gcd(m,n)=1$ and $m-n$ odd, so we need the ways to write $65$ as a sum of two squares.\n\nThe only ones are $65=8^2+1^2=7^2+4^2$. Both pairs are coprime with opposite parity.\n\n- $(m,n)=(8,1)$: $(m^2-n^2,\\ 2mn,\\ m^2+n^2)=(63,16,65)$.\n- $(m,n)=(7,4)$: $(49-16,\\ 56,\\ 65)=(33,56,65)$.\n\nCheck: $16^2+63^2=256+3969=4225=65^2$ and $33^2+56^2=1089+3136=4225$.\n\nWatch out: $(25,60,65)$ and $(39,52,65)$ also satisfy $x^2+y^2=65^2$, but they are multiples of $(5,12,13)$ and $(3,4,5)$, so they are not primitive.",
+      "searchQuery": "primitive Pythagorean triples with hypotenuse 65",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §3.6, §5.1, §5.3–5.4",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-simple-continued-fraction-def",
+      "unit": "continued-fractions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **simple continued fraction** $[a_0;a_1,a_2,\\dots]$ of a real number $\\alpha$ and the floor-map algorithm that produces it.",
+      "body": "$\\alpha=[a_0;a_1,a_2,\\dots]=a_0+\\cfrac{1}{a_1+\\cfrac{1}{a_2+\\cdots}}$ with $a_0\\in\\mathbb{Z}$ and $a_k\\in\\mathbb{Z}_{>0}$ for $k\\ge1$, where $\\alpha_0=\\alpha$, $a_k=\\lfloor\\alpha_k\\rfloor$ and $\\alpha_{k+1}=\\frac{1}{\\alpha_k-a_k}$.\n\nThe process stops (when some $\\alpha_k$ is an integer) exactly when $\\alpha$ is rational.\n\nExample: for $\\alpha=\\sqrt2$: $a_0=1$; $\\alpha_1=\\frac1{\\sqrt2-1}=\\sqrt2+1\\approx2.414$, so $a_1=2$; $\\alpha_2=\\frac1{\\sqrt2+1-2}=\\sqrt2+1$ again. So $\\sqrt2=[1;2,2,2,\\dots]$.\n\nWatch out: a rational number has two finite expansions, e.g. $\\frac32=[1;2]=[1;1,1]$. Requiring the last term to be larger than $1$ whenever there are at least two terms makes the expansion unique.",
+      "searchQuery": "simple continued fraction definition floor map algorithm",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.1–7.7"
+      ]
+    },
+    {
+      "id": "nt-continued-fraction-355-113",
+      "unit": "continued-fractions",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Expand $\\frac{355}{113}$ as a simple continued fraction.",
+      "body": "$\\frac{355}{113}=[3;7,16]$.\n\nRun the Euclidean algorithm and read off the quotients: $355=3\\cdot113+16$, $113=7\\cdot16+1$, $16=16\\cdot1+0$. The quotients $3,7,16$ are the terms.\n\nCheck: $3+\\cfrac1{7+\\cfrac1{16}}=3+\\frac{16}{113}=\\frac{355}{113}$.\n\nKey idea: the Euclidean algorithm on $\\frac ab$ is the floor-map algorithm in disguise, and each quotient is one term, so every rational number has a finite expansion.\n\nTip: when the algorithm takes at least two steps, its last step divides a number exactly by a strictly smaller remainder, so the last quotient is at least $2$ and you automatically get the standard unique form.",
+      "searchQuery": "continued fraction of 355/113 Euclidean algorithm",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.1–7.7"
+      ]
+    },
+    {
+      "id": "nt-convergent-def",
+      "unit": "continued-fractions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the $k$-th **convergent** of $[a_0;a_1,a_2,\\dots]$ and the recurrence that computes it.",
+      "body": "$\\frac{p_k}{q_k}=[a_0;a_1,\\dots,a_k]$, computed by $p_k=a_kp_{k-1}+p_{k-2}$ and $q_k=a_kq_{k-1}+q_{k-2}$, starting from $p_{-2}=0,\\ q_{-2}=1,\\ p_{-1}=1,\\ q_{-1}=0$.\n\nExample: for $[3;7,16]$: $p_0=3,\\ q_0=1$; $p_1=7\\cdot3+1=22,\\ q_1=7$; $p_2=16\\cdot22+3=355,\\ q_2=16\\cdot7+1=113$. The convergents are $3,\\ \\frac{22}7,\\ \\frac{355}{113}$.\n\nKey idea: $p_kq_{k-1}-p_{k-1}q_k=(-1)^{k-1}$, so each convergent is already in lowest terms. Check: $p_2q_1-p_1q_2=355\\cdot7-22\\cdot113=-1$.\n\nWatch out: the indexing starts at $k=0$, so $p_0/q_0=a_0$, and the recurrence needs both previous values.",
+      "searchQuery": "convergents of continued fraction recurrence p_k q_k",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.1–7.7"
+      ]
+    },
+    {
+      "id": "nt-convergent-error-proof-idea",
+      "unit": "continued-fractions",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline why $\\left|\\alpha-\\frac{p_k}{q_k}\\right|<\\frac{1}{q_kq_{k+1}}$ for the convergents of an irrational number $\\alpha$.",
+      "body": "Consecutive convergents differ by exactly $\\frac1{q_kq_{k+1}}$ and $\\alpha$ lies strictly between them, so $\\alpha$ is closer to $\\frac{p_k}{q_k}$ than that.\n\nSteps:\n\n1. From the recurrence, $p_{k+1}q_k-p_kq_{k+1}=(a p_k+p_{k-1})q_k-p_k(a q_k+q_{k-1})=-(p_kq_{k-1}-p_{k-1}q_k)$ with $a=a_{k+1}$. So by induction $p_{k+1}q_k-p_kq_{k+1}=(-1)^k$.\n2. Dividing by $q_kq_{k+1}$: $\\frac{p_{k+1}}{q_{k+1}}-\\frac{p_k}{q_k}=\\frac{(-1)^k}{q_kq_{k+1}}$.\n3. The value of $[a_0;a_1,\\dots]$ increases when $a_0,a_2,\\dots$ increase and decreases when $a_1,a_3,\\dots$ increase. This puts the even-indexed convergents below $\\alpha$ and the odd-indexed ones above it, strictly for irrational $\\alpha$. So $\\alpha$ lies between $\\frac{p_k}{q_k}$ and $\\frac{p_{k+1}}{q_{k+1}}$.\n4. Hence $\\left|\\alpha-\\frac{p_k}{q_k}\\right|<\\left|\\frac{p_{k+1}}{q_{k+1}}-\\frac{p_k}{q_k}\\right|=\\frac1{q_kq_{k+1}}$.\n\nWhy it matters: for $k\\ge1$ we have $q_{k+1}>q_k$, so $\\left|\\alpha-\\frac{p_k}{q_k}\\right|<\\frac1{q_k^2}$. Every convergent approximates $\\alpha$ better than $1/q^2$.",
+      "searchQuery": "continued fraction convergent error bound 1/(q_k q_{k+1}) proof",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.1–7.7"
+      ]
+    },
+    {
+      "id": "nt-best-approximation-theorem",
+      "unit": "continued-fractions",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **best rational approximation** property of convergents. (A fraction $\\frac pq$ is a best approximation of $\\alpha$ if $|q\\alpha-p|<|q'\\alpha-p'|$ for every other fraction $\\frac{p'}{q'}\\ne\\frac pq$ with $0<q'\\le q$.)",
+      "body": "For irrational $\\alpha$ and $k\\ge1$, the convergent $\\frac{p_k}{q_k}$ is a best rational approximation of $\\alpha$; conversely, every best rational approximation of $\\alpha$ is a convergent.\n\nSo no fraction with a denominator at most $q_k$ comes closer to $\\alpha$ than $\\frac{p_k}{q_k}$ (after dividing $|q\\alpha-p|$ by $q\\le q_k$ one gets $|\\alpha-\\frac pq|>|\\alpha-\\frac{p_k}{q_k}|$).\n\nExample: the convergents of $\\sqrt2$ are $1,\\frac32,\\frac75,\\frac{17}{12},\\frac{41}{29},\\frac{99}{70},\\dots$. Among all fractions with denominator at most $70$, the closest to $\\sqrt2$ is $\\frac{99}{70}$, with error about $7.2\\cdot10^{-5}$.\n\nKey idea: there is also a converse of the error bound (Legendre): if $\\left|\\alpha-\\frac pq\\right|<\\frac1{2q^2}$, then $\\frac pq$ is a convergent. This is why continued fractions are the tool for rational approximation.\n\nWatch out: the guarantee covers denominators up to $q_k$ only. Fractions with larger denominators can be closer; the next convergent always is.",
+      "searchQuery": "best rational approximation convergents theorem continued fractions",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.1–7.7"
+      ]
+    },
+    {
+      "id": "nt-quadratic-irrational-def",
+      "unit": "continued-fractions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **quadratic irrational**.",
+      "body": "An irrational real number that is a root of $ax^2+bx+c=0$ for some integers $a\\neq0,b,c$; equivalently, a number $\\frac{P+\\sqrt D}{Q}$ with integers $P,Q\\neq0,D>0$ and $D$ not a perfect square.\n\nWhy equivalent: the quadratic formula gives roots $\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}$, and these are irrational exactly when $b^2-4ac$ is positive and not a perfect square. Conversely $\\frac{P+\\sqrt D}{Q}$ satisfies $Q^2x^2-2PQx+(P^2-D)=0$.\n\nExample: $\\sqrt2$, $\\sqrt7$ and the golden ratio $\\frac{1+\\sqrt5}{2}$ are quadratic irrationals.\n\nWatch out: not every irrational root of an integer polynomial qualifies. $\\sqrt2+\\sqrt3$ satisfies $x^4-10x^2+1=0$ and is not a root of any integer quadratic.",
+      "searchQuery": "quadratic irrational definition root of integer quadratic",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.1–7.7"
+      ]
+    },
+    {
+      "id": "nt-lagrange-periodic-theorem",
+      "unit": "continued-fractions",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Lagrange's theorem** on continued fractions. (A simple continued fraction is **periodic** if, from some term on, a block of terms repeats forever, written $[a_0;a_1,\\dots,a_{m-1},\\overline{a_m,\\dots,a_{m+r-1}}]$.)",
+      "body": "A real number has an eventually periodic simple continued fraction if and only if it is a quadratic irrational.\n\nEuler proved that a periodic expansion gives a quadratic irrational; Lagrange proved the converse.\n\nExample: $\\sqrt2=[1;\\overline2]$, $\\frac{1+\\sqrt5}{2}=[1;\\overline1]$, $\\sqrt3=[1;\\overline{1,2}]$.\n\nKey idea for the converse: every complete quotient $\\alpha_k$ (the numbers $\\alpha_k$ produced by the floor-map algorithm) of a quadratic irrational has the form $\\frac{P_k+\\sqrt D}{Q_k}$ with integers $P_k,Q_k$ that stay bounded, so only finitely many values can occur. Some $\\alpha_k$ must repeat, and from then on the expansion repeats.\n\nWatch out: rational numbers have finite expansions, and other irrationals such as $e=[2;1,2,1,1,4,1,1,6,\\dots]$ show a pattern but never repeat a block.",
+      "searchQuery": "Lagrange theorem periodic continued fraction quadratic irrational",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.1–7.7"
+      ]
+    },
+    {
+      "id": "nt-problem-continued-fraction-sqrt7",
+      "unit": "continued-fractions",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Find the simple continued fraction of $\\sqrt7$ by the floor map, and list its first four convergents.",
+      "body": "$\\sqrt7=[2;\\overline{1,1,1,4}]$, with convergents $2,\\ 3,\\ \\frac52,\\ \\frac83$.\n\nApply $\\alpha_{k+1}=1/(\\alpha_k-a_k)$ and rationalize each time:\n\n- $\\alpha_0=\\sqrt7\\approx2.646$, so $a_0=2$.\n- $\\alpha_1=\\frac1{\\sqrt7-2}=\\frac{\\sqrt7+2}{3}\\approx1.549$, so $a_1=1$.\n- $\\alpha_2=\\frac3{\\sqrt7-1}=\\frac{\\sqrt7+1}{2}\\approx1.823$, so $a_2=1$.\n- $\\alpha_3=\\frac2{\\sqrt7-1}=\\frac{\\sqrt7+1}{3}\\approx1.215$, so $a_3=1$.\n- $\\alpha_4=\\frac3{\\sqrt7-2}=\\sqrt7+2\\approx4.646$, so $a_4=4$.\n- $\\alpha_5=\\frac1{\\sqrt7-2}=\\alpha_1$, so the terms $1,1,1,4$ repeat.\n\nConvergents: $\\frac21$; $\\frac{1\\cdot2+1}{1\\cdot1+0}=\\frac31$; $\\frac{1\\cdot3+2}{1\\cdot1+1}=\\frac52$; $\\frac{1\\cdot5+3}{1\\cdot2+1}=\\frac83$.\n\nKey idea: $8^2-7\\cdot3^2=64-63=1$. The convergent at the end of the first period solves $x^2-7y^2=1$, which is the starting point of the Pell equation unit.\n\nTip: the last term of a period for $\\sqrt d$ is always $2a_0$, here $4$.",
+      "searchQuery": "continued fraction of square root of 7 period convergents",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.1–7.7"
+      ]
+    },
+    {
+      "id": "nt-pell-equation-def",
+      "unit": "pells-equation",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define **Pell's equation**.",
+      "body": "$x^2-dy^2=1$, where $d$ is a positive integer that is not a perfect square, solved in integers $x,y$.\n\nThe trivial solutions $(\\pm1,0)$ always exist; the interesting question is about solutions with $y\\ne0$. If $d=k^2$ were a perfect square, $(x-ky)(x+ky)=1$ would force $y=0$.\n\nWhy it matters: a solution with $x,y>0$ gives a fraction $\\frac xy$ extremely close to $\\sqrt d$, because $\\frac xy-\\sqrt d=\\frac{1}{y(x+y\\sqrt d)}$. Since $\\gcd(x,y)=1$ and this error is below $\\frac1{2y^2}$, such a fraction is a convergent of $\\sqrt d$ by Legendre's criterion. That is the link with continued fractions.\n\nWatch out: if $d$ is a perfect square there are only trivial solutions, so the assumption that $d$ is not a square is essential.",
+      "searchQuery": "Pell's equation definition x^2 - d y^2 = 1",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-pell-sqrt2-example",
+      "unit": "pells-equation",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "For $x^2-2y^2=1$, find the **fundamental solution** (the solution in positive integers with smallest $x$) and the next two solutions.",
+      "body": "The fundamental solution is $(3,2)$; the next two are $(17,12)$ and $(99,70)$.\n\nSearch: $y=1$ gives $x^2=3$, no; $y=2$ gives $x^2=9$, so $(x,y)=(3,2)$.\n\nGenerate more by powers: $(3+2\\sqrt2)^2=9+8+12\\sqrt2=17+12\\sqrt2$, and $(3+2\\sqrt2)^3=(17+12\\sqrt2)(3+2\\sqrt2)=99+70\\sqrt2$. Check: $99^2-2\\cdot70^2=9801-9800=1$.\n\nKey idea: $(x+y\\sqrt d)(x'+y'\\sqrt d)=(xx'+dyy')+(xy'+x'y)\\sqrt d$, and the quantity $x^2-dy^2$ is multiplicative under this product, so a product of two solutions is again a solution.\n\nTip: the fractions $\\frac32,\\frac{17}{12},\\frac{99}{70}$ are convergents of $\\sqrt2$, as the definition card predicts.",
+      "searchQuery": "Pell equation x^2-2y^2=1 solutions fundamental solution",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-pell-all-solutions-theorem",
+      "unit": "pells-equation",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "Given the fundamental solution $(x_1,y_1)$ of $x^2-dy^2=1$, describe all solutions in positive integers.",
+      "body": "They are exactly $(x_n,y_n)$ for $n=1,2,3,\\dots$, defined by $x_n+y_n\\sqrt d=(x_1+y_1\\sqrt d)^n$.\n\nEquivalently $x_{n+1}=x_1x_n+dy_1y_n$ and $y_{n+1}=y_1x_n+x_1y_n$. All integer solutions are $\\pm(x_1+y_1\\sqrt d)^n$ for $n\\in\\mathbb{Z}$.\n\nExample: for $d=3$, the fundamental solution is $(2,1)$, then $(2+\\sqrt3)^2=7+4\\sqrt3$ gives $(7,4)$ and $(2+\\sqrt3)^3=26+15\\sqrt3$ gives $(26,15)$. Check: $26^2-3\\cdot15^2=676-675=1$.\n\nWatch out: \"fundamental\" means the smallest positive solution, not just the first one you happen to find, and nothing lies between consecutive powers: $(17,12)$ and $(99,70)$ are the only solutions between $(3,2)$ and $(577,408)$ for $d=2$.",
+      "searchQuery": "Pell equation all solutions powers of fundamental solution",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-pell-units-proof-idea",
+      "unit": "pells-equation",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Let $\\mathbb{Z}[\\sqrt d]=\\{a+b\\sqrt d:\\ a,b\\in\\mathbb{Z}\\}$ (a **quadratic ring**: closed under sums, differences and products), with $d$ positive and not a perfect square. A **unit** of it is an element $u$ whose inverse $1/u$ also lies in $\\mathbb{Z}[\\sqrt d]$. Outline why the positive solutions of Pell's equation are the powers of the fundamental one.",
+      "body": "Solutions of $x^2-dy^2=1$ are exactly the units of norm $1$ in $\\mathbb{Z}[\\sqrt d]$, and the norm-$1$ units greater than $1$ are the powers of the smallest one.\n\nDefine the norm $N(a+b\\sqrt d)=a^2-db^2=(a+b\\sqrt d)(a-b\\sqrt d)$. Since $\\sqrt d$ is irrational, $a$ and $b$ are determined by the number, and $N$ is multiplicative.\n\n1. A unit $u$ has $N(u)N(1/u)=N(1)=1$ with both norms integers, so $N(u)=\\pm1$. Conversely, if $N(u)=\\pm1$ then $1/u=\\pm(a-b\\sqrt d)$ is in $\\mathbb{Z}[\\sqrt d]$. So the solutions of $x^2-dy^2=1$ are the units $x+y\\sqrt d$ of norm $1$.\n2. The units of norm $1$ form a group under multiplication, and $x+y\\sqrt d$ with $x,y>0$ is greater than $1$. Let $\\varepsilon=x_1+y_1\\sqrt d$ be the smallest unit of norm $1$ above $1$.\n3. Take any norm-$1$ unit $u>1$ and choose $n$ with $\\varepsilon^n\\le u<\\varepsilon^{n+1}$. Then $v=u\\varepsilon^{-n}$ is a norm-$1$ unit with $1\\le v<\\varepsilon$. Write $v=a+b\\sqrt d$; then $a=\\frac{v+v^{-1}}{2}>0$ and $b\\sqrt d=\\frac{v-v^{-1}}{2}\\ge0$.\n4. If $b>0$, then $(a,b)$ would be a positive solution smaller than $(x_1,y_1)$, contradicting the choice of $\\varepsilon$. So $b=0$, hence $v=1$ and $u=\\varepsilon^n$.\n\nWatch out: the units of norm $-1$ (if any) are not powers of $\\varepsilon$, but their squares have norm $1$.",
+      "searchQuery": "Pell equation solutions units of Z[sqrt d] norm 1 proof",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-pell-fundamental-from-cf-theorem",
+      "unit": "pells-equation",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "Let $\\sqrt d=[a_0;\\overline{a_1,\\dots,a_r}]$ with least period $r$ and convergents $\\frac{p_k}{q_k}$. State where the fundamental solution of $x^2-dy^2=1$ comes from.",
+      "body": "$(x_1,y_1)=(p_{r-1},q_{r-1})$ if $r$ is even, and $(x_1,y_1)=(p_{2r-1},q_{2r-1})$ if $r$ is odd.\n\nExample: $\\sqrt7=[2;\\overline{1,1,1,4}]$ has $r=4$, so the fundamental solution is $(p_3,q_3)=(8,3)$. For $\\sqrt2=[1;\\overline2]$, $r=1$ is odd, so the fundamental solution is $(p_1,q_1)=(3,2)$.\n\nKey idea: at the end of the first period the convergent satisfies $p_{r-1}^2-dq_{r-1}^2=(-1)^r$ (next card). When $r$ is odd this gives $-1$, and squaring $p_{r-1}+q_{r-1}\\sqrt d$ gives the fundamental solution, which is the convergent with index $2r-1$. Every positive solution of Pell's equation is a convergent of $\\sqrt d$.\n\nWatch out: indexing starts at $0$, so the convergent after one full period is $p_{r-1}/q_{r-1}$, not $p_r/q_r$. Also $r$ counts the whole repeating block, including the last term $2a_0$.",
+      "searchQuery": "Pell fundamental solution from continued fraction period convergent",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-pell-period-identity-proof-idea",
+      "unit": "pells-equation",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline why $p_{r-1}^2-dq_{r-1}^2=(-1)^r$ when $\\sqrt d=[a_0;\\overline{a_1,\\dots,a_r}]$ has period $r$.",
+      "body": "Write $\\sqrt d$ in terms of its complete quotient at the end of the period, compare the rational and irrational parts, and combine with $p_{r-1}q_{r-2}-p_{r-2}q_{r-1}=(-1)^r$.\n\nWrite $p=p_{r-1}$, $q=q_{r-1}$, $p'=p_{r-2}$, $q'=q_{r-2}$.\n\n1. The complete quotient $\\alpha_k=[a_k;a_{k+1},\\dots]$ satisfies $\\sqrt d=\\frac{\\alpha_kp_{k-1}+p_{k-2}}{\\alpha_kq_{k-1}+q_{k-2}}$.\n2. For the period of $\\sqrt d$ the last term is $a_r=2a_0$, so $\\alpha_r=[2a_0;a_1,\\dots]=a_0+\\sqrt d$.\n3. Substitute $k=r$ and clear the denominator: $\\sqrt d\\,(a_0+\\sqrt d)\\,q+\\sqrt d\\,q'=(a_0+\\sqrt d)\\,p+p'$.\n4. Compare rational and irrational parts (valid since $\\sqrt d$ is irrational): $dq=a_0p+p'$ and $a_0q+q'=p$. So $p'=dq-a_0p$ and $q'=p-a_0q$.\n5. Then $pq'-p'q=p(p-a_0q)-(dq-a_0p)q=p^2-dq^2$.\n6. The determinant identity gives $pq'-p'q=p_{r-1}q_{r-2}-p_{r-2}q_{r-1}=(-1)^{r-2}=(-1)^r$. Hence $p^2-dq^2=(-1)^r$.\n\nCheck: $d=13$, $r=5$: $(p_4,q_4)=(18,5)$ and $18^2-13\\cdot5^2=324-325=-1=(-1)^5$.",
+      "searchQuery": "Pell continued fraction period identity proof p^2 - d q^2 = (-1)^r",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-negative-pell-theorem",
+      "unit": "pells-equation",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State when the **negative Pell equation** $x^2-dy^2=-1$ is solvable, in terms of the period $r$ of the continued fraction of $\\sqrt d$.",
+      "body": "It has an integer solution if and only if $r$ is odd; then its fundamental solution is $(p_{r-1},q_{r-1})$.\n\nExample: $\\sqrt2=[1;\\overline2]$ has $r=1$, and $1^2-2\\cdot1^2=-1$. $\\sqrt3=[1;\\overline{1,2}]$ has $r=2$, and $x^2-3y^2=-1$ has no solution.\n\nKey idea: let $\\eta=p_{r-1}+q_{r-1}\\sqrt d$. It is the smallest unit of $\\mathbb{Z}[\\sqrt d]$ above $1$, and every unit above $1$ is a power of it. By the identity $p_{r-1}^2-dq_{r-1}^2=(-1)^r$, for even $r$ it has norm $+1$, so all its powers do and no unit of norm $-1$ exists. For odd $r$ it has norm $-1$, and $\\eta^2$ is the fundamental solution of the positive equation.\n\nWatch out: for odd $r$, the solutions of the negative equation are the odd powers of $\\eta$, and the even powers solve the positive equation. So the smallest norm-$1$ unit above $1$ is then $\\eta^2$, not $\\eta$.",
+      "searchQuery": "negative Pell equation solvable iff period odd",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-pell-sqrt13-example",
+      "unit": "pells-equation",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Given $\\sqrt{13}=[3;\\overline{1,1,1,1,6}]$, find the fundamental solutions of $x^2-13y^2=-1$ and of $x^2-13y^2=1$.",
+      "body": "$(18,5)$ for $-1$ and $(649,180)$ for $+1$.\n\nThe period is $r=5$, which is odd, so the negative equation is solvable and its fundamental solution is $(p_4,q_4)$.\n\nConvergents from $a=3,1,1,1,1$: $\\frac31,\\ \\frac41,\\ \\frac72,\\ \\frac{11}3,\\ \\frac{18}5$, with $x^2-13y^2=-4,\\,3,\\,-3,\\,4,\\,-1$. So $(p_4,q_4)=(18,5)$ and $18^2-13\\cdot5^2=324-325=-1$.\n\nThe positive fundamental solution is the square: $(18+5\\sqrt{13})^2=324+325+180\\sqrt{13}=649+180\\sqrt{13}$. Check: $649^2-13\\cdot180^2=421201-421200=1$.\n\nWatch out: the $+1$ solution is the convergent $(p_{2r-1},q_{2r-1})=(p_9,q_9)$, not $(p_4,q_4)$, because the period is odd. Its $y=180$ would take $180$ trials to reach by testing $y=1,2,3,\\dots$, which is why the continued fraction method matters.",
+      "searchQuery": "Pell equation d=13 fundamental solution 649 180",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-problem-pell-d19",
+      "unit": "pells-equation",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Find the fundamental solution of $x^2-19y^2=1$.",
+      "body": "$(x_1,y_1)=(170,39)$.\n\nExpand $\\sqrt{19}$: $a_0=4$ and the floor map gives $\\sqrt{19}=[4;\\overline{2,1,3,1,2,8}]$, so the period is $r=6$ (note the last term is $2a_0=8$).\n\nSince $r$ is even, the fundamental solution is $(p_5,q_5)$. With $a=4,2,1,3,1,2$:\n\n- $p$: $4,\\ 9,\\ 13,\\ 48,\\ 61,\\ 170$\n- $q$: $1,\\ 2,\\ 3,\\ 11,\\ 14,\\ 39$\n\nusing $p_k=a_kp_{k-1}+p_{k-2}$ and $q_k=a_kq_{k-1}+q_{k-2}$.\n\nCheck: $170^2-19\\cdot39^2=28900-19\\cdot1521=28900-28899=1$.\n\nWatch out: do not stop at the first convergent that looks close. Only the convergent at index $r-1=5$ (for even $r$) is guaranteed to give $+1$. The earlier ones give values like $-3,5,-2,5,-3$.",
+      "searchQuery": "fundamental solution x^2-19y^2=1 continued fraction",
+      "checkpoint": true,
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    },
+    {
+      "id": "nt-problem-negative-pell-obstruction",
+      "unit": "pells-equation",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Show that $x^2-dy^2=-1$ has no integer solution if $d$ has a prime factor $p\\equiv3\\pmod4$. Does the converse hold?",
+      "body": "If $p\\mid d$ then $x^2\\equiv-1\\pmod p$, impossible when $p\\equiv3\\pmod4$. The converse fails: $d=34$ has no solution.\n\nProof: reduce $x^2-dy^2=-1$ modulo $p$. Since $p\\mid d$, we get $x^2\\equiv-1\\pmod p$, so $-1$ would be a quadratic residue mod $p$. But $\\left(\\frac{-1}{p}\\right)=(-1)^{(p-1)/2}=-1$ for $p\\equiv3\\pmod4$. Contradiction.\n\nConverse: take $d=34=2\\cdot17$, which has no prime factor $\\equiv3\\pmod4$. Congruences give no obstruction here ($x=13$ gives $x^2\\equiv-1\\pmod{34}$). Yet $\\sqrt{34}=[5;\\overline{1,4,1,10}]$ has period $r=4$, which is even, so $x^2-34y^2=-1$ has no solution.\n\nWatch out: the period test is the complete criterion. A congruence obstruction only explains some of the even-period cases. For $d=34$, the convergent $(35,6)$ gives $35^2-34\\cdot6^2=1225-1224=+1$.",
+      "searchQuery": "negative Pell equation no solution prime 3 mod 4 divides d",
+      "refs": [
+        "Niven–Zuckerman–Montgomery, An Introduction to the Theory of Numbers (5th ed.), §7.8",
+        "Ireland–Rosen, A Classical Introduction to Modern Number Theory (2nd ed.), ch. 17"
+      ]
+    }
+  ]
+}

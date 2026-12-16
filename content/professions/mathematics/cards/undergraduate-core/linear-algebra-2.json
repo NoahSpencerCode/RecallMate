@@ -1,0 +1,1721 @@
+{
+  "profession": "mathematics",
+  "module": "linear-algebra-2",
+  "tier": 3,
+  "cards": [
+    {
+      "id": "la2-vector-space-over-a-field",
+      "unit": "vector-spaces-bases-dimension",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **vector space over a field** $\\mathbb{F}$.",
+      "body": "An abelian group $(V,+)$ together with a scalar multiplication $\\mathbb{F}\\times V\\to V$ satisfying $(ab)v=a(bv)$, $1v=v$, $a(u+v)=au+av$ and $(a+b)v=av+bv$ for all $a,b\\in\\mathbb{F}$ and $u,v\\in V$.\n\nExample: $\\mathbb{F}^n$ with entrywise operations; $\\mathbb{C}$ is a vector space over $\\mathbb{R}$; $\\mathbb{R}$ is a vector space over $\\mathbb{Q}$; the polynomials $\\mathbb{F}[x]$ over any field $\\mathbb{F}$. Over a finite field, $\\mathbb{F}_q^n$ has exactly $q^n$ vectors.\n\nKey idea: Bases, dimension, linear maps, elimination and determinants use only the field operations, so they work the same over every field. Results that need more say so on their cards: \"characteristic not 2\", \"algebraically closed\", or \"over $\\mathbb{R}$ or $\\mathbb{C}$\" (inner products and everything built on them).\n\nWatch out: The scalar field is part of the data. The same abelian group can be a vector space over several fields, with different dimensions.",
+      "searchQuery": "vector space over a field axioms definition",
+      "refs": [
+        "Axler, LADR 4e, ch. 1–2",
+        "Hoffman–Kunze 2e, §2.1–2.3"
+      ]
+    },
+    {
+      "id": "la2-basis-definition",
+      "unit": "vector-spaces-bases-dimension",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **basis** of a vector space $V$ over $\\mathbb{F}$, including what it means for a list of vectors to be **linearly independent**.",
+      "body": "A list $v_1,\\dots,v_n$ that spans $V$ and is linearly independent, meaning $a_1v_1+\\dots+a_nv_n=0$ with $a_i\\in\\mathbb{F}$ forces $a_1=\\dots=a_n=0$.\n\nWhy: Equivalently, every $v\\in V$ is $\\sum a_iv_i$ in exactly one way. Two expressions would subtract to a nontrivial relation among the $v_i$. The unique scalars $a_i$ are the coordinates of $v$.\n\nExample: In $\\mathbb{R}^2$, the list $(1,0),(1,1)$ is a basis, and $(1,0),(2,0)$ is not, since $2(1,0)-(2,0)=0$.\n\nWatch out: Independence depends on the field. The numbers $1$ and $\\sqrt2$ are independent over $\\mathbb{Q}$ but dependent over $\\mathbb{R}$, because $\\sqrt2\\cdot 1-1\\cdot\\sqrt2=0$. This module works with finite lists.",
+      "searchQuery": "basis linear independence spanning list definition",
+      "refs": [
+        "Axler, LADR 4e, ch. 1–2",
+        "Hoffman–Kunze 2e, §2.1–2.3"
+      ]
+    },
+    {
+      "id": "la2-direct-sum-definition",
+      "unit": "vector-spaces-bases-dimension",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **direct sum** $U\\oplus W$ of two subspaces of $V$, and say when $W$ is a **complementary subspace** of $U$.",
+      "body": "$V=U\\oplus W$ means every $v\\in V$ can be written as $u+w$ with $u\\in U$, $w\\in W$ in exactly one way; then $W$ is called a complement of $U$ in $V$.\n\nWhy: Equivalently, $V=U+W$ and $U\\cap W=\\{0\\}$. If $u+w=u'+w'$, then $u-u'=w'-w$ lies in both subspaces, so it is $0$ exactly when the intersection is trivial.\n\nExample: In $\\mathbb{R}^2$, the $x$-axis is complemented by any other line through the origin. So complements are not unique.\n\nWatch out: For three subspaces, pairwise trivial intersections do not give a direct sum. Three distinct lines through the origin in $\\mathbb{R}^2$ meet pairwise in $\\{0\\}$, yet their sum has dimension $2$, not $3$.",
+      "searchQuery": "direct sum of subspaces complementary subspace definition",
+      "refs": [
+        "Axler, LADR 4e, ch. 1–2",
+        "Hoffman–Kunze 2e, §2.1–2.3"
+      ]
+    },
+    {
+      "id": "la2-complex-numbers-basis-over-two-fields",
+      "unit": "vector-spaces-bases-dimension",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Find a basis of $\\mathbb{C}$ as a vector space over $\\mathbb{R}$, and a basis of $\\mathbb{C}$ as a vector space over $\\mathbb{C}$.",
+      "body": "Over $\\mathbb{R}$: $1,\\ i$. Over $\\mathbb{C}$: the single vector $1$ (any nonzero number works).\n\nWhy: Every $z\\in\\mathbb{C}$ is $a\\cdot 1+b\\cdot i$ with unique real $a,b$. Over $\\mathbb{C}$ every $z$ equals $z\\cdot 1$ with the scalar $z$.\n\nKey idea: The same set has dimension $2$ over $\\mathbb{R}$ and dimension $1$ over $\\mathbb{C}$. A dimension always means a dimension over a stated field.\n\nExample: $\\mathbb{R}$ over $\\mathbb{Q}$ has no finite basis. A finite-dimensional $\\mathbb{Q}$-space $\\mathbb{Q}^n$ is countable, and $\\mathbb{R}$ is uncountable.",
+      "searchQuery": "basis of complex numbers over real numbers",
+      "refs": [
+        "Axler, LADR 4e, ch. 1–2",
+        "Hoffman–Kunze 2e, §2.1–2.3"
+      ]
+    },
+    {
+      "id": "la2-steinitz-exchange-lemma-statement",
+      "unit": "vector-spaces-bases-dimension",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **Steinitz exchange lemma** for a vector space $V$ over $\\mathbb{F}$.",
+      "body": "If $u_1,\\dots,u_m$ is linearly independent in $V$ and $w_1,\\dots,w_n$ spans $V$, then $m\\le n$, and after renumbering the $w$'s the list $u_1,\\dots,u_m,w_{m+1},\\dots,w_n$ still spans $V$.\n\nWhy it matters: An independent list is never longer than a spanning list. This single inequality is what makes dimension well defined.\n\nExample: In $\\mathbb{R}^2$ take $u_1=(0,1)$ and the spanning list $w_1=(1,0)$, $w_2=(0,1)$. Exchanging $u_1$ for $w_2$ leaves $(1,0),(0,1)$, which spans. Exchanging it for $w_1$ would leave $(0,1),(0,1)$, which does not.\n\nWatch out: The lemma says that some renumbering works, not that you may choose in advance which $w$ to discard.",
+      "searchQuery": "Steinitz exchange lemma independent spanning list",
+      "refs": [
+        "Axler, LADR 4e, ch. 1–2",
+        "Hoffman–Kunze 2e, §2.1–2.3"
+      ]
+    },
+    {
+      "id": "la2-steinitz-proof-induction",
+      "unit": "vector-spaces-bases-dimension",
+      "kind": "proof-idea",
+      "difficulty": 4,
+      "title": "Outline the proof of the Steinitz exchange lemma.",
+      "body": "Induct on $j$: after $j$ steps, $u_1,\\dots,u_j$ together with $n-j$ of the $w$'s still span $V$, and $j\\le n$.\n\n1. For $j=0$ the claim is the hypothesis that the $w$'s span.\n2. Suppose $u_1,\\dots,u_j,w_{j+1},\\dots,w_n$ span $V$. Write $u_{j+1}=\\sum a_iu_i+\\sum b_kw_k$.\n3. If every $b_k$ were $0$, or no $w$'s were left, then $u_{j+1}$ would be a combination of $u_1,\\dots,u_j$, contradicting independence. So $j<n$ and some $b_k\\ne 0$.\n4. Renumber so that $b_{j+1}\\ne0$, and solve for $w_{j+1}$ as a combination of $u_1,\\dots,u_{j+1},w_{j+2},\\dots,w_n$.\n5. The new list therefore spans everything the old list spanned, namely $V$.\n\nEach step used $j<n$, so reaching $j=m$ proves $m\\le n$.\n\nKey idea: A new independent vector must \"use up\" one of the old spanning vectors, so it can displace it without losing the span.",
+      "searchQuery": "Steinitz exchange lemma proof induction",
+      "refs": [
+        "Axler, LADR 4e, ch. 1–2",
+        "Hoffman–Kunze 2e, §2.1–2.3"
+      ]
+    },
+    {
+      "id": "la2-dimension-well-defined",
+      "unit": "vector-spaces-bases-dimension",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "Why does a finite-dimensional vector space have a well-defined **dimension**? State the theorem.",
+      "body": "Any two bases of a finite-dimensional vector space $V$ have the same number of vectors; that number is $\\dim V$ (written $\\dim_{\\mathbb{F}}V$ if the field must be named).\n\nWhy: A basis is both independent and spanning. Apply the exchange lemma to basis $A$ (independent) and basis $B$ (spanning) to get $|A|\\le|B|$, then swap the roles.\n\nWhy it matters: In dimension $n$, every independent list has at most $n$ vectors, every spanning list has at least $n$, and any $n$ independent vectors, or any $n$ spanning vectors, form a basis.\n\nWatch out: \"Finite-dimensional\" means some finite list spans $V$. The polynomial space $\\mathbb{F}[x]$ is not finite-dimensional.",
+      "searchQuery": "dimension well defined bases same size theorem",
+      "refs": [
+        "Axler, LADR 4e, ch. 1–2",
+        "Hoffman–Kunze 2e, §2.1–2.3"
+      ]
+    },
+    {
+      "id": "la2-extend-basis-complement",
+      "unit": "vector-spaces-bases-dimension",
+      "kind": "proof-idea",
+      "difficulty": 4,
+      "title": "Outline why every subspace $U$ of a finite-dimensional space $V$ has a **complementary subspace**.",
+      "body": "Extend a basis of $U$ to a basis of $V$; the span of the added vectors is a complement of $U$.\n\n1. Take a basis $u_1,\\dots,u_k$ of $U$ (independent lists in $V$ have at most $\\dim V$ vectors, so a longest independent list in $U$ exists and is a basis).\n2. If $u_1,\\dots,u_k$ does not span $V$, pick $x\\notin\\operatorname{span}(u_1,\\dots,u_k)$. The longer list is still independent: a relation must have a nonzero coefficient on $x$, which would put $x$ in the span. Repeat until the list spans, giving a basis $u_1,\\dots,u_k,x_1,\\dots,x_r$ of $V$.\n3. Let $W=\\operatorname{span}(x_1,\\dots,x_r)$. Then $V=U+W$.\n4. If $v\\in U\\cap W$, then $v=\\sum a_iu_i=\\sum b_jx_j$, so $\\sum a_iu_i-\\sum b_jx_j=0$. Independence forces all coefficients to be $0$, so $v=0$.\n\nWatch out: The complement is not unique, and nothing picks a best one without extra structure such as an inner product.",
+      "searchQuery": "extend independent set to basis complement subspace",
+      "refs": [
+        "Axler, LADR 4e, ch. 1–2",
+        "Hoffman–Kunze 2e, §2.1–2.3"
+      ]
+    },
+    {
+      "id": "la2-dimension-of-a-sum-of-subspaces",
+      "unit": "vector-spaces-bases-dimension",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the dimension formula for the sum $U+W$ of two subspaces of a finite-dimensional vector space.",
+      "body": "$\\dim(U+W)=\\dim U+\\dim W-\\dim(U\\cap W)$.\n\nWhy: Take a basis $b$ of $U\\cap W$ and extend it to a basis $(b,u)$ of $U$ and to a basis $(b,w)$ of $W$. Then $(b,u,w)$ is a basis of $U+W$. It spans clearly. For independence, if a relation has $w$-part $\\sum\\gamma w$, that part lies in $W\\cap U$, so it is a combination of $b$, and independence of $(b,w)$ kills every $\\gamma$; the rest follows from independence of $(b,u)$. Counting vectors gives the formula.\n\nExample: Two different planes through the origin in $\\mathbb{R}^3$ have $\\dim(U+W)=3$, so they meet in a line: $3=2+2-1$.\n\nWatch out: There is no such inclusion–exclusion formula for three subspaces. For two, the formula shows that $U+W$ is a direct sum exactly when $\\dim(U+W)=\\dim U+\\dim W$.",
+      "searchQuery": "dimension of sum of subspaces formula intersection",
+      "refs": [
+        "Axler, LADR 4e, ch. 1–2",
+        "Hoffman–Kunze 2e, §2.1–2.3"
+      ]
+    },
+    {
+      "id": "la2-dimension-of-intersection-bound",
+      "unit": "vector-spaces-bases-dimension",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Let $U$ and $W$ be subspaces of $\\mathbb{R}^5$ with $\\dim U=3$ and $\\dim W=4$. What is the smallest possible value of $\\dim(U\\cap W)$, and can it occur?",
+      "body": "The smallest possible value is $2$, and it occurs.\n\nSince $U+W\\subseteq\\mathbb{R}^5$, we have $\\dim(U+W)\\le 5$. The dimension formula gives $\\dim(U\\cap W)=3+4-\\dim(U+W)\\ge 7-5=2$.\n\nExample: Take $U=\\operatorname{span}(e_1,e_2,e_3)$ and $W=\\operatorname{span}(e_2,e_3,e_4,e_5)$. Then $U+W=\\mathbb{R}^5$ and $U\\cap W=\\operatorname{span}(e_2,e_3)$ has dimension $2$.\n\nTip: Two subspaces whose dimensions add to more than $\\dim V$ must share a nonzero vector. Here the \"excess\" $3+4-5=2$ is guaranteed shared dimension.",
+      "searchQuery": "dimension of intersection of subspaces R^5 minimum",
+      "refs": [
+        "Axler, LADR 4e, ch. 1–2",
+        "Hoffman–Kunze 2e, §2.1–2.3"
+      ]
+    },
+    {
+      "id": "la2-ordered-bases-over-f2-cubed",
+      "unit": "vector-spaces-bases-dimension",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "How many ordered bases does the vector space $\\mathbb{F}_2^3$ have?",
+      "body": "168\n\nBuild a basis one vector at a time, each outside the span of the previous ones. The first vector must be nonzero: $7$ choices. The second must avoid $\\operatorname{span}(v_1)=\\{0,v_1\\}$: $8-2=6$ choices. The third must avoid $\\operatorname{span}(v_1,v_2)$, which has $4$ elements: $8-4=4$ choices. The count is $7\\cdot6\\cdot4=168$.\n\nWhy it works: A list is independent exactly when each vector lies outside the span of the earlier ones, and three independent vectors in a $3$-dimensional space form a basis.\n\nKey idea: Ordered bases correspond to invertible $3\\times3$ matrices over $\\mathbb{F}_2$ (the matrix with those columns), so $|GL_3(\\mathbb{F}_2)|=168$.",
+      "searchQuery": "number of bases of F_2^3 count invertible matrices",
+      "answer": "168",
+      "refs": [
+        "Axler, LADR 4e, ch. 1–2",
+        "Hoffman–Kunze 2e, §2.1–2.3"
+      ]
+    },
+    {
+      "id": "la2-linear-map-definition",
+      "unit": "linear-maps-and-matrices",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **linear map** $T:V\\to W$ between vector spaces over $\\mathbb{F}$.",
+      "body": "A function with $T(u+v)=Tu+Tv$ and $T(av)=a\\,Tv$ for all $u,v\\in V$ and $a\\in\\mathbb{F}$.\n\nKey idea: A linear map is completely determined by its values on a basis of $V$, and those values can be chosen freely: for a basis $v_1,\\dots,v_n$ and any $w_1,\\dots,w_n\\in W$ there is exactly one linear $T$ with $Tv_j=w_j$.\n\nExample: Differentiation on polynomials, $p\\mapsto p'$, and evaluation $p\\mapsto p(2)$ are linear. The map $x\\mapsto x+1$ on $\\mathbb{R}$ is not, since it sends $0$ to $1$.\n\nWatch out: Both spaces must be over the same field. Complex conjugation on $\\mathbb{C}$ is linear over $\\mathbb{R}$ but not over $\\mathbb{C}$, since $\\overline{iz}=-i\\bar z$.",
+      "searchQuery": "linear map definition vector spaces over field",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-derivative-null-space-and-range",
+      "unit": "linear-maps-and-matrices",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Let $\\mathcal{P}_3(\\mathbb{R})$ be the real polynomials of degree at most $3$, and $D:\\mathcal{P}_3(\\mathbb{R})\\to\\mathcal{P}_3(\\mathbb{R})$ the derivative. Find the **null space** $\\{p: Dp=0\\}$ and the **range** $\\{Dp: p\\in\\mathcal{P}_3(\\mathbb{R})\\}$.",
+      "body": "The null space is the constants (dimension $1$); the range is $\\mathcal{P}_2(\\mathbb{R})$ (dimension $3$).\n\nWhy: $p'=0$ exactly when $p$ is constant. Differentiating $a+bx+cx^2+dx^3$ gives $b+2cx+3dx^2$, and every polynomial of degree at most $2$ arises (we can divide by $2$ and $3$ in $\\mathbb{R}$).\n\nKey idea: The **null space** $\\operatorname{null}T=\\{v: Tv=0\\}$ and the **range** $\\operatorname{range}T=\\{Tv\\}$ are subspaces of the domain and of the codomain. Here $1+3=4=\\dim\\mathcal{P}_3(\\mathbb{R})$.\n\nWatch out: Over a field of characteristic $2$ or $3$ the answer changes, because $(x^p)'=px^{p-1}=0$ in characteristic $p$. Over $\\mathbb{F}_2$, for example, $x^2$ lies in the null space. In characteristic $p\\ge5$ the answer is the same as over $\\mathbb{R}$.",
+      "searchQuery": "null space range derivative polynomials example",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-rank-nullity-theorem-linear-maps",
+      "unit": "linear-maps-and-matrices",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **rank–nullity theorem** for a linear map $T:V\\to W$.",
+      "body": "If $V$ is finite-dimensional, then $\\dim V=\\dim\\operatorname{null}T+\\dim\\operatorname{range}T$.\n\nWhy it matters: It converts information about the kernel into information about the image. For example, if $\\dim V=\\dim W$, then $T$ is injective if and only if it is surjective.\n\nExample: A linear map $\\mathbb{R}^5\\to\\mathbb{R}^3$ has $\\dim\\operatorname{null}T\\ge 5-3=2$, so it cannot be injective. A linear map $\\mathbb{R}^3\\to\\mathbb{R}^5$ has $\\dim\\operatorname{range}T\\le3<5$, so it cannot be surjective.\n\nWatch out: Only the domain $V$ must be finite-dimensional; $W$ may be anything. If $V$ is infinite-dimensional the formula says nothing useful, since it would read \"infinite $=$ infinite\".",
+      "searchQuery": "rank nullity theorem linear maps dimension formula",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-rank-nullity-proof-idea",
+      "unit": "linear-maps-and-matrices",
+      "kind": "proof-idea",
+      "difficulty": 4,
+      "title": "Outline the proof of the rank–nullity theorem for linear maps.",
+      "body": "Extend a basis of $\\operatorname{null}T$ to a basis of $V$; the images of the added vectors form a basis of $\\operatorname{range}T$.\n\n1. Let $u_1,\\dots,u_k$ be a basis of $\\operatorname{null}T$ and extend it to a basis $u_1,\\dots,u_k,v_1,\\dots,v_r$ of $V$.\n2. These images span the range: $T(\\sum a_iu_i+\\sum b_jv_j)=\\sum b_jTv_j$, since each $Tu_i=0$.\n3. They are independent: if $\\sum c_jTv_j=0$, then $\\sum c_jv_j\\in\\operatorname{null}T$, so it equals some $\\sum a_iu_i$. Independence of the whole basis of $V$ forces every $c_j=0$.\n4. So $\\dim\\operatorname{range}T=r$, and $\\dim V=k+r$.\n\nKey idea: The null space is exactly the part of $V$ that $T$ collapses, and what is left over maps in one-to-one fashion onto the range.",
+      "searchQuery": "rank nullity proof extend basis of null space",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-matrix-of-a-linear-map",
+      "unit": "linear-maps-and-matrices",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **matrix of a linear map** $T:V\\to W$ with respect to a basis $v_1,\\dots,v_n$ of $V$ and a basis $w_1,\\dots,w_m$ of $W$.",
+      "body": "The $m\\times n$ matrix $A$ whose $j$th column is the coordinate column of $Tv_j$ in the basis $w_1,\\dots,w_m$; that is, $Tv_j=\\sum_{i}A_{ij}w_i$.\n\nWhy it works: If $x$ is the coordinate column of $v$ in the $v$-basis, then $Ax$ is the coordinate column of $Tv$ in the $w$-basis. Composition of maps becomes the matrix product.\n\nExample: With respect to the standard bases of $\\mathbb{F}^n$ and $\\mathbb{F}^m$, this is the usual matrix.\n\nWatch out: The matrix depends on both bases, and the index convention matters: columns are images of basis vectors, not rows.",
+      "searchQuery": "matrix of a linear map with respect to bases definition",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-matrix-of-derivative-monomial-basis",
+      "unit": "linear-maps-and-matrices",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Write the matrix of the derivative $D$ on $\\mathcal{P}_3(\\mathbb{R})$ with respect to the basis $1,x,x^2,x^3$ (in that order) for both domain and codomain.",
+      "body": "$\\begin{pmatrix}0&1&0&0\\\\0&0&2&0\\\\0&0&0&3\\\\0&0&0&0\\end{pmatrix}$\n\nWhy: Column $j$ holds the coordinates of $D$ applied to the $j$th basis vector: $D1=0$, $Dx=1$, $Dx^2=2x$, $Dx^3=3x^2$. So the nonzero entries $1,2,3$ sit just above the diagonal.\n\nKey idea: The matrix is strictly upper triangular, so a power of it is $0$: applying $D$ four times kills every cubic. This is the first sign of the structure that Jordan form will classify.\n\nWatch out: Reversing the order of the basis to $x^3,x^2,x,1$ moves the entries below the diagonal. Always fix an order before writing a matrix.",
+      "searchQuery": "matrix of derivative operator polynomial basis",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-change-of-basis-theorem",
+      "unit": "linear-maps-and-matrices",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **change-of-basis formula** for an operator $T:V\\to V$ on a finite-dimensional space.",
+      "body": "If $A$ is the matrix of $T$ in a basis $\\beta$, and $S$ is the matrix whose columns are the coordinates, in $\\beta$, of the vectors of a second basis $\\beta'$, then the matrix of $T$ in $\\beta'$ is $S^{-1}AS$.\n\nWhy: For a vector $v$, its $\\beta$-coordinates are $S$ times its $\\beta'$-coordinates. So $\\beta'$-coordinates of $Tv$ are $S^{-1}(A(S\\,[v]_{\\beta'}))$.\n\nKey idea: $S$ is called the **change-of-basis matrix** from $\\beta'$ to $\\beta$. It is invertible because its columns are a basis.\n\nWatch out: Mixing up $S^{-1}AS$ with $SAS^{-1}$ is the usual slip. To keep them straight, remember that $S$ takes new coordinates to old ones, so it acts first and sits on the right.",
+      "searchQuery": "change of basis matrix S inverse A S operator",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-reflection-change-of-basis-example",
+      "unit": "linear-maps-and-matrices",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Let $A=\\begin{pmatrix}0&1\\\\1&0\\end{pmatrix}$ be the reflection of $\\mathbb{R}^2$ in the line $y=x$. Find its matrix in the basis $(1,1),(1,-1)$.",
+      "body": "$\\begin{pmatrix}1&0\\\\0&-1\\end{pmatrix}$\n\nWhy: The new basis vectors are $S$'s columns, $S=\\begin{pmatrix}1&1\\\\1&-1\\end{pmatrix}$ with $S^{-1}=\\tfrac12\\begin{pmatrix}1&1\\\\1&-1\\end{pmatrix}$. Then $AS=\\begin{pmatrix}1&-1\\\\1&1\\end{pmatrix}$ and $S^{-1}AS=\\operatorname{diag}(1,-1)$.\n\nKey idea: The basis was chosen to fit the geometry: $(1,1)$ lies on the mirror and is fixed, and $(1,-1)$ is perpendicular to it and is reversed. In that basis, the operator is diagonal.\n\nTip: To check a change of basis, apply $T$ directly: $A(1,1)^T=(1,1)^T$ and $A(1,-1)^T=-(1,-1)^T$, which are the columns of the answer.",
+      "searchQuery": "reflection matrix change of basis diagonal example",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-similar-matrices-definition",
+      "unit": "linear-maps-and-matrices",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "When are two $n\\times n$ matrices $A$ and $B$ over $\\mathbb{F}$ called **similar**?",
+      "body": "$A$ and $B$ are similar if $B=S^{-1}AS$ for some invertible matrix $S$.\n\nWhy: By the change-of-basis formula, similar matrices are exactly the matrices of one operator in two different bases. Similarity is an equivalence relation.\n\nKey idea: Properties of the operator itself, such as rank, trace, determinant, eigenvalues and characteristic polynomial, are the same for all matrices in a similarity class.\n\nWatch out: Equal trace, determinant and characteristic polynomial do not imply similarity. The identity $I$ and $\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}$ share all three, yet $S^{-1}IS=I$ for every $S$, so $I$ is similar only to itself.",
+      "searchQuery": "similar matrices definition S inverse A S",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-trace-of-product-theorem",
+      "unit": "linear-maps-and-matrices",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "Define the **trace** of a square matrix and state what $\\operatorname{tr}(AB)$ is compared with $\\operatorname{tr}(BA)$.",
+      "body": "$\\operatorname{tr}A$ is the sum of the diagonal entries, and $\\operatorname{tr}(AB)=\\operatorname{tr}(BA)$ for every $A\\in\\mathbb{F}^{m\\times n}$ and $B\\in\\mathbb{F}^{n\\times m}$.\n\nWhy: Both equal $\\sum_{i,j}A_{ij}B_{ji}$. Indeed $(AB)_{ii}=\\sum_jA_{ij}B_{ji}$, and $(BA)_{jj}=\\sum_iB_{ji}A_{ij}$.\n\nWhy it matters: Applying the identity with the two factors $S^{-1}$ and $AS$ gives $\\operatorname{tr}(S^{-1}AS)=\\operatorname{tr}(ASS^{-1})=\\operatorname{tr}A$. So the trace is a similarity invariant, and the trace of an operator is well defined. The determinant is also invariant, since $\\det(S^{-1}AS)=\\det(S)^{-1}\\det A\\det S$.\n\nWatch out: The trace is unchanged only by cyclic reorderings: $\\operatorname{tr}(ABC)=\\operatorname{tr}(BCA)=\\operatorname{tr}(CAB)$, but $\\operatorname{tr}(BAC)$ usually differs.",
+      "searchQuery": "trace of product tr(AB)=tr(BA) similarity invariant",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-inverse-one-sided-finite-dimensional",
+      "unit": "linear-maps-and-matrices",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Let $V$ be finite-dimensional and $S,T:V\\to V$ linear with $ST=I$. Show that $TS=I$. Does this hold when $V$ is infinite-dimensional?",
+      "body": "$ST=I$ makes $T$ injective, rank–nullity makes it bijective, so $S=T^{-1}$ and $TS=I$. In infinite dimensions it fails.\n\n1. If $Tv=0$ then $v=STv=0$, so $\\operatorname{null}T=\\{0\\}$.\n2. Rank–nullity gives $\\dim\\operatorname{range}T=\\dim V$, so $T$ is surjective, hence bijective.\n3. Multiply $ST=I$ on the right by $T^{-1}$: $S=T^{-1}$, hence $TS=I$.\n\nWatch out: On sequences $(a_0,a_1,\\dots)$, let $S$ drop the first term and $T$ insert a $0$ in front. Then $ST=I$, but $TS(a_0,a_1,\\dots)=(0,a_1,a_2,\\dots)\\ne(a_0,a_1,\\dots)$. The argument breaks because injective does not imply surjective without finite dimension.",
+      "searchQuery": "one sided inverse is two sided finite dimensional rank nullity",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-commutator-identity-trace-problem",
+      "unit": "linear-maps-and-matrices",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Show that there are no real $n\\times n$ matrices $A,B$ with $AB-BA=I$. Is the same true over $\\mathbb{F}_2$ when $n=2$?",
+      "body": "Take traces: $\\operatorname{tr}(AB-BA)=0$ but $\\operatorname{tr}I=n\\ne0$ in $\\mathbb{R}$. Over $\\mathbb{F}_2$ with $n=2$ the obstruction vanishes and such matrices exist.\n\nWhy: Trace is linear and $\\operatorname{tr}(AB)=\\operatorname{tr}(BA)$, so every commutator has trace $0$. In $\\mathbb{R}$, $n\\neq 0$.\n\nExample: Over $\\mathbb{F}_2$ take $A=\\begin{pmatrix}0&1\\\\0&0\\end{pmatrix}$ and $B=\\begin{pmatrix}0&0\\\\1&0\\end{pmatrix}$. Then $AB=\\begin{pmatrix}1&0\\\\0&0\\end{pmatrix}$, $BA=\\begin{pmatrix}0&0\\\\0&1\\end{pmatrix}$, and $AB-BA=\\begin{pmatrix}1&0\\\\0&-1\\end{pmatrix}=I$ because $-1=1$ in $\\mathbb{F}_2$.\n\nKey idea: The argument needs $n\\ne0$ in the field, that is, the characteristic must not divide $n$. The same fact shows that no two operators $D,X$ on a nonzero finite-dimensional real space satisfy $DX-XD=I$ (the \"position and momentum\" relation). On the infinite-dimensional space $\\mathbb{R}[x]$ they exist: the derivative $D$ and multiplication by $x$.",
+      "searchQuery": "no matrices AB minus BA equals identity trace argument",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (Linear Maps)",
+        "Hoffman–Kunze 2e, §3.1–3.4"
+      ]
+    },
+    {
+      "id": "la2-dual-space-definition",
+      "unit": "duality-and-quotients",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **dual space** $V'$ of a vector space $V$ over $\\mathbb{F}$.",
+      "body": "$V'=\\mathcal{L}(V,\\mathbb{F})$, the vector space of linear functionals $\\varphi:V\\to\\mathbb{F}$, with $(\\varphi+\\psi)(v)=\\varphi(v)+\\psi(v)$ and $(a\\varphi)(v)=a\\,\\varphi(v)$.\n\nExample: On $\\mathbb{R}^n$ each coordinate $x\\mapsto x_j$ is a functional. On $\\mathcal{P}_3(\\mathbb{R})$, evaluation $p\\mapsto p(2)$ and integration $p\\mapsto\\int_0^1p$ are functionals. On square matrices, the trace is one.\n\nKey idea: Think of vectors in $\\mathbb{F}^n$ as columns and functionals as rows: the functional $(a_1,\\dots,a_n)$ sends $x$ to $a_1x_1+\\dots+a_nx_n$.\n\nWatch out: For finite-dimensional $V$ we get $\\dim V'=\\dim V$, but there is no canonical isomorphism $V\\to V'$; one needs a basis (or an inner product) to choose one.",
+      "searchQuery": "dual space linear functionals definition",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-dual-basis-definition",
+      "unit": "duality-and-quotients",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **dual basis** $\\varphi_1,\\dots,\\varphi_n$ of a basis $v_1,\\dots,v_n$ of $V$.",
+      "body": "The functionals $\\varphi_j\\in V'$ with $\\varphi_j(v_k)=1$ if $j=k$ and $\\varphi_j(v_k)=0$ if $j\\ne k$.\n\nWhy: $\\varphi_j(v)$ is the $j$th coordinate of $v$ in the basis $v_1,\\dots,v_n$. Every $\\varphi\\in V'$ equals $\\sum_j\\varphi(v_j)\\varphi_j$, and evaluating a relation $\\sum c_j\\varphi_j=0$ at $v_k$ gives $c_k=0$, so the $\\varphi_j$ form a basis of $V'$.\n\nExample: For the basis $(1,0),(1,1)$ of $\\mathbb{R}^2$, the dual basis is $\\varphi_1(x,y)=x-y$ and $\\varphi_2(x,y)=y$.\n\nWatch out: $\\varphi_j$ depends on the whole basis, not just on $v_j$. Replacing $(0,1)$ by $(1,1)$ in the basis $(1,0),(0,1)$ changes $\\varphi_1$ from $x$ to $x-y$.",
+      "searchQuery": "dual basis definition coordinate functionals",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-annihilator-definition",
+      "unit": "duality-and-quotients",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **annihilator** $U^0$ of a subset $U\\subseteq V$.",
+      "body": "$U^0=\\{\\varphi\\in V':\\varphi(u)=0\\text{ for all }u\\in U\\}$, a subspace of $V'$.\n\nExample: In $\\mathbb{R}^3$ let $U=\\operatorname{span}\\{(1,1,0)\\}$. A functional $ax+by+cz$ lies in $U^0$ exactly when $a+b=0$, so $U^0=\\{ax-ay+cz\\}$ has dimension $2$.\n\nKey idea: $U^0$ is the set of linear equations that every vector of $U$ satisfies. Larger $U$ means a smaller annihilator: $U\\subseteq W$ implies $W^0\\subseteq U^0$.\n\nWatch out: The annihilator lives in $V'$, not in $V$. It is a different space, so it is not a complement of $U$ in $V$.",
+      "searchQuery": "annihilator of a subspace dual space definition",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-dual-basis-computation-problem",
+      "unit": "duality-and-quotients",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Find the dual basis of the basis $b_1=(1,1,0)$, $b_2=(0,1,1)$, $b_3=(0,0,1)$ of $\\mathbb{R}^3$, writing each functional as a formula in $(x,y,z)$.",
+      "body": "$\\varphi_1=x$, $\\varphi_2=-x+y$, $\\varphi_3=x-y+z$.\n\nLet $B$ have columns $b_1,b_2,b_3$. The coordinates of $v$ in this basis are $B^{-1}v$, so the dual basis functionals are the rows of $B^{-1}$.\n\nHere $B=\\begin{pmatrix}1&0&0\\\\1&1&0\\\\0&1&1\\end{pmatrix}$ and $B^{-1}=\\begin{pmatrix}1&0&0\\\\-1&1&0\\\\1&-1&1\\end{pmatrix}$.\n\nCheck: $\\varphi_2(b_1)=-1+1=0$, $\\varphi_2(b_2)=1$, $\\varphi_2(b_3)=0$, and $\\varphi_3(b_1)=1-1=0$, $\\varphi_3(b_2)=-1+1=0$, $\\varphi_3(b_3)=1$.\n\nTip: In general the dual basis of the columns of an invertible matrix is given by the rows of its inverse, because $B^{-1}B=I$ says exactly $\\varphi_j(b_k)=\\delta_{jk}$.",
+      "searchQuery": "dual basis of a basis of R^3 inverse matrix rows",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-dimension-of-annihilator-theorem",
+      "unit": "duality-and-quotients",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the dimension formula for the annihilator of a subspace $U$ of a finite-dimensional space $V$.",
+      "body": "$\\dim U+\\dim U^0=\\dim V$.\n\nWhy it matters: A subspace of dimension $k$ in $\\mathbb{F}^n$ is cut out by $n-k$ independent linear equations, and the annihilator is precisely the space of all equations that vanish on $U$.\n\nExample: A line in $\\mathbb{R}^3$ has a $2$-dimensional annihilator (it needs two equations). A plane has a $1$-dimensional annihilator (one equation).\n\nWatch out: The formula needs $V$ finite-dimensional. Also $U^0$ is a subspace of $V'$, so the dimension count compares $U\\subseteq V$ with $U^0\\subseteq V'$ through $\\dim V'=\\dim V$.",
+      "searchQuery": "dimension of annihilator formula dim U plus dim U zero",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-annihilator-dimension-proof",
+      "unit": "duality-and-quotients",
+      "kind": "proof-idea",
+      "difficulty": 4,
+      "title": "Outline the proof that $\\dim U+\\dim U^0=\\dim V$.",
+      "body": "Extend a basis of $U$ to a basis of $V$ and look at the dual basis: the last functionals form a basis of $U^0$.\n\n1. Take a basis $u_1,\\dots,u_k$ of $U$ and extend it to a basis $u_1,\\dots,u_k,v_{k+1},\\dots,v_n$ of $V$, with dual basis $\\varphi_1,\\dots,\\varphi_n$.\n2. Every $\\varphi\\in V'$ is $\\sum_j\\varphi(v_j)\\varphi_j$ (writing $v_j=u_j$ for $j\\le k$).\n3. $\\varphi$ vanishes on $U$ exactly when its coefficients $\\varphi(u_1),\\dots,\\varphi(u_k)$ are $0$. That says $\\varphi\\in\\operatorname{span}(\\varphi_{k+1},\\dots,\\varphi_n)$.\n4. So $U^0$ has dimension $n-k$.\n\nKey idea: The dual basis turns \"vanishes on the first $k$ basis vectors\" into \"uses only the last $n-k$ coordinates\".",
+      "searchQuery": "annihilator dimension proof dual basis extension",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-null-space-of-dual-map-theorem",
+      "unit": "duality-and-quotients",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "Define the **dual map** $T':W'\\to V'$ of a linear map $T:V\\to W$, and state what its null space is.",
+      "body": "$T'(\\varphi)=\\varphi\\circ T$, and $\\operatorname{null}T'=(\\operatorname{range}T)^0$.\n\nWhy: $\\varphi\\circ T=0$ means $\\varphi(Tv)=0$ for every $v$, that is, $\\varphi$ vanishes on the range of $T$.\n\nWhy it matters: For finite-dimensional spaces, the annihilator dimension formula gives $\\dim\\operatorname{null}T'=\\dim W-\\dim\\operatorname{range}T$, and then rank–nullity for $T'$ gives $\\dim\\operatorname{range}T'=\\dim\\operatorname{range}T$. In matrix terms, a matrix and its transpose have the same rank: column rank equals row rank.\n\nWatch out: The dual map reverses direction: $T:V\\to W$ gives $T':W'\\to V'$. And $(ST)'=T'S'$ reverses order for the same reason.",
+      "searchQuery": "dual map null space annihilator of range",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-matrix-of-dual-map-example",
+      "unit": "duality-and-quotients",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Let $T:\\mathbb{R}^2\\to\\mathbb{R}^3$, $T(x,y)=(x+y,\\,2x,\\,3y)$. Find the matrix of $T':(\\mathbb{R}^3)'\\to(\\mathbb{R}^2)'$ with respect to the dual bases of the standard bases.",
+      "body": "$\\begin{pmatrix}1&2&0\\\\1&0&3\\end{pmatrix}$, the transpose of the matrix of $T$.\n\nWhy: Let $\\varphi_1,\\varphi_2$ and $\\psi_1,\\psi_2,\\psi_3$ be the coordinate functionals. Then $T'\\psi_1=\\psi_1\\circ T=x+y=\\varphi_1+\\varphi_2$, $T'\\psi_2=2x=2\\varphi_1$ and $T'\\psi_3=3y=3\\varphi_2$. These coordinate columns are $(1,1)$, $(2,0)$, $(0,3)$.\n\nKey idea: In general, if $A$ is the matrix of $T$ for two bases, then the matrix of $T'$ for the two dual bases is $A^{T}$. This is why transposing reverses the direction and order of products.\n\nHere $A=\\begin{pmatrix}1&1\\\\2&0\\\\0&3\\end{pmatrix}$.",
+      "searchQuery": "matrix of dual map is transpose example",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-double-dual-isomorphism-theorem",
+      "unit": "duality-and-quotients",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **double dual** theorem for a finite-dimensional space $V$.",
+      "body": "The map $\\Lambda:V\\to V''$ defined by $(\\Lambda v)(\\varphi)=\\varphi(v)$ is a linear isomorphism.\n\nWhy it matters: Unlike $V\\cong V'$, this isomorphism needs no choice of basis, so it is canonical. It lets you treat $V$ as the dual of $V'$: statements about $V'$ transfer back to $V$ by symmetry (for example, the annihilator of $U^0\\subseteq V'$ is the subspace $\\Lambda(U)$ of $V''$, which $\\Lambda$ identifies with $U$).\n\nExample: Under $\\Lambda$, the vector $v$ becomes \"evaluate any functional at $v$\".\n\nWatch out: Finite dimension is essential. For infinite-dimensional $V$ the map $\\Lambda$ is injective but never surjective.",
+      "searchQuery": "double dual canonical isomorphism finite-dimensional",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-double-dual-proof-idea",
+      "unit": "duality-and-quotients",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline why the evaluation map $\\Lambda:V\\to V''$ is an isomorphism when $\\dim V<\\infty$.",
+      "body": "$\\Lambda$ is linear and injective, and $\\dim V''=\\dim V'=\\dim V$, so it is an isomorphism.\n\n1. Linearity: $\\Lambda(av+bw)(\\varphi)=\\varphi(av+bw)=a\\varphi(v)+b\\varphi(w)$.\n2. Injectivity: if $v\\ne0$, extend $v$ to a basis $v,v_2,\\dots,v_n$ and take the first coordinate functional $\\varphi_1$. Then $(\\Lambda v)(\\varphi_1)=1\\ne0$, so $\\Lambda v\\ne0$.\n3. Dimension count: $\\dim V'=\\dim V$ by the dual basis, applied twice, so $\\dim V''=\\dim V$.\n4. An injective linear map between spaces of equal finite dimension is surjective, by rank–nullity.\n\nKey idea: Nonzero vectors are detected by functionals, which is where extending to a basis is used.",
+      "searchQuery": "double dual evaluation map injective proof",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-quotient-space-definition",
+      "unit": "duality-and-quotients",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **quotient space** $V/U$ of a vector space $V$ by a subspace $U$.",
+      "body": "$V/U=\\{v+U: v\\in V\\}$, the set of cosets, with $(v+U)+(w+U)=(v+w)+U$ and $a(v+U)=av+U$.\n\nWhy it works: These operations are well defined because $v+U=v'+U$ exactly when $v-v'\\in U$, and then $(v+w)-(v'+w)$ and $av-av'$ also lie in $U$. The zero vector is $0+U=U$.\n\nExample: For $U$ the $x$-axis in $\\mathbb{R}^2$, the cosets are the horizontal lines, and $(x,y)+U\\mapsto y$ is an isomorphism $\\mathbb{R}^2/U\\to\\mathbb{R}$.\n\nKey idea: The quotient map $v\\mapsto v+U$ is linear and onto with null space $U$, so for finite-dimensional $V$ rank–nullity gives $\\dim V/U=\\dim V-\\dim U$.\n\nWatch out: $V/U$ is not a subspace of $V$; its elements are sets of vectors.",
+      "searchQuery": "quotient space V/U cosets definition",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-induced-map-quotient-problem",
+      "unit": "duality-and-quotients",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $U=\\{p\\in\\mathcal{P}_3(\\mathbb{R}): p(1)=p(2)=0\\}$. Find $\\dim\\mathcal{P}_3(\\mathbb{R})/U$ and an isomorphism from $\\mathcal{P}_3(\\mathbb{R})/U$ onto $\\mathbb{R}^2$.",
+      "body": "$\\dim=2$, and $p+U\\mapsto(p(1),p(2))$ is an isomorphism.\n\nLet $T:\\mathcal{P}_3(\\mathbb{R})\\to\\mathbb{R}^2$, $Tp=(p(1),p(2))$. Then $\\operatorname{null}T=U$. Because $U\\subseteq\\operatorname{null}T$, the formula $\\tilde T(p+U)=Tp$ defines a linear **induced map** $\\tilde T:\\mathcal{P}_3(\\mathbb{R})/U\\to\\mathbb{R}^2$. It is well defined since $p+U=q+U$ gives $p-q\\in U$ and so $Tp=Tq$.\n\n$\\tilde T$ is injective because $\\tilde T(p+U)=0$ means $p\\in\\operatorname{null}T=U$. It is surjective because $T$ is: prescribe values at $1$ and $2$ with a polynomial of degree at most $1$.\n\nCheck: $\\dim U=2$ (the polynomials $(x-1)(x-2)(a+bx)$), and $4-2=2$.\n\nKey idea: This is the first isomorphism theorem for vector spaces: $V/\\operatorname{null}T\\cong\\operatorname{range}T$.",
+      "searchQuery": "induced map on quotient first isomorphism theorem vector spaces",
+      "refs": [
+        "Axler, LADR 4e, ch. 3 (products, quotients and duality)",
+        "Hoffman–Kunze 2e, §3.5–3.7"
+      ]
+    },
+    {
+      "id": "la2-alternating-multilinear-form-definition",
+      "unit": "determinants-as-multilinear-forms",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **multilinear form** and an **alternating form** on $V^k$ for a vector space $V$ over $\\mathbb{F}$.",
+      "body": "A $k$-linear form is a function $f:V^k\\to\\mathbb{F}$ that is linear in each argument when the others are held fixed. It is alternating if $f(v_1,\\dots,v_k)=0$ whenever two of the arguments are equal, $v_i=v_j$ with $i\\ne j$.\n\nWhy: Alternating forces antisymmetry. Expand $f(\\dots,u+v,\\dots,u+v,\\dots)=0$ by multilinearity: the two terms with repeated vectors vanish, leaving $f(\\dots u\\dots v\\dots)+f(\\dots v\\dots u\\dots)=0$. So swapping two arguments changes the sign.\n\nExample: The dot product on $\\mathbb{F}^n$ is bilinear but not alternating, since $e_1\\cdot e_1=1$. The function $(u,v)\\mapsto u_1v_2-u_2v_1$ on $\\mathbb{F}^2$ is bilinear and alternating.\n\nWatch out: Define \"alternating\" by vanishing on repeated arguments, not by antisymmetry. In characteristic $2$, antisymmetry $f(u,v)=-f(v,u)$ is the same as symmetry and does not force $f(v,v)=0$.",
+      "searchQuery": "multilinear alternating form definition",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (Multilinear Algebra and Determinants)",
+        "Hoffman–Kunze 2e, §5.2–5.4"
+      ]
+    },
+    {
+      "id": "la2-determinant-via-alternating-form",
+      "unit": "determinants-as-multilinear-forms",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **determinant** of an $n\\times n$ matrix over $\\mathbb{F}$ using alternating forms.",
+      "body": "$\\det$ is the unique function of the $n$ columns that is $n$-linear, alternating, and equals $1$ on the identity matrix. Explicitly (the Leibniz formula), $\\det A=\\sum_{\\sigma\\in S_n}\\operatorname{sgn}(\\sigma)\\prod_{i=1}^nA_{\\sigma(i),i}$.\n\nKey idea: Multilinearity says $\\det$ is linear in each column. Alternating says it vanishes when two columns are equal, so adding a multiple of one column to another does not change it, and swapping two columns negates it. These are exactly the column versions of the elimination steps.\n\nExample: For $n=2$, the formula is $A_{11}A_{22}-A_{21}A_{12}$ (the identity permutation gives $+$, the transposition gives $-$).\n\nWhy it works: The formula comes from expanding each column in the standard basis. Terms where two columns pick the same basis vector vanish, which leaves one term per permutation.",
+      "searchQuery": "determinant definition alternating n-linear form identity",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (Multilinear Algebra and Determinants)",
+        "Hoffman–Kunze 2e, §5.2–5.4"
+      ]
+    },
+    {
+      "id": "la2-signed-volume-determinant-example",
+      "unit": "determinants-as-multilinear-forms",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Interpret $\\det$ of the matrix with columns $v_1,v_2\\in\\mathbb{R}^2$ as a **signed volume**. What is it for columns $(2,0)$ and $(1,3)$, and what happens if the columns are swapped?",
+      "body": "It is $6$, the area of the parallelogram spanned by the columns; swapping the columns gives $-6$.\n\nWhy: $\\det\\begin{pmatrix}2&1\\\\0&3\\end{pmatrix}=2\\cdot3-0\\cdot1=6$. The parallelogram has base $2$ along the $x$-axis and height $3$, so its area is $6$.\n\nKey idea: In $\\mathbb{R}^n$, the absolute value of $\\det(v_1,\\dots,v_n)$ is the volume of the parallelepiped the vectors span. The sign records orientation: it flips when two vectors are swapped, since the determinant is alternating.\n\nWhy it matters: A linear map $T$ scales every volume by $|\\det T|$, and it reverses orientation when $\\det T<0$. This is what the Jacobian determinant does in the change-of-variables formula.",
+      "searchQuery": "determinant signed volume parallelogram area orientation",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (Multilinear Algebra and Determinants)",
+        "Hoffman–Kunze 2e, §5.2–5.4"
+      ]
+    },
+    {
+      "id": "la2-alternating-forms-one-dimensional",
+      "unit": "determinants-as-multilinear-forms",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "How large is the space of alternating $n$-linear forms on an $n$-dimensional space $V$?",
+      "body": "It is one-dimensional: every alternating $n$-linear form $f$ on $\\mathbb{F}^n$ equals $f(e_1,\\dots,e_n)\\cdot\\det$.\n\nWhy it matters: This is why the determinant is unique and why one normalization $\\det I=1$ pins it down. Any \"volume-like\" function on $n$ vectors in $n$ dimensions is a constant multiple of $\\det$.\n\nExample: On $\\mathbb{F}^2$, the alternating bilinear forms are the multiples of $u_1v_2-u_2v_1$.\n\nWatch out: The count depends on the number of arguments equaling the dimension. On an $n$-dimensional space, alternating $k$-linear forms with $k>n$ are all $0$, and with $k<n$ the space has dimension $\\binom nk$.",
+      "searchQuery": "space of alternating n-forms is one-dimensional",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (Multilinear Algebra and Determinants)",
+        "Hoffman–Kunze 2e, §5.2–5.4"
+      ]
+    },
+    {
+      "id": "la2-alternating-forms-uniqueness-proof",
+      "unit": "determinants-as-multilinear-forms",
+      "kind": "proof-idea",
+      "difficulty": 4,
+      "title": "Outline why an alternating $n$-linear form on $\\mathbb{F}^n$ is determined by its value on $(e_1,\\dots,e_n)$.",
+      "body": "Expand each argument in the standard basis; only arrangements using each $e_i$ exactly once survive, and each is a sign times $f(e_1,\\dots,e_n)$.\n\n1. Write $v_j=\\sum_iA_{ij}e_i$ and expand $f(v_1,\\dots,v_n)$ by multilinearity into $\\sum_{i_1,\\dots,i_n}A_{i_11}\\cdots A_{i_nn}f(e_{i_1},\\dots,e_{i_n})$.\n2. If two indices coincide, the term contains a repeated argument and is $0$.\n3. Otherwise $k\\mapsto i_k$ is a permutation $\\sigma$ of $\\{1,\\dots,n\\}$. Sorting $e_{\\sigma(1)},\\dots,e_{\\sigma(n)}$ into order by swaps multiplies $f$ by $\\operatorname{sgn}\\sigma$.\n4. So $f(v_1,\\dots,v_n)=f(e_1,\\dots,e_n)\\sum_\\sigma\\operatorname{sgn}(\\sigma)\\prod_kA_{\\sigma(k),k}$.\n\nKey idea: Alternating forms see only permutations, and the sign of a permutation is well defined, so the sum is the determinant formula.",
+      "searchQuery": "alternating form determined by value on basis permutations",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (Multilinear Algebra and Determinants)",
+        "Hoffman–Kunze 2e, §5.2–5.4"
+      ]
+    },
+    {
+      "id": "la2-determinant-multiplicative-theorem",
+      "unit": "determinants-as-multilinear-forms",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **multiplicativity of the determinant** for square matrices over a field.",
+      "body": "$\\det(AB)=\\det A\\cdot\\det B$ for all $A,B\\in\\mathbb{F}^{n\\times n}$.\n\nWhy it matters: It makes $\\det$ a homomorphism $GL_n(\\mathbb{F})\\to\\mathbb{F}^\\times$, so $\\det(A^{-1})=1/\\det A$ and similar matrices have equal determinants: $\\det(S^{-1}AS)=\\det A$. Hence the determinant of an operator is well defined.\n\nExample: $\\det A\\ne0$ exactly when $A$ is invertible. If $AB=I$ then $\\det A\\det B=1$, so both are nonzero.\n\nWatch out: Multiplicativity does not extend to sums: $\\det(A+B)\\ne\\det A+\\det B$ in general. Even $\\det(2A)=2^n\\det A$, since $\\det$ is $n$-linear.",
+      "searchQuery": "determinant of product det(AB)=det A det B",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (Multilinear Algebra and Determinants)",
+        "Hoffman–Kunze 2e, §5.2–5.4"
+      ]
+    },
+    {
+      "id": "la2-determinant-product-proof-idea",
+      "unit": "determinants-as-multilinear-forms",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline the proof that $\\det(AB)=\\det A\\det B$ using the uniqueness of alternating forms.",
+      "body": "Fix $A$, and view $f(B)=\\det(AB)$ as a function of the columns of $B$; it is alternating and $n$-linear, so it is a constant multiple of $\\det B$.\n\n1. The $j$th column of $AB$ is $A\\,b_j$, where $b_j$ is the $j$th column of $B$.\n2. So $f(b_1,\\dots,b_n)=\\det(Ab_1,\\dots,Ab_n)$ is $n$-linear in the $b_j$, because $b\\mapsto Ab$ is linear and $\\det$ is linear in each column.\n3. It is alternating: if $b_i=b_j$ then $Ab_i=Ab_j$, so two columns of $AB$ agree and $\\det$ is $0$.\n4. By the one-dimensionality theorem, $f(B)=f(I)\\det B$.\n5. $f(I)=\\det(AI)=\\det A$, so $\\det(AB)=\\det A\\det B$.\n\nKey idea: No computation with permutations is needed. Uniqueness does all the work.",
+      "searchQuery": "determinant multiplicative proof alternating form uniqueness",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (Multilinear Algebra and Determinants)",
+        "Hoffman–Kunze 2e, §5.2–5.4"
+      ]
+    },
+    {
+      "id": "la2-laplace-expansion-theorem",
+      "unit": "determinants-as-multilinear-forms",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **Laplace expansion** of $\\det A$ along row $i$ and along column $j$.",
+      "body": "$\\det A=\\sum_{j=1}^n(-1)^{i+j}A_{ij}\\det A_{(i|j)}$ for any fixed $i$, and $\\det A=\\sum_{i=1}^n(-1)^{i+j}A_{ij}\\det A_{(i|j)}$ for any fixed $j$, where $A_{(i|j)}$ deletes row $i$ and column $j$.\n\nWhy it works: Group the permutations in the Leibniz sum by the value $j=\\sigma(i)$ (the position chosen in row $i$). The remaining factors form a determinant of the $(n-1)\\times(n-1)$ minor, and the sign $(-1)^{i+j}$ counts the swaps needed to move the entry to the corner. The column version follows from $\\det A^{T}=\\det A$.\n\nTip: Expand along the row or column with the most zeros.\n\nWatch out: The sign pattern is a checkerboard starting with $+$ in the top-left corner. Using the wrong sign is the usual error.",
+      "searchQuery": "Laplace expansion cofactor determinant row column",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (Multilinear Algebra and Determinants)",
+        "Hoffman–Kunze 2e, §5.2–5.4"
+      ]
+    },
+    {
+      "id": "la2-adjugate-inverse-computation-problem",
+      "unit": "determinants-as-multilinear-forms",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Let $A=\\begin{pmatrix}1&2&0\\\\0&1&3\\\\1&0&1\\end{pmatrix}$. Compute $\\operatorname{adj}A$ and $A^{-1}$, using $A\\operatorname{adj}A=(\\det A)I$.",
+      "body": "$\\operatorname{adj}A=\\begin{pmatrix}1&-2&6\\\\3&1&-3\\\\-1&2&1\\end{pmatrix}$, $\\det A=7$, and $A^{-1}=\\tfrac17\\operatorname{adj}A$.\n\nExpanding along the first row, $\\det A=1\\cdot(1\\cdot1-3\\cdot0)-2\\cdot(0\\cdot1-3\\cdot1)+0=1+6=7$.\n\nThe cofactors $C_{ij}=(-1)^{i+j}\\det A_{(i|j)}$ are $C_{11}=1$, $C_{12}=3$, $C_{13}=-1$, $C_{21}=-2$, $C_{22}=1$, $C_{23}=2$, $C_{31}=6$, $C_{32}=-3$, $C_{33}=1$. The **adjugate** is the transpose of the cofactor matrix: $(\\operatorname{adj}A)_{ij}=C_{ji}$.\n\nCheck by Cramer's rule: for $Ax=(1,2,3)^T$ we get $x_3=\\det[\\,a_1\\ a_2\\ b\\,]/7=6/7$, and the third entry of $A^{-1}b$ is $(-1+4+3)/7=6/7$.\n\nWatch out: The adjugate uses the transpose of the cofactor matrix. Forgetting the transpose gives $(A^{-1})^T$ instead of $A^{-1}$.",
+      "searchQuery": "adjugate matrix inverse 3x3 cofactors Cramer's rule",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (Multilinear Algebra and Determinants)",
+        "Hoffman–Kunze 2e, §5.2–5.4"
+      ]
+    },
+    {
+      "id": "la2-odd-skew-symmetric-determinant-problem",
+      "unit": "determinants-as-multilinear-forms",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $A$ be a real $n\\times n$ matrix with $A^{T}=-A$ and $n$ odd. Show $\\det A=0$. What goes wrong over $\\mathbb{F}_2$?",
+      "body": "$\\det A=\\det A^{T}=\\det(-A)=(-1)^n\\det A=-\\det A$, so $2\\det A=0$ and $\\det A=0$ over $\\mathbb{R}$. Over $\\mathbb{F}_2$ the step \"$2\\det A=0$ implies $\\det A=0$\" fails.\n\n1. $\\det A^{T}=\\det A$ (the Leibniz sum is unchanged by $\\sigma\\mapsto\\sigma^{-1}$).\n2. $\\det(-A)=(-1)^n\\det A$ because $\\det$ is linear in each of the $n$ columns.\n3. With $A^T=-A$ and $n$ odd, $\\det A=-\\det A$. In a field where $2\\ne0$, this gives $\\det A=0$.\n\nWatch out: In characteristic $2$ we have $-1=1$, so \"skew-symmetric\" just means symmetric. The $1\\times1$ matrix $(1)$ over $\\mathbb{F}_2$ satisfies $A^T=-A$, yet $\\det A=1$. The right notion in characteristic $2$ is also to require a zero diagonal, which restores $\\det A=0$ for odd $n$.",
+      "searchQuery": "determinant of odd skew-symmetric matrix is zero",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (Multilinear Algebra and Determinants)",
+        "Hoffman–Kunze 2e, §5.2–5.4"
+      ]
+    },
+    {
+      "id": "la2-invariant-subspace-definition",
+      "unit": "eigenvalues-and-invariant-subspaces",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define an **invariant subspace** of an operator $T:V\\to V$ (a linear map from $V$ to itself).",
+      "body": "A subspace $U\\subseteq V$ with $T(U)\\subseteq U$, that is, $u\\in U$ implies $Tu\\in U$.\n\nExample: $\\{0\\}$, $V$, $\\operatorname{null}T$ and $\\operatorname{range}T$ are always invariant. So is any subspace that is the span of eigenvectors.\n\nWhy it matters: If $U$ is invariant, then $T$ restricts to an operator $T|_U$ on $U$. Extending a basis of $U$ to a basis of $V$ gives a block upper-triangular matrix $\\begin{pmatrix}A&B\\\\0&C\\end{pmatrix}$ with $A$ the matrix of $T|_U$.\n\nWatch out: Invariant subspaces need not exist beyond the trivial ones. Rotation of $\\mathbb{R}^2$ by $90^\\circ$ has no invariant line.",
+      "searchQuery": "invariant subspace of an operator definition",
+      "refs": [
+        "Axler, LADR 4e, ch. 5 (Eigenvalues and Eigenvectors)",
+        "Hoffman–Kunze 2e, §6.2–6.4"
+      ]
+    },
+    {
+      "id": "la2-eigenvalue-eigenvector-definition",
+      "unit": "eigenvalues-and-invariant-subspaces",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define an **eigenvalue** and an eigenvector of an operator $T$ on a vector space $V$ over $\\mathbb{F}$.",
+      "body": "$\\lambda\\in\\mathbb{F}$ is an eigenvalue of $T$ if $Tv=\\lambda v$ for some nonzero $v\\in V$; such $v$ is an eigenvector, and $\\operatorname{null}(T-\\lambda I)$ is the eigenspace.\n\nWhy: For finite-dimensional $V$, the condition says $T-\\lambda I$ is not injective, equivalently not invertible, equivalently $\\det(T-\\lambda I)=0$. Eigenvectors span the one-dimensional invariant subspaces.\n\nExample: The derivative on $\\mathcal{P}_3(\\mathbb{R})$ has only the eigenvalue $0$, with eigenvectors the nonzero constants.\n\nWatch out: An eigenvector must be nonzero. Every $\\lambda$ satisfies $T0=\\lambda 0$, so that condition alone says nothing.",
+      "searchQuery": "eigenvalue eigenvector eigenspace definition operator",
+      "refs": [
+        "Axler, LADR 4e, ch. 5 (Eigenvalues and Eigenvectors)",
+        "Hoffman–Kunze 2e, §6.2–6.4"
+      ]
+    },
+    {
+      "id": "la2-minimal-polynomial-definition",
+      "unit": "eigenvalues-and-invariant-subspaces",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **minimal polynomial** $m_T$ of an operator $T$ on a finite-dimensional space.",
+      "body": "The unique monic polynomial of least degree in $\\mathbb{F}[z]$ with $m_T(T)=0$; and $p(T)=0$ holds exactly when $m_T$ divides $p$.\n\nWhy it exists: The operators on $V$ form a vector space $\\mathcal{L}(V)$ of dimension $n^2$, where $n=\\dim V$, so the $n^2+1$ operators $I,T,\\dots,T^{n^2}$ are dependent, giving some nonzero $p$ with $p(T)=0$.\n\nWhy it divides: Divide $p=qm_T+r$ with $\\deg r<\\deg m_T$. Then $r(T)=p(T)-q(T)m_T(T)=0$, and minimality forces $r=0$. Uniqueness follows the same way, since two monic ones would differ by a lower-degree polynomial killing $T$.\n\nExample: For $T=cI$ the minimal polynomial is $z-c$. For the derivative on $\\mathcal{P}_3(\\mathbb{R})$ it is $z^4$.\n\nWatch out: The minimal polynomial depends on $T$, not only on the space: different operators on the same $V$ have different ones.",
+      "searchQuery": "minimal polynomial of an operator definition monic least degree",
+      "refs": [
+        "Axler, LADR 4e, ch. 5 (Eigenvalues and Eigenvectors)",
+        "Hoffman–Kunze 2e, §6.2–6.4"
+      ]
+    },
+    {
+      "id": "la2-eigenvalue-existence-complex-theorem",
+      "unit": "eigenvalues-and-invariant-subspaces",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the existence theorem for eigenvalues over $\\mathbb{C}$.",
+      "body": "Every operator on a nonzero finite-dimensional complex vector space has an eigenvalue.\n\nWhy it matters: It is the base case for every structure theorem that follows: triangularization, Jordan form, the spectral theorem. It holds over any algebraically closed field, using only that every nonconstant polynomial has a root.\n\nExample: Over $\\mathbb{C}$, the rotation by $90^\\circ$ with matrix $\\begin{pmatrix}0&-1\\\\1&0\\end{pmatrix}$ has eigenvalues $\\pm i$.\n\nWatch out: The theorem fails over $\\mathbb{R}$, as that rotation shows, and it fails in infinite dimensions. Right-shift on sequences has no eigenvalue.",
+      "searchQuery": "every operator on complex vector space has an eigenvalue",
+      "refs": [
+        "Axler, LADR 4e, ch. 5 (Eigenvalues and Eigenvectors)",
+        "Hoffman–Kunze 2e, §6.2–6.4"
+      ]
+    },
+    {
+      "id": "la2-eigenvalue-existence-proof-idea",
+      "unit": "eigenvalues-and-invariant-subspaces",
+      "kind": "proof-idea",
+      "difficulty": 4,
+      "title": "Outline the determinant-free proof that every operator $T$ on a complex space $V$ with $\\dim V=n\\ge1$ has an eigenvalue.",
+      "body": "Pick $v\\ne0$; the $n+1$ vectors $v,Tv,\\dots,T^nv$ are dependent, which gives a polynomial that kills $v$ and factors into linear terms.\n\n1. Choose $v\\ne0$. The list $v,Tv,\\dots,T^nv$ has $n+1$ vectors, so some nontrivial combination vanishes: $a_0v+a_1Tv+\\dots+a_nT^nv=0$.\n2. Let $p(z)=a_0+a_1z+\\dots+a_nz^n$. The coefficients $a_1,\\dots,a_n$ are not all $0$, since otherwise $a_0v=0$ would force $a_0=0$ as well. So $\\deg p\\ge1$.\n3. Factor $p(z)=c(z-\\lambda_1)\\cdots(z-\\lambda_m)$ over $\\mathbb{C}$ with $m\\ge1$ and $c\\ne0$.\n4. Then $c(T-\\lambda_1I)\\cdots(T-\\lambda_mI)v=0$ with $v\\ne0$, so some factor $T-\\lambda_jI$ is not injective.\n5. That $\\lambda_j$ is an eigenvalue.\n\nKey idea: A product of operators that kills a nonzero vector must have a non-injective factor.",
+      "searchQuery": "eigenvalue existence proof without determinants polynomial factor",
+      "refs": [
+        "Axler, LADR 4e, ch. 5 (Eigenvalues and Eigenvectors)",
+        "Hoffman–Kunze 2e, §6.2–6.4"
+      ]
+    },
+    {
+      "id": "la2-upper-triangular-basis-theorem",
+      "unit": "eigenvalues-and-invariant-subspaces",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **upper-triangular** theorem for operators over $\\mathbb{C}$.",
+      "body": "Every operator on a finite-dimensional complex vector space has an upper-triangular matrix in some basis, meaning all entries below the diagonal are $0$.\n\nKey idea: Induct on $\\dim V$. Take an eigenvector $v_1$, form the induced operator on the quotient $V/\\operatorname{span}(v_1)$, triangularize that by the induction hypothesis, and lift its basis to vectors $v_2,\\dots,v_n$. Then $Tv_j\\in\\operatorname{span}(v_1,\\dots,v_j)$ for each $j$.\n\nWhy it matters: The diagonal entries are the eigenvalues, and the eigenvalues are all of them. Over $\\mathbb{C}$ the determinant is therefore the product of the eigenvalues and the trace is their sum, counted with multiplicity along the diagonal.\n\nWatch out: The statement fails over $\\mathbb{R}$ (the rotation again), where one needs $2\\times2$ blocks instead.",
+      "searchQuery": "upper triangular matrix basis complex operator theorem",
+      "refs": [
+        "Axler, LADR 4e, ch. 5 (Eigenvalues and Eigenvectors)",
+        "Hoffman–Kunze 2e, §6.2–6.4"
+      ]
+    },
+    {
+      "id": "la2-diagonalizable-minimal-polynomial-theorem",
+      "unit": "eigenvalues-and-invariant-subspaces",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "When is an operator $T$ on a finite-dimensional space over $\\mathbb{F}$ **diagonalizable** (has a basis of eigenvectors)? State the criterion in terms of $m_T$.",
+      "body": "$T$ is diagonalizable exactly when $m_T(z)=(z-\\lambda_1)\\cdots(z-\\lambda_m)$ with $\\lambda_1,\\dots,\\lambda_m\\in\\mathbb{F}$ distinct.\n\nWhy: If there is a basis of eigenvectors, the product $(T-\\lambda_1I)\\cdots(T-\\lambda_mI)$ over the distinct eigenvalues kills each basis vector, so $m_T$ divides a product of distinct linear factors. Conversely, if $q(z)=\\prod(z-\\lambda_j)$ kills $T$ with distinct $\\lambda_j$, Lagrange interpolation writes $1=\\sum_jq_j(z)$ with $q_j=\\prod_{i\\ne j}\\frac{z-\\lambda_i}{\\lambda_j-\\lambda_i}$, and $q_j(T)$ projects $V$ onto $\\operatorname{null}(T-\\lambda_jI)$. So $V$ is spanned by eigenvectors.\n\nExample: Over $\\mathbb{R}$ the matrix $\\begin{pmatrix}0&-1\\\\1&0\\end{pmatrix}$ has $m_T=z^2+1$, which has no real roots, so it is not diagonalizable over $\\mathbb{R}$ but is over $\\mathbb{C}$.\n\nWatch out: Having $\\dim V$ distinct eigenvalues is sufficient, not necessary: the identity is diagonalizable with a single eigenvalue.",
+      "searchQuery": "diagonalizable iff minimal polynomial distinct linear factors",
+      "refs": [
+        "Axler, LADR 4e, ch. 5 (Eigenvalues and Eigenvectors)",
+        "Hoffman–Kunze 2e, §6.2–6.4"
+      ]
+    },
+    {
+      "id": "la2-non-diagonalizable-operators-every-dimension",
+      "unit": "eigenvalues-and-invariant-subspaces",
+      "kind": "counterexample",
+      "difficulty": 4,
+      "title": "Give an operator on $\\mathbb{F}^n$ that is not diagonalizable, for every $n\\ge2$.",
+      "body": "The matrix $N$ with $1$'s on the superdiagonal and $0$'s elsewhere, that is, $Ne_1=0$ and $Ne_j=e_{j-1}$ for $j\\ge2$.\n\nWhy: $N^n=0$ but $N^{n-1}\\ne0$, so $m_N=z^n$, which has a repeated root when $n\\ge2$. Concretely, $\\operatorname{null}N=\\operatorname{span}(e_1)$ is the whole eigenspace of the only eigenvalue $0$, giving one eigenvector direction instead of $n$.\n\nExample: For $n=2$, this is $\\begin{pmatrix}0&1\\\\0&0\\end{pmatrix}$. Any $\\lambda I+N$ is also not diagonalizable, with only the eigenvalue $\\lambda$.\n\nKey idea: These matrices are not accidents. Jordan form will show that every operator over $\\mathbb{C}$ is built from shifted copies of them.",
+      "searchQuery": "non-diagonalizable matrix every dimension nilpotent shift counterexample",
+      "refs": [
+        "Axler, LADR 4e, ch. 5 (Eigenvalues and Eigenvectors)",
+        "Hoffman–Kunze 2e, §6.2–6.4"
+      ]
+    },
+    {
+      "id": "la2-minimal-polynomial-computation-problem",
+      "unit": "eigenvalues-and-invariant-subspaces",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Find the minimal polynomial of $A=\\begin{pmatrix}2&1&0\\\\0&2&0\\\\0&0&3\\end{pmatrix}$ over $\\mathbb{C}$. Is $A$ diagonalizable?",
+      "body": "$m_A(z)=(z-2)^2(z-3)$, so $A$ is not diagonalizable.\n\nThe roots of $m_A$ are the eigenvalues $2$ and $3$, so $m_A$ is $(z-2)^a(z-3)^b$ with $a,b\\ge1$. Compute with $A-2I=\\begin{pmatrix}0&1&0\\\\0&0&0\\\\0&0&1\\end{pmatrix}$ and $A-3I=\\begin{pmatrix}-1&1&0\\\\0&-1&0\\\\0&0&0\\end{pmatrix}$.\n\n- $(A-2I)(A-3I)=\\begin{pmatrix}0&-1&0\\\\0&0&0\\\\0&0&0\\end{pmatrix}\\ne0$, so $(z-2)(z-3)$ fails.\n- $(A-2I)^2(A-3I)=0$, so $(z-2)^2(z-3)$ works.\n- $(A-2I)(A-3I)^2\\ne0$, so the other degree-$3$ candidate fails.\n\nHence $m_A=(z-2)^2(z-3)$, which has a repeated root.\n\nKey idea: The $2\\times2$ block $\\begin{pmatrix}2&1\\\\0&2\\end{pmatrix}$ forces the square on $(z-2)$, while the $1\\times1$ block for $3$ needs only one factor.",
+      "searchQuery": "minimal polynomial of 3x3 matrix with Jordan block",
+      "refs": [
+        "Axler, LADR 4e, ch. 5 (Eigenvalues and Eigenvectors)",
+        "Hoffman–Kunze 2e, §6.2–6.4"
+      ]
+    },
+    {
+      "id": "la2-idempotent-operator-diagonalizable-problem",
+      "unit": "eigenvalues-and-invariant-subspaces",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $P$ be an operator on a finite-dimensional space over $\\mathbb{F}$ with $P^2=P$. Show $P$ is diagonalizable and find its possible eigenvalues.",
+      "body": "$m_P$ divides $z^2-z=z(z-1)$, which has distinct roots $0$ and $1$, so $P$ is diagonalizable with eigenvalues in $\\{0,1\\}$ and $V=\\operatorname{null}P\\oplus\\operatorname{range}P$.\n\n1. $P^2-P=0$ means $z(z-1)$ annihilates $P$, so $m_P\\mid z(z-1)$.\n2. The divisors are $z$, $z-1$ and $z(z-1)$, each a product of distinct linear factors, so $P$ is diagonalizable by the criterion. The only possible eigenvalues are the roots $0$ and $1$.\n3. For the decomposition, $v=(v-Pv)+Pv$ with $v-Pv\\in\\operatorname{null}P$ (since $P(v-Pv)=Pv-P^2v=0$) and $Pv\\in\\operatorname{range}P$. If $w\\in\\operatorname{null}P\\cap\\operatorname{range}P$ then $w=Pu$ and $0=Pw=P^2u=Pu=w$.\n\nWatch out: The argument works over every field, because $0\\ne1$ in a field. The converse also holds: a diagonalizable operator whose eigenvalues all lie in $\\{0,1\\}$ satisfies $P^2=P$, so idempotent operators are exactly the projections onto $\\operatorname{range}P$ along $\\operatorname{null}P$.",
+      "searchQuery": "idempotent operator P squared equals P diagonalizable",
+      "refs": [
+        "Axler, LADR 4e, ch. 5 (Eigenvalues and Eigenvectors)",
+        "Hoffman–Kunze 2e, §6.2–6.4"
+      ]
+    },
+    {
+      "id": "la2-minimal-polynomial-roots-are-eigenvalues-problem",
+      "unit": "eigenvalues-and-invariant-subspaces",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Prove that $\\lambda\\in\\mathbb{F}$ is a root of $m_T$ if and only if $\\lambda$ is an eigenvalue of $T$.",
+      "body": "If $Tv=\\lambda v$ with $v\\ne0$, then $0=m_T(T)v=m_T(\\lambda)v$ gives $m_T(\\lambda)=0$. Conversely, if $m_T(\\lambda)=0$, factor $m_T=(z-\\lambda)q$; minimality gives $q(T)\\ne0$, and any $q(T)w\\ne0$ is an eigenvector.\n\n1. ($\\Leftarrow$) Since $T^kv=\\lambda^kv$, we have $p(T)v=p(\\lambda)v$ for every polynomial $p$. With $p=m_T$ this gives $m_T(\\lambda)v=0$, and $v\\ne0$ forces $m_T(\\lambda)=0$.\n2. ($\\Rightarrow$) Write $m_T(z)=(z-\\lambda)q(z)$ with $q$ monic of smaller degree. Then $q(T)\\ne0$, so choose $w$ with $u=q(T)w\\ne0$.\n3. $(T-\\lambda I)u=m_T(T)w=0$, so $u$ is an eigenvector for $\\lambda$.\n\nWhy it matters: The minimal polynomial has exactly the same roots as the characteristic polynomial, though possibly with smaller multiplicities.",
+      "searchQuery": "roots of minimal polynomial are eigenvalues proof",
+      "refs": [
+        "Axler, LADR 4e, ch. 5 (Eigenvalues and Eigenvectors)",
+        "Hoffman–Kunze 2e, §6.2–6.4"
+      ]
+    },
+    {
+      "id": "la2-characteristic-polynomial-operator",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **characteristic polynomial** $p_T$ of an operator $T$ on an $n$-dimensional space, and say why it is well defined.",
+      "body": "$p_T(z)=\\det(zI-A)$ where $A$ is the matrix of $T$ in any basis; it is monic of degree $n$.\n\nWhy it is well defined: Another basis changes $A$ to $S^{-1}AS$, and $\\det(zI-S^{-1}AS)=\\det\\big(S^{-1}(zI-A)S\\big)=\\det(zI-A)$ by multiplicativity of the determinant (applied over the polynomial ring $\\mathbb{F}[z]$).\n\nKey idea: $p_T(z)=z^n-(\\operatorname{tr}T)z^{n-1}+\\dots+(-1)^n\\det T$, and its roots in $\\mathbb{F}$ are exactly the eigenvalues, because $\\det(\\lambda I-A)=0$ means $\\lambda I-A$ is singular.\n\nExample: For $A=\\begin{pmatrix}1&1\\\\1&0\\end{pmatrix}$, $p_A(z)=z^2-z-1$.\n\nWatch out: The sign convention $\\det(zI-A)$ makes $p_T$ monic. Using $\\det(A-zI)$ differs by $(-1)^n$.",
+      "searchQuery": "characteristic polynomial of an operator det(zI-A) definition",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-generalized-eigenvector-and-eigenspace",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **generalized eigenvector** and the **generalized eigenspace** $G(\\lambda,T)$ of an operator $T$ on an $n$-dimensional space.",
+      "body": "A generalized eigenvector for $\\lambda$ is a nonzero $v$ with $(T-\\lambda I)^kv=0$ for some $k\\ge1$; $G(\\lambda,T)=\\operatorname{null}(T-\\lambda I)^n$ is the set of all such $v$ together with $0$.\n\nWhy $k=n$ suffices: The null spaces of $(T-\\lambda I)^k$ grow with $k$, and once two consecutive ones are equal, all later ones equal them. Since dimensions are at most $n$, they stop growing by $k=n$.\n\nExample: For $A=\\begin{pmatrix}2&1\\\\0&2\\end{pmatrix}$, the vector $e_2$ is not an eigenvector, but $(A-2I)e_2=e_1$ and $(A-2I)^2e_2=0$. So $G(2,A)=\\mathbb{F}^2$, while the eigenspace is only the line $\\mathbb{F}e_1$.\n\nWatch out: $G(\\lambda,T)\\ne0$ exactly when $\\lambda$ is an eigenvalue, and $G(\\lambda,T)$ always contains the eigenspace $\\operatorname{null}(T-\\lambda I)$.",
+      "searchQuery": "generalized eigenvector generalized eigenspace definition null (T-lambda I)^n",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-nilpotent-operator-definition",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **nilpotent operator**, and say how large the exponent needs to be.",
+      "body": "$N$ is nilpotent if $N^k=0$ for some $k\\ge1$; on an $n$-dimensional space, $N^n=0$.\n\nWhy: For nilpotent $N$ we have $G(0,N)=V$ since every vector is killed by some power, and $G(0,N)=\\operatorname{null}N^n$. So $N^n=0$.\n\nExample: The derivative on $\\mathcal{P}_3(\\mathbb{R})$ is nilpotent with $D^4=0$, $D^3\\ne0$. Any strictly upper-triangular matrix is nilpotent.\n\nKey idea: A nilpotent operator has $0$ as its only eigenvalue (if $Nv=\\lambda v$ then $0=N^kv=\\lambda^kv$), but a nonzero one is never diagonalizable.\n\nWatch out: Nilpotent does not mean zero.",
+      "searchQuery": "nilpotent operator definition N^n = 0",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-generalized-eigenspaces-of-a-triangular-matrix",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "For $A=\\begin{pmatrix}2&1&1\\\\0&2&1\\\\0&0&3\\end{pmatrix}$, find $G(2,A)$, $G(3,A)$, and the eigenspace of $2$.",
+      "body": "$G(2,A)=\\operatorname{span}(e_1,e_2)$, $G(3,A)=\\operatorname{span}\\{(2,1,1)^T\\}$, and the eigenspace of $2$ is $\\operatorname{span}(e_1)$.\n\nCompute $(A-2I)^k$. We have $A-2I=\\begin{pmatrix}0&1&1\\\\0&0&1\\\\0&0&1\\end{pmatrix}$ with rank $2$, so its null space is $\\operatorname{span}(e_1)$. Then $(A-2I)^2=\\begin{pmatrix}0&0&2\\\\0&0&1\\\\0&0&1\\end{pmatrix}$ has rank $1$ and null space $\\{x_3=0\\}=\\operatorname{span}(e_1,e_2)$. Squaring again changes nothing, so the chain has stopped.\n\nFor $3$, solving $(A-3I)x=0$ gives $x_3=1$, $x_2=1$, $x_1=2$.\n\nKey idea: $\\dim G(2,A)+\\dim G(3,A)=2+1=3$, and $\\mathbb{C}^3=G(2,A)\\oplus G(3,A)$. The multiplicities $2$ and $1$ are those of the roots of $p_A=(z-2)^2(z-3)$.",
+      "searchQuery": "generalized eigenspaces of 3x3 triangular matrix example",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-primary-decomposition-theorem",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **primary decomposition theorem** for an operator $T$ on a finite-dimensional complex vector space.",
+      "body": "If $\\lambda_1,\\dots,\\lambda_m$ are the distinct eigenvalues of $T$, then $V=G(\\lambda_1,T)\\oplus\\dots\\oplus G(\\lambda_m,T)$, and each summand is invariant under $T$.\n\nWhy it matters: It reduces any operator to operators with a single eigenvalue, where $T|_{G(\\lambda_j)}-\\lambda_jI$ is nilpotent. Jordan form then only has to classify nilpotent operators.\n\nExample: In the earlier $3\\times3$ example, $\\mathbb{C}^3=\\operatorname{span}(e_1,e_2)\\oplus\\operatorname{span}\\{(2,1,1)\\}$.\n\nWatch out: It needs the eigenvalues to exist in the field. It holds over any algebraically closed field, and more generally whenever $p_T$ splits into linear factors. Over $\\mathbb{R}$, rotation by $90^\\circ$ has no eigenvalues, and the general version replaces the $\\lambda_j$ by the irreducible factors of the minimal polynomial.",
+      "searchQuery": "primary decomposition theorem generalized eigenspaces direct sum",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-primary-decomposition-proof-idea",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline the proof of the primary decomposition theorem.",
+      "body": "Split off one generalized eigenspace using $V=\\operatorname{null}S^n\\oplus\\operatorname{range}S^n$ for $S=T-\\lambda I$, then induct on the dimension.\n\n1. For any operator $S$ on $V$ with $\\dim V=n$: $\\operatorname{null}S^n\\cap\\operatorname{range}S^n=0$. If $v=S^nu$ and $S^nv=0$, then $u\\in\\operatorname{null}S^{2n}=\\operatorname{null}S^n$, so $v=0$. By rank–nullity the dimensions add to $n$, so $V=\\operatorname{null}S^n\\oplus\\operatorname{range}S^n$.\n2. With $S=T-\\lambda I$, both pieces are $T$-invariant, and the first is $G(\\lambda,T)$. Call the second $W$.\n3. $T|_W$ has no eigenvalue $\\lambda$, since an eigenvector would lie in $W\\cap G(\\lambda,T)=0$.\n4. For $\\mu\\ne\\lambda$, one shows $G(\\mu,T)=G(\\mu,T|_W)$, because $T-\\mu I$ is injective on $G(\\lambda,T)$.\n5. Apply the induction hypothesis to $T|_W$, which has fewer eigenvalues.\n\nKey idea: Powers of $T-\\lambda I$ split $V$ into a part where it is nilpotent and a part where it is invertible.",
+      "searchQuery": "primary decomposition proof null range S^n direct sum induction",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-algebraic-multiplicity-equals-generalized-dimension",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "How does $\\dim G(\\lambda,T)$ compare with the multiplicity of $\\lambda$ as a root of $p_T$, for $T$ on a complex space?",
+      "body": "$\\dim G(\\lambda,T)$ equals the algebraic multiplicity of $\\lambda$, the exponent of $(z-\\lambda)$ in $p_T$.\n\nWhy: By the primary decomposition, a basis adapted to the summands makes $T$ block diagonal, so $p_T$ is the product of the characteristic polynomials of the blocks $T|_{G(\\lambda_j)}$. On $G(\\lambda_j)$ the only eigenvalue is $\\lambda_j$, so that block has characteristic polynomial $(z-\\lambda_j)^{d_j}$ with $d_j=\\dim G(\\lambda_j)$.\n\nConsequence: The multiplicities sum to $n=\\dim V$, as they must, since $\\deg p_T=n$.\n\nExample: In the earlier $3\\times3$ example, $\\dim G(2)=2$ matches $(z-2)^2$ in $p_A$.\n\nWatch out: The geometric multiplicity $\\dim\\operatorname{null}(T-\\lambda I)$ can be smaller, and is the dimension of the eigenspace, not of $G(\\lambda,T)$.",
+      "searchQuery": "algebraic multiplicity equals dimension of generalized eigenspace",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-cayley-hamilton-theorem",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Cayley–Hamilton theorem**.",
+      "body": "Every operator (or square matrix) over a field satisfies its characteristic polynomial: $p_T(T)=0$. Equivalently, $m_T$ divides $p_T$.\n\nWhy it matters: It bounds the degree of the minimal polynomial by $n$. It also lets you rewrite $T^n$, and hence every power $T^k$, as a combination of $I,T,\\dots,T^{n-1}$, and gives a formula for $T^{-1}$ when $\\det T\\ne0$.\n\nExample: For $A=\\begin{pmatrix}1&1\\\\1&0\\end{pmatrix}$, $p_A(z)=z^2-z-1$, so $A^2-A-I=0$: check $A^2=\\begin{pmatrix}2&1\\\\1&1\\end{pmatrix}=A+I$.\n\nWatch out: Substituting $A$ into $\\det(zI-A)$ as $\\det(AI-A)$ is meaningless, since it gives the number $0$, not the zero matrix. The theorem is about the polynomial $p_T$ evaluated at the operator.",
+      "searchQuery": "Cayley-Hamilton theorem characteristic polynomial annihilates matrix",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-cayley-hamilton-proof-idea",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline the proof of Cayley–Hamilton for an operator on a complex vector space using generalized eigenspaces.",
+      "body": "Show $p_T(T)$ kills each generalized eigenspace; since they add up to $V$, $p_T(T)=0$.\n\n1. Write $p_T(z)=\\prod_j(z-\\lambda_j)^{d_j}$ with $d_j=\\dim G(\\lambda_j,T)$ by the multiplicity theorem.\n2. On $G_j=G(\\lambda_j,T)$, the operator $(T-\\lambda_jI)|_{G_j}$ is nilpotent on a $d_j$-dimensional space, so $(T-\\lambda_jI)^{d_j}$ is $0$ on $G_j$.\n3. The factors $(T-\\lambda_iI)^{d_i}$ commute, so in $p_T(T)v$ for $v\\in G_j$ we may apply the $j$th factor first, getting $0$.\n4. Hence $p_T(T)$ vanishes on every $G_j$, and by the primary decomposition on all of $V$.\n\nKey idea: A nilpotent operator on a $d$-dimensional space dies after $d$ steps, which is exactly the multiplicity.\n\nWatch out: This handles $\\mathbb{C}$. For a matrix over another field, regard it over an algebraically closed extension field; the identity $p_A(A)=0$ is the same matrix equation there. A direct proof via the adjugate works over any commutative ring.",
+      "searchQuery": "Cayley-Hamilton proof generalized eigenspaces nilpotent",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-cayley-hamilton-inverse-and-power-problem",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "For $A=\\begin{pmatrix}1&1\\\\1&0\\end{pmatrix}$, use Cayley–Hamilton to find $A^{-1}$ and $A^5$.",
+      "body": "$A^{-1}=A-I=\\begin{pmatrix}0&1\\\\1&-1\\end{pmatrix}$ and $A^5=5A+3I=\\begin{pmatrix}8&5\\\\5&3\\end{pmatrix}$.\n\nSince $p_A(z)=z^2-z-1$, Cayley–Hamilton gives $A^2=A+I$.\n\nFor the inverse, rewrite as $A^2-A=I$, so $A(A-I)=I$ and $A^{-1}=A-I$.\n\nFor the power, reduce each $A^k$ to $aA+bI$ using $A^2=A+I$: $A^3=A^2+A=2A+I$, $A^4=2A^2+A=3A+2I$, $A^5=3A^2+2A=5A+3I$.\n\nKey idea: The coefficients are Fibonacci numbers: $A^n=F_nA+F_{n-1}I$, which is why this matrix generates them.\n\nCheck: $\\det A=-1$, and $A\\cdot(A-I)=\\begin{pmatrix}1&1\\\\1&0\\end{pmatrix}\\begin{pmatrix}0&1\\\\1&-1\\end{pmatrix}=\\begin{pmatrix}1&0\\\\0&1\\end{pmatrix}$.",
+      "searchQuery": "Cayley-Hamilton compute matrix inverse and power Fibonacci",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-trace-powers-vanish-nilpotent-problem",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $T$ be an operator on $\\mathbb{C}^3$ with $\\operatorname{tr}T=\\operatorname{tr}T^2=\\operatorname{tr}T^3=0$. Show that $T$ is nilpotent.",
+      "body": "The eigenvalues $\\lambda_1,\\lambda_2,\\lambda_3$ have vanishing power sums, so $p_T(z)=z^3$, and Cayley–Hamilton gives $T^3=0$.\n\n1. In a basis where $T$ is upper triangular, $T^k$ is upper triangular with diagonal $\\lambda_i^k$, so $\\operatorname{tr}T^k=\\lambda_1^k+\\lambda_2^k+\\lambda_3^k=:s_k$. Here $s_1=s_2=s_3=0$.\n2. By Vieta's formulas $p_T(z)=z^3-e_1z^2+e_2z-e_3$ with $e_1=\\lambda_1+\\lambda_2+\\lambda_3$, $e_2=\\lambda_1\\lambda_2+\\lambda_1\\lambda_3+\\lambda_2\\lambda_3$ and $e_3=\\lambda_1\\lambda_2\\lambda_3$. Then $e_1=s_1$, $2e_2=e_1s_1-s_2$ (expand $s_1^2$), and $3e_3=e_2s_1-e_1s_2+s_3$ (sum $\\lambda_i^3-e_1\\lambda_i^2+e_2\\lambda_i-e_3=0$ over $i$). These are Newton's identities.\n3. These force $e_1=e_2=e_3=0$ (dividing by $2$ and $3$, legitimate in $\\mathbb{C}$), so $p_T(z)=z^3$.\n4. By Cayley–Hamilton, $T^3=p_T(T)=0$.\n\nWatch out: Dividing by $2$ and $3$ needs $2\\ne0$ and $3\\ne0$ in the field. Over $\\mathbb{F}_3$ the identity on $\\mathbb{F}_3^3$ has $\\operatorname{tr}I^k=3=0$ for every $k$, yet it is not nilpotent.",
+      "searchQuery": "traces of powers zero implies nilpotent Newton identities Cayley-Hamilton",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-geometric-vs-algebraic-multiplicity-problem",
+      "unit": "cayley-hamilton-and-generalized-eigenspaces",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "For an operator $T$ on a complex space, prove that the geometric multiplicity of each eigenvalue is at most its algebraic multiplicity, and that $T$ is diagonalizable if and only if they are equal for every eigenvalue.",
+      "body": "The eigenspace sits inside $G(\\lambda,T)$, whose dimension is the algebraic multiplicity; equality for every $\\lambda$ makes $V$ the sum of the eigenspaces, and conversely.\n\n1. $\\operatorname{null}(T-\\lambda I)\\subseteq\\operatorname{null}(T-\\lambda I)^n=G(\\lambda,T)$, so $\\dim\\operatorname{null}(T-\\lambda I)\\le\\dim G(\\lambda,T)=$ algebraic multiplicity.\n2. If equality holds for every $\\lambda_j$, then each eigenspace equals $G(\\lambda_j,T)$ (a subspace of equal dimension). By the primary decomposition, $V$ is the direct sum of the eigenspaces, so there is a basis of eigenvectors.\n3. Conversely, if $T$ is diagonalizable, then $V$ is the direct sum of its eigenspaces and each eigenspace lies inside the corresponding $G(\\lambda_j)$. The sum of the algebraic multiplicities is $n$, as is the sum of the geometric ones, so each inequality is an equality.\n\nExample: $\\begin{pmatrix}2&1\\\\0&2\\end{pmatrix}$ has algebraic multiplicity $2$ and geometric multiplicity $1$, so it is not diagonalizable.",
+      "searchQuery": "geometric multiplicity at most algebraic multiplicity diagonalizable",
+      "refs": [
+        "Axler, LADR 4e, ch. 8 (Operators on Complex Vector Spaces)",
+        "Hoffman–Kunze 2e, §6.3, §6.8"
+      ]
+    },
+    {
+      "id": "la2-jordan-block-definition",
+      "unit": "jordan-form",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **Jordan block** $J_k(\\lambda)$, and say what a **nilpotent Jordan block** is.",
+      "body": "$J_k(\\lambda)$ is the $k\\times k$ matrix with $\\lambda$ on the diagonal, $1$ on the superdiagonal, and $0$ elsewhere; $J_k(0)$ is the nilpotent Jordan block.\n\nExample: $J_3(\\lambda)=\\begin{pmatrix}\\lambda&1&0\\\\0&\\lambda&1\\\\0&0&\\lambda\\end{pmatrix}$.\n\nKey idea: $J_k(\\lambda)=\\lambda I+J_k(0)$, and $J_k(0)=N$ satisfies $N^k=0$ and $N^{k-1}\\ne0$. So its minimal polynomial is $(z-\\lambda)^k$, it has the single eigenvalue $\\lambda$, and its eigenspace is one-dimensional.\n\nWatch out: Some books put the $1$'s below the diagonal. The convention here is the superdiagonal, which is the one that matches the Jordan chain basis used in this module.",
+      "searchQuery": "Jordan block definition nilpotent Jordan block superdiagonal",
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-jordan-chain-definition",
+      "unit": "jordan-form",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **Jordan chain** of an operator $T$ for an eigenvalue $\\lambda$, and give the matrix of $T$ on its span.",
+      "body": "A Jordan chain of length $k$ is $v,(T-\\lambda I)v,\\dots,(T-\\lambda I)^{k-1}v$ with $(T-\\lambda I)^kv=0$ and $(T-\\lambda I)^{k-1}v\\ne0$; in the reversed order $u_1=(T-\\lambda I)^{k-1}v,\\dots,u_k=v$ the matrix of $T$ on its span is $J_k(\\lambda)$.\n\nWhy: With $S=T-\\lambda I$ and $u_j=S^{k-j}v$, we get $Su_1=0$ and $Su_j=u_{j-1}$. So $Tu_1=\\lambda u_1$ and $Tu_j=\\lambda u_j+u_{j-1}$: column $j$ has $\\lambda$ on the diagonal and $1$ just above it.\n\nKey idea: The last vector of the chain, $u_1$, is an eigenvector. The chain starts from a generalized eigenvector $v$ and walks down to it by repeated application of $T-\\lambda I$.\n\nWatch out: The vectors in a chain are independent (a relation can be pushed down with $S$ to isolate one coefficient at a time), so the span has dimension exactly $k$.",
+      "searchQuery": "Jordan chain generalized eigenvector definition matrix",
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-derivative-single-jordan-block-example",
+      "unit": "jordan-form",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Find a basis of $\\mathcal{P}_3(\\mathbb{R})$ in which the derivative $D$ has the matrix $J_4(0)$.",
+      "body": "The Jordan chain of $v=x^3$: the basis $6,\\ 6x,\\ 3x^2,\\ x^3$.\n\nWhy: $D^3x^3=6$, $D^2x^3=6x$, $Dx^3=3x^2$, and $D^4x^3=0$. In the reversed order $u_1=6$, $u_2=6x$, $u_3=3x^2$, $u_4=x^3$ we get $Du_1=0$, $Du_2=u_1$, $Du_3=u_2$ and $Du_4=u_3$. Hence the matrix is $J_4(0)$.\n\nKey idea: Compare with the monomial basis, where the superdiagonal entries were $1,2,3$. Rescaling the basis vectors turns every nonzero superdiagonal entry into $1$.\n\nWhy it matters: The derivative on real polynomials of degree at most $n$ is a single nilpotent Jordan block, so one chain starting at $x^n$ spans everything. Over a field of characteristic $p\\le n$ this fails, since $D(x^p)=0$.",
+      "searchQuery": "derivative operator Jordan basis polynomials J_4(0)",
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-jordan-canonical-form-theorem",
+      "unit": "jordan-form",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the existence and uniqueness of the **Jordan canonical form** over an algebraically closed field.",
+      "body": "Over an algebraically closed field $\\mathbb{F}$ (such as $\\mathbb{C}$), every square matrix is similar to a block diagonal matrix of Jordan blocks $J_k(\\lambda)$, and this **Jordan canonical form** is unique up to reordering the blocks.\n\nWhy it matters: It is a complete invariant for similarity. Two complex matrices are similar if and only if they have the same Jordan form, so classifying operators over $\\mathbb{C}$ reduces to counting blocks for each eigenvalue.\n\nExample: A diagonalizable matrix has only $1\\times1$ blocks. The matrix $\\begin{pmatrix}2&1\\\\0&2\\end{pmatrix}$ is already its own Jordan form.\n\nWatch out: The theorem needs the eigenvalues to lie in the field. Over $\\mathbb{R}$ a rotation has no Jordan form; one uses rational canonical form instead.",
+      "searchQuery": "Jordan canonical form existence uniqueness theorem algebraically closed",
+      "checkpoint": true,
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-jordan-nilpotent-existence-proof-idea",
+      "unit": "jordan-form",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline the proof that a nilpotent operator $N$ has a basis made of Jordan chains.",
+      "body": "Induct on $\\dim V$: chains for $N$ on $\\operatorname{range}N$ lift by one step, and a basis of the leftover part of $\\operatorname{null}N$ gives chains of length $1$.\n\n1. If $N=0$, any basis works. Otherwise $N$ is not injective, so $\\operatorname{range}N$ is a smaller $N$-invariant subspace on which $N$ is nilpotent. By induction it has a basis of chains $u_i,Nu_i,\\dots,N^{k_i-1}u_i$ for $i=1,\\dots,r$, with $N^{k_i}u_i=0$.\n2. Pick $w_i$ with $Nw_i=u_i$. The chains $w_i,Nw_i,\\dots,N^{k_i}w_i$ have length $k_i+1$.\n3. The last vectors $N^{k_i-1}u_i=N^{k_i}w_i$ lie in $\\operatorname{null}N$ and are independent. Extend them by $z_1,\\dots,z_s$ to a basis of $\\operatorname{null}N$, giving chains of length $1$.\n4. The total count is $\\dim\\operatorname{range}N+r+s=\\dim\\operatorname{range}N+\\dim\\operatorname{null}N=\\dim V$.\n5. Independence: apply $N$ to a relation; this reduces to the basis of $\\operatorname{range}N$ and then to the independence of the basis of $\\operatorname{null}N$.\n\nKey idea: Every chain on $\\operatorname{range}N$ extends upward by one step because everything in the range comes from somewhere.",
+      "searchQuery": "Jordan form nilpotent operator proof induction chains",
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-jordan-block-counts-from-kernel-dimensions",
+      "unit": "jordan-form",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "Let $d_k=\\dim\\operatorname{null}(A-\\lambda I)^k$ (with $d_0=0$). How many Jordan blocks for $\\lambda$ have size at least $k$, and how many have size exactly $k$?",
+      "body": "At least $k$: $d_k-d_{k-1}$. Exactly $k$: $2d_k-d_{k-1}-d_{k+1}$.\n\nWhy: A block $J_s(\\lambda)$ contributes $\\min(s,k)$ to $d_k$, because $(J-\\lambda I)^k$ has a null space of that dimension. So $d_k-d_{k-1}$ gets a contribution of $1$ from each block with $s\\ge k$, and $0$ from the others. Subtracting consecutive differences gives the count of blocks of size exactly $k$.\n\nWhy it matters: This proves uniqueness of the Jordan form, because the $d_k$ depend only on $A$, not on any basis. It is also the practical way to compute the form: compute ranks of $(A-\\lambda I)^k$.\n\nTip: The total number of blocks for $\\lambda$ is $d_1$, the geometric multiplicity.",
+      "searchQuery": "Jordan block sizes from dimensions of kernels of (A-lambda I)^k",
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-jordan-form-with-chain-basis-example",
+      "unit": "jordan-form",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Find the Jordan form of $A=\\begin{pmatrix}1&1&0\\\\-1&3&0\\\\0&0&2\\end{pmatrix}$ and a Jordan basis.",
+      "body": "$J_2(2)\\oplus J_1(2)$, with Jordan basis $u_1=(-1,-1,0)^T$, $u_2=e_1$, $u_3=e_3$.\n\nThe characteristic polynomial is $(z-2)^3$, since the top-left block has trace $4$ and determinant $4$. Then $A-2I=\\begin{pmatrix}-1&1&0\\\\-1&1&0\\\\0&0&0\\end{pmatrix}$ has rank $1$ and $(A-2I)^2=0$. So $d_1=2$ and $d_2=3$. By the block-count theorem there is $d_2-d_1=1$ block of size $\\ge2$ and $d_1=2$ blocks in all: sizes $2$ and $1$.\n\nFor the chain, take $v=e_1$: $(A-2I)e_1=(-1,-1,0)^T=u_1$ and $(A-2I)u_1=0$. Check: $Au_1=2u_1$ and $Ae_1=(1,-1,0)^T=2e_1+u_1$.\n\nKey idea: A chain starts from any vector outside $\\operatorname{null}(A-2I)$ and the last piece, $e_3$, is an independent eigenvector.",
+      "searchQuery": "Jordan form of 3x3 matrix with Jordan basis chain example",
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-jordan-largest-block-minimal-polynomial",
+      "unit": "jordan-form",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "How are the Jordan blocks of an operator $T$ over $\\mathbb{C}$ related to $m_T$ and $p_T$?",
+      "body": "The multiplicity of $\\lambda$ in $m_T$ is the size of the largest Jordan block for $\\lambda$, and its multiplicity in $p_T$ is the sum of the sizes of all blocks for $\\lambda$.\n\nWhy: The minimal polynomial of a block diagonal operator is the least common multiple of the minimal polynomials of the blocks, and $m_{J_k(\\lambda)}=(z-\\lambda)^k$. The characteristic polynomial is the product $\\prod(z-\\lambda)^{k}$ over blocks.\n\nExample: A matrix with blocks $J_3(5)$, $J_1(5)$ and $J_2(7)$ has $m=(z-5)^3(z-7)^2$ and $p=(z-5)^4(z-7)^2$.\n\nWatch out: $m_T$ and $p_T$ do not determine the Jordan form, even when the number of blocks is also known: the $7\\times7$ nilpotent matrices $J_3(0)\\oplus J_3(0)\\oplus J_1(0)$ and $J_3(0)\\oplus J_2(0)\\oplus J_2(0)$ both have $p=z^7$, $m=z^3$ and three blocks, but the null spaces of their squares have dimensions $5$ and $6$.",
+      "searchQuery": "minimal polynomial multiplicity equals largest Jordan block size",
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-jordan-form-from-rank-data-problem",
+      "unit": "jordan-form",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A complex $5\\times5$ matrix $B$ has $p_B(z)=(z-1)^5$, $\\operatorname{rank}(B-I)=3$, $\\operatorname{rank}(B-I)^2=1$ and $(B-I)^3=0$. Find its Jordan form.",
+      "body": "$J_3(1)\\oplus J_2(1)$.\n\nUse $d_k=5-\\operatorname{rank}(B-I)^k$: $d_1=2$, $d_2=4$, $d_3=5$, and $d_k=5$ afterwards.\n\n- Blocks of size $\\ge1$: $d_1-d_0=2$. So there are $2$ blocks.\n- Blocks of size $\\ge2$: $d_2-d_1=2$. So both blocks have size at least $2$.\n- Blocks of size $\\ge3$: $d_3-d_2=1$. So one block has size at least $3$.\n- Blocks of size $\\ge4$: $d_4-d_3=0$.\n\nSo the sizes are $3$ and $2$, which sum to $5$ as they must.\n\nCheck: The minimal polynomial is $(z-1)^3$, matching $(B-I)^3=0$ and $(B-I)^2\\ne0$.\n\nTip: A fast sanity check is that the block sizes must sum to the algebraic multiplicity.",
+      "searchQuery": "Jordan form from ranks of powers of B minus I",
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-jordan-forms-with-given-polynomials-problem",
+      "unit": "jordan-form",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "How many Jordan forms (up to the order of blocks) can a complex $6\\times6$ matrix have if $p(z)=(z-2)^4(z-5)^2$ and $m(z)=(z-2)^2(z-5)$?",
+      "body": "Two: $J_2(2)\\oplus J_2(2)\\oplus J_1(5)\\oplus J_1(5)$ and $J_2(2)\\oplus J_1(2)\\oplus J_1(2)\\oplus J_1(5)\\oplus J_1(5)$.\n\nFor the eigenvalue $5$, the blocks sum to $2$ and the largest has size $1$, so there are two $1\\times1$ blocks.\n\nFor the eigenvalue $2$, the sizes sum to $4$ and the largest is $2$. The partitions of $4$ with largest part exactly $2$ are $2+2$ and $2+1+1$.\n\nKey idea: The two possibilities differ in $\\dim\\operatorname{null}(A-2I)$: it is $2$ for the first and $3$ for the second.\n\nWatch out: The partition $3+1$ is excluded because the largest block would then have size $3$, which would put $(z-2)^3$ in $m$.",
+      "searchQuery": "count Jordan forms given characteristic and minimal polynomial partitions",
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-similarity-by-jordan-form-problem",
+      "unit": "jordan-form",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $A=J_2(0)\\oplus J_2(0)$ and $B=J_2(0)\\oplus J_1(0)\\oplus J_1(0)$ (both $4\\times4$). They have the same characteristic and minimal polynomials. Are they similar over $\\mathbb{C}$?",
+      "body": "No: $\\operatorname{rank}A=2$ but $\\operatorname{rank}B=1$, so they are not similar.\n\nRank is a similarity invariant, since $S^{-1}AS$ has the same rank as $A$. Here $A$ has two $1$'s on the superdiagonal in different blocks, so rank $2$; $B$ has one, so rank $1$.\n\nIn Jordan terms, $d_1=\\dim\\operatorname{null}A=2$ while $\\dim\\operatorname{null}B=3$. The number of blocks differs.\n\nKey idea: Characteristic and minimal polynomials do not classify matrices up to similarity from dimension $4$ on. Similarity of complex matrices is decided exactly by $\\dim\\operatorname{null}(A-\\lambda I)^k$ for all eigenvalues $\\lambda$ and all $k$.\n\nWatch out: For sizes up to $3$ the two polynomials do determine the Jordan form. The first failure is in dimension $4$, which is why this example is the standard one.",
+      "searchQuery": "are two matrices similar same characteristic and minimal polynomial Jordan",
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-jordan-block-power-convergence-problem",
+      "unit": "jordan-form",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Compute $A^n$ for $A=\\begin{pmatrix}\\lambda&1\\\\0&\\lambda\\end{pmatrix}$ and decide for which complex $\\lambda$ we have $A^n\\to0$.",
+      "body": "$A^n=\\begin{pmatrix}\\lambda^n&n\\lambda^{n-1}\\\\0&\\lambda^n\\end{pmatrix}$, and $A^n\\to0$ exactly when $|\\lambda|<1$.\n\nWrite $A=\\lambda I+N$ with $N^2=0$. Since $\\lambda I$ commutes with $N$, the binomial theorem gives $A^n=\\lambda^nI+n\\lambda^{n-1}N$.\n\nIf $|\\lambda|<1$, then both $|\\lambda|^n$ and $n|\\lambda|^{n-1}$ tend to $0$ (an exponential beats a polynomial). If $|\\lambda|\\ge1$, the diagonal entries $\\lambda^n$ do not tend to $0$.\n\nWhy it matters: By Jordan form, for any complex matrix $A^n\\to0$ exactly when every eigenvalue has $|\\lambda|<1$, because the entries of $J_k(\\lambda)^n$ are $\\binom nj\\lambda^{n-j}$ for $0\\le j<k$. The Jordan block shows the extra polynomial factor $n$.\n\nWatch out: When $|\\lambda|=1$ the entry $n\\lambda^{n-1}$ has modulus $n$, so the powers of this $A$ are unbounded, while those of the diagonalizable $\\lambda I$ stay bounded. In general $A^n$ stays bounded exactly when every eigenvalue has $|\\lambda|\\le1$ and every eigenvalue with $|\\lambda|=1$ has only $1\\times1$ Jordan blocks.",
+      "searchQuery": "powers of Jordan block A^n formula convergence eigenvalue modulus",
+      "refs": [
+        "Axler, LADR 4e, ch. 8",
+        "Hoffman–Kunze 2e, §7.3",
+        "Dummit–Foote 3e, §12.3"
+      ]
+    },
+    {
+      "id": "la2-cyclic-subspace-definition",
+      "unit": "rational-canonical-form",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **cyclic subspace** $Z(v,T)$ generated by a vector $v$ under an operator $T$, and its dimension.",
+      "body": "$Z(v,T)=\\operatorname{span}\\{v,Tv,T^2v,\\dots\\}$, the smallest $T$-invariant subspace containing $v$; its dimension is the degree $d$ of the monic polynomial $p$ of least degree with $p(T)v=0$, and $v,Tv,\\dots,T^{d-1}v$ is a basis.\n\nWhy: Let $d$ be the least number such that $T^dv$ is a combination of $v,\\dots,T^{d-1}v$. Then every higher $T^kv$ is too, so these $d$ vectors span, and they are independent by minimality. The relation $T^dv=-\\sum a_jT^jv$ is the monic polynomial $p(z)=z^d+\\sum a_jz^j$ with $p(T)v=0$, the **$T$-annihilator** of $v$.\n\nExample: For the shift $Ne_j=e_{j-1}$, $Ne_1=0$ on $\\mathbb{F}^n$: $Z(e_k,N)=\\operatorname{span}(e_1,\\dots,e_k)$ has dimension $k$, with $N$-annihilator $z^k$.\n\nWatch out: The $T$-annihilator of $v$ always divides $m_T$ and can be a proper divisor of it. It is a polynomial, not the annihilator $U^0\\subseteq V'$ of a subspace from the duality unit.",
+      "searchQuery": "cyclic subspace generated by a vector T-annihilator dimension",
+      "refs": [
+        "Hoffman–Kunze 2e, §7.1–7.2, §7.4",
+        "Dummit–Foote 3e, §12.2"
+      ]
+    },
+    {
+      "id": "la2-companion-matrix-definition",
+      "unit": "rational-canonical-form",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **companion matrix** $C(p)$ of a monic polynomial $p(z)=z^k+a_{k-1}z^{k-1}+\\dots+a_1z+a_0$, and say what operator it represents.",
+      "body": "$C(p)$ is the $k\\times k$ matrix with $1$'s on the subdiagonal, last column $(-a_0,-a_1,\\dots,-a_{k-1})^T$, and $0$ elsewhere; it is the matrix of $T$ on $Z(v,T)$ in the basis $v,Tv,\\dots,T^{k-1}v$ when the $T$-annihilator of $v$ is $p$.\n\nWhy: $T(T^jv)=T^{j+1}v$ is the next basis vector for $j<k-1$ (the subdiagonal $1$'s), and $T(T^{k-1}v)=T^kv=-a_0v-\\dots-a_{k-1}T^{k-1}v$ fills the last column.\n\nKey idea: Both the characteristic polynomial and the minimal polynomial of $C(p)$ equal $p$. So every monic polynomial is the minimal polynomial of some matrix.\n\nExample: $C(z^2+1)=\\begin{pmatrix}0&-1\\\\1&0\\end{pmatrix}$ and $C(z^2-5z+6)=\\begin{pmatrix}0&-6\\\\1&5\\end{pmatrix}$.\n\nWatch out: Books differ on the layout, with the coefficients in the last row or the last column, or with the $1$'s above the diagonal. The convention here matches the basis $v,Tv,\\dots$.",
+      "searchQuery": "companion matrix of a monic polynomial definition",
+      "refs": [
+        "Hoffman–Kunze 2e, §7.1–7.2, §7.4",
+        "Dummit–Foote 3e, §12.2"
+      ]
+    },
+    {
+      "id": "la2-invariant-factors-definition",
+      "unit": "rational-canonical-form",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **invariant factors** of an operator $T$ on a finite-dimensional space.",
+      "body": "The monic nonconstant polynomials $f_1\\mid f_2\\mid\\dots\\mid f_s$ for which $V=Z(v_1,T)\\oplus\\dots\\oplus Z(v_s,T)$ with $f_i$ the $T$-annihilator of $v_i$.\n\nWhy it matters: The last one is the minimal polynomial, $f_s=m_T$, and the product is the characteristic polynomial, $f_1\\cdots f_s=p_T$. The divisibility chain is what makes the list unique.\n\nExample: For $T=cI$ on $\\mathbb{F}^n$ the invariant factors are $z-c$ repeated $n$ times: each basis vector is its own cyclic subspace.\n\nWatch out: This is the convention $f_i\\mid f_{i+1}$ (as in Dummit–Foote); some books order them the other way around, $f_{i+1}\\mid f_i$. The choice of the $v_i$ is not unique, but the polynomials $f_i$ are, by the next theorem.",
+      "searchQuery": "invariant factors of an operator definition cyclic decomposition",
+      "refs": [
+        "Hoffman–Kunze 2e, §7.1–7.2, §7.4",
+        "Dummit–Foote 3e, §12.2"
+      ]
+    },
+    {
+      "id": "la2-rational-canonical-form-diagonal-example",
+      "unit": "rational-canonical-form",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Find the invariant factors and the rational canonical form of $A=\\operatorname{diag}(2,2,3)$ over $\\mathbb{Q}$.",
+      "body": "The invariant factors are $z-2$ and $(z-2)(z-3)=z^2-5z+6$, and the rational canonical form is $(2)\\oplus\\begin{pmatrix}0&-6\\\\1&5\\end{pmatrix}$.\n\nWhy: $m_A=(z-2)(z-3)$ and $p_A=(z-2)^2(z-3)$. The last invariant factor is $m_A$, and the product must be $p_A$, so the other one is $p_A/m_A=z-2$. A cyclic vector for the second block is $v=e_1+e_3$: $Av=2e_1+3e_3$, which is independent of $v$, so $\\dim Z(v,A)=2$. Its complement is the eigenvector $e_2$.\n\nKey idea: The Jordan form $\\operatorname{diag}(2,2,3)$ and the rational canonical form describe the same operator differently. Jordan form splits by eigenvalue, while rational canonical form merges the factors for different eigenvalues into as few cyclic blocks as possible.\n\nCheck: The companion matrix of $z^2-5z+6$ has trace $5=2+3$ and determinant $6=2\\cdot3$.",
+      "searchQuery": "rational canonical form of diagonal matrix invariant factors example",
+      "refs": [
+        "Hoffman–Kunze 2e, §7.1–7.2, §7.4",
+        "Dummit–Foote 3e, §12.2"
+      ]
+    },
+    {
+      "id": "la2-rational-canonical-form-theorem",
+      "unit": "rational-canonical-form",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **rational canonical form** theorem over an arbitrary field $\\mathbb{F}$.",
+      "body": "Every operator $T$ on a finite-dimensional $\\mathbb{F}$-space has a unique list of invariant factors $f_1\\mid\\dots\\mid f_s$, and in a suitable basis its matrix is $C(f_1)\\oplus\\dots\\oplus C(f_s)$, the **rational canonical form**. Two matrices over $\\mathbb{F}$ are similar if and only if they have the same invariant factors.\n\nWhy it matters: It classifies operators over any field, with no assumption that eigenvalues exist in $\\mathbb{F}$. Unlike Jordan form, it does not need the roots of the characteristic polynomial, and it is computed with field operations only.\n\nKey idea: The proof is the structure theorem for finitely generated abelian groups with $\\mathbb{Z}$ replaced by $\\mathbb{F}[z]$: let a polynomial $p$ act on $V$ by $v\\mapsto p(T)v$, and decompose.\n\nWatch out: Over an algebraically closed field the invariant factors and the Jordan blocks carry the same information, but they are grouped differently.",
+      "searchQuery": "rational canonical form theorem invariant factors similarity any field",
+      "refs": [
+        "Hoffman–Kunze 2e, §7.1–7.2, §7.4",
+        "Dummit–Foote 3e, §12.2"
+      ]
+    },
+    {
+      "id": "la2-smith-normal-form-invariant-factors-theorem",
+      "unit": "rational-canonical-form",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "How do you compute the invariant factors of a matrix $A$ over $\\mathbb{F}$ using **Smith normal form**?",
+      "body": "The Smith normal form of $zI-A$ over the PID $\\mathbb{F}[z]$ is $\\operatorname{diag}(1,\\dots,1,f_1,\\dots,f_s)$, and $f_1\\mid\\dots\\mid f_s$ are the monic invariant factors of $A$.\n\nWhy it works: The Smith normal form of a matrix $M$ over a PID is $\\operatorname{diag}(d_1,\\dots,d_n)$ with $d_1\\mid d_2\\mid\\dots\\mid d_n$, reached by invertible row and column operations over the ring, and the $d_i$ are unique up to units. Also $d_1\\cdots d_k$ is the gcd of all $k\\times k$ minors of $M$.\n\nExample: For $A=\\operatorname{diag}(2,2,3)$, $zI-A=\\operatorname{diag}(z-2,z-2,z-3)$. The gcd of the entries is $1$, the gcd of the $2\\times2$ minors is $z-2$, and $\\det=(z-2)^2(z-3)$. So the form is $\\operatorname{diag}(1,\\ z-2,\\ (z-2)(z-3))$.\n\nTip: The number of $1$'s on the diagonal is $n$ minus the number of invariant factors.",
+      "searchQuery": "Smith normal form of zI - A invariant factors computation",
+      "refs": [
+        "Hoffman–Kunze 2e, §7.1–7.2, §7.4",
+        "Dummit–Foote 3e, §12.2"
+      ]
+    },
+    {
+      "id": "la2-similarity-over-extension-field-proof-idea",
+      "unit": "rational-canonical-form",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline why two matrices over a field $\\mathbb{F}$ that are similar over an extension field $\\mathbb{K}\\supseteq\\mathbb{F}$ are already similar over $\\mathbb{F}$.",
+      "body": "The invariant factors are computed from gcds of minors of $zI-A$, which does not change when the field is enlarged; similarity is decided by the invariant factors.\n\n1. Over any field, $A$ and $B$ are similar if and only if $zI-A$ and $zI-B$ have the same Smith normal form, i.e. the same invariant factors.\n2. $d_1\\cdots d_k$ is the gcd of the $k\\times k$ minors of $zI-A$. These minors are polynomials in $\\mathbb{F}[z]$.\n3. The gcd of polynomials in $\\mathbb{F}[z]$, computed by the Euclidean algorithm using only field operations in $\\mathbb{F}$, is the same polynomial when regarded in $\\mathbb{K}[z]$.\n4. So the invariant factors of $A$ over $\\mathbb{K}$ are the ones over $\\mathbb{F}$. If $A\\sim B$ over $\\mathbb{K}$, they have equal invariant factors over $\\mathbb{K}$, hence over $\\mathbb{F}$, hence they are similar over $\\mathbb{F}$.\n\nWatch out: This is special to similarity of matrices. Other questions do change, such as diagonalizability: the rotation matrix is diagonalizable over $\\mathbb{C}$ but not over $\\mathbb{R}$.",
+      "searchQuery": "similar over extension field implies similar over base field",
+      "refs": [
+        "Hoffman–Kunze 2e, §7.1–7.2, §7.4",
+        "Dummit–Foote 3e, §12.2"
+      ]
+    },
+    {
+      "id": "la2-invariant-factors-from-jordan-blocks-problem",
+      "unit": "rational-canonical-form",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A complex matrix has Jordan blocks $J_3(2)$, $J_1(2)$ and $J_2(3)$. Find its invariant factors.",
+      "body": "$f_1=z-2$ and $f_2=(z-2)^3(z-3)^2$.\n\nThe prime-power factors (elementary divisors) are $(z-2)^3$, $(z-2)^1$ and $(z-3)^2$. To form invariant factors, multiply the largest power of each prime into $f_s$, then the next largest into $f_{s-1}$, and so on.\n\n- $f_2$ takes the top power of each prime: $(z-2)^3(z-3)^2$.\n- $f_1$ takes what is left: $(z-2)$ (there is no second power of $(z-3)$, so nothing more).\n\nCheck: $f_1\\mid f_2$, and $f_1f_2=(z-2)^4(z-3)^2$ matches $p_A$ (sizes $3+1=4$ for $2$ and $2$ for $3$). The last factor $f_2$ is $m_A$, whose exponents are the largest block sizes.\n\nKey idea: This is the Chinese remainder theorem at work: cyclic blocks for coprime polynomials combine into one cyclic block.",
+      "searchQuery": "invariant factors from Jordan blocks elementary divisors",
+      "refs": [
+        "Hoffman–Kunze 2e, §7.1–7.2, §7.4",
+        "Dummit–Foote 3e, §12.2"
+      ]
+    },
+    {
+      "id": "la2-similarity-classes-two-by-two-finite-field-problem",
+      "unit": "rational-canonical-form",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "How many similarity classes of $2\\times2$ matrices over $\\mathbb{F}_q$ are there? In particular, how many for $q=2$?",
+      "body": "$q^2+q$ classes, so $6$ for $q=2$.\n\nBy the rational canonical form theorem, a class is the same as a list of invariant factors with total degree $2$.\n\n- One invariant factor $f_1$ of degree $2$: any monic quadratic, giving $q^2$ choices, each realized by one companion matrix.\n- Two invariant factors $f_1\\mid f_2$ of degree $1$ each: they must be equal, $z-a$, giving the $q$ scalar matrices $aI$.\n\nTotal: $q^2+q$. For $q=2$ these are $0$, $I$, and the companion matrices of $z^2$, $z^2+1$, $z^2+z$ and $z^2+z+1$.\n\nWatch out: Counting by characteristic polynomial alone gives only $q^2$ classes, missing the scalar matrices, which share their characteristic polynomial $(z-a)^2$ with the non-scalar companion matrix of $(z-a)^2$.",
+      "searchQuery": "number of similarity classes 2x2 matrices over finite field q^2+q",
+      "refs": [
+        "Hoffman–Kunze 2e, §7.1–7.2, §7.4",
+        "Dummit–Foote 3e, §12.2"
+      ]
+    },
+    {
+      "id": "la2-companion-matrix-similarity-over-rationals-problem",
+      "unit": "rational-canonical-form",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Are $A=\\begin{pmatrix}0&-1\\\\1&0\\end{pmatrix}$ and $B=\\begin{pmatrix}0&1\\\\-1&0\\end{pmatrix}$ similar over $\\mathbb{Q}$?",
+      "body": "Yes: $S=\\operatorname{diag}(1,-1)$ satisfies $S^{-1}AS=B$.\n\nBoth matrices have characteristic polynomial $z^2+1$, which is irreducible over $\\mathbb{Q}$. The minimal polynomial divides it and is nonconstant, so it equals $z^2+1$. Then the only invariant factor is $z^2+1$ for both matrices, so they are similar over $\\mathbb{Q}$ by the rational canonical form theorem.\n\nExplicitly, $AS=\\begin{pmatrix}0&1\\\\1&0\\end{pmatrix}$ and $S^{-1}AS=\\begin{pmatrix}0&1\\\\-1&0\\end{pmatrix}=B$. In fact $A=C(z^2+1)$ is itself the rational canonical form.\n\nKey idea: A single invariant factor equal to the characteristic polynomial (a cyclic operator) is the case where $p_A=m_A$. For such matrices the characteristic polynomial alone decides similarity.",
+      "searchQuery": "similar matrices same irreducible characteristic polynomial rational canonical form",
+      "refs": [
+        "Hoffman–Kunze 2e, §7.1–7.2, §7.4",
+        "Dummit–Foote 3e, §12.2"
+      ]
+    },
+    {
+      "id": "la2-inner-product-definition",
+      "unit": "inner-product-spaces",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define an **inner product** on a vector space $V$ over $\\mathbb{F}=\\mathbb{R}$ or $\\mathbb{C}$, and the **norm** it induces.",
+      "body": "A function $\\langle\\cdot,\\cdot\\rangle:V\\times V\\to\\mathbb{F}$ that is linear in the first argument, satisfies $\\langle u,v\\rangle=\\overline{\\langle v,u\\rangle}$, and has $\\langle v,v\\rangle>0$ for $v\\ne0$; the norm is $\\|v\\|=\\sqrt{\\langle v,v\\rangle}$.\n\nWhy: Conjugate symmetry makes $\\langle v,v\\rangle$ real, so the positivity condition makes sense. It also gives $\\langle u,av\\rangle=\\bar a\\langle u,v\\rangle$: the form is conjugate-linear in the second argument.\n\nExample: On $\\mathbb{C}^n$, $\\langle x,y\\rangle=\\sum x_j\\overline{y_j}=y^*x$. On continuous functions on $[0,1]$, $\\langle f,g\\rangle=\\int_0^1f\\bar g$.\n\nWatch out: Without the conjugate, positivity would fail over $\\mathbb{C}$: $\\langle iv,iv\\rangle$ would equal $i^2\\langle v,v\\rangle=-\\langle v,v\\rangle<0$.",
+      "searchQuery": "inner product definition norm complex vector space conjugate symmetry",
+      "refs": [
+        "Axler, LADR 4e, ch. 6 (Inner Product Spaces), ch. 7",
+        "Hoffman–Kunze 2e, §8.1–8.3"
+      ]
+    },
+    {
+      "id": "la2-cauchy-schwarz-inner-product-space",
+      "unit": "inner-product-spaces",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Cauchy–Schwarz inequality** in an inner product space, with its equality case.",
+      "body": "$|\\langle u,v\\rangle|\\le\\|u\\|\\,\\|v\\|$ for all $u,v$, with equality if and only if one of them is a scalar multiple of the other.\n\nWhy: For $v\\ne0$, write $u=\\dfrac{\\langle u,v\\rangle}{\\|v\\|^2}v+w$, where $w$ is orthogonal to $v$. The Pythagorean theorem for orthogonal vectors ($\\|a+b\\|^2=\\|a\\|^2+\\|b\\|^2$ when $\\langle a,b\\rangle=0$) gives $\\|u\\|^2=\\dfrac{|\\langle u,v\\rangle|^2}{\\|v\\|^2}+\\|w\\|^2\\ge\\dfrac{|\\langle u,v\\rangle|^2}{\\|v\\|^2}$, with equality exactly when $w=0$.\n\nWhy it matters: It gives the triangle inequality $\\|u+v\\|\\le\\|u\\|+\\|v\\|$, so $\\|\\cdot\\|$ is a genuine norm. In function spaces it says $\\left|\\int f\\bar g\\right|\\le\\sqrt{\\int|f|^2}\\sqrt{\\int|g|^2}$.\n\nWatch out: The proof needs only the three axioms. In particular nothing about coordinates is used, so it holds in every inner product space, including infinite-dimensional ones.",
+      "searchQuery": "Cauchy-Schwarz inequality inner product space equality case",
+      "refs": [
+        "Axler, LADR 4e, ch. 6 (Inner Product Spaces), ch. 7",
+        "Hoffman–Kunze 2e, §8.1–8.3"
+      ]
+    },
+    {
+      "id": "la2-gram-schmidt-legendre-example",
+      "unit": "inner-product-spaces",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Apply the **Gram–Schmidt process** to $1,x,x^2$ in the space of real polynomials with $\\langle p,q\\rangle=\\int_{-1}^1p(x)q(x)\\,dx$.",
+      "body": "$e_1=\\dfrac1{\\sqrt2}$, $e_2=\\sqrt{\\tfrac32}\\,x$, $e_3=\\dfrac{\\sqrt{10}}4(3x^2-1)$.\n\nThe process: given independent $v_1,v_2,\\dots$, set $e_k=\\dfrac{v_k-\\sum_{j<k}\\langle v_k,e_j\\rangle e_j}{\\|v_k-\\sum_{j<k}\\langle v_k,e_j\\rangle e_j\\|}$. Then $e_1,\\dots,e_k$ is an orthonormal list with the same span as $v_1,\\dots,v_k$.\n\nHere $\\|1\\|^2=2$ gives $e_1$. Since $\\langle x,1\\rangle=0$, $x$ needs only normalizing: $\\|x\\|^2=\\tfrac23$. For $x^2$, the projections are $\\langle x^2,e_1\\rangle e_1=\\tfrac13$ and $\\langle x^2,e_2\\rangle=0$, leaving $w=x^2-\\tfrac13$ with $\\|w\\|^2=\\tfrac25-\\tfrac49+\\tfrac29=\\tfrac8{45}$. Then $e_3=w/\\sqrt{8/45}$.\n\nKey idea: The results are scalar multiples of the Legendre polynomials $1$, $x$, $\\tfrac12(3x^2-1)$.",
+      "searchQuery": "Gram-Schmidt polynomials Legendre orthonormal basis integral inner product",
+      "refs": [
+        "Axler, LADR 4e, ch. 6 (Inner Product Spaces), ch. 7",
+        "Hoffman–Kunze 2e, §8.1–8.3"
+      ]
+    },
+    {
+      "id": "la2-orthogonal-projection-definition",
+      "unit": "inner-product-spaces",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **orthogonal projection** $P_U$ onto a finite-dimensional subspace $U$ of an inner product space $V$, and the **orthogonal complement** $U^\\perp$.",
+      "body": "$P_U(v)=\\sum_{j=1}^m\\langle v,e_j\\rangle e_j$ for an orthonormal basis $e_1,\\dots,e_m$ of $U$; it is the unique $u\\in U$ with $v-u\\in U^\\perp=\\{w:\\langle w,u\\rangle=0\\text{ for all }u\\in U\\}$.\n\nWhy: For each $k$, $\\langle v-P_Uv,e_k\\rangle=\\langle v,e_k\\rangle-\\langle v,e_k\\rangle=0$, so $v-P_Uv\\in U^\\perp$. Hence $V=U\\oplus U^\\perp$, because $U\\cap U^\\perp=0$ (a vector orthogonal to itself is $0$).\n\nKey idea: An orthonormal basis is a basis of unit vectors that are pairwise orthogonal. $P_U$ is linear, satisfies $P_U^2=P_U$, has range $U$ and null space $U^\\perp$. For finite-dimensional $V$, $(U^\\perp)^\\perp=U$.\n\nWatch out: The formula requires an orthonormal basis. For a non-orthogonal basis the coefficients come from solving a Gram-matrix system, as in the normal equations.",
+      "searchQuery": "orthogonal projection onto subspace formula orthonormal basis orthogonal complement",
+      "refs": [
+        "Axler, LADR 4e, ch. 6 (Inner Product Spaces), ch. 7",
+        "Hoffman–Kunze 2e, §8.1–8.3"
+      ]
+    },
+    {
+      "id": "la2-best-approximation-proof-idea",
+      "unit": "inner-product-spaces",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline why $P_Uv$ is the closest point of $U$ to $v$.",
+      "body": "For every $u\\in U$, $\\|v-P_Uv\\|\\le\\|v-u\\|$, with equality only for $u=P_Uv$, because $v-P_Uv\\perp P_Uv-u$ and Pythagoras applies.\n\n1. Write $v-u=(v-P_Uv)+(P_Uv-u)$.\n2. The first term lies in $U^\\perp$, and the second lies in $U$ since both $P_Uv$ and $u$ do. So they are orthogonal.\n3. The Pythagorean theorem for orthogonal vectors gives $\\|v-u\\|^2=\\|v-P_Uv\\|^2+\\|P_Uv-u\\|^2$.\n4. Dropping the last term gives the inequality; it is an equality exactly when $\\|P_Uv-u\\|=0$.\n\nWhy it matters: This is the geometric content of least squares: the best approximation is the foot of the perpendicular. It also says that, in the norm from $\\langle f,g\\rangle=\\int_{-\\pi}^{\\pi}f\\bar g$, the closest trigonometric polynomial of degree at most $n$ to a continuous $f$ on $[-\\pi,\\pi]$ is the orthogonal projection of $f$ onto that finite-dimensional subspace.\n\nWatch out: Closest point is measured in the norm that comes from the inner product. In other norms the closest point need not be unique or linear in $v$.",
+      "searchQuery": "orthogonal projection closest point proof Pythagoras best approximation",
+      "refs": [
+        "Axler, LADR 4e, ch. 6 (Inner Product Spaces), ch. 7",
+        "Hoffman–Kunze 2e, §8.1–8.3"
+      ]
+    },
+    {
+      "id": "la2-riesz-representation-theorem-finite-dimensional",
+      "unit": "inner-product-spaces",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Riesz representation theorem** for a finite-dimensional inner product space $V$.",
+      "body": "For every linear functional $\\varphi\\in V'$ there is a unique $w\\in V$ with $\\varphi(v)=\\langle v,w\\rangle$ for all $v\\in V$.\n\nWhy: Pick an orthonormal basis $e_1,\\dots,e_n$. Then $\\varphi(v)=\\sum_j\\langle v,e_j\\rangle\\varphi(e_j)=\\Big\\langle v,\\sum_j\\overline{\\varphi(e_j)}\\,e_j\\Big\\rangle$. If $\\langle v,w\\rangle=\\langle v,w'\\rangle$ for all $v$, take $v=w-w'$ to get $w=w'$.\n\nWhy it matters: The inner product gives a canonical identification $V'\\cong V$, the one choice that the plain dual space lacked. Over $\\mathbb{C}$ it is conjugate-linear: $a\\varphi$ corresponds to $\\bar aw$.\n\nWatch out: Finite dimension matters. In infinite dimensions only continuous functionals can have the form $v\\mapsto\\langle v,w\\rangle$, and every continuous one does exactly when $V$ is complete in its norm (a Hilbert space).",
+      "searchQuery": "Riesz representation theorem inner product space functional",
+      "refs": [
+        "Axler, LADR 4e, ch. 6 (Inner Product Spaces), ch. 7",
+        "Hoffman–Kunze 2e, §8.1–8.3"
+      ]
+    },
+    {
+      "id": "la2-adjoint-definition",
+      "unit": "inner-product-spaces",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **adjoint** $T^*$ of a linear map $T:V\\to W$ between finite-dimensional inner product spaces.",
+      "body": "The unique linear map $T^*:W\\to V$ with $\\langle Tv,w\\rangle=\\langle v,T^*w\\rangle$ for all $v\\in V$ and $w\\in W$.\n\nWhy it exists: For fixed $w$, the map $v\\mapsto\\langle Tv,w\\rangle$ is a linear functional on $V$. By the Riesz theorem it equals $\\langle v,\\,\\cdot\\,\\rangle$ for a unique vector, and we call that vector $T^*w$.\n\nKey idea: In orthonormal bases, the matrix of $T^*$ is the conjugate transpose of the matrix of $T$. In general $(ST)^*=T^*S^*$, $(T^*)^*=T$ and $(aT)^*=\\bar aT^*$.\n\nWatch out: The matrix statement needs orthonormal bases. In a non-orthonormal basis the adjoint's matrix is generally not $A^*$. The adjoint $T^*$ is also not the dual map $T'$: the latter acts on functionals and needs no inner product.",
+      "searchQuery": "adjoint of a linear map definition conjugate transpose orthonormal",
+      "refs": [
+        "Axler, LADR 4e, ch. 6 (Inner Product Spaces), ch. 7",
+        "Hoffman–Kunze 2e, §8.1–8.3"
+      ]
+    },
+    {
+      "id": "la2-null-space-of-adjoint-theorem",
+      "unit": "inner-product-spaces",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "For a linear map $T:V\\to W$ between finite-dimensional inner product spaces, what is $\\operatorname{null}T^*$ in terms of $\\operatorname{range}T$?",
+      "body": "$\\operatorname{null}T^*=(\\operatorname{range}T)^\\perp$, and consequently $\\operatorname{range}T^*=(\\operatorname{null}T)^\\perp$.\n\nWhy: $w\\in\\operatorname{null}T^*$ means $\\langle v,T^*w\\rangle=0$ for all $v$, which says $\\langle Tv,w\\rangle=0$ for all $v$, which says $w\\perp\\operatorname{range}T$. Applying this to $T^*$ gives $\\operatorname{null}T=(\\operatorname{range}T^*)^\\perp$, and taking complements ($(U^\\perp)^\\perp=U$ here) gives the second statement.\n\nWhy it matters: For a real matrix $A$ it is the four-subspaces picture: the left null space is the orthogonal complement of the column space, and the row space is the orthogonal complement of the null space.\n\nWatch out: Taking complements twice uses finite dimension. In infinite dimensions, for continuous $T$ on complete spaces, $(\\operatorname{null}T)^\\perp$ is only the closure of $\\operatorname{range}T^*$.",
+      "searchQuery": "null space of adjoint equals orthogonal complement of range",
+      "refs": [
+        "Axler, LADR 4e, ch. 6 (Inner Product Spaces), ch. 7",
+        "Hoffman–Kunze 2e, §8.1–8.3"
+      ]
+    },
+    {
+      "id": "la2-closest-quadratic-polynomial-problem",
+      "unit": "inner-product-spaces",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Find the polynomial $q$ of degree at most $2$ that minimizes $\\int_{-1}^1(x^3-q(x))^2\\,dx$, and give the minimum value.",
+      "body": "$q(x)=\\tfrac35x$, with minimum value $\\tfrac8{175}$.\n\nIn the space of polynomials with $\\langle p,q\\rangle=\\int_{-1}^1pq$, the integral is $\\|x^3-q\\|^2$. By best approximation, it is minimized by the orthogonal projection of $x^3$ onto $U=\\mathcal{P}_2(\\mathbb{R})$.\n\nGram–Schmidt on $1,x,x^2$ gives the orthogonal basis $1$, $x$, $x^2-\\tfrac13$ of $U$. The integrands $x^3$ and $x^3(x^2-\\tfrac13)$ are odd, so the coefficients on $1$ and on $x^2-\\tfrac13$ vanish. The coefficient on $x$ is $\\dfrac{\\langle x^3,x\\rangle}{\\langle x,x\\rangle}=\\dfrac{2/5}{2/3}=\\dfrac35$.\n\nThe minimum is $\\|x^3-\\tfrac35x\\|^2=\\int_{-1}^1(x^6-\\tfrac65x^4+\\tfrac9{25}x^2)\\,dx=\\tfrac27-\\tfrac{12}{25}+\\tfrac6{25}=\\tfrac8{175}$.\n\nCheck: $x^3-\\tfrac35x$ is orthogonal to $1$ and $x^2$ (odd integrands) and to $x$, since $\\tfrac25-\\tfrac35\\cdot\\tfrac23=0$.\n\nWatch out: The answer is not the Taylor polynomial of $x^3$ at $0$, which is $0$ in degree at most $2$. Least squares fits $x^3$ on the whole interval $[-1,1]$.",
+      "searchQuery": "closest quadratic polynomial to x^3 orthogonal projection integral",
+      "refs": [
+        "Axler, LADR 4e, ch. 6 (Inner Product Spaces), ch. 7",
+        "Hoffman–Kunze 2e, §8.1–8.3"
+      ]
+    },
+    {
+      "id": "la2-adjoint-on-c2-problem",
+      "unit": "inner-product-spaces",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "On $\\mathbb{C}^2$ with the standard inner product, let $T(z_1,z_2)=(z_1+iz_2,\\ 2z_1)$. Find $T^*(w_1,w_2)$.",
+      "body": "$T^*(w_1,w_2)=(w_1+2w_2,\\ -i\\,w_1)$.\n\nThe standard basis is orthonormal, so the matrix of $T^*$ is the conjugate transpose of the matrix of $T$. Here $T(e_1)=(1,2)$ and $T(e_2)=(i,0)$, so $A=\\begin{pmatrix}1&i\\\\2&0\\end{pmatrix}$ and $A^*=\\begin{pmatrix}1&2\\\\-i&0\\end{pmatrix}$.\n\nCheck from the definition: $\\langle Tz,w\\rangle=(z_1+iz_2)\\bar w_1+2z_1\\bar w_2=z_1(\\bar w_1+2\\bar w_2)+iz_2\\bar w_1$, and $\\langle z,T^*w\\rangle=z_1\\overline{(w_1+2w_2)}+z_2\\overline{(-iw_1)}=z_1(\\bar w_1+2\\bar w_2)+iz_2\\bar w_1$. The two agree for all $z,w$.\n\nWatch out: Transposing without conjugating gives the wrong answer. The entry $i$ becomes $-i$ in the adjoint.",
+      "searchQuery": "adjoint operator C^2 conjugate transpose compute",
+      "refs": [
+        "Axler, LADR 4e, ch. 6 (Inner Product Spaces), ch. 7",
+        "Hoffman–Kunze 2e, §8.1–8.3"
+      ]
+    },
+    {
+      "id": "la2-riesz-vector-for-evaluation-problem",
+      "unit": "inner-product-spaces",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "On $\\mathcal{P}_1(\\mathbb{R})$ with $\\langle p,q\\rangle=\\int_0^1p(x)q(x)\\,dx$, find the polynomial $q$ with $\\langle p,q\\rangle=p(1)$ for all $p\\in\\mathcal{P}_1(\\mathbb{R})$.",
+      "body": "$q(x)=6x-2$.\n\nBy the Riesz theorem such a $q=a+bx$ exists and is unique. Impose the condition on the basis $1,x$:\n\n- $p=1$: $\\int_0^1(a+bx)\\,dx=a+\\tfrac b2=1$.\n- $p=x$: $\\int_0^1x(a+bx)\\,dx=\\tfrac a2+\\tfrac b3=1$.\n\nSubstituting $a=1-\\tfrac b2$ into the second gives $\\tfrac12-\\tfrac b4+\\tfrac b3=1$, so $b=6$ and $a=-2$.\n\nCheck: $\\int_0^1(6x-2)\\,dx=3-2=1$ and $\\int_0^1x(6x-2)\\,dx=2-1=1$.\n\nWatch out: The representing vector depends on the inner product. Integrating over $[-1,1]$ instead of $[0,1]$ gives a different $q$ for the same functional.",
+      "searchQuery": "Riesz representing vector evaluation functional polynomials integral",
+      "refs": [
+        "Axler, LADR 4e, ch. 6 (Inner Product Spaces), ch. 7",
+        "Hoffman–Kunze 2e, §8.1–8.3"
+      ]
+    },
+    {
+      "id": "la2-self-adjoint-operator-definition",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **self-adjoint operator** on an inner product space.",
+      "body": "An operator $T$ with $T=T^*$, that is, $\\langle Tv,w\\rangle=\\langle v,Tw\\rangle$ for all $v,w$.\n\nWhy: In an orthonormal basis, this means the matrix satisfies $A=A^*$: real symmetric over $\\mathbb{R}$, and equal to its own conjugate transpose over $\\mathbb{C}$. Then $\\langle Tv,v\\rangle=\\langle v,Tv\\rangle=\\overline{\\langle Tv,v\\rangle}$ is real.\n\nKey idea: Every eigenvalue of a self-adjoint operator is real: if $Tv=\\lambda v$ with $v\\ne0$, then $\\lambda\\|v\\|^2=\\langle Tv,v\\rangle\\in\\mathbb{R}$.\n\nExample: Every orthogonal projection $P_U$ is self-adjoint, and so is $T^*T$ for any $T$.\n\nWatch out: The sum of two self-adjoint operators is self-adjoint, but the product $ST$ is self-adjoint only when $ST=TS$, since $(ST)^*=T^*S^*=TS$.",
+      "searchQuery": "self-adjoint operator definition T equals T star real eigenvalues",
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-normal-operator-definition",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **normal operator** and give a test for it in terms of norms.",
+      "body": "An operator $T$ with $TT^*=T^*T$; equivalently $\\|Tv\\|=\\|T^*v\\|$ for all $v$.\n\nWhy: $\\|Tv\\|^2-\\|T^*v\\|^2=\\langle(T^*T-TT^*)v,v\\rangle$. A self-adjoint operator $D=T^*T-TT^*$ with $\\langle Dv,v\\rangle=0$ for all $v$ is $0$, so the two conditions agree.\n\nExample: Self-adjoint operators ($T^*=T$), unitary operators ($T^*T=I=TT^*$) and skew-adjoint ones ($T^*=-T$) are all normal, as is any diagonal matrix.\n\nWatch out: Not every operator is normal. $\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}$ gives $TT^*=\\begin{pmatrix}2&1\\\\1&1\\end{pmatrix}\\ne T^*T=\\begin{pmatrix}1&1\\\\1&2\\end{pmatrix}$.",
+      "searchQuery": "normal operator definition T T star equals T star T",
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-unitary-operator-definition",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **unitary operator**, and an **orthogonal matrix** in the real case.",
+      "body": "An operator $S$ with $S^*S=I$ (on a finite-dimensional space), equivalently $\\|Sv\\|=\\|v\\|$ for all $v$; a real matrix $Q$ is orthogonal when $Q^TQ=I$.\n\nWhy: $\\langle S^*Sv,v\\rangle=\\|Sv\\|^2$, so $S^*S=I$ gives $\\|Sv\\|=\\|v\\|$, and the converse follows since a self-adjoint operator with $\\langle Dv,v\\rangle=0$ for all $v$ is zero. Then $S^*=S^{-1}$ in finite dimensions, and $SS^*=I$ too.\n\nKey idea: The columns of an orthogonal matrix form an orthonormal basis. Unitary operators preserve inner products, so they send orthonormal bases to orthonormal bases, and every eigenvalue has $|\\lambda|=1$.\n\nExample: Rotations and reflections of $\\mathbb{R}^n$ are orthogonal, and $\\operatorname{diag}(e^{i\\theta_1},\\dots,e^{i\\theta_n})$ is unitary.\n\nWatch out: Norms determine inner products, which is why preserving norms forces a linear $S$ to preserve inner products: over $\\mathbb{R}$, $\\langle u,v\\rangle=\\tfrac14(\\|u+v\\|^2-\\|u-v\\|^2)$, and over $\\mathbb{C}$ a similar identity has four terms.",
+      "searchQuery": "unitary operator definition orthogonal matrix preserves norm",
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-real-normal-operator-rotation-scaling-block-example",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Show that $A=\\begin{pmatrix}3&-4\\\\4&3\\end{pmatrix}$ is normal but not self-adjoint, and find its eigenvalues.",
+      "body": "$AA^T=A^TA=25I$, so $A$ is normal, but $A^T\\ne A$; its eigenvalues are $3\\pm4i$, so it has no real eigenvector.\n\nWhy: $A=5\\begin{pmatrix}\\tfrac35&-\\tfrac45\\\\\\tfrac45&\\tfrac35\\end{pmatrix}$ is $5$ times a rotation, so $A^TA=25I$. The characteristic polynomial is $z^2-6z+25$ with roots $3\\pm4i$.\n\nKey idea: This is the model block in the real canonical form of a normal operator: on a finite-dimensional real inner product space, a normal operator has an orthonormal basis in which its matrix is block diagonal with $1\\times1$ blocks $(\\lambda)$ and $2\\times2$ blocks $\\begin{pmatrix}a&-b\\\\b&a\\end{pmatrix}$ with $b>0$, whose eigenvalues are $a\\pm bi$.\n\nWatch out: A real normal operator need not be diagonalizable over $\\mathbb{R}$; the complex spectral theorem diagonalizes it only over $\\mathbb{C}$. Over $\\mathbb{R}$ the rotation-scaling blocks are the obstruction.",
+      "searchQuery": "normal matrix not symmetric rotation scaling block real canonical form",
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-real-spectral-theorem",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **real spectral theorem**.",
+      "body": "On a finite-dimensional real inner product space, $T$ is self-adjoint if and only if $V$ has an orthonormal basis of eigenvectors of $T$.\n\nWhy it matters: Every real symmetric matrix is orthogonally diagonalizable: $A=Q\\Lambda Q^T$ with $Q$ orthogonal and $\\Lambda$ real diagonal. So $V$ splits as an orthogonal direct sum of eigenspaces, and $T=\\sum_j\\lambda_jP_j$ with $P_j$ the orthogonal projections onto the eigenspaces.\n\nExample: $\\begin{pmatrix}2&1\\\\1&2\\end{pmatrix}$ has the orthonormal eigenvectors $(1,1)/\\sqrt2$ for $3$ and $(1,-1)/\\sqrt2$ for $1$.\n\nWatch out: Eigenvectors for different eigenvalues of a self-adjoint operator are automatically orthogonal, but within one eigenspace you must choose an orthonormal basis yourself.",
+      "searchQuery": "real spectral theorem self-adjoint orthonormal basis eigenvectors",
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-real-spectral-theorem-proof-idea",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline the proof of the real spectral theorem.",
+      "body": "Find one real eigenvector, split it off, and show the orthogonal complement is again invariant and self-adjoint; then induct.\n\n1. In an orthonormal basis $T$ has a real symmetric matrix $A$. Over $\\mathbb{C}$, $A$ has an eigenvalue $\\lambda$ (fundamental theorem of algebra), and it is real because $A=A^*$ makes eigenvalues real.\n2. Since $\\lambda$ is real and $A-\\lambda I$ is singular and real, it has a real null vector $v$ (a real singular matrix has a nonzero real solution), so $T$ has a real eigenvector; normalize it.\n3. For $u\\perp v$: $\\langle Tu,v\\rangle=\\langle u,Tv\\rangle=\\lambda\\langle u,v\\rangle=0$. So $\\{v\\}^\\perp$ is $T$-invariant, and $T$ restricted to it is self-adjoint.\n4. Apply the induction hypothesis to $\\{v\\}^\\perp$, which has dimension one less.\n5. The converse is immediate: a real diagonal matrix in an orthonormal basis is symmetric.\n\nKey idea: Orthogonal complements of invariant subspaces are invariant for self-adjoint operators, which is what the triangular basis theorem alone cannot give.",
+      "searchQuery": "real spectral theorem proof real eigenvalue orthogonal complement invariant induction",
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-complex-spectral-theorem",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **complex spectral theorem**.",
+      "body": "On a finite-dimensional complex inner product space, $T$ is normal if and only if $V$ has an orthonormal basis of eigenvectors of $T$.\n\nWhy it matters: It is the exact characterization of unitary diagonalizability: $A=U\\Lambda U^*$ with $U$ unitary and $\\Lambda$ diagonal, if and only if $AA^*=A^*A$. It covers self-adjoint, skew-adjoint and unitary operators in one stroke.\n\nExample: A rotation matrix $\\begin{pmatrix}\\cos\\theta&-\\sin\\theta\\\\\\sin\\theta&\\cos\\theta\\end{pmatrix}$ is normal, with orthonormal eigenvectors $(1,\\mp i)/\\sqrt2$ for $e^{\\pm i\\theta}$.\n\nWatch out: Diagonalizable is not enough: $\\begin{pmatrix}1&1\\\\0&2\\end{pmatrix}$ has two distinct eigenvalues but its eigenvectors $(1,0)$ and $(1,1)$ are not orthogonal, and it is not normal.",
+      "searchQuery": "complex spectral theorem normal operator orthonormal eigenbasis unitary diagonalization",
+      "checkpoint": true,
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-complex-spectral-theorem-proof-idea",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline the proof that a normal operator on a complex space has an orthonormal eigenbasis.",
+      "body": "Take an orthonormal basis in which $T$ is upper triangular; normality forces the off-diagonal entries to vanish, one row at a time.\n\n1. By the upper-triangular theorem, there is a basis in which $T$ is upper triangular. Applying Gram–Schmidt to it gives an orthonormal basis $e_1,\\dots,e_n$ with $Te_j\\in\\operatorname{span}(e_1,\\dots,e_j)$, so the matrix stays upper triangular.\n2. For a normal operator $\\|Te_1\\|=\\|T^*e_1\\|$. With $T e_1=a_{11}e_1$ and $T^*e_1=\\sum_j\\overline{a_{1j}}e_j$, this says $|a_{11}|^2=\\sum_j|a_{1j}|^2$, so $a_{1j}=0$ for $j>1$.\n3. Now $Te_2=a_{22}e_2$, and the same comparison for $e_2$ kills the rest of row $2$. Continue down the rows.\n4. The matrix is diagonal, so $e_1,\\dots,e_n$ are eigenvectors.\n5. Conversely, a diagonal matrix commutes with its conjugate transpose.\n\nKey idea: Compare the norms of the first basis vector's images under $T$ and $T^*$; the triangular shape makes one of them see only the diagonal entry.",
+      "searchQuery": "normal operator diagonalizable orthonormal basis proof triangular",
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-positive-operator-characterizations",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "A **positive operator** is a self-adjoint $T$ with $\\langle Tv,v\\rangle\\ge0$ for all $v$. State equivalent conditions on a finite-dimensional inner product space.",
+      "body": "For an operator $T$, the following are equivalent: $T$ is positive; $T$ is self-adjoint with all eigenvalues $\\ge0$; $T=S^*S$ for some operator $S$.\n\nWhy: Take an orthonormal eigenbasis (spectral theorem), so $\\langle Tv,v\\rangle=\\sum_j\\lambda_j|c_j|^2$ where $c_j$ are the coordinates of $v$. This is $\\ge0$ for all $v$ exactly when every $\\lambda_j\\ge0$. For $\\lambda_j\\ge0$ put $S=\\sqrt T$, which scales the eigenbasis by $\\sqrt{\\lambda_j}$, so $S^*S=T$. And $\\langle S^*Sv,v\\rangle=\\|Sv\\|^2\\ge0$.\n\nKey idea: A positive operator has a unique positive square root, so $A^*A$ always has a positive square root $\\sqrt{A^*A}$. This will be the \"$P$\" in polar decomposition.\n\nWatch out: Over $\\mathbb{R}$, \"$\\langle Tv,v\\rangle\\ge0$ for all $v$\" does not by itself force self-adjointness. Rotation of $\\mathbb{R}^2$ by $45^\\circ$ has $\\langle Tv,v\\rangle=\\|v\\|^2\\cos45^\\circ\\ge0$, but it is not symmetric, hence not positive.",
+      "searchQuery": "positive operator equivalent conditions nonnegative eigenvalues S star S",
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-operator-norm-computation-problem",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "The **operator norm** of a matrix $A$ is $\\|A\\|=\\max_{\\|x\\|=1}\\|Ax\\|$. Show $\\|A\\|=\\sqrt{\\lambda_{\\max}(A^*A)}$, and compute it for $A=\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}$.",
+      "body": "$\\|A\\|=\\sqrt{\\lambda_{\\max}(A^*A)}$, and for this $A$ it is $\\dfrac{1+\\sqrt5}2$.\n\nSince $\\|Ax\\|^2=\\langle A^*Ax,x\\rangle$ and $A^*A$ is self-adjoint with an orthonormal eigenbasis $u_j$ and eigenvalues $\\mu_j\\ge0$, writing $x=\\sum c_ju_j$ gives $\\|Ax\\|^2=\\sum\\mu_j|c_j|^2\\le\\mu_{\\max}\\sum|c_j|^2=\\mu_{\\max}$ when $\\|x\\|=1$. Equality holds at the top eigenvector.\n\nFor the example, $A^TA=\\begin{pmatrix}1&1\\\\1&2\\end{pmatrix}$ has characteristic polynomial $z^2-3z+1$ with largest root $\\dfrac{3+\\sqrt5}2=\\Big(\\dfrac{1+\\sqrt5}2\\Big)^2$. So $\\|A\\|$ is the golden ratio.\n\nWatch out: The operator norm is the largest singular value, not the largest eigenvalue modulus. Here $A$ has only the eigenvalue $1$, but $\\|A\\|\\approx1.618$.",
+      "searchQuery": "operator norm largest singular value eigenvalue of A star A",
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-frobenius-norm-invariance-problem",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "The **Frobenius norm** is $\\|A\\|_F=\\big(\\sum_{i,j}|a_{ij}|^2\\big)^{1/2}$. Show $\\|A\\|_F^2=\\operatorname{tr}(A^*A)$ and $\\|QA\\|_F=\\|AQ\\|_F=\\|A\\|_F$ for unitary $Q$. What are $\\|A\\|_F$ and $\\|A\\|$ for $A=\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}$?",
+      "body": "$\\|A\\|_F^2=\\operatorname{tr}(A^*A)$ is unchanged by unitary multiplication; for the example $\\|A\\|_F=\\sqrt3$ and the operator norm is $\\frac{1+\\sqrt5}2\\approx1.618$.\n\n1. $(A^*A)_{jj}=\\sum_i\\overline{a_{ij}}a_{ij}$, so the trace is $\\sum_{i,j}|a_{ij}|^2$.\n2. $\\operatorname{tr}((QA)^*(QA))=\\operatorname{tr}(A^*Q^*QA)=\\operatorname{tr}(A^*A)$.\n3. $\\operatorname{tr}((AQ)^*(AQ))=\\operatorname{tr}(Q^*A^*AQ)=\\operatorname{tr}(A^*AQQ^*)=\\operatorname{tr}(A^*A)$, using $\\operatorname{tr}(XY)=\\operatorname{tr}(YX)$.\n\nFor the example the squares of the entries sum to $1+1+0+1=3$.\n\nKey idea: Since $\\operatorname{tr}(A^*A)$ is the sum of the eigenvalues of $A^*A$, $\\|A\\|_F^2$ is the sum of the squares of the singular values, while $\\|A\\|$ is the largest one. So $\\|A\\|\\le\\|A\\|_F\\le\\sqrt n\\,\\|A\\|$.",
+      "searchQuery": "Frobenius norm trace A star A unitary invariance",
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-rotation-fixes-an-axis-problem",
+      "unit": "spectral-theorem-and-normal-operators",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Prove that every $A\\in SO(3)$ (real $3\\times3$, $A^TA=I$, $\\det A=1$) has $1$ as an eigenvalue.",
+      "body": "$\\det(A-I)=0$: since $A-I=A(I-A^T)$, taking determinants gives $\\det(A-I)=\\det(I-A)=-\\det(A-I)$.\n\n1. $A-I=A-AA^T=A(I-A^T)$.\n2. $\\det(A-I)=\\det A\\cdot\\det(I-A^T)=\\det\\big((I-A)^T\\big)=\\det(I-A)$.\n3. $\\det(I-A)=(-1)^3\\det(A-I)$ because $\\det$ is linear in each of the $3$ columns.\n4. So $\\det(A-I)=-\\det(A-I)$, giving $\\det(A-I)=0$, and $A$ fixes a nonzero vector.\n\nKey idea: The real canonical form of an orthogonal matrix is block diagonal with blocks $(1)$, $(-1)$ and rotations $\\begin{pmatrix}\\cos\\theta&-\\sin\\theta\\\\\\sin\\theta&\\cos\\theta\\end{pmatrix}$. In $\\mathbb{R}^3$ with $\\det=1$, the determinant forces a $(1)$ block, so $A$ is a rotation about an axis (Euler's rotation theorem).\n\nWatch out: The argument uses $n=3$ odd. In $\\mathbb{R}^2$, rotation by $90^\\circ$ has $\\det=1$ but no eigenvalue $1$.",
+      "searchQuery": "rotation in SO(3) has eigenvalue 1 Euler rotation theorem",
+      "refs": [
+        "Axler, LADR 4e, ch. 7 (Operators on Inner Product Spaces)",
+        "Hoffman–Kunze 2e, §8.4–8.5, §9.5–9.6"
+      ]
+    },
+    {
+      "id": "la2-svd-definition",
+      "unit": "svd-and-matrix-decompositions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **singular value decomposition** of a matrix $A\\in\\mathbb{F}^{m\\times n}$ with $\\mathbb{F}=\\mathbb{R}$ or $\\mathbb{C}$.",
+      "body": "$A=U\\Sigma V^*$ with $U\\in\\mathbb{F}^{m\\times m}$ and $V\\in\\mathbb{F}^{n\\times n}$ unitary (orthogonal over $\\mathbb{R}$), and $\\Sigma\\in\\mathbb{R}^{m\\times n}$ diagonal with entries $\\sigma_1\\ge\\dots\\ge\\sigma_r>0$ followed by zeros, where $r=\\operatorname{rank}A$.\n\nKey idea: The $\\sigma_i$ are the singular values: the square roots of the nonzero eigenvalues of $A^*A$. Columns satisfy $Av_j=\\sigma_ju_j$ and $A^*u_j=\\sigma_jv_j$. Equivalently $A=\\sum_{j=1}^r\\sigma_ju_jv_j^*$, a sum of $r$ rank-one pieces.\n\nWhy it matters: Every matrix is \"rotate, stretch along orthogonal axes, rotate\" with all the stretching in $\\Sigma$. It reveals rank, norms and approximations at once.\n\nWatch out: $U$ and $V$ are generally not unique (signs of paired columns, or any orthonormal basis inside a repeated singular value), but $\\Sigma$ is.",
+      "searchQuery": "singular value decomposition definition U Sigma V star",
+      "refs": [
+        "Axler, LADR 4e, ch. 7",
+        "Strang, Introduction to Linear Algebra 5e, ch. 7",
+        "Trefethen–Bau, Numerical Linear Algebra, Lectures 4–5"
+      ]
+    },
+    {
+      "id": "la2-svd-existence-theorem",
+      "unit": "svd-and-matrix-decompositions",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the existence theorem for the singular value decomposition.",
+      "body": "Every matrix $A\\in\\mathbb{F}^{m\\times n}$ ($\\mathbb{F}=\\mathbb{R}$ or $\\mathbb{C}$) has an SVD $A=U\\Sigma V^*$, and the singular values $\\sigma_1\\ge\\dots\\ge\\sigma_r>0$ are uniquely determined by $A$.\n\nWhy the singular values are unique: $A^*A=V\\Sigma^*\\Sigma V^*$ has eigenvalues $\\sigma_j^2$, so the $\\sigma_j$ are fixed by $A^*A$.\n\nWhy it matters: Unlike the spectral theorem, there is no hypothesis: $A$ may be rectangular, singular or non-normal. For self-adjoint $A$ the spectral theorem already gives an SVD: if $A=W\\Lambda W^*$, take $V=W$, flip the signs of the columns of $W$ whose eigenvalues are negative to get $U$, and the singular values are the $|\\lambda_j|$ (reorder the columns to sort them).\n\nWatch out: Singular values are not eigenvalues. For $\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}$ the only eigenvalue is $1$ but the singular values are $\\frac{1+\\sqrt5}2$ and $\\frac{\\sqrt5-1}2$.",
+      "searchQuery": "SVD existence theorem every matrix singular values unique",
+      "refs": [
+        "Axler, LADR 4e, ch. 7",
+        "Strang, Introduction to Linear Algebra 5e, ch. 7",
+        "Trefethen–Bau, Numerical Linear Algebra, Lectures 4–5"
+      ]
+    },
+    {
+      "id": "la2-svd-existence-proof-idea",
+      "unit": "svd-and-matrix-decompositions",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline the proof that every matrix has a singular value decomposition.",
+      "body": "Diagonalize $A^*A$ with the spectral theorem, then set $u_j=Av_j/\\sigma_j$ for the nonzero eigenvalues.\n\n1. $A^*A$ is positive: $\\langle A^*Ax,x\\rangle=\\|Ax\\|^2\\ge0$. By the spectral theorem it has an orthonormal eigenbasis $v_1,\\dots,v_n$ with eigenvalues $\\sigma_1^2\\ge\\dots\\ge\\sigma_r^2>0=\\dots=0$.\n2. For $j\\le r$ put $u_j=Av_j/\\sigma_j$. Then $\\langle u_i,u_j\\rangle=\\dfrac{\\langle A^*Av_i,v_j\\rangle}{\\sigma_i\\sigma_j}=\\dfrac{\\sigma_i^2\\langle v_i,v_j\\rangle}{\\sigma_i\\sigma_j}=\\delta_{ij}$, so the $u_j$ are orthonormal.\n3. For $j>r$, $\\|Av_j\\|^2=\\langle A^*Av_j,v_j\\rangle=0$, so $Av_j=0$.\n4. Extend $u_1,\\dots,u_r$ to an orthonormal basis $u_1,\\dots,u_m$ of $\\mathbb{F}^m$.\n5. Now $Av_j=\\sigma_ju_j$ for every $j$ (with $\\sigma_j=0$ beyond $r$), which says $AV=U\\Sigma$, i.e. $A=U\\Sigma V^*$.\n\nKey idea: The orthogonality of the $u_j$ comes for free from the orthogonality of the $v_j$ and the form of $A^*A$.",
+      "searchQuery": "SVD existence proof eigenvectors of A star A",
+      "refs": [
+        "Axler, LADR 4e, ch. 7",
+        "Strang, Introduction to Linear Algebra 5e, ch. 7",
+        "Trefethen–Bau, Numerical Linear Algebra, Lectures 4–5"
+      ]
+    },
+    {
+      "id": "la2-svd-of-a-two-by-two-example",
+      "unit": "svd-and-matrix-decompositions",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Find the SVD of $A=\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}$.",
+      "body": "With $\\varphi=\\frac{1+\\sqrt5}2$: $\\sigma_1=\\varphi$, $\\sigma_2=1/\\varphi$, $v_1=\\frac{(1,\\varphi)}{\\sqrt{1+\\varphi^2}}$, $v_2=\\frac{(-\\varphi,1)}{\\sqrt{1+\\varphi^2}}$, $u_1=\\frac{(\\varphi,1)}{\\sqrt{1+\\varphi^2}}$, $u_2=\\frac{(-1,\\varphi)}{\\sqrt{1+\\varphi^2}}$.\n\n$A^TA=\\begin{pmatrix}1&1\\\\1&2\\end{pmatrix}$ has eigenvalues $\\frac{3\\pm\\sqrt5}2=\\varphi^2,\\ \\varphi^{-2}$, so $\\sigma_1=\\varphi$ and $\\sigma_2=\\varphi^{-1}$. The eigenvector equation $(1-\\varphi^2)x+y=0$ gives $y=\\varphi x$ (using $\\varphi^2=\\varphi+1$), so $v_1\\propto(1,\\varphi)$.\n\nThen $Av_1\\propto(1+\\varphi,\\varphi)=\\varphi(\\varphi,1)$, so $u_1\\propto(\\varphi,1)$. For $v_2\\propto(-\\varphi,1)$: $Av_2\\propto(1-\\varphi,1)=\\varphi^{-1}(-1,\\varphi)$ since $\\varphi-1=\\varphi^{-1}$.\n\nCheck: $\\sigma_1\\sigma_2=1=|\\det A|$, and $\\sigma_1^2+\\sigma_2^2=3=\\|A\\|_F^2$.\n\nTip: Compute $v_j$ from $A^TA$ first, then get each $u_j=Av_j/\\sigma_j$; this guarantees compatible signs.",
+      "searchQuery": "SVD of 2x2 matrix golden ratio singular values example",
+      "refs": [
+        "Axler, LADR 4e, ch. 7",
+        "Strang, Introduction to Linear Algebra 5e, ch. 7",
+        "Trefethen–Bau, Numerical Linear Algebra, Lectures 4–5"
+      ]
+    },
+    {
+      "id": "la2-pseudoinverse-definition",
+      "unit": "svd-and-matrix-decompositions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **pseudoinverse** $A^+$ of a matrix $A=U\\Sigma V^*$ and say what $A^+b$ solves.",
+      "body": "$A^+=V\\Sigma^+U^*$, where $\\Sigma^+$ is obtained by transposing $\\Sigma$ and inverting each nonzero $\\sigma_j$; $x=A^+b$ is the least-squares solution of $Ax\\approx b$ of smallest norm.\n\nWhy: In the SVD bases, $A$ sends $v_j\\mapsto\\sigma_ju_j$. The best one can do to solve $Ax=b$ is to match the components of $b$ along $u_j$ for $j\\le r$, which takes $x=\\sum_{j\\le r}\\frac{\\langle b,u_j\\rangle}{\\sigma_j}v_j$. Adding any component in $\\operatorname{null}A$ would only increase the norm.\n\nKey idea: If $A$ is invertible, $A^+=A^{-1}$. If $A$ has independent columns, $A^+=(A^*A)^{-1}A^*$, the formula from the normal equations. And $AA^+$ and $A^+A$ are the orthogonal projections onto $\\operatorname{range}A$ and $(\\operatorname{null}A)^\\perp$.\n\nWatch out: $A^+A=I$ only when $A$ has independent columns, and $AA^+=I$ only when $A$ has independent rows. Also $(AB)^+\\ne B^+A^+$ in general.",
+      "searchQuery": "pseudoinverse Moore-Penrose definition SVD least squares minimal norm",
+      "refs": [
+        "Axler, LADR 4e, ch. 7",
+        "Strang, Introduction to Linear Algebra 5e, ch. 7",
+        "Trefethen–Bau, Numerical Linear Algebra, Lectures 4–5"
+      ]
+    },
+    {
+      "id": "la2-eckart-young-low-rank-approximation",
+      "unit": "svd-and-matrix-decompositions",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **best low-rank approximation** theorem (Eckart–Young) for $A=\\sum_j\\sigma_ju_jv_j^*$.",
+      "body": "For $k<\\operatorname{rank}A$ let $A_k=\\sum_{j=1}^k\\sigma_ju_jv_j^*$. Every $B$ with $\\operatorname{rank}B\\le k$ satisfies $\\|A-B\\|\\ge\\|A-A_k\\|=\\sigma_{k+1}$ and $\\|A-B\\|_F\\ge\\|A-A_k\\|_F=\\big(\\sum_{j>k}\\sigma_j^2\\big)^{1/2}$.\n\nWhy the operator norm bound holds: $A-A_k=\\sum_{j>k}\\sigma_ju_jv_j^*$ has norm $\\sigma_{k+1}$. If $\\operatorname{rank}B\\le k$, then $\\dim\\operatorname{null}B\\ge n-k$, so $\\operatorname{null}B$ meets $\\operatorname{span}(v_1,\\dots,v_{k+1})$ in a unit vector $x$. Then $\\|(A-B)x\\|=\\|Ax\\|\\ge\\sigma_{k+1}$.\n\nWhy it matters: This justifies truncating the SVD for compression, principal component analysis and noise removal: $A_k$ is the closest rank-$k$ matrix.\n\nWatch out: The Frobenius version needs a separate argument. The best approximation $A_k$ is the same matrix, but it need not be unique in the operator norm.",
+      "searchQuery": "Eckart-Young theorem best rank k approximation SVD truncation",
+      "refs": [
+        "Axler, LADR 4e, ch. 7",
+        "Strang, Introduction to Linear Algebra 5e, ch. 7",
+        "Trefethen–Bau, Numerical Linear Algebra, Lectures 4–5"
+      ]
+    },
+    {
+      "id": "la2-polar-decomposition-problem",
+      "unit": "svd-and-matrix-decompositions",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A **polar decomposition** writes $A=QP$ with $Q$ orthogonal (unitary) and $P=\\sqrt{A^*A}$ positive. Find it for $A=\\begin{pmatrix}1&2\\\\2&1\\end{pmatrix}$ and say how it follows from the SVD.",
+      "body": "$Q=\\begin{pmatrix}0&1\\\\1&0\\end{pmatrix}$ and $P=\\begin{pmatrix}2&1\\\\1&2\\end{pmatrix}$.\n\nFrom the SVD $A=U\\Sigma V^*$: $Q=UV^*$ is unitary, and $P=V\\Sigma V^*$ is positive with $P^2=V\\Sigma^2V^*=A^*A$. Then $QP=UV^*V\\Sigma V^*=A$.\n\nFor this $A$: $A^2=\\begin{pmatrix}5&4\\\\4&5\\end{pmatrix}$, and $P=\\begin{pmatrix}2&1\\\\1&2\\end{pmatrix}$ satisfies $P^2=\\begin{pmatrix}5&4\\\\4&5\\end{pmatrix}$, with eigenvalues $3,1$ for the eigenvectors $(1,1)$ and $(1,-1)$. The eigenvalues of $A$ are $3$ and $-1$ on the same eigenvectors, so $Q$ fixes $(1,1)$ and negates $(1,-1)$, which is the swap matrix.\n\nCheck: $QP=\\begin{pmatrix}0&1\\\\1&0\\end{pmatrix}\\begin{pmatrix}2&1\\\\1&2\\end{pmatrix}=\\begin{pmatrix}1&2\\\\2&1\\end{pmatrix}=A$.\n\nKey idea: This is the matrix version of $z=e^{i\\theta}r$: $Q$ is the \"rotation\" and $P$ the \"stretch\".",
+      "searchQuery": "polar decomposition matrix example from SVD A equals QP",
+      "refs": [
+        "Axler, LADR 4e, ch. 7",
+        "Strang, Introduction to Linear Algebra 5e, ch. 7",
+        "Trefethen–Bau, Numerical Linear Algebra, Lectures 4–5"
+      ]
+    },
+    {
+      "id": "la2-qr-cholesky-gram-schmidt-problem",
+      "unit": "svd-and-matrix-decompositions",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Run Gram–Schmidt on the columns of $A=\\begin{pmatrix}3&0\\\\4&5\\end{pmatrix}$ to get $A=QR$, and use it to find the **Cholesky decomposition** $A^TA=LL^T$ ($L$ lower triangular with positive diagonal).",
+      "body": "$Q=\\tfrac15\\begin{pmatrix}3&-4\\\\4&3\\end{pmatrix}$, $R=\\begin{pmatrix}5&4\\\\0&3\\end{pmatrix}$, and $L=R^T=\\begin{pmatrix}5&0\\\\4&3\\end{pmatrix}$.\n\nColumns $a_1=(3,4)$ and $a_2=(0,5)$. Then $r_{11}=\\|a_1\\|=5$ and $q_1=(\\tfrac35,\\tfrac45)$. Next $r_{12}=\\langle a_2,q_1\\rangle=4$, and $a_2-4q_1=(-\\tfrac{12}5,\\tfrac95)$ has norm $3=r_{22}$, so $q_2=(-\\tfrac45,\\tfrac35)$.\n\nSince $Q^TQ=I$, $A^TA=R^TQ^TQR=R^TR$. So the Cholesky factor of $A^TA=\\begin{pmatrix}25&20\\\\20&25\\end{pmatrix}$ is $L=R^T$. Check: $LL^T=\\begin{pmatrix}25&20\\\\20&16+9\\end{pmatrix}$.\n\nKey idea: Elimination gives the same thing: for a symmetric positive definite matrix, $H=L_1DL_1^T$ with $D$ the positive pivots (here $25$ and $25-16=9$), and $L=L_1\\sqrt D$. Cholesky is symmetric $LU$, and $R$ in $QR$ is the Cholesky factor of $A^TA$.\n\nWatch out: Requiring a positive diagonal in $R$ (or $L$) is what makes the factorization unique.",
+      "searchQuery": "QR factorization Gram-Schmidt Cholesky factor A^T A example",
+      "refs": [
+        "Axler, LADR 4e, ch. 7",
+        "Strang, Introduction to Linear Algebra 5e, ch. 7",
+        "Trefethen–Bau, Numerical Linear Algebra, Lectures 4–5"
+      ]
+    },
+    {
+      "id": "la2-pseudoinverse-minimal-norm-problem",
+      "unit": "svd-and-matrix-decompositions",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Find $A^+b$ for $A=\\begin{pmatrix}1&1\\\\1&1\\end{pmatrix}$ and $b=(2,0)^T$, and say in what sense it solves $Ax=b$.",
+      "body": "$A^+b=(\\tfrac12,\\tfrac12)^T$, the minimum-norm vector among all least-squares solutions of $Ax=b$.\n\n$A$ has rank $1$: $A=\\sigma_1u_1v_1^T$ with $\\sigma_1=2$ and $u_1=v_1=\\frac{(1,1)}{\\sqrt2}$ (indeed $Av_1=\\frac{(2,2)}{\\sqrt2}=2u_1$). So $A^+=\\frac12v_1u_1^T=\\frac14\\begin{pmatrix}1&1\\\\1&1\\end{pmatrix}$ and $A^+b=\\frac14(2,2)^T=(\\tfrac12,\\tfrac12)^T$.\n\nCheck directly: $Ax=(s,s)$ with $s=x_1+x_2$, so $\\|Ax-b\\|^2=(s-2)^2+s^2$, minimized at $s=1$. All $x$ with $x_1+x_2=1$ are least-squares solutions, and $(\\tfrac12,\\tfrac12)$ is the one of smallest norm.\n\nWhy it matters: Here the system is inconsistent (so least squares is needed) and the least-squares solution is not unique (so a tiebreaker is needed). The pseudoinverse handles both at once.",
+      "searchQuery": "pseudoinverse minimum norm least squares solution rank deficient example",
+      "refs": [
+        "Axler, LADR 4e, ch. 7",
+        "Strang, Introduction to Linear Algebra 5e, ch. 7",
+        "Trefethen–Bau, Numerical Linear Algebra, Lectures 4–5"
+      ]
+    },
+    {
+      "id": "la2-bilinear-form-and-congruence",
+      "unit": "bilinear-and-quadratic-forms",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **bilinear form** on $V$, its matrix in a basis, and how that matrix changes under a change of basis (**congruent matrices**).",
+      "body": "A bilinear form is a map $B:V\\times V\\to\\mathbb{F}$ linear in each argument; in a basis $v_1,\\dots,v_n$ its matrix is $A_{ij}=B(v_i,v_j)$, so $B(x,y)=x^TAy$ in coordinates, and in a new basis $v'=vP$ the matrix becomes $P^TAP$, called congruent to $A$.\n\nWhy: The new basis vectors are $v_j'=\\sum_iP_{ij}v_i$, so $B(v_i',v_j')=\\sum_{k,l}P_{ki}A_{kl}P_{lj}=(P^TAP)_{ij}$.\n\nKey idea: Congruence is the right equivalence for forms, as similarity $S^{-1}AS$ is for operators. Congruence preserves rank and symmetry, and over $\\mathbb{R}$ the sign of $\\det A$ (since $\\det P^TAP=(\\det P)^2\\det A$), but not eigenvalues.\n\nWatch out: Do not confuse the two. A matrix may represent an operator (changes by $S^{-1}AS$) or a bilinear form (changes by $P^TAP$); these agree only when $P$ is orthogonal ($P^T=P^{-1}$).",
+      "searchQuery": "bilinear form matrix change of basis congruent matrices",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (bilinear and quadratic forms)",
+        "Hoffman–Kunze 2e, §10.1–10.2"
+      ]
+    },
+    {
+      "id": "la2-quadratic-form-definition",
+      "unit": "bilinear-and-quadratic-forms",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **quadratic form** $q$ of a symmetric bilinear form $B$, and recover $B$ from $q$ when $\\operatorname{char}\\mathbb{F}\\ne2$.",
+      "body": "$q(v)=B(v,v)$, and if $2\\ne0$ in $\\mathbb{F}$, then $B(u,v)=\\tfrac12\\big(q(u+v)-q(u)-q(v)\\big)$.\n\nWhy: Expand $q(u+v)=B(u,u)+B(u,v)+B(v,u)+B(v,v)=q(u)+2B(u,v)+q(v)$ using symmetry.\n\nExample: On $\\mathbb{R}^n$, $q(x)=x^TAx=\\sum_ia_{ii}x_i^2+2\\sum_{i<j}a_{ij}x_ix_j$ for a symmetric matrix $A$. The form $x^2+4xy+y^2$ has $A=\\begin{pmatrix}1&2\\\\2&1\\end{pmatrix}$.\n\nWatch out: The cross term $4xy$ gives the off-diagonal entries $2$, not $4$. In characteristic $2$ the recovery formula fails (division by $2$), and quadratic forms are no longer the same thing as symmetric bilinear forms.",
+      "searchQuery": "quadratic form from symmetric bilinear form polarization",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (bilinear and quadratic forms)",
+        "Hoffman–Kunze 2e, §10.1–10.2"
+      ]
+    },
+    {
+      "id": "la2-completing-the-square-diagonalization-example",
+      "unit": "bilinear-and-quadratic-forms",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Diagonalize $q(x,y)=x^2+4xy+y^2$ by completing the square. Give the congruence $P^TAP$ and the **signature** $(p,r)$: the numbers of positive and negative squares.",
+      "body": "$q=u^2-3w^2$ with $u=x+2y$, $w=y$, so $P^TAP=\\operatorname{diag}(1,-3)$ and the signature is $(1,1)$.\n\nComplete the square: $x^2+4xy+y^2=(x+2y)^2-3y^2$. Solving for the old coordinates, $x=u-2w$, $y=w$, so $\\begin{pmatrix}x\\\\y\\end{pmatrix}=P\\begin{pmatrix}u\\\\w\\end{pmatrix}$ with $P=\\begin{pmatrix}1&-2\\\\0&1\\end{pmatrix}$.\n\nCheck: $AP=\\begin{pmatrix}1&2\\\\2&1\\end{pmatrix}\\begin{pmatrix}1&-2\\\\0&1\\end{pmatrix}=\\begin{pmatrix}1&0\\\\2&-3\\end{pmatrix}$ and $P^T(AP)=\\begin{pmatrix}1&0\\\\-2&1\\end{pmatrix}\\begin{pmatrix}1&0\\\\2&-3\\end{pmatrix}=\\begin{pmatrix}1&0\\\\0&-3\\end{pmatrix}$.\n\nKey idea: Completing the square is the congruence form of Gaussian elimination. One positive and one negative coefficient make the form indefinite. The eigenvalues of $A$ are $3$ and $-1$, with the same signs.",
+      "searchQuery": "complete the square diagonalize quadratic form congruence signature example",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (bilinear and quadratic forms)",
+        "Hoffman–Kunze 2e, §10.1–10.2"
+      ]
+    },
+    {
+      "id": "la2-diagonalize-symmetric-bilinear-form-proof-idea",
+      "unit": "bilinear-and-quadratic-forms",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Outline why a symmetric bilinear form on a finite-dimensional space over $\\mathbb{F}$ with $\\operatorname{char}\\mathbb{F}\\ne2$ has a diagonal matrix in some basis.",
+      "body": "Find $v$ with $B(v,v)\\ne0$, split $V=\\operatorname{span}(v)\\oplus v^\\perp$ with $v^\\perp=\\{w:B(v,w)=0\\}$, and induct.\n\n1. If $B=0$, any basis works. Otherwise some $v$ has $B(v,v)\\ne0$: if $B(v,v)=0$ for all $v$, polarization gives $B(u,v)=\\tfrac12(q(u+v)-q(u)-q(v))=0$ for all $u,v$.\n2. Every $w\\in V$ splits as $w=\\dfrac{B(w,v)}{B(v,v)}v+\\Big(w-\\dfrac{B(w,v)}{B(v,v)}v\\Big)$, and the second part lies in $v^\\perp$. Also $\\operatorname{span}(v)\\cap v^\\perp=0$ because $B(v,v)\\ne0$. So $V=\\operatorname{span}(v)\\oplus v^\\perp$.\n3. Apply induction to $B$ restricted to $v^\\perp$, of dimension one less, and add $v$ to the diagonalizing basis. The basis vectors are pairwise $B$-orthogonal.\n\nKey idea: This is Gram–Schmidt without positivity: one only needs a vector $v$ with $B(v,v)\\ne0$ to divide by.\n\nWatch out: Step 1 is where $2\\ne0$ is used, and it fails in characteristic $2$: the symmetric form with matrix $\\begin{pmatrix}0&1\\\\1&0\\end{pmatrix}$ on $\\mathbb{F}_2^2$ has $B(v,v)=2v_1v_2=0$ for every $v$ yet $B\\ne0$, so no basis makes its matrix diagonal.",
+      "searchQuery": "diagonalize symmetric bilinear form proof characteristic not 2 orthogonal basis",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (bilinear and quadratic forms)",
+        "Hoffman–Kunze 2e, §10.1–10.2"
+      ]
+    },
+    {
+      "id": "la2-sylvester-law-of-inertia",
+      "unit": "bilinear-and-quadratic-forms",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Sylvester's law of inertia** for a real quadratic form, and define its **signature**.",
+      "body": "Every real quadratic form can be written as $x_1^2+\\dots+x_p^2-x_{p+1}^2-\\dots-x_{p+r}^2$ in a suitable basis, and the numbers $p$ and $r$ do not depend on the basis; the pair $(p,r)$ is the signature.\n\nWhy: Diagonalize, then rescale each diagonal basis vector by $1/\\sqrt{|d_i|}$. The invariance holds because $p$ is the largest dimension of a subspace on which $q$ is positive definite, and $r$ is the largest dimension of one on which $q$ is negative definite. In a diagonalizing basis with $p$ positive entries, the span of the other $n-p$ basis vectors has $q\\le0$. A subspace on which $q$ is positive definite meets it only in $0$, so its dimension is at most $p$.\n\nExample: The form $x^2+4xy+y^2$ has signature $(1,1)$ in any diagonalizing basis.\n\nWatch out: The diagonal entries themselves are not invariant, only their signs. Some books call $p-r$ the signature.",
+      "searchQuery": "Sylvester's law of inertia signature real quadratic form",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (bilinear and quadratic forms)",
+        "Hoffman–Kunze 2e, §10.1–10.2"
+      ]
+    },
+    {
+      "id": "la2-sylvester-criterion-positive-definite",
+      "unit": "bilinear-and-quadratic-forms",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Sylvester's criterion** for positive definiteness of a real symmetric matrix $A$.",
+      "body": "$A$ is positive definite if and only if all leading principal minors are positive: $\\det A_k>0$ for $k=1,\\dots,n$, where $A_k$ is the top-left $k\\times k$ block.\n\nWhy it works: Elimination without row exchanges produces pivots $d_k=\\det A_k/\\det A_{k-1}$ (with $\\det A_0=1$). By congruence, $A=L D L^T$ with $D=\\operatorname{diag}(d_1,\\dots,d_n)$, so $q$ is positive definite exactly when all pivots are positive.\n\nExample: $\\begin{pmatrix}2&-1&0\\\\-1&2&-1\\\\0&-1&2\\end{pmatrix}$ has leading minors $2$, $3$, $4$, so it is positive definite.\n\nWatch out: For positive semidefinite, checking only the leading minors $\\ge0$ is not enough. $\\begin{pmatrix}0&0\\\\0&-1\\end{pmatrix}$ has leading minors $0,0$ but is not positive semidefinite; the test needs all principal minors $\\ge0$, including the entry $-1$.",
+      "searchQuery": "Sylvester's criterion leading principal minors positive definite",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (bilinear and quadratic forms)",
+        "Hoffman–Kunze 2e, §10.1–10.2"
+      ]
+    },
+    {
+      "id": "la2-positive-definite-parameter-problem",
+      "unit": "bilinear-and-quadratic-forms",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "For which real $t$ is $A=\\begin{pmatrix}1&t&0\\\\t&1&t\\\\0&t&1\\end{pmatrix}$ positive definite?",
+      "body": "Exactly for $|t|<\\tfrac1{\\sqrt2}$.\n\nThe leading principal minors are $\\det A_1=1$, $\\det A_2=1-t^2$ and $\\det A_3=1\\cdot(1-t^2)-t\\cdot(t\\cdot1-0)=1-2t^2$.\n\nBy Sylvester's criterion we need $1-t^2>0$ and $1-2t^2>0$. The second is stronger: $t^2<\\tfrac12$, which implies the first.\n\nCheck: $A=I+tK$, where $K$ has $1$'s just above and below the diagonal and eigenvalues $0,\\pm\\sqrt2$, so the eigenvalues of $A$ are $1$ and $1\\pm\\sqrt2\\,t$. They are all positive exactly when $\\sqrt2|t|<1$.\n\nWatch out: Checking only $\\det A>0$ is not enough in general: $\\operatorname{diag}(1,-1,-1)$ has determinant $1>0$ but is not positive definite. All three leading minors must be checked.",
+      "searchQuery": "for which t is matrix positive definite Sylvester criterion tridiagonal",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (bilinear and quadratic forms)",
+        "Hoffman–Kunze 2e, §10.1–10.2"
+      ]
+    },
+    {
+      "id": "la2-congruence-classes-of-real-forms-problem",
+      "unit": "bilinear-and-quadratic-forms",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "How many congruence classes of real symmetric $n\\times n$ matrices are there, and how many over $\\mathbb{C}$ (using $P^TAP$ with complex $P$)?",
+      "body": "Over $\\mathbb{R}$: $\\dfrac{(n+1)(n+2)}2$ classes. Over $\\mathbb{C}$: $n+1$ classes.\n\nOver $\\mathbb{R}$, by Sylvester's law of inertia a class is determined by the signature $(p,r)$ with $p+r\\le n$, and every such pair occurs. The pairs are counted by $\\sum_{s=0}^n(s+1)=\\dfrac{(n+1)(n+2)}2$ (for rank $s=p+r$ there are $s+1$ choices of $p$).\n\nOver $\\mathbb{C}$, rescale each diagonal basis vector by $1/\\sqrt{d_i}$ with a complex square root, so every symmetric form becomes $z_1^2+\\dots+z_s^2$. Only the rank $s\\in\\{0,\\dots,n\\}$ survives.\n\nCheck: For $n=2$ the real classes are $6$: $(0,0)$, $(1,0)$, $(0,1)$, $(2,0)$, $(1,1)$, $(0,2)$.\n\nKey idea: Over $\\mathbb{R}$ the sign of each square is a genuine invariant, because $-1$ is not a square. Over $\\mathbb{C}$ it is not, so only the rank remains.",
+      "searchQuery": "number of congruence classes real symmetric matrices signature complex rank",
+      "refs": [
+        "Axler, LADR 4e, ch. 9 (bilinear and quadratic forms)",
+        "Hoffman–Kunze 2e, §10.1–10.2"
+      ]
+    }
+  ]
+}

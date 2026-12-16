@@ -14,6 +14,9 @@ describe('normalizeAnswer', () => {
     ['½', '1/2'],
     ['O(n log n)', 'o(nlogn)'],
     ['git switch -c', 'gitswitch-c'],
+    ['B♭', 'bb'],
+    ['F♯m7♭5', 'f#m7b5'],
+    ['E𝄫', 'ebb'],
   ])('%s → %s', (input, expected) => {
     expect(normalizeAnswer(input)).toBe(expected);
   });
@@ -74,5 +77,23 @@ describe('checkAnswer', () => {
     expect(normalizeAnswer('192.168.0.10')).toBe('192.168.0.10');
     expect(checkAnswer('1.5', '15')).toBe('wrong');
     expect(checkAnswer('0.05', '0.5')).toBe('wrong');
+  });
+});
+
+describe('checkAnswer with commas', () => {
+  it('accepts a decimal comma for a decimal answer', () => {
+    expect(checkAnswer('4,5', '4.5')).toBe('correct');
+  });
+
+  it('reads a comma in an expected answer as a list, never a decimal', () => {
+    expect(checkAnswer('2, 3', '2, 3')).toBe('correct');
+    expect(checkAnswer('2,3', '2, 3')).toBe('correct');
+    expect(checkAnswer('2.3', '2, 3')).toBe('wrong');
+    expect(checkAnswer('-1.1', '-1, 1')).toBe('wrong');
+  });
+
+  it('still treats thousands separators as one number', () => {
+    expect(checkAnswer('1,000', '1000')).toBe('correct');
+    expect(checkAnswer('11520', '11,520')).toBe('correct');
   });
 });

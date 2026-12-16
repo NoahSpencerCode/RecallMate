@@ -3,7 +3,16 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { queryKeys } from '@/lib/queryClient';
 
-import { addPack, fetchCatalog, fetchPack, fetchPackProgress, removePack, type PackSummary } from './api';
+import {
+  addPack,
+  archivePack,
+  fetchCatalog,
+  fetchPack,
+  fetchPackProgress,
+  removePack,
+  restorePack,
+  type PackSummary,
+} from './api';
 
 export function useCatalog() {
   return useQuery({ queryKey: queryKeys.packs, queryFn: fetchCatalog, staleTime: 10 * 60_000 });
@@ -47,6 +56,16 @@ export function useAddPack() {
     mutationFn: ({ packId, perDay }: { packId: string; perDay: number }) => addPack(packId, perDay),
     onSuccess: refresh,
   });
+}
+
+export function useArchivePack() {
+  const refresh = useRefreshAfterPackChange();
+  return useMutation({ mutationFn: (packId: string) => archivePack(packId), onSuccess: refresh });
+}
+
+export function useRestorePack() {
+  const refresh = useRefreshAfterPackChange();
+  return useMutation({ mutationFn: (packId: string) => restorePack(packId), onSuccess: refresh });
 }
 
 export function useRemovePack() {

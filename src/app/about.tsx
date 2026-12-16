@@ -31,7 +31,7 @@ const PLAYBOOK: { icon: IconName; color: string; title: string; text: string }[]
     icon: 'notebook-edit-outline',
     color: palette.violet,
     title: 'Add everything you learn',
-    text: 'After each lecture or homework set, turn the key ideas into cards or add a ready-made pack for your course. Every formula, definition and “the professor said this will be on the test”. Want a whole field? Professions take you from zero to PhD, one card at a time.',
+    text: 'After each lecture or homework set, turn the key ideas into cards or add a ready-made pack for your course. Every formula, definition and “the professor said this will be on the test”. Want a whole field, or an instrument? Professions take you from zero to expert level, one card at a time.',
   },
   {
     icon: 'gesture-swipe-vertical',

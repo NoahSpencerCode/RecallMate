@@ -29,18 +29,20 @@ const STEPS: { icon: IconName; color: string; title: string; text: string }[] = 
   {
     icon: 'stairs-up',
     color: palette.orange,
-    title: 'Climb to PhD',
+    title: 'Climb to the top',
     text: 'Your bar fills milestone by milestone as you open and master cards.',
   },
 ];
 
-/** The Professions tab: whole fields, each one long path of cards from zero to PhD. */
+/** The Professions tab: whole fields, each one long path of cards from zero to its goal (PhD, or Pro for a craft). */
 export default function Professions() {
   const { colors } = useTheme();
   const isWide = useIsWide();
   const today = useToday();
   const professions = useProfessions(today);
   const tileWidth = isWide ? '48.5%' : '100%';
+  const active = (professions.data ?? []).filter((p) => !p.archived_on);
+  const archived = (professions.data ?? []).filter((p) => p.archived_on);
 
   return (
     <Screen
@@ -58,8 +60,8 @@ export default function Professions() {
       <Animated.View entering={FadeInDown.springify().damping(16)} style={styles.intro}>
         <Text variant="title">Professions</Text>
         <Text variant="body" tone="muted">
-          Learn a whole field, from zero to PhD. Open cards one at a time, as many as you like; review what’s due
-          first.
+          Learn a whole field from zero to expert level. Open cards one at a time, as many as you like; review
+          what’s due first.
         </Text>
       </Animated.View>
 
@@ -72,13 +74,32 @@ export default function Professions() {
       ) : professions.isError ? (
         <LoadError title="Couldn’t load professions" onRetry={() => void professions.refetch()} retrying={professions.isFetching} />
       ) : (
-        <View style={styles.grid}>
-          {(professions.data ?? []).map((profession, index) => (
-            <Animated.View key={profession.id} entering={enterItem(index)} style={{ width: tileWidth }}>
-              <ProfessionTile profession={profession} />
-            </Animated.View>
-          ))}
-        </View>
+        <>
+          <View style={styles.grid}>
+            {active.map((profession, index) => (
+              <Animated.View key={profession.id} entering={enterItem(index)} style={{ width: tileWidth }}>
+                <ProfessionTile profession={profession} />
+              </Animated.View>
+            ))}
+          </View>
+          {archived.length ? (
+            <View style={styles.archived}>
+              <Text variant="heading" accessibilityRole="header">
+                Archived
+              </Text>
+              <Text variant="small" tone="muted">
+                Out of your reviews, with all your progress kept. Open one to restore it.
+              </Text>
+              <View style={styles.grid}>
+                {archived.map((profession) => (
+                  <View key={profession.id} style={{ width: tileWidth }}>
+                    <ProfessionTile profession={profession} />
+                  </View>
+                ))}
+              </View>
+            </View>
+          ) : null}
+        </>
       )}
 
       <Card>
@@ -108,6 +129,7 @@ export default function Professions() {
 }
 
 const styles = StyleSheet.create({
+  archived: { gap: spacing.sm },
   intro: { gap: spacing.xs },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   cardTitle: { marginBottom: spacing.lg },

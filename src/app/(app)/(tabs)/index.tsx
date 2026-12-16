@@ -58,7 +58,8 @@ export default function Today() {
   const memoryReviewsToday = progress?.reviewed_today_memories ?? reviewedToday;
   const dayTotal = memoryReviewsToday + due.length;
   const ringProgress = dayTotal === 0 ? 0 : memoryReviewsToday / dayTotal;
-  const started = (professionsQuery.data ?? []).filter((p) => p.enrolled);
+  // Archived professions stay off Today: no rows, no due counts.
+  const started = (professionsQuery.data ?? []).filter((p) => p.enrolled && !p.archived_on);
   const professionDue = started.reduce((n, p) => n + p.due_today, 0);
   const firstDue = started.find((p) => p.due_today > 0);
   const minutes = Math.max(1, Math.round((due.length * 9) / 60));

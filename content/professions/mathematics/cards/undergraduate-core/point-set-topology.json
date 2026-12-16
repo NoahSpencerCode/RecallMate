@@ -1,0 +1,1243 @@
+{
+  "profession": "mathematics",
+  "module": "point-set-topology",
+  "tier": 3,
+  "cards": [
+    {
+      "id": "pst-topology-definition",
+      "unit": "topological-spaces-and-bases",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "State the definition of a **topology** on a set $X$. Its members are called the **open sets**.",
+      "body": "A collection $\\mathcal{T}$ of subsets of $X$ such that $\\varnothing, X \\in \\mathcal{T}$, any union of members of $\\mathcal{T}$ is in $\\mathcal{T}$, and any finite intersection of members of $\\mathcal{T}$ is in $\\mathcal{T}$.\n\nThe pair $(X,\\mathcal{T})$ is a **topological space**. A set is closed when its complement is open. The open sets of a metric space (unions of open balls) satisfy these three rules, and the rules are exactly what the proofs about limits and continuity use.\n\nExample: the standard topology on $\\mathbb{R}$ consists of all unions of open intervals. The **discrete topology** contains every subset of $X$; the **indiscrete topology** is just $\\{\\varnothing, X\\}$.\n\nWatch out: only finite intersections are required. In $\\mathbb{R}$, $\\bigcap_{n\\ge1}(-\\tfrac1n,\\tfrac1n)=\\{0\\}$ is not open.",
+      "searchQuery": "topology definition open sets axioms union finite intersection",
+      "refs": [
+        "Munkres, Topology 2e, §12–14",
+        "Armstrong, Basic Topology, ch. 2"
+      ]
+    },
+    {
+      "id": "pst-cofinite-topology-check",
+      "unit": "topological-spaces-and-bases",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Let $X$ be an infinite set. Verify that the **cofinite topology** $\\mathcal{T}=\\{\\varnothing\\}\\cup\\{U\\subseteq X : X\\setminus U \\text{ is finite}\\}$ is a topology.",
+      "body": "All three axioms hold: $\\varnothing,X\\in\\mathcal{T}$, and unions and finite intersections of members again have finite complement or are empty.\n\n1. $\\varnothing\\in\\mathcal{T}$ by definition and $X\\in\\mathcal{T}$ because $X\\setminus X=\\varnothing$ is finite.\n2. Empty members do not change a union, so take nonempty members $U_i$ (if there are none, the union is $\\varnothing$): $X\\setminus\\bigcup U_i=\\bigcap (X\\setminus U_i)$ lies inside the finite set $X\\setminus U_{i_0}$ for any one $i_0$, so it is finite.\n3. For two members $U,V$: if either is $\\varnothing$, then $U\\cap V=\\varnothing\\in\\mathcal{T}$. Otherwise $X\\setminus(U\\cap V)=(X\\setminus U)\\cup(X\\setminus V)$ is a union of two finite sets. Induction gives all finite intersections.\n\nWatch out: if $X$ is finite every subset has finite complement, so the cofinite topology is the discrete topology. The infinite case is the interesting one: any two nonempty open sets meet.",
+      "searchQuery": "cofinite topology verify axioms infinite set",
+      "refs": [
+        "Munkres, Topology 2e, §12–14"
+      ]
+    },
+    {
+      "id": "pst-basis-definition",
+      "unit": "topological-spaces-and-bases",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **basis** $\\mathcal{B}$ for a topology on $X$, and say which sets are open in the topology it generates.",
+      "body": "A collection $\\mathcal{B}$ of subsets of $X$ that covers $X$ and such that for $B_1,B_2\\in\\mathcal{B}$ and $x\\in B_1\\cap B_2$ there is $B_3\\in\\mathcal{B}$ with $x\\in B_3\\subseteq B_1\\cap B_2$; then $U$ is open iff each $x\\in U$ lies in some $B\\in\\mathcal{B}$ with $B\\subseteq U$.\n\nExample: open intervals in $\\mathbb{R}$, open disks in $\\mathbb{R}^2$, or the open balls of any metric space. Open rectangles $(a,b)\\times(c,d)$ also form a basis for the plane.\n\nWhy: The second condition is what makes the generated collection closed under finite intersections. It says a point of an overlap can be wrapped inside a basis element that fits in the overlap.\n\nWatch out: both conditions matter. On $X=\\{1,2,3\\}$ the collection $\\{\\{1,2\\},\\{2,3\\}\\}$ covers $X$ but fails the second condition at the point $2$, since no basis element sits inside $\\{2\\}$.",
+      "searchQuery": "basis for a topology definition generated topology",
+      "refs": [
+        "Munkres, Topology 2e, §12–14"
+      ]
+    },
+    {
+      "id": "pst-basis-criterion-for-given-topology",
+      "unit": "topological-spaces-and-bases",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "Let $(X,\\mathcal{T})$ be a topological space and $\\mathcal{C}$ a collection of open sets of $X$. What condition on $\\mathcal{C}$ makes it a basis that generates exactly $\\mathcal{T}$?",
+      "body": "For every open set $U$ and every $x\\in U$ there is $C\\in\\mathcal{C}$ with $x\\in C\\subseteq U$.\n\nThen $\\mathcal{C}$ is a basis, and every open set is a union of members of $\\mathcal{C}$. Conversely, a basis of $\\mathcal{T}$ has this property by definition.\n\nWhy: Taking $U=X$ shows $\\mathcal{C}$ covers $X$. If $x\\in C_1\\cap C_2$, this open intersection contains some $C_3\\ni x$ by the hypothesis. The generated topology is inside $\\mathcal{T}$ because each $C$ is open, and contains $\\mathcal{T}$ because each open $U$ is the union of the $C$ inside it.\n\nExample: in $\\mathbb{R}^2$ the open disks of rational radius centered at points with rational coordinates form such a collection. Given $x\\in U$ open, choose a rational $r>0$ with $B(x,2r)\\subseteq U$ and a center $q$ with rational coordinates and $|q-x|<r$. Then $x\\in B(q,r)\\subseteq U$ by the triangle inequality.\n\nTip: this is the practical way to prove a small family is a basis for a topology you already know.",
+      "searchQuery": "basis criterion open sets collection generates topology lemma",
+      "refs": [
+        "Munkres, Topology 2e, §12–14"
+      ]
+    },
+    {
+      "id": "pst-basis-unions-form-topology",
+      "unit": "topological-spaces-and-bases",
+      "kind": "proof-idea",
+      "difficulty": 4,
+      "title": "Sketch why the collection of all unions of members of a basis $\\mathcal{B}$ is a topology on $X$.",
+      "body": "Unions are free; for intersections, distribute and use the basis condition to rewrite each overlap $B\\cap B'$ as a union of basis elements.\n\n1. $\\varnothing$ is the empty union, and $X$ is a union of members of $\\mathcal{B}$ because $\\mathcal{B}$ covers $X$.\n2. A union of unions of basis elements is again a union of basis elements.\n3. For two unions, $\\left(\\bigcup_i B_i\\right)\\cap\\left(\\bigcup_j B'_j\\right)=\\bigcup_{i,j}(B_i\\cap B'_j)$.\n4. Each $B_i\\cap B'_j$ is a union of basis elements: every point $x$ of it has some $B_x\\in\\mathcal{B}$ with $x\\in B_x\\subseteq B_i\\cap B'_j$, and the union of these $B_x$ is the whole overlap.\n5. Induction extends this to all finite intersections.\n\nKey idea: this is why the intersection condition appears in the definition of a basis: it is exactly step 4.",
+      "searchQuery": "union of basis elements is a topology proof",
+      "refs": [
+        "Munkres, Topology 2e, §12–14"
+      ]
+    },
+    {
+      "id": "pst-subbasis-definition",
+      "unit": "topological-spaces-and-bases",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **subbasis** $\\mathcal{S}$ for a topology on $X$ and the topology it generates.",
+      "body": "A collection $\\mathcal{S}$ of subsets of $X$ whose union is $X$; the generated topology consists of all unions of finite intersections of members of $\\mathcal{S}$.\n\nThe finite intersections of members of $\\mathcal{S}$ form a basis, so no overlap condition has to be checked: any covering family is a subbasis for some topology.\n\nExample: in $\\mathbb{R}$ the open rays $(a,\\infty)$ and $(-\\infty,b)$ form a subbasis for the standard topology, because $(a,b)=(a,\\infty)\\cap(-\\infty,b)$.\n\nWhy it matters: subbases give the product topology and the order topology, where the generating sets are natural but their intersections are not of the same shape.",
+      "searchQuery": "subbasis topology definition finite intersections",
+      "refs": [
+        "Munkres, Topology 2e, §12–14"
+      ]
+    },
+    {
+      "id": "pst-finer-coarser-basis-test",
+      "unit": "topological-spaces-and-bases",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "For topologies $\\mathcal{T},\\mathcal{T}'$ on $X$, one says $\\mathcal{T}'$ is **finer** than $\\mathcal{T}$, and $\\mathcal{T}$ is **coarser**, when $\\mathcal{T}\\subseteq\\mathcal{T}'$. If $\\mathcal{B},\\mathcal{B}'$ are bases for $\\mathcal{T},\\mathcal{T}'$, how do you test whether $\\mathcal{T}'$ is finer than $\\mathcal{T}$?",
+      "body": "$\\mathcal{T}\\subseteq\\mathcal{T}'$ iff for each $x\\in X$ and each $B\\in\\mathcal{B}$ containing $x$ there is $B'\\in\\mathcal{B}'$ with $x\\in B'\\subseteq B$.\n\nWhy: If the condition holds, any $U\\in\\mathcal{T}$ is a union of sets $B$, and each $B$ is itself a union of sets $B'\\in\\mathcal{B}'$, so $U\\in\\mathcal{T}'$. Conversely, each $B$ is in $\\mathcal{T}\\subseteq\\mathcal{T}'$, hence is a union of members of $\\mathcal{B}'$.\n\nExample: the discrete topology is the finest topology on $X$ and the indiscrete topology is the coarsest. The cofinite topology is coarser than the standard topology on $\\mathbb{R}$.\n\nWatch out: \"finer\" includes \"equal\", and two topologies need not be comparable at all.\n\nMnemonic: finer sand has more, smaller grains; a finer topology has more open sets.",
+      "searchQuery": "finer coarser topology basis comparison criterion",
+      "refs": [
+        "Munkres, Topology 2e, §12–14"
+      ]
+    },
+    {
+      "id": "pst-lower-limit-topology",
+      "unit": "topological-spaces-and-bases",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "The **lower limit topology** $\\mathbb{R}_\\ell$ on $\\mathbb{R}$ is generated by the sets $[a,b)$ with $a<b$. Why is this a basis, and how does it compare with the standard topology?",
+      "body": "It is a basis, and $\\mathbb{R}_\\ell$ is strictly finer than the standard topology.\n\nWhy a basis: the sets $[a,b)$ cover $\\mathbb{R}$, and $[a,b)\\cap[c,d)$ is either empty or $[\\max(a,c),\\min(b,d))$, again of the same form.\n\nStrictly finer: each open interval $(a,b)$ is the union of the sets $[x,b)$ for $x\\in(a,b)$, so the standard topology is contained in $\\mathbb{R}_\\ell$. But $[0,1)$ is open in $\\mathbb{R}_\\ell$ and not in the standard topology, because no open interval around $0$ fits inside $[0,1)$.\n\nWatch out: each $[a,b)$ is also closed in $\\mathbb{R}_\\ell$, since its complement $(-\\infty,a)\\cup[b,\\infty)$ is a union of basis sets.",
+      "searchQuery": "lower limit topology Sorgenfrey line finer than standard",
+      "refs": [
+        "Munkres, Topology 2e, §12–14"
+      ]
+    },
+    {
+      "id": "pst-order-topology-definition",
+      "unit": "topological-spaces-and-bases",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **order topology** on a set $X$ with at least two elements and a linear (total) order $<$.",
+      "body": "The topology generated by the subbasis of open rays $\\{x : x<b\\}$ and $\\{x : x>a\\}$ for $a,b\\in X$.\n\nA basis consists of the open intervals $(a,b)$, together with $[m,b)$ if $X$ has a smallest element $m$, and $(a,M]$ if $X$ has a largest element $M$.\n\nExample: on $\\mathbb{R}$ this is the standard topology. On $\\mathbb{Z}$ every point is open since $\\{n\\}=(n-1,n+1)$, so the order topology is discrete.\n\nExample: on $\\{1,2,3,\\dots\\}\\cup\\{\\infty\\}$ with $\\infty$ larger than every integer, the basis sets containing $\\infty$ are the sets $(n,\\infty]$. So every open set containing $\\infty$ contains all integers beyond some $n$: the integers approach $\\infty$ in this topology.",
+      "searchQuery": "order topology definition open rays linear order",
+      "refs": [
+        "Munkres, Topology 2e, §12–14"
+      ]
+    },
+    {
+      "id": "pst-problem-rational-lower-limit",
+      "unit": "topological-spaces-and-bases",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Let $\\mathcal{T}_{\\mathbb{Q}}$ be the topology on $\\mathbb{R}$ generated by the sets $[a,b)$ with $a<b$ rational (take for granted that these form a basis). Compare $\\mathcal{T}_{\\mathbb{Q}}$ with the standard topology $\\mathcal{T}_{st}$ and with the lower limit topology $\\mathcal{T}_\\ell$.",
+      "body": "$\\mathcal{T}_{st}\\subsetneq\\mathcal{T}_{\\mathbb{Q}}\\subsetneq\\mathcal{T}_\\ell$.\n\nUse the finer/coarser basis test each time.\n\n1. $\\mathcal{T}_{st}\\subseteq\\mathcal{T}_{\\mathbb{Q}}$: if $x\\in(c,d)$, pick rationals $a\\in(c,x)$ and $b\\in(x,d)$. Then $x\\in[a,b)\\subseteq(c,d)$.\n2. Strict: $[0,1)\\in\\mathcal{T}_{\\mathbb{Q}}$ is not open in the standard topology.\n3. $\\mathcal{T}_{\\mathbb{Q}}\\subseteq\\mathcal{T}_\\ell$: each rational $[a,b)$ is already a basis set of $\\mathbb{R}_\\ell$.\n4. Strict: $[\\sqrt2,2)\\in\\mathcal{T}_\\ell$. A basis set $[a,b)$ of $\\mathcal{T}_{\\mathbb{Q}}$ containing $\\sqrt2$ has $a<\\sqrt2$ ($a$ is rational), so it contains points below $\\sqrt2$ and is not inside $[\\sqrt2,2)$.\n\nTip: the shape of the failure, a basis element forced to stick out on one side, is how you show a strict inclusion.",
+      "searchQuery": "compare topologies on the real line rational lower limit finer coarser",
+      "refs": [
+        "Munkres, Topology 2e, §12–14"
+      ]
+    },
+    {
+      "id": "pst-closure-interior-definition",
+      "unit": "closed-sets-and-continuity",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "For a subset $A$ of a topological space $X$, define the **closure** $\\overline{A}$ and the **interior** $\\operatorname{int}A$.",
+      "body": "$\\overline{A}$ is the intersection of all closed sets containing $A$; $\\operatorname{int}A$ is the union of all open sets contained in $A$.\n\nSo $\\overline{A}$ is the smallest closed set containing $A$, and $\\operatorname{int}A$ is the largest open set inside $A$. A set is closed iff $A=\\overline{A}$ and open iff $A=\\operatorname{int}A$. The boundary is $\\partial A=\\overline{A}\\setminus\\operatorname{int}A$.\n\nKey idea: $x\\in\\overline{A}$ iff every open set containing $x$ (an **open neighborhood** of $x$) meets $A$. If some open $U\\ni x$ missed $A$, then $X\\setminus U$ would be a closed set containing $A$ but not $x$.\n\nExample: for $A=(0,1)\\subseteq\\mathbb{R}$: $\\overline{A}=[0,1]$, $\\operatorname{int}A=(0,1)$ and $\\partial A=\\{0,1\\}$.",
+      "searchQuery": "closure interior definition topological space smallest closed set",
+      "refs": [
+        "Munkres, Topology 2e, §17–18"
+      ]
+    },
+    {
+      "id": "pst-limit-point-definition",
+      "unit": "closed-sets-and-continuity",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **limit point** of a subset $A$ of a topological space $X$, and write $\\overline{A}$ using the set $A'$ of limit points of $A$.",
+      "body": "$x$ is a limit point of $A$ if every open set containing $x$ meets $A$ at a point other than $x$; then $\\overline{A}=A\\cup A'$.\n\nWhy: for $x\\notin A$, meeting $A$ and meeting $A$ at a point other than $x$ are the same thing, so every point of $\\overline{A}$ outside $A$ is a limit point. The condition \"other than $x$\" matters only for points of $A$: it separates the limit points of $A$ from its isolated points.\n\nExample: for $A=\\{1/n : n\\ge1\\}\\subseteq\\mathbb{R}$ we have $A'=\\{0\\}$ and $\\overline{A}=A\\cup\\{0\\}$.\n\nWatch out: a point of $A$ need not be a limit point of $A$, and a limit point need not lie in $A$. In $A=\\{0\\}\\cup[1,2]$ the point $0$ is in $\\overline{A}$ but is not a limit point, because $(-\\tfrac12,\\tfrac12)$ meets $A$ only at $0$.",
+      "searchQuery": "limit point accumulation point definition closure union limit points",
+      "refs": [
+        "Munkres, Topology 2e, §17–18"
+      ]
+    },
+    {
+      "id": "pst-example-closure-interior-limit-points",
+      "unit": "closed-sets-and-continuity",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "In $\\mathbb{R}$ with the standard topology let $A=(0,1)\\cup\\{2\\}\\cup\\big(\\mathbb{Q}\\cap(3,4)\\big)$. Find $\\overline{A}$, $\\operatorname{int}A$ and the set $A'$ of limit points.",
+      "body": "$\\overline{A}=[0,1]\\cup\\{2\\}\\cup[3,4]$, $\\operatorname{int}A=(0,1)$, and $A'=[0,1]\\cup[3,4]$.\n\n- $(0,1)$ contributes closure $[0,1]$, and the endpoints $0,1$ are limit points not in $A$.\n- $2$ is isolated: the neighborhood $(1.9,2.1)$ meets $A$ only in $2$. It is in the closure but not a limit point.\n- Every point of $[3,4]$ is a limit of rationals in $(3,4)$, so $[3,4]\\subseteq A'$.\n\nWatch out: $\\operatorname{int}A$ does not include any of $(3,4)$. Every interval in $(3,4)$ contains irrational numbers, which are not in $A$, so no open interval fits inside $A$ there.\n\nTip: check your answer with $\\overline{A}=A\\cup A'=(0,1)\\cup\\{2\\}\\cup\\big(\\mathbb{Q}\\cap(3,4)\\big)\\cup[0,1]\\cup[3,4]$.",
+      "searchQuery": "compute closure interior limit points example real line",
+      "refs": [
+        "Munkres, Topology 2e, §17–18"
+      ]
+    },
+    {
+      "id": "pst-hausdorff-definition",
+      "unit": "closed-sets-and-continuity",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **Hausdorff space**.",
+      "body": "A topological space in which any two distinct points have disjoint open sets containing them.\n\nExample: every metric space is Hausdorff. If $x\\ne y$ and $r=d(x,y)$, the open balls of radius $r/2$ about $x$ and $y$ are disjoint by the triangle inequality.\n\nExample: the cofinite topology on an infinite set is not Hausdorff. Two nonempty open sets $U,V$ have finite complements, so $U\\cap V$ is the complement of a finite set and is nonempty. Two-point indiscrete space also fails.\n\nWhy it matters: in a Hausdorff space limits of sequences are unique and finite sets are closed. These are consequences, not equivalent conditions: in the cofinite topology finite sets are closed, yet the space is not Hausdorff.",
+      "searchQuery": "Hausdorff space definition disjoint open neighborhoods",
+      "refs": [
+        "Munkres, Topology 2e, §17–18"
+      ]
+    },
+    {
+      "id": "pst-hausdorff-unique-limits",
+      "unit": "closed-sets-and-continuity",
+      "kind": "proof-idea",
+      "difficulty": 4,
+      "title": "Sketch why a sequence in a Hausdorff space converges to at most one point. (Here $x_n\\to x$ means that every open set containing $x$ contains $x_n$ for all large $n$.)",
+      "body": "If $x_n\\to x$ and $x_n\\to y$ with $x\\ne y$, then disjoint open neighborhoods of $x$ and $y$ would both contain all large $x_n$.\n\n1. Suppose $x_n\\to x$ and $x_n\\to y$ with $x\\neq y$.\n2. Choose disjoint open sets $U\\ni x$ and $V\\ni y$ (Hausdorff).\n3. There are $N_1,N_2$ with $x_n\\in U$ for $n\\ge N_1$ and $x_n\\in V$ for $n\\ge N_2$.\n4. For $n\\ge\\max(N_1,N_2)$, $x_n\\in U\\cap V=\\varnothing$, a contradiction.\n\nWatch out: the proof uses only that the two limits can be separated. It breaks without the Hausdorff property, and the next card shows how badly.",
+      "searchQuery": "Hausdorff unique limit of sequence proof",
+      "refs": [
+        "Munkres, Topology 2e, §17–18"
+      ]
+    },
+    {
+      "id": "pst-problem-cofinite-sequence-limits",
+      "unit": "closed-sets-and-continuity",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Let $X$ be an infinite set with the cofinite topology. For which $x\\in X$ does a given sequence $(x_n)$ converge to $x$? What happens for a sequence of distinct points?",
+      "body": "$x_n\\to x$ iff every point $y\\ne x$ occurs only finitely many times in the sequence; a sequence of distinct points converges to every point of $X$.\n\n1. The open sets containing $x$ are the sets $X\\setminus F$ with $F$ finite and $x\\notin F$.\n2. $x_n\\to x$ iff for each such finite $F$, $x_n\\notin F$ for all large $n$.\n3. Taking $F=\\{y\\}$ shows each $y\\ne x$ appears finitely often. Conversely, if each $y\\ne x$ appears finitely often, then a finite set $F\\not\\ni x$ is visited only finitely many times in total, which is the condition.\n\nFor distinct terms, each point appears at most once, so the sequence converges to every point.\n\nKey idea: this is the standard example showing that without the Hausdorff property a sequence may have many limits.",
+      "searchQuery": "cofinite topology sequence converges to every point",
+      "refs": [
+        "Munkres, Topology 2e, §17–18"
+      ]
+    },
+    {
+      "id": "pst-continuity-equivalent-forms",
+      "unit": "closed-sets-and-continuity",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "A map $f:X\\to Y$ of topological spaces is **continuous** if $f^{-1}(V)$ is open for every open $V\\subseteq Y$. State the equivalent forms of this condition in terms of (1) a basis or subbasis of $Y$, (2) closed sets, (3) closures, and (4) open sets around a single point.",
+      "body": "Each of these is equivalent: (1) $f^{-1}(V)$ is open for every $V$ in a basis (or subbasis) of $Y$; (2) $f^{-1}(C)$ is closed for every closed $C\\subseteq Y$; (3) $f(\\overline{A})\\subseteq\\overline{f(A)}$ for every $A\\subseteq X$; (4) for each $x$ and each open $V\\ni f(x)$ there is an open $U\\ni x$ with $f(U)\\subseteq V$.\n\nWhy: (2) follows from $f^{-1}(Y\\setminus C)=X\\setminus f^{-1}(C)$. For (2)$\\Rightarrow$(3), $A\\subseteq f^{-1}\\!\\big(\\overline{f(A)}\\big)$, a closed set, so it contains $\\overline{A}$. For (1), a preimage of a union is the union of preimages, and of a finite intersection is the intersection of preimages.\n\nExample: for metric spaces (4) is the $\\varepsilon$–$\\delta$ definition: take $V=B(f(x),\\varepsilon)$ and $U=B(x,\\delta)$.\n\nWatch out: continuity pulls open sets back. A map sending open sets to open sets is called an **open map**, a different property.",
+      "searchQuery": "equivalent definitions of continuity topological spaces closed sets closure",
+      "refs": [
+        "Munkres, Topology 2e, §17–18"
+      ]
+    },
+    {
+      "id": "pst-counterexample-continuous-bijection",
+      "unit": "closed-sets-and-continuity",
+      "kind": "counterexample",
+      "difficulty": 4,
+      "title": "A **homeomorphism** is a bijection $f$ such that $f$ and $f^{-1}$ are both continuous; write $X\\cong Y$ when one exists. Give a continuous bijection between metric spaces that is not a homeomorphism.",
+      "body": "$f:[0,1)\\to S^1$, $f(t)=(\\cos2\\pi t,\\sin2\\pi t)$, where $S^1=\\{(x,y):x^2+y^2=1\\}\\subseteq\\mathbb{R}^2$.\n\n$f$ is continuous (its components are continuous) and bijective, but $f^{-1}$ is not continuous at $(1,0)$: the points $f(t)$ with $t\\to1^-$ converge to $(1,0)$, while $f^{-1}$ of them tends to $1$, not to $f^{-1}(1,0)=0$.\n\nEquivalently, $[0,\\tfrac12)$ is open in $[0,1)$ but its image, a half-open arc, is not open in $S^1$.\n\nTip: an even simpler example is the identity from $\\mathbb{R}$ with the discrete topology to $\\mathbb{R}$ with the standard topology: it is a continuous bijection whose inverse is not continuous. Compactness will later show when a continuous bijection must be a homeomorphism.",
+      "searchQuery": "continuous bijection not homeomorphism interval to circle",
+      "refs": [
+        "Munkres, Topology 2e, §17–18"
+      ]
+    },
+    {
+      "id": "pst-pasting-lemma",
+      "unit": "closed-sets-and-continuity",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **pasting lemma** for two closed sets. (A subset of $X$ carries as open sets the sets $U\\cap A$ with $U$ open in $X$.)",
+      "body": "If $X=A\\cup B$ with $A,B$ closed in $X$, and $f:A\\to Y$, $g:B\\to Y$ are continuous with $f(x)=g(x)$ for all $x\\in A\\cap B$, then $h:X\\to Y$ defined by $h|_A=f$ and $h|_B=g$ is continuous.\n\nWhy: for a closed set $C\\subseteq Y$, $h^{-1}(C)=f^{-1}(C)\\cup g^{-1}(C)$. Each piece is closed in $A$ (respectively $B$), hence closed in $X$ because $A$ (respectively $B$) is closed in $X$. A finite union of closed sets is closed.\n\nExample: $|x|$ is built by pasting $-x$ on $(-\\infty,0]$ to $x$ on $[0,\\infty)$; they agree at $0$.\n\nWatch out: it needs the sets closed (or both open), and finitely many of them. Gluing $f(x)=0$ on $(-\\infty,0]$ and $g(x)=1$ on $(0,\\infty)$ gives a discontinuous function because $(0,\\infty)$ is not closed. For finiteness: $\\mathbb{R}$ is the union of its closed one-point sets, every function is continuous on each of them, and yet not every function on $\\mathbb{R}$ is continuous.",
+      "searchQuery": "pasting lemma continuous functions closed sets glue",
+      "refs": [
+        "Munkres, Topology 2e, §17–18"
+      ]
+    },
+    {
+      "id": "pst-problem-equalizer-closed",
+      "unit": "closed-sets-and-continuity",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Let $f,g:X\\to Y$ be continuous and let $Y$ be Hausdorff. Show that $E=\\{x\\in X : f(x)=g(x)\\}$ is closed, and deduce that if $f=g$ on a set $A$ then $f=g$ on $\\overline{A}$.",
+      "body": "Show the complement is open: if $f(x)\\neq g(x)$, separate the two values by disjoint open sets $V\\ni f(x)$ and $W\\ni g(x)$, and use $f^{-1}(V)\\cap g^{-1}(W)$.\n\n1. Let $x\\notin E$. Since $Y$ is Hausdorff, choose disjoint open $V\\ni f(x)$ and $W\\ni g(x)$.\n2. $N=f^{-1}(V)\\cap g^{-1}(W)$ is open and contains $x$.\n3. For $z\\in N$ we have $f(z)\\in V$ and $g(z)\\in W$, so $f(z)\\ne g(z)$; thus $N\\subseteq X\\setminus E$.\n\nFor the deduction, $A\\subseteq E$ and $E$ is closed, so $\\overline{A}\\subseteq E$.\n\nWatch out: Hausdorff cannot be dropped. If $Y$ is an indiscrete space with at least two points, any two functions into it are continuous, and $E$ can be any subset of $X$.",
+      "searchQuery": "continuous maps agree set closed Hausdorff codomain",
+      "refs": [
+        "Munkres, Topology 2e, §17–18"
+      ]
+    },
+    {
+      "id": "pst-subspace-topology-definition",
+      "unit": "subspaces-products-and-metrics",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **subspace topology** on a subset $Y$ of a topological space $X$.",
+      "body": "The open sets of $Y$ are the sets $U\\cap Y$ with $U$ open in $X$.\n\nExample: in $Y=[0,1)\\subseteq\\mathbb{R}$, the set $[0,\\tfrac12)=(-1,\\tfrac12)\\cap Y$ is open in $Y$ although it is not open in $\\mathbb{R}$.\n\nKey idea: for a metric space the subspace topology is the metric topology of the restricted metric, since $B_X(y,r)\\cap Y=B_Y(y,r)$ for $y\\in Y$.\n\nWatch out: \"open\" and \"closed\" depend on the ambient space. A set open in $Y$ is open in $X$ when $Y$ itself is open in $X$, but not in general.",
+      "searchQuery": "subspace topology definition relative topology",
+      "refs": [
+        "Munkres, Topology 2e, §15–16, §19–21"
+      ]
+    },
+    {
+      "id": "pst-problem-subspace-open-closed",
+      "unit": "subspaces-products-and-metrics",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "Let $Y=[0,1]\\cup(2,3)\\subseteq\\mathbb{R}$ with the subspace topology. For each of $[0,1]$, $(2,3)$ and $[0,\\tfrac12)$, decide whether it is open in $Y$, closed in $Y$, and open in $\\mathbb{R}$.",
+      "body": "$[0,1]$ and $(2,3)$ are both open and closed in $Y$; $[0,\\tfrac12)$ is open but not closed in $Y$; only $(2,3)$ is open in $\\mathbb{R}$.\n\n1. $[0,1]=(-1,2)\\cap Y$ is open in $Y$, and its complement $(2,3)=(2,4)\\cap Y$ is open in $Y$, so each of the two pieces is open and closed in $Y$.\n2. $[0,\\tfrac12)=(-1,\\tfrac12)\\cap Y$ is open in $Y$. Its complement $[\\tfrac12,1]\\cup(2,3)$ is not open in $Y$: every neighborhood of $\\tfrac12$ in $Y$ contains points of $[0,\\tfrac12)$.\n3. In $\\mathbb{R}$: $(2,3)$ is open; $[0,1]$ and $[0,\\tfrac12)$ contain boundary points of the interval, so they are not.\n\nTip: to test a set in a subspace, write down an ambient open set $U$ and intersect.",
+      "searchQuery": "subspace topology open closed in Y versus open in R",
+      "refs": [
+        "Munkres, Topology 2e, §15–16, §19–21"
+      ]
+    },
+    {
+      "id": "pst-subspace-universal-property",
+      "unit": "subspaces-products-and-metrics",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "Let $A\\subseteq X$ have the subspace topology, $i:A\\to X$ the inclusion, and $Z$ any space. When is a map $f:Z\\to A$ continuous?",
+      "body": "Exactly when $i\\circ f:Z\\to X$ is continuous.\n\nWhy: if $f$ is continuous so is the composite with the continuous inclusion. Conversely, an open set of $A$ is $U\\cap A$ with $U$ open in $X$, and $f^{-1}(U\\cap A)=(i\\circ f)^{-1}(U)$ is open.\n\nThis also says the subspace topology is the coarsest topology on $A$ making the inclusion continuous.\n\nExample: $x\\mapsto x^2$ is continuous $\\mathbb{R}\\to\\mathbb{R}$, hence also continuous as a map $\\mathbb{R}\\to[0,\\infty)$ into the subspace.\n\nWatch out: this is about restricting the codomain. Restricting the domain of a continuous map to a subspace is also continuous, but it is a separate and easier statement.",
+      "searchQuery": "universal property subspace topology continuous into subspace inclusion",
+      "refs": [
+        "Munkres, Topology 2e, §15–16, §19–21"
+      ]
+    },
+    {
+      "id": "pst-product-topology-definition",
+      "unit": "subspaces-products-and-metrics",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **product topology** on $\\prod_{\\alpha\\in J}X_\\alpha$ and the **projection maps** $\\pi_\\beta$.",
+      "body": "$\\pi_\\beta\\big((x_\\alpha)_\\alpha\\big)=x_\\beta$, and the product topology has as subbasis the sets $\\pi_\\beta^{-1}(U)$ with $U$ open in $X_\\beta$.\n\nA basis is therefore the set of products $\\prod_\\alpha U_\\alpha$ with each $U_\\alpha$ open in $X_\\alpha$ and $U_\\alpha=X_\\alpha$ for all but finitely many $\\alpha$. For finitely many factors this is the family of boxes $U_1\\times\\cdots\\times U_n$.\n\nExample: for $\\mathbb{R}\\times\\mathbb{R}$ the open rectangles form a basis, the standard topology of $\\mathbb{R}^2$.\n\nKey idea: it is the coarsest topology making every projection continuous. The \"all but finitely many\" restriction is deliberate; the box topology drops it.",
+      "searchQuery": "product topology definition projection maps subbasis",
+      "refs": [
+        "Munkres, Topology 2e, §15–16, §19–21"
+      ]
+    },
+    {
+      "id": "pst-map-into-product-continuous",
+      "unit": "subspaces-products-and-metrics",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "Let $f:Z\\to\\prod_{\\alpha}X_\\alpha$ be given by $f(z)=(f_\\alpha(z))_\\alpha$, with the product topology on the target. When is $f$ continuous?",
+      "body": "Exactly when every coordinate function $f_\\alpha=\\pi_\\alpha\\circ f$ is continuous.\n\nWhy: projections are continuous, so if $f$ is continuous so are the $f_\\alpha$. Conversely, the preimage of a subbasis set is $f^{-1}(\\pi_\\beta^{-1}(U))=f_\\beta^{-1}(U)$, which is open, and it is enough to check preimages of subbasis sets.\n\nExample: $t\\mapsto(\\cos t,\\sin t,t)$ is a continuous map $\\mathbb{R}\\to\\mathbb{R}^3$ because each component is.\n\nWatch out: for the box topology on an infinite product only the \"if\" half fails: continuous components need not give a continuous map, as the next cards show.",
+      "searchQuery": "map into product continuous iff components continuous",
+      "refs": [
+        "Munkres, Topology 2e, §15–16, §19–21"
+      ]
+    },
+    {
+      "id": "pst-box-topology-definition",
+      "unit": "subspaces-products-and-metrics",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **box topology** on $\\prod_{\\alpha\\in J}X_\\alpha$. Write $\\mathbb{R}^\\omega$ for the product of countably many copies of $\\mathbb{R}$, indexed by $\\mathbb{Z}_{>0}$.",
+      "body": "The topology with basis all products $\\prod_\\alpha U_\\alpha$ with each $U_\\alpha$ open in $X_\\alpha$, with no restriction on how many $U_\\alpha$ differ from $X_\\alpha$.\n\nIt is finer than the product topology, and equal to it for finitely many factors.\n\nExample: $\\prod_{n\\ge1}(-\\tfrac1n,\\tfrac1n)$ is open in the box topology on $\\mathbb{R}^\\omega$ but not in the product topology: every product-open set containing $0$ contains a basis set that is all of $\\mathbb{R}$ in all but finitely many coordinates, and no such set fits inside $\\prod_n(-\\tfrac1n,\\tfrac1n)$.\n\nWatch out: the box topology looks like the natural guess but lacks the good properties of the product topology, for instance the characterization of continuous maps into it.",
+      "searchQuery": "box topology definition infinite product",
+      "refs": [
+        "Munkres, Topology 2e, §15–16, §19–21"
+      ]
+    },
+    {
+      "id": "pst-problem-diagonal-map-box",
+      "unit": "subspaces-products-and-metrics",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $d:\\mathbb{R}\\to\\mathbb{R}^\\omega$, $d(t)=(t,t,t,\\dots)$. Show that $d$ is continuous for the product topology on $\\mathbb{R}^\\omega$ but not for the box topology.",
+      "body": "Each coordinate map is the identity, so $d$ is continuous into the product topology; in the box topology $d^{-1}\\!\\Big(\\prod_n(-\\tfrac1n,\\tfrac1n)\\Big)=\\{0\\}$, which is not open.\n\n1. Product topology: every component $t\\mapsto t$ is continuous, so $d$ is continuous by the component criterion.\n2. Box topology: the set $U=\\prod_{n\\ge1}(-\\tfrac1n,\\tfrac1n)$ is open.\n3. $d(t)\\in U$ iff $|t|<\\tfrac1n$ for every $n$, i.e. iff $t=0$. So $d^{-1}(U)=\\{0\\}$, which is not open in $\\mathbb{R}$.\n\nKey idea: in the box topology, infinitely many coordinates can be squeezed at once, so the preimage is cut down to a single point.",
+      "searchQuery": "diagonal map into R omega box topology not continuous",
+      "refs": [
+        "Munkres, Topology 2e, §15–16, §19–21"
+      ]
+    },
+    {
+      "id": "pst-sequence-lemma",
+      "unit": "subspaces-products-and-metrics",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **sequence lemma**. (A space is **metrizable** if its topology is induced by some metric.)",
+      "body": "In a metrizable space, $x\\in\\overline{A}$ iff some sequence of points of $A$ converges to $x$; the direction \"sequence implies closure\" holds in every space.\n\nWhy: if $x_n\\to x$ with $x_n\\in A$, every open set containing $x$ meets $A$, so $x\\in\\overline{A}$. For the converse in a metric space, pick $x_n\\in B(x,1/n)\\cap A$, which is nonempty because $x\\in\\overline{A}$; then $x_n\\to x$.\n\nWhy it matters: in metrizable spaces closedness, continuity and compactness can be tested with sequences. In non-metrizable spaces such tests may fail, so a space where the sequence lemma fails is not metrizable.",
+      "searchQuery": "sequence lemma metrizable space closure sequence converges",
+      "refs": [
+        "Munkres, Topology 2e, §15–16, §19–21"
+      ]
+    },
+    {
+      "id": "pst-metrizability-of-product-idea",
+      "unit": "subspaces-products-and-metrics",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch why $\\mathbb{R}^\\omega$ with the product topology is metrizable, using $D(x,y)=\\sup_{i\\ge1}\\dfrac{\\min(|x_i-y_i|,1)}{i}$.",
+      "body": "Show that $D$ is a metric and that its balls and the product-open sets generate the same topology.\n\n1. $D$ is a metric: $\\min(|a-b|,1)$ satisfies the triangle inequality, dividing by $i$ keeps it, and a supremum of such terms does too.\n2. Product-open implies $D$-open: given a basic product set around $x$ that restricts coordinates $i_1,\\dots,i_k$ to intervals $(x_{i_j}-\\varepsilon,x_{i_j}+\\varepsilon)$ with $\\varepsilon\\le1$, take $\\delta=\\varepsilon/\\max_j i_j$. If $D(x,y)<\\delta$ then each of those coordinates differs by less than $\\varepsilon$.\n3. $D$-open implies product-open: given $\\varepsilon>0$ pick $N>1/\\varepsilon$. The product-open set $\\prod_{i\\le N}(x_i-\\varepsilon,x_i+\\varepsilon)\\times\\prod_{i>N}\\mathbb{R}$ lies inside the $D$-ball $B_D(x,\\varepsilon)$, because the coordinates beyond $N$ contribute at most $\\tfrac1{N+1}<\\varepsilon$.\n\nKey idea: dividing by $i$ makes far-out coordinates matter less, which is exactly how the product topology behaves.",
+      "searchQuery": "R omega product topology metrizable metric sup min over i",
+      "refs": [
+        "Munkres, Topology 2e, §15–16, §19–21",
+        "Munkres, Topology 2e, §20"
+      ]
+    },
+    {
+      "id": "pst-uniform-metric-three-topologies",
+      "unit": "subspaces-products-and-metrics",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "On $\\mathbb{R}^\\omega$ let $\\bar\\rho(x,y)=\\sup_i\\min(|x_i-y_i|,1)$, the **uniform metric**. How does its topology compare with the product topology and the box topology?",
+      "body": "product topology $\\subsetneq$ uniform topology $\\subsetneq$ box topology.\n\n- Product $\\subseteq$ uniform: given a subbasis set $\\pi_\\beta^{-1}(U)$ and $x$ in it, take $\\delta\\le1$ with $(x_\\beta-\\delta,x_\\beta+\\delta)\\subseteq U$; then $B_{\\bar\\rho}(x,\\delta)\\subseteq\\pi_\\beta^{-1}(U)$. The inclusion is strict because the ball $B_{\\bar\\rho}(0,1/2)$ is bounded in every coordinate, so it contains no product-open set around $0$.\n- Uniform $\\subseteq$ box: the box set $\\prod_i(x_i-\\varepsilon/2,x_i+\\varepsilon/2)$ lies inside $B_{\\bar\\rho}(x,\\varepsilon)$ for $\\varepsilon\\le 1$, so every uniform-open set is box-open.\n- Strict: $\\prod_n(-\\tfrac1n,\\tfrac1n)$ is box-open but contains no ball $B_{\\bar\\rho}(0,\\varepsilon)$, because for $1/n<\\varepsilon/2$ the point with $n$th coordinate $\\varepsilon/2$ lies in the ball.\n\nWatch out: all three differ for an infinite index set, and they agree for finitely many coordinates.",
+      "searchQuery": "uniform metric product box topology comparison R omega",
+      "refs": [
+        "Munkres, Topology 2e, §15–16, §19–21",
+        "Munkres, Topology 2e, §20"
+      ]
+    },
+    {
+      "id": "pst-counterexample-box-not-metrizable",
+      "unit": "subspaces-products-and-metrics",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Give a subset $A$ of $\\mathbb{R}^\\omega$ with the box topology and a point in $\\overline{A}$ that is not the limit of any sequence in $A$. What does this say about metrizability?",
+      "body": "$A=\\{x : x_n>0\\text{ for all }n\\}$ and the point $0$: $0\\in\\overline{A}$, but no sequence in $A$ converges to $0$, so the box topology is not metrizable.\n\n1. $0\\in\\overline{A}$: a basic open set $\\prod(-a_n,a_n)$ around $0$ contains the point $(a_n/2)_n\\in A$.\n2. Let $x^{(k)}\\in A$ be any sequence. Put $b_n=x^{(n)}_n/2>0$ and $U=\\prod_n(-b_n,b_n)$, an open set containing $0$.\n3. The $n$th term $x^{(n)}$ has $n$th coordinate $x^{(n)}_n>b_n$, so $x^{(n)}\\notin U$ for every $n$. The sequence never enters $U$.\n4. In a metrizable space the sequence lemma would give a sequence in $A$ tending to $0$.\n\nKey idea: a diagonal choice of neighborhoods defeats any countable list of sequence terms. In the product topology this fails to work, as $\\mathbb{R}^\\omega$ is metrizable there.",
+      "searchQuery": "R omega box topology not metrizable sequence lemma fails",
+      "refs": [
+        "Munkres, Topology 2e, §15–16, §19–21"
+      ]
+    },
+    {
+      "id": "pst-quotient-map-definition",
+      "unit": "quotient-spaces",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **quotient map** $p:X\\to Y$, and the **quotient topology** on a set $Y$ given a surjection $p:X\\to Y$.",
+      "body": "A surjective map $p$ such that $V\\subseteq Y$ is open iff $p^{-1}(V)$ is open in $X$; the quotient topology on $Y$ is the collection of all such $V$.\n\nThe \"only if\" half is ordinary continuity; the \"if\" half is what makes $Y$ carry as many open sets as possible. The quotient topology is the finest topology on $Y$ making $p$ continuous.\n\nWatch out: a continuous surjection need not be a quotient map. Let $q:[0,1)\\cup[2,3]\\to[0,2]$ be $q(x)=x$ on $[0,1)$ and $q(x)=x-1$ on $[2,3]$. Then $q^{-1}([1,2])=[2,3]$ is open in the domain, but $[1,2]$ is not open in $[0,2]$.",
+      "searchQuery": "quotient map definition quotient topology finest topology continuous",
+      "refs": [
+        "Munkres, Topology 2e, §22",
+        "Armstrong, Basic Topology, ch. 4"
+      ]
+    },
+    {
+      "id": "pst-saturated-sets-identification-space",
+      "unit": "quotient-spaces",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **saturated** subset of $X$ for a map $p:X\\to Y$, and the **identification space** $X/{\\sim}$ for an equivalence relation $\\sim$ on $X$.",
+      "body": "$U\\subseteq X$ is saturated if $U=p^{-1}(p(U))$, i.e. it is a union of fibers $p^{-1}(y)$; $X/{\\sim}$ is the set of equivalence classes with the quotient topology from $p(x)=[x]$.\n\nKey idea: for a quotient map $p$, the open sets of $Y$ correspond exactly, via $V\\mapsto p^{-1}(V)$, to the open saturated sets of $X$. To understand $X/{\\sim}$, look at the open sets of $X$ that are unions of whole equivalence classes.\n\nExample: on $\\mathbb{R}$ let $x\\sim y$ iff $x-y\\in\\mathbb{Z}$. A set is saturated iff it is invariant under translation by $1$, and $\\mathbb{R}/{\\sim}$ is a circle.\n\nWatch out: an open set of $X$ need not be saturated, so its image need not be open in the quotient.",
+      "searchQuery": "saturated set identification space equivalence relation quotient",
+      "refs": [
+        "Munkres, Topology 2e, §22",
+        "Armstrong, Basic Topology, ch. 4"
+      ]
+    },
+    {
+      "id": "pst-quotient-universal-property",
+      "unit": "quotient-spaces",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "Let $p:X\\to Y$ be a quotient map and $g:X\\to Z$ a map that is constant on each fiber $p^{-1}(y)$. Describe the induced map out of $Y$.",
+      "body": "There is a unique $f:Y\\to Z$ with $f\\circ p=g$, and $f$ is continuous iff $g$ is continuous.\n\nWhy: $f$ is well defined because $g$ is constant on fibers. If $g$ is continuous and $W\\subseteq Z$ is open, then $p^{-1}(f^{-1}(W))=g^{-1}(W)$ is open, so $f^{-1}(W)$ is open since $p$ is a quotient map. The converse is the composite of continuous maps.\n\nExample: $g(t)=(\\cos2\\pi t,\\sin2\\pi t)$ takes the same value at $0$ and $1$, so it induces a continuous map $[0,1]/(0\\sim1)\\to S^1$.\n\nWhy it matters: this is how continuous maps on quotient spaces are defined and checked in practice, by checking the map upstairs and checking that it respects the identifications.",
+      "searchQuery": "universal property quotient topology induced map continuous",
+      "refs": [
+        "Munkres, Topology 2e, §22",
+        "Armstrong, Basic Topology, ch. 4"
+      ]
+    },
+    {
+      "id": "pst-circle-torus-mobius-quotients",
+      "unit": "quotient-spaces",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Describe the circle, the torus and the Möbius band as quotients of $[0,1]$ or of the square $[0,1]^2$.",
+      "body": "Circle: $[0,1]/(0\\sim1)$. Torus: $[0,1]^2$ with $(0,y)\\sim(1,y)$ and $(x,0)\\sim(x,1)$. Möbius band: $[0,1]^2$ with $(0,y)\\sim(1,1-y)$.\n\nFor the circle, $t\\mapsto(\\cos2\\pi t,\\sin2\\pi t)$ identifies exactly the endpoints $0$ and $1$. The torus glues both pairs of opposite edges with the same orientation. The Möbius band glues one pair of edges after a half twist, flipping the $y$-coordinate.\n\nWhy it works: in each case the map from the quotient to the familiar space, induced as in the universal property, is a continuous bijection, and compactness (later in this module) shows it is a homeomorphism.\n\nTip: draw the square with arrows on its edges; edges with matching arrows are glued with matching direction, and a reversed arrow gives a twist.",
+      "searchQuery": "circle torus Mobius band quotient of square identification",
+      "refs": [
+        "Munkres, Topology 2e, §22",
+        "Armstrong, Basic Topology, ch. 4"
+      ]
+    },
+    {
+      "id": "pst-open-closed-surjection-quotient",
+      "unit": "quotient-spaces",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "When is a continuous surjection $p:X\\to Y$ automatically a quotient map? (A map is **open** if it sends open sets to open sets, and **closed** if it sends closed sets to closed sets.)",
+      "body": "If $p$ is a continuous surjection that is an open map or a closed map, then $p$ is a quotient map.\n\nExample: the projection $\\mathbb{R}^2\\to\\mathbb{R}$ is open, hence a quotient map.\n\nWatch out: the converse fails. Let $A=\\{(x,y)\\in\\mathbb{R}^2 : x\\ge0\\text{ or }y=0\\}$ and $q=\\pi_1|_A:A\\to\\mathbb{R}$. Then $q$ is a quotient map (if $q^{-1}(V)$ is open in $A$, then $V$ is its preimage under the continuous map $x\\mapsto(x,0)$, so $V$ is open), but it is neither open nor closed: it carries the open set $A\\cap\\big((-\\tfrac12,\\tfrac12)\\times(\\tfrac12,\\tfrac32)\\big)$ onto $[0,\\tfrac12)$, and the closed set $\\{(x,1/x):x>0\\}$ onto $(0,\\infty)$.\n\nTip: checking \"open map\" or \"closed map\" is usually easier than checking the quotient condition directly.",
+      "searchQuery": "continuous surjection open map closed map is quotient map",
+      "refs": [
+        "Munkres, Topology 2e, §22",
+        "Armstrong, Basic Topology, ch. 4"
+      ]
+    },
+    {
+      "id": "pst-open-closed-quotient-proof",
+      "unit": "quotient-spaces",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch why a continuous, open surjection $p:X\\to Y$ is a quotient map.",
+      "body": "Surjectivity gives $V=p(p^{-1}(V))$, so if $p^{-1}(V)$ is open then $V$ is the image of an open set, hence open.\n\n1. $p$ is continuous, so open $V$ has open preimage: this is the \"only if\" half of the quotient condition.\n2. Suppose $p^{-1}(V)$ is open in $X$.\n3. Because $p$ is surjective, every point of $V$ is $p(x)$ for some $x\\in p^{-1}(V)$, so $p(p^{-1}(V))=V$.\n4. $p$ is open, so $V=p(p^{-1}(V))$ is open in $Y$.\n\nFor a closed map, pass to complements: if $p^{-1}(V)$ is open, then $p^{-1}(Y\\setminus V)=X\\setminus p^{-1}(V)$ is closed, so $Y\\setminus V=p\\big(p^{-1}(Y\\setminus V)\\big)$ is closed and $V$ is open.\n\nKey idea: surjectivity is what lets us recover $V$ from its preimage.",
+      "searchQuery": "open surjection quotient map proof V equals p of preimage",
+      "refs": [
+        "Munkres, Topology 2e, §22",
+        "Armstrong, Basic Topology, ch. 4"
+      ]
+    },
+    {
+      "id": "pst-real-projective-plane",
+      "unit": "quotient-spaces",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Describe the **real projective plane** $\\mathbb{RP}^2$ as a quotient of the sphere and of the closed disk.",
+      "body": "$\\mathbb{RP}^2=S^2/(x\\sim-x)$, the space of lines through the origin in $\\mathbb{R}^3$; equivalently the closed unit disk $D^2$ with $z\\sim-z$ for $|z|=1$.\n\nA line through the origin meets $S^2$ in a pair of antipodal points, so identifying $x$ with $-x$ turns points of $S^2$ into lines. Each such pair has a representative in the closed upper hemisphere, which projects to the disk, and only the equator keeps antipodal pairs to glue.\n\nWatch out: gluing the whole boundary circle of $D^2$ to a single point gives $S^2$; $\\mathbb{RP}^2$ glues only antipodal boundary points to each other.\n\nKey idea: $\\mathbb{RP}^2$ is a Möbius band (a neighborhood of a line) with a disk glued along its boundary circle.",
+      "searchQuery": "real projective plane quotient of sphere antipodal points disk",
+      "refs": [
+        "Munkres, Topology 2e, §22",
+        "Armstrong, Basic Topology, ch. 4"
+      ]
+    },
+    {
+      "id": "pst-counterexample-quotient-not-hausdorff",
+      "unit": "quotient-spaces",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Give a quotient of the Hausdorff space $\\mathbb{R}$ that is not Hausdorff.",
+      "body": "$\\mathbb{R}/{\\sim}$ with $x\\sim y$ iff $x-y\\in\\mathbb{Q}$: its quotient topology is indiscrete.\n\nOpen sets of the quotient correspond to open saturated sets of $\\mathbb{R}$. A nonempty open set contains an interval, and every interval contains a point of every class $a+\\mathbb{Q}$ (each class meets every interval). A saturated set containing a point of a class contains the entire class, so a nonempty open saturated set contains every class and equals $\\mathbb{R}$.\n\nSo the only open sets are $\\varnothing$ and the whole space, and two distinct points can never be separated by disjoint open sets.\n\nKey idea: a quotient can destroy the Hausdorff property when the equivalence classes are not closed; here every class is dense.",
+      "searchQuery": "quotient of Hausdorff space not Hausdorff reals mod rationals",
+      "refs": [
+        "Munkres, Topology 2e, §22",
+        "Armstrong, Basic Topology, ch. 4"
+      ]
+    },
+    {
+      "id": "pst-problem-section-quotient",
+      "unit": "quotient-spaces",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $p:X\\to Y$ be continuous and suppose $s:Y\\to X$ is continuous with $p\\circ s=\\mathrm{id}_Y$. Show that $p$ is a quotient map, and give a concrete example.",
+      "body": "$p$ is surjective since $p(s(y))=y$, and if $p^{-1}(V)$ is open then $V=s^{-1}(p^{-1}(V))$ is open because $s$ is continuous.\n\n1. Surjective: for each $y$, $y=p(s(y))$.\n2. Let $V\\subseteq Y$ with $p^{-1}(V)$ open. Then $s^{-1}(p^{-1}(V))=(p\\circ s)^{-1}(V)=V$.\n3. $s$ is continuous, so $V$ is open.\n4. The \"only if\" direction is continuity of $p$.\n\nExample: the projection $\\pi_1:\\mathbb{R}\\times\\mathbb{R}\\to\\mathbb{R}$ has the continuous right inverse $x\\mapsto(x,0)$. A retraction $r:X\\to A$ (a continuous map onto a subspace $A$ with $r(a)=a$ for every $a\\in A$) has the inclusion $A\\to X$ as a continuous right inverse, so it is a quotient map.\n\nTip: a continuous right inverse (a section) is often the quickest way to see a map is a quotient map.",
+      "searchQuery": "continuous right inverse implies quotient map retraction",
+      "refs": [
+        "Munkres, Topology 2e, §22",
+        "Armstrong, Basic Topology, ch. 4"
+      ]
+    },
+    {
+      "id": "pst-connected-space-definition",
+      "unit": "connectedness",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **separation** of a topological space $X$ and a **connected space**.",
+      "body": "A separation of $X$ is a pair $U,V$ of disjoint nonempty open sets with $U\\cup V=X$; $X$ is connected if it has no separation.\n\nEquivalently, the only subsets of $X$ that are both open and closed are $\\varnothing$ and $X$: if $U,V$ separate $X$, each is open and, being the complement of the other, closed.\n\nA subset $A\\subseteq X$ is connected if it is connected in the subspace topology.\n\nExample: $\\mathbb{Q}\\subseteq\\mathbb{R}$ is not connected: $\\mathbb{Q}\\cap(-\\infty,\\sqrt2)$ and $\\mathbb{Q}\\cap(\\sqrt2,\\infty)$ separate it.\n\nWatch out: a separation of a subspace $A$ uses sets open in $A$, not necessarily open sets of $X$.",
+      "searchQuery": "separation connected space definition clopen sets",
+      "refs": [
+        "Munkres, Topology 2e, §23–25",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-continuous-image-connected",
+      "unit": "connectedness",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the theorem on the continuous image of a connected space.",
+      "body": "If $f:X\\to Y$ is continuous and $X$ is connected, then $f(X)$ is connected.\n\nWhy: if $U,V$ separated $f(X)$, then $f^{-1}(U)$ and $f^{-1}(V)$ would be disjoint nonempty open sets covering $X$, a separation of $X$.\n\nExample: the intermediate value theorem: a continuous $f:[a,b]\\to\\mathbb{R}$ has an interval as image, since intervals are the connected subsets of $\\mathbb{R}$ (taught earlier).\n\nWhy it matters: connectedness is a topological invariant. If two spaces are homeomorphic, either both are connected or neither is.\n\nWatch out: preimages of connected sets need not be connected: under $x\\mapsto x^2$ on $\\mathbb{R}$ the preimage of $\\{1\\}$ is $\\{-1,1\\}$.",
+      "searchQuery": "continuous image of connected space is connected",
+      "refs": [
+        "Munkres, Topology 2e, §23–25",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-union-connected-common-point-idea",
+      "unit": "connectedness",
+      "kind": "proof-idea",
+      "difficulty": 4,
+      "title": "Sketch why the union of connected subspaces $A_\\alpha$ of $X$ that all contain a common point $p$ is connected.",
+      "body": "A separation of the union splits each $A_\\alpha$, but $A_\\alpha$ is connected and contains $p$, so it lies entirely on $p$'s side.\n\n1. Let $Y=\\bigcup A_\\alpha$ and suppose $Y=C\\cup D$ is a separation, with $p\\in C$.\n2. For each $\\alpha$, $A_\\alpha\\cap C$ and $A_\\alpha\\cap D$ are disjoint, open in $A_\\alpha$, and cover $A_\\alpha$.\n3. $A_\\alpha$ is connected and $p\\in A_\\alpha\\cap C\\ne\\varnothing$, so $A_\\alpha\\cap D=\\varnothing$.\n4. Hence $D=\\varnothing$, contradicting that $D$ is nonempty.\n\nKey idea: the common point acts as an anchor. The same argument shows a chain of connected sets with consecutive overlaps has a connected union.",
+      "searchQuery": "union of connected sets common point connected proof",
+      "refs": [
+        "Munkres, Topology 2e, §23–25",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-finite-product-connected",
+      "unit": "connectedness",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "Is the product $X\\times Y$ of two connected spaces connected? Give the key idea.",
+      "body": "Yes: a finite product of connected spaces is connected in the product topology.\n\nWhy: fix $b\\in Y$. Each horizontal slice $X\\times\\{b\\}$ is homeomorphic to $X$ and each vertical slice $\\{x\\}\\times Y$ to $Y$, so all are connected. For each $x$, the set $T_x=(X\\times\\{b\\})\\cup(\\{x\\}\\times Y)$ is connected because the two pieces share the point $(x,b)$. All $T_x$ contain $(a,b)$ for a fixed $a$, and $\\bigcup_xT_x=X\\times Y$, so the union is connected. Induction handles more factors.\n\nWatch out: connectedness depends on the topology. The box topology on $\\mathbb{R}^\\omega$ is not connected: the bounded sequences and the unbounded sequences form two disjoint open sets covering it.",
+      "searchQuery": "product of connected spaces is connected proof slices",
+      "refs": [
+        "Munkres, Topology 2e, §23–25",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-path-connected-definition",
+      "unit": "connectedness",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **path-connected space**.",
+      "body": "A space $X$ in which any two points $x,y$ are joined by a path: a continuous $\\gamma:[0,1]\\to X$ with $\\gamma(0)=x$ and $\\gamma(1)=y$.\n\nExample: every convex subset of $\\mathbb{R}^n$ is path-connected, via the straight segment $\\gamma(t)=(1-t)x+ty$. The circle is path-connected.\n\nWhy it matters: path-connectedness is easier to verify directly than connectedness, and it implies connectedness. The converse fails, as the topologist's sine curve will show.\n\nWatch out: the path is a map, not a subset; $\\gamma$ may traverse its image back and forth.",
+      "searchQuery": "path-connected space definition path continuous map interval",
+      "refs": [
+        "Munkres, Topology 2e, §23–25",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-component-path-component-definition",
+      "unit": "connectedness",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **components** and the **path components** of a space $X$.",
+      "body": "Components are the equivalence classes of $x\\sim y$ when some connected subspace contains both; path components are the classes when some path joins them. The components are the maximal connected subsets of $X$.\n\nBoth relations are equivalence relations: for components, the union of two connected sets sharing a point is connected; for path components, two paths that share an endpoint join into one path. Every component is a union of path components, and components are closed because the closure of a connected set is connected.\n\nExample: $\\mathbb{R}\\setminus\\{0\\}$ has two components, $(-\\infty,0)$ and $(0,\\infty)$, each also a path component. A discrete space has one component per point.\n\nWatch out: components need not be open; path components need not be closed.",
+      "searchQuery": "components path components connected maximal connected subsets",
+      "refs": [
+        "Munkres, Topology 2e, §23–25",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-example-components-of-rationals",
+      "unit": "connectedness",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Find the components and path components of $\\mathbb{Q}\\subseteq\\mathbb{R}$.",
+      "body": "Every component and every path component of $\\mathbb{Q}$ is a single point.\n\nSuppose a subset $S\\subseteq\\mathbb{Q}$ contains rationals $p<q$. Choose an irrational $r$ with $p<r<q$. Then $S\\cap(-\\infty,r)$ and $S\\cap(r,\\infty)$ separate $S$, so $S$ is not connected. Thus only one-point sets are connected, and a path in $\\mathbb{Q}$ has a connected image, so it is constant.\n\nWatch out: the components are closed but not open: no singleton is open in $\\mathbb{Q}$. So a space can be **totally disconnected** (every component a single point) without being discrete.\n\nKey idea: the irrationals are gaps in $\\mathbb{Q}$ that cut every interval of rationals in two.",
+      "searchQuery": "components of the rational numbers totally disconnected",
+      "refs": [
+        "Munkres, Topology 2e, §23–25",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-counterexample-topologists-sine-curve",
+      "unit": "connectedness",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Give a connected space that is not path-connected.",
+      "body": "The topologist's sine curve $S=\\{(x,\\sin(1/x)):0<x\\le1\\}\\cup\\big(\\{0\\}\\times[-1,1]\\big)\\subseteq\\mathbb{R}^2$.\n\nConnected: the graph $G$ over $(0,1]$ is a continuous image of the connected interval $(0,1]$, and $S=\\overline{G}$. A set squeezed between a connected set and its closure is connected: in a separation $S=C\\cup D$ the connected set $G$ lies in one part, say $C$; but $D$ is a nonempty open subset of $S=\\overline{G}$, so it meets $G$, a contradiction.\n\nNot path-connected: suppose a path $\\gamma(t)=(x(t),y(t))$, $t\\in[0,1]$, runs from $(0,0)$ to a point of the graph, and let $t_0<1$ be the last time with $x(t_0)=0$. For $t>t_0$ the path is on the graph, so $y(t)=\\sin(1/x(t))$. For each small $\\delta>0$ the intermediate value theorem shows that $x(t)$ takes each value in $(0,x(t_0+\\delta))$ at some time $t\\in(t_0,t_0+\\delta)$, so $y(t)$ takes both values $1$ and $-1$ there. Hence $y$ is not continuous at $t_0$.\n\nWatch out: $S$ is also not **locally connected**: a space is locally connected if every point has arbitrarily small connected open neighborhoods, and small neighborhoods of points on the vertical segment meet the graph in many separate arcs.",
+      "searchQuery": "topologists sine curve connected not path connected",
+      "refs": [
+        "Munkres, Topology 2e, §23–25",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-problem-real-line-not-plane",
+      "unit": "connectedness",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Prove that $\\mathbb{R}$ is not homeomorphic to $\\mathbb{R}^2$.",
+      "body": "Remove a point: $\\mathbb{R}$ minus a point is disconnected, while $\\mathbb{R}^2$ minus a point is connected.\n\n1. Suppose $h:\\mathbb{R}\\to\\mathbb{R}^2$ is a homeomorphism. Restricting gives a homeomorphism $\\mathbb{R}\\setminus\\{0\\}\\to\\mathbb{R}^2\\setminus\\{h(0)\\}$.\n2. $\\mathbb{R}\\setminus\\{0\\}=(-\\infty,0)\\cup(0,\\infty)$ is disconnected.\n3. $\\mathbb{R}^2\\setminus\\{q\\}$ is path-connected (two points are joined by a segment or, if it passes through $q$, by a path through a third point), hence connected.\n4. Connectedness is preserved by homeomorphisms, a contradiction.\n\nThe same proof shows $\\mathbb{R}\\not\\cong\\mathbb{R}^n$ for $n\\ge2$.\n\nWatch out: this trick cannot separate $\\mathbb{R}^2$ from $\\mathbb{R}^3$, since removing a point leaves both connected. That needs finer invariants such as the fundamental group.",
+      "searchQuery": "R not homeomorphic to R2 remove a point connectedness",
+      "refs": [
+        "Munkres, Topology 2e, §23–25",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-problem-path-connected-implies-connected",
+      "unit": "connectedness",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Prove that every path-connected space is connected.",
+      "body": "Use the common-point union lemma on the images of paths from one fixed point.\n\n1. Let $X$ be path-connected, nonempty, and fix $x_0\\in X$. (The empty space is trivially connected.)\n2. For each $x\\in X$ choose a path $\\gamma_x$ from $x_0$ to $x$. Its image $\\gamma_x([0,1])$ is connected, as the continuous image of the connected interval $[0,1]$.\n3. All these images contain $x_0$, so their union is connected.\n4. Every $x$ lies on its own path, so the union is $X$.\n\nWatch out: the converse fails: the topologist's sine curve is connected but not path-connected. The converse does hold in nice cases, for example for open connected subsets of $\\mathbb{R}^n$.",
+      "searchQuery": "path-connected implies connected proof",
+      "refs": [
+        "Munkres, Topology 2e, §23–25",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-compact-space-definition",
+      "unit": "compactness",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define an **open cover** of a space $X$ and a **compact space**.",
+      "body": "An open cover is a family of open sets whose union is $X$; $X$ is compact if every open cover has a finite subcover.\n\nA subset $K\\subseteq X$ is compact if it is compact in the subspace topology, equivalently if every family of open sets of $X$ covering $K$ has a finite subfamily covering $K$.\n\nExample: $[0,1]$ is compact (Heine–Borel), while $(0,1]$ is not: the sets $(1/n,1]$ form an open cover with no finite subcover.\n\nWatch out: compactness does not say covers are finite; it says some finite part of every cover already does the job.",
+      "searchQuery": "compact space definition open cover finite subcover",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-limit-point-compact-definition",
+      "unit": "compactness",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **limit point compact** space.",
+      "body": "A space in which every infinite subset has a limit point.\n\nEvery compact space is limit point compact: if an infinite set $A$ had no limit point, each point would have an open neighborhood meeting $A$ in at most itself, and finitely many of these would cover the space, forcing $A$ to be finite.\n\nExample: $[0,1]$ is limit point compact (Bolzano–Weierstrass), but $\\mathbb{R}$ is not, since $\\mathbb{Z}$ has no limit point.\n\nWatch out: in general spaces this property is weaker than compactness; the two agree for metric spaces, as a later card shows.",
+      "searchQuery": "limit point compact definition every infinite subset has limit point",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-sequentially-compact-definition",
+      "unit": "compactness",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define a **sequentially compact** space.",
+      "body": "A space in which every sequence has a subsequence converging to a point of the space.\n\nExample: $[0,1]$ is sequentially compact; $(0,1]$ is not, since $(1/n)$ has no subsequence converging in $(0,1]$.\n\nWatch out: in general topological spaces, compactness and sequential compactness are independent. The product $[0,1]^{[0,1]}$ is compact (by a theorem proved later in this module) but not sequentially compact; an uncountable well-ordered set in which every element has only countably many predecessors (the countable ordinals), with the order topology, is sequentially compact but not compact. In metric spaces they coincide.",
+      "searchQuery": "sequentially compact definition subsequence converges",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-compact-subset-hausdorff-closed",
+      "unit": "compactness",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the theorem relating compact subspaces of a Hausdorff space to closed sets.",
+      "body": "In a Hausdorff space every compact subspace is closed.\n\nWhy: let $K\\subseteq X$ be compact and $x\\notin K$. For each $y\\in K$ choose disjoint open sets $U_y\\ni y$ and $V_y\\ni x$. Finitely many $U_{y_1},\\dots,U_{y_n}$ cover $K$, and $V_{y_1}\\cap\\cdots\\cap V_{y_n}$ is an open neighborhood of $x$ missing $K$. So $X\\setminus K$ is open.\n\nTip: a partial converse needs no Hausdorff hypothesis, but the ambient space must be compact: a closed subset of a compact space is compact, since a cover of it plus its open complement covers the whole space.\n\nWatch out: Hausdorff is needed. In the indiscrete topology on $\\{a,b\\}$ the subset $\\{a\\}$ is compact but not closed.",
+      "searchQuery": "compact subset of Hausdorff space is closed proof",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-continuous-image-compact",
+      "unit": "compactness",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the theorem on the continuous image of a compact space.",
+      "body": "If $f:X\\to Y$ is continuous and $X$ is compact, then $f(X)$ is compact.\n\nWhy: let $\\{V_\\alpha\\}$ be a cover of $f(X)$ by open sets of $Y$. The sets $f^{-1}(V_\\alpha)$ cover $X$, so finitely many do, and the corresponding $V_\\alpha$ cover $f(X)$.\n\nWhy it matters: compactness is a topological invariant, and it gives the extreme value theorem: a continuous real function on a nonempty compact space has a nonempty compact image in $\\mathbb{R}$, which is closed and bounded and so contains its maximum and minimum.\n\nWatch out: it is images, not preimages, that preserve compactness; a constant function $\\mathbb{R}\\to\\mathbb{R}$ has a non-compact preimage of a point.",
+      "searchQuery": "continuous image of compact space is compact extreme value theorem",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-tube-lemma",
+      "unit": "compactness",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **tube lemma**.",
+      "body": "Let $Y$ be compact, $x_0\\in X$, and $N$ an open subset of $X\\times Y$ containing $\\{x_0\\}\\times Y$. Then there is an open $W\\ni x_0$ in $X$ with $W\\times Y\\subseteq N$.\n\nWhy: for each $y\\in Y$, the point $(x_0,y)$ has a basic neighborhood $U_y\\times V_y\\subseteq N$. Finitely many $V_{y_1},\\dots,V_{y_n}$ cover $Y$ by compactness. Take $W=U_{y_1}\\cap\\cdots\\cap U_{y_n}$.\n\nWatch out: compactness of $Y$ is essential. With $X=Y=\\mathbb{R}$ let $N=\\{(x,y):|xy|<1\\}$. It contains $\\{0\\}\\times\\mathbb{R}$, but every $W\\ni0$ contains some $x\\ne0$, and $(x,y)\\notin N$ for $|y|\\ge1/|x|$.",
+      "searchQuery": "tube lemma compact Y open set containing slice",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-product-of-two-compact-idea",
+      "unit": "compactness",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch why the product of two compact spaces $X\\times Y$ is compact.",
+      "body": "Cover each slice $\\{x_0\\}\\times Y$ with finitely many sets, use the tube lemma to get a tube over a neighborhood of $x_0$, and then cover $X$ with finitely many such neighborhoods.\n\n1. Let $\\mathcal{A}$ be an open cover of $X\\times Y$ and fix $x_0\\in X$.\n2. The slice $\\{x_0\\}\\times Y\\cong Y$ is compact, so finitely many members of $\\mathcal{A}$ cover it. Let $N$ be their union, an open set containing the slice.\n3. By the tube lemma there is an open $W_{x_0}\\ni x_0$ with $W_{x_0}\\times Y\\subseteq N$, so finitely many members of $\\mathcal{A}$ cover $W_{x_0}\\times Y$.\n4. The sets $W_{x_0}$ cover $X$; finitely many suffice, and the finitely many members of $\\mathcal{A}$ attached to them cover $X\\times Y$.\n\nKey idea: induction extends this to finite products. Infinite products need a different argument, the Tychonoff theorem.",
+      "searchQuery": "product of two compact spaces compact proof tube lemma",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-lebesgue-number-lemma",
+      "unit": "compactness",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the proof of the **Lebesgue number lemma**: for an open cover $\\mathcal{A}$ of a compact metric space $X$ there is $\\delta>0$ such that every subset of diameter less than $\\delta$ lies inside a single member of $\\mathcal{A}$. (The diameter of $B$ is $\\sup\\{d(x,y):x,y\\in B\\}$.)",
+      "body": "Take a finite subcover and average the distances to the complements of its sets; this positive function attains a positive minimum $\\delta$.\n\n1. Choose a finite subcover $A_1,\\dots,A_n$ (if some $A_i=X$ the claim is trivial) and set $C_i=X\\setminus A_i$.\n2. Define $f(x)=\\tfrac1n\\sum_i d(x,C_i)$. It is continuous.\n3. $f(x)>0$ for all $x$: the point $x$ lies in some $A_i$, which is open, so $d(x,C_i)>0$.\n4. $f$ attains a minimum $\\delta>0$ on the compact $X$.\n5. If $B$ has diameter less than $\\delta$, pick $x_0\\in B$. Some $d(x_0,C_i)\\ge f(x_0)\\ge\\delta$, since the maximum is at least the average. Then $B\\subseteq B(x_0,\\delta)\\subseteq A_i$.\n\nTip: $\\delta$ is a \"Lebesgue number\" of the cover; it converts a pointwise statement into a uniform one.",
+      "searchQuery": "Lebesgue number lemma proof compact metric space cover",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-compact-limit-point-sequential-metric",
+      "unit": "compactness",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "For a metric space $X$, how are compactness, limit point compactness and sequential compactness related?",
+      "body": "For a metric space $X$ the three properties are equivalent.\n\nKey idea of the proofs:\n- Compact $\\Rightarrow$ limit point compact holds in every space.\n- Limit point compact $\\Rightarrow$ sequentially compact (metric): given a sequence, either some value repeats infinitely often, giving a constant subsequence, or the set of values is infinite, has a limit point $x$, and one chooses terms in $B(x,1/k)$ for increasing indices.\n- Sequentially compact $\\Rightarrow$ compact: a Lebesgue number $\\delta$ exists for any open cover (if not, pick sets $C_n$ of diameter below $1/n$ lying in no member, points $x_n\\in C_n$, and a convergent subsequence gives a contradiction), and $X$ is totally bounded (otherwise a sequence with no Cauchy subsequence can be built). Finitely many $\\delta/3$-balls cover $X$, each inside one member of the cover.\n\nWatch out: this equivalence is special to metric spaces; the examples in the sequentially compact card show how it breaks in general.",
+      "searchQuery": "compact equivalent limit point compact sequentially compact metric spaces",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-one-point-compactification",
+      "unit": "compactness",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Construct the **one-point compactification** $X^*$ of a noncompact Hausdorff space $X$, and identify it for $X=\\mathbb{R}$ and for $X$ the positive integers with the discrete topology.",
+      "body": "$X^*=X\\cup\\{\\infty\\}$ whose open sets are the open sets of $X$ together with the sets $X^*\\setminus K$ for $K\\subseteq X$ compact; $\\mathbb{R}^*\\cong S^1$ and $\\mathbb{Z}_{>0}^*\\cong\\{0\\}\\cup\\{1/n:n\\ge1\\}$.\n\nWhy compact: in an open cover of $X^*$, one member contains $\\infty$ and has the form $X^*\\setminus K$; finitely many other members cover the compact $K$.\n\nFor $\\mathbb{R}$, stereographic projection from the north pole identifies $S^1$ minus a point with $\\mathbb{R}$, and neighborhoods of the missing point correspond to complements of bounded closed intervals. For $\\mathbb{Z}_{>0}$, a neighborhood of $\\infty$ contains all but finitely many integers, just as a neighborhood of $0$ contains all $1/n$ for large $n$.\n\nWatch out: $X^*$ is Hausdorff exactly when $X$ is locally compact, meaning each point of $X$ has an open neighborhood with compact closure. Adding one point to $\\mathbb{Q}$ gives a compact space that is not Hausdorff.",
+      "searchQuery": "one-point compactification construction circle Alexandroff",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-problem-compact-hausdorff-homeomorphism",
+      "unit": "compactness",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $f:X\\to Y$ be a continuous bijection with $X$ compact and $Y$ Hausdorff. Prove that $f$ is a homeomorphism.",
+      "body": "Show $f$ is a closed map, so that $f^{-1}$ has closed preimages and is continuous.\n\n1. Let $C\\subseteq X$ be closed. A closed subset of a compact space is compact, so $C$ is compact.\n2. $f(C)$ is compact as the continuous image of a compact set.\n3. A compact subset of the Hausdorff space $Y$ is closed, so $f(C)$ is closed.\n4. For $f$ bijective, $(f^{-1})^{-1}(C)=f(C)$, so $f^{-1}$ pulls closed sets back to closed sets and is continuous.\n\nExample: $[0,1]/(0\\sim1)\\to S^1$ induced by $t\\mapsto(\\cos2\\pi t,\\sin2\\pi t)$ is a homeomorphism.\n\nWatch out: both hypotheses matter. The earlier bijection $[0,1)\\to S^1$ fails compactness of the domain; the identity from a discrete space to an indiscrete one on two points fails the Hausdorff hypothesis on the target.",
+      "searchQuery": "continuous bijection compact to Hausdorff is homeomorphism",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-problem-uniform-continuity-lebesgue",
+      "unit": "compactness",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $X$ be a compact metric space and $f:X\\to Y$ continuous with $Y$ a metric space. Use the Lebesgue number lemma to prove that $f$ is uniformly continuous.",
+      "body": "Cover $X$ by preimages of small balls and take a Lebesgue number of the cover.\n\n1. Fix $\\varepsilon>0$. The sets $f^{-1}\\big(B(y,\\varepsilon/2)\\big)$, for $y\\in Y$, are open and cover $X$.\n2. Let $\\delta$ be a Lebesgue number for this cover.\n3. If $d(a,b)<\\delta$, the set $\\{a,b\\}$ has diameter $d(a,b)<\\delta$, so it lies in a single $f^{-1}(B(y,\\varepsilon/2))$.\n4. Then $f(a),f(b)\\in B(y,\\varepsilon/2)$, so $d(f(a),f(b))<\\varepsilon$ by the triangle inequality.\n\nSince $\\delta$ depends only on $\\varepsilon$ and not on the point, $f$ is uniformly continuous.\n\nWatch out: compactness of the domain is essential: $x\\mapsto1/x$ on $(0,1]$ is continuous but not uniformly continuous. The statement is the Heine–Cantor theorem from real analysis; the Lebesgue number gives a proof that uses no sequences.",
+      "searchQuery": "continuous function on compact metric space uniformly continuous Lebesgue number",
+      "refs": [
+        "Munkres, Topology 2e, §26–29",
+        "Armstrong, Basic Topology, ch. 3"
+      ]
+    },
+    {
+      "id": "pst-first-countable-definition",
+      "unit": "countability-and-separation",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **first countable** space.",
+      "body": "A space in which every point $x$ has a countable family of open neighborhoods $U_1,U_2,\\dots$ such that every open set containing $x$ contains some $U_n$.\n\nExample: every metric space is first countable, using the balls $B(x,1/n)$. One may also take the $U_n$ nested.\n\nWhy it matters: in a first countable space the sequence lemma holds, so closures and continuity can be tested with sequences.\n\nWatch out: the box topology on $\\mathbb{R}^\\omega$ is not first countable: given countably many neighborhoods $\\prod_i(-a^{(k)}_i,a^{(k)}_i)$ of $0$, the box $\\prod_n(-a^{(n)}_n/2,a^{(n)}_n/2)$ contains none of them.",
+      "searchQuery": "first countable space definition countable neighborhood basis",
+      "refs": [
+        "Munkres, Topology 2e, §30–32"
+      ]
+    },
+    {
+      "id": "pst-second-countable-definition",
+      "unit": "countability-and-separation",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **second countable** space.",
+      "body": "A space whose topology has a countable basis.\n\nExample: $\\mathbb{R}^n$ is second countable, with the balls of rational radius centered at rational points as a countable basis.\n\nWhy: a countable basis contains a countable neighborhood family at each point, so second countable implies first countable.\n\nWatch out: the converse fails. An uncountable set with the discrete metric is metrizable, hence first countable, but any basis must contain every singleton, so none is countable.",
+      "searchQuery": "second countable space definition countable basis",
+      "refs": [
+        "Munkres, Topology 2e, §30–32"
+      ]
+    },
+    {
+      "id": "pst-metric-second-countable-separable-lindelof",
+      "unit": "countability-and-separation",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "A set $D\\subseteq X$ is **dense** if $\\overline{D}=X$; $X$ is **separable** if it has a countable dense set, and **Lindelöf** if every open cover has a countable subcover. How do these relate to second countability in a metric space?",
+      "body": "For a metric space, second countable $\\iff$ separable $\\iff$ Lindelöf.\n\nWhy:\n- Second countable gives separable: pick one point from each nonempty basis set. It also gives Lindelöf: each cover member is a union of basis sets, so choose one cover member for every basis set that fits inside some member.\n- Separable gives second countable: the balls $B(q,1/n)$ with $q$ in the countable dense set and $n\\ge1$ form a countable basis.\n- Lindelöf gives separable: cover $X$ by balls of radius $1/n$, take a countable subcover, and collect the centers over all $n$.\n\nWatch out: the first implications hold in every space, but the converses can fail without a metric. The lower limit line $\\mathbb{R}_\\ell$ is separable and Lindelöf but not second countable.",
+      "searchQuery": "metric space second countable separable Lindelof equivalent",
+      "refs": [
+        "Munkres, Topology 2e, §30–32"
+      ]
+    },
+    {
+      "id": "pst-regular-space-definition",
+      "unit": "countability-and-separation",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **regular** space (using the convention that includes one-point sets being closed).",
+      "body": "A space in which one-point sets are closed, and each point $x$ and closed set $B\\not\\ni x$ have disjoint open sets containing them.\n\nEquivalent form, keeping one-point sets closed: for each $x$ and open $U\\ni x$ there is an open $V\\ni x$ with $\\overline{V}\\subseteq U$.\n\nExample: every metric space is regular, using balls of radius $d(x,B)/2$ around $x$ and around the points of $B$. Every regular space is Hausdorff, since points are closed.\n\nWatch out: conventions differ; some authors leave out the clause that one-point sets are closed and assume it, or the Hausdorff property, as a separate hypothesis. Hausdorff does not imply regular: the real line with the K-topology (basis: intervals $(a,b)$ and sets $(a,b)\\setminus K$ where $K=\\{1/n:n\\ge1\\}$) is a classical counterexample.",
+      "searchQuery": "regular space definition separate point and closed set",
+      "refs": [
+        "Munkres, Topology 2e, §30–32"
+      ]
+    },
+    {
+      "id": "pst-normal-space-definition",
+      "unit": "countability-and-separation",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **normal** space (using the convention that includes one-point sets being closed).",
+      "body": "A space in which one-point sets are closed, and any two disjoint closed sets have disjoint open sets containing them.\n\nEvery normal space is regular, because a point is a closed set.\n\nExample: every metric space is normal, and so is every compact Hausdorff space (next cards).\n\nWatch out: normality is delicate. A closed subspace of a normal space is normal, but an arbitrary subspace need not be, and a product of normal spaces need not be normal. The Sorgenfrey plane $\\mathbb{R}_\\ell\\times\\mathbb{R}_\\ell$ shows the last failure.",
+      "searchQuery": "normal space definition disjoint closed sets separated by open sets",
+      "refs": [
+        "Munkres, Topology 2e, §30–32"
+      ]
+    },
+    {
+      "id": "pst-metric-spaces-normal-idea",
+      "unit": "countability-and-separation",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch why every metric space is normal.",
+      "body": "For disjoint closed sets $A,B$, thicken each point of $A$ and of $B$ by half of its distance to the other set, and take the two unions of balls.\n\n1. For $a\\in A$ choose $\\varepsilon_a>0$ with $B(a,\\varepsilon_a)\\cap B=\\varnothing$ (possible since $B$ is closed and $a\\notin B$). Similarly choose $\\varepsilon_b$ for $b\\in B$.\n2. Let $U=\\bigcup_{a\\in A}B(a,\\varepsilon_a/2)$ and $V=\\bigcup_{b\\in B}B(b,\\varepsilon_b/2)$. These are open and contain $A$ and $B$.\n3. If $z\\in U\\cap V$, then $d(a,b)\\le d(a,z)+d(z,b)<\\tfrac{\\varepsilon_a+\\varepsilon_b}2\\le\\max(\\varepsilon_a,\\varepsilon_b)$ for some $a,b$.\n4. If $\\varepsilon_a\\ge\\varepsilon_b$ this puts $b\\in B(a,\\varepsilon_a)$, contradicting step 1; the other case is symmetric.\n\nTip: an alternative is the continuous function $x\\mapsto d(x,A)-d(x,B)$, whose positive and negative sets are the two open sets.",
+      "searchQuery": "metric space normal proof disjoint closed sets balls",
+      "refs": [
+        "Munkres, Topology 2e, §30–32"
+      ]
+    },
+    {
+      "id": "pst-compact-hausdorff-normal",
+      "unit": "countability-and-separation",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the theorem on compact Hausdorff spaces and normality, with the key idea.",
+      "body": "Every compact Hausdorff space is normal, hence regular.\n\nKey idea, in two steps, both using that compact subsets of a Hausdorff space are closed and can be separated:\n1. A point $x$ and a compact set $K\\not\\ni x$ have disjoint open neighborhoods: for each $y\\in K$ separate $x$ and $y$, pick finitely many sets covering $K$, and intersect the corresponding neighborhoods of $x$.\n2. Disjoint closed sets $A,B$ are compact (closed in a compact space). For each $a\\in A$, step 1 separates $a$ from $B$; finitely many of the neighborhoods of points of $A$ cover $A$, and the intersection of the matching neighborhoods of $B$ finishes it.\n\nWhy it matters: it makes Urysohn's lemma and the Tietze extension theorem (next unit) available on every compact Hausdorff space, such as $[0,1]^n$ and spheres.",
+      "searchQuery": "compact Hausdorff space is normal proof",
+      "refs": [
+        "Munkres, Topology 2e, §30–32"
+      ]
+    },
+    {
+      "id": "pst-problem-regular-lindelof-normal",
+      "unit": "countability-and-separation",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Prove that every regular Lindelöf space is normal.",
+      "body": "Cover each closed set by countably many open sets whose closures miss the other closed set, then trim them to make them disjoint.\n\n1. Let $A,B$ be disjoint closed sets. For $a\\in A$, regularity gives an open $U_a\\ni a$ with $\\overline{U_a}\\cap B=\\varnothing$. A closed subset of a Lindelöf space is Lindelöf, so countably many, $U_1,U_2,\\dots$, cover $A$. Likewise get $V_1,V_2,\\dots$ covering $B$ with $\\overline{V_n}\\cap A=\\varnothing$.\n2. Set $U_n'=U_n\\setminus\\bigcup_{i\\le n}\\overline{V_i}$ and $V_n'=V_n\\setminus\\bigcup_{i\\le n}\\overline{U_i}$. These are open.\n3. $\\bigcup U'_n\\supseteq A$, since each $a\\in A$ lies in some $U_n$ and in no $\\overline{V_i}$. Similarly $\\bigcup V_n'\\supseteq B$.\n4. If $z\\in U_i'\\cap V_j'$ with $i\\le j$, then $z\\in U_i\\subseteq\\overline{U_i}$ but $z\\in V_j'$ excludes $\\overline{U_i}$; the case $j\\le i$ is symmetric. So $U'=\\bigcup U_n'$ and $V'=\\bigcup V_n'$ are disjoint.\n\nWhy it matters: it shows second countable regular spaces are normal, the step needed for the Urysohn metrization theorem.",
+      "searchQuery": "regular Lindelof space is normal proof",
+      "refs": [
+        "Munkres, Topology 2e, §30–32"
+      ]
+    },
+    {
+      "id": "pst-problem-sorgenfrey-line-countability",
+      "unit": "countability-and-separation",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Decide which of first countable, second countable, separable and Lindelöf hold for the lower limit line $\\mathbb{R}_\\ell$ (basis: sets $[a,b)$).",
+      "body": "$\\mathbb{R}_\\ell$ is first countable, separable and Lindelöf, but not second countable.\n\n1. First countable: the sets $[x,x+1/n)$ form a neighborhood basis at $x$.\n2. Separable: every $[a,b)$ with $a<b$ contains a rational, so $\\mathbb{Q}$ is dense.\n3. Not second countable: for each $x$ a basis $\\mathcal{B}$ must contain some $B_x$ with $x\\in B_x\\subseteq[x,x+1)$, so $\\min B_x=x$. Then $x\\mapsto B_x$ is injective, and $\\mathcal{B}$ is uncountable.\n4. Lindelöf: given a cover by basic sets $[a_\\alpha,b_\\alpha)$, let $U=\\bigcup(a_\\alpha,b_\\alpha)$. This open subset of $\\mathbb{R}$ is covered by countably many of the sets (ordinary $\\mathbb{R}$ is second countable). The remaining points $x\\notin U$ each equal some $a_\\alpha$ with $[x,b_\\alpha)$ disjoint from the corresponding interval of any other such point, and each contains a rational, so there are only countably many such points. One cover member for each of them finishes a countable subcover.\n\nKey idea: this shows the metric hypothesis in the countability theorem cannot be dropped.",
+      "searchQuery": "Sorgenfrey line first countable separable Lindelof not second countable",
+      "refs": [
+        "Munkres, Topology 2e, §30–32"
+      ]
+    },
+    {
+      "id": "pst-counterexample-sorgenfrey-plane-not-normal",
+      "unit": "countability-and-separation",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Give a regular space that is not normal.",
+      "body": "The Sorgenfrey plane $\\mathbb{R}_\\ell\\times\\mathbb{R}_\\ell$ (product topology).\n\nRegular: it has a basis of sets $[a,b)\\times[c,d)$, each both open and closed; a Hausdorff space with such a basis is regular, since a basic clopen set inside the complement of a closed set separates a point from it.\n\nNot normal: the antidiagonal $L=\\{(x,-x)\\}$ is closed and discrete (a basic set $[x,x+1)\\times[-x,-x+1)$ meets $L$ only at $(x,-x)$), so every subset of $L$ is closed. Suppose the plane were normal: for each $A\\subseteq L$ choose disjoint open $U_A\\supseteq A$ and $V_A\\supseteq L\\setminus A$. Let $D=\\mathbb{Q}\\times\\mathbb{Q}$, a countable dense set. For $A\\ne A'$, say with a point $p\\in A\\setminus A'$, the open set $U_A\\cap V_{A'}$ contains $p$, so it contains a point of $D$. That point lies in $U_A$ but not in $U_{A'}$, which is disjoint from $V_{A'}$. So $A\\mapsto U_A\\cap D$ is injective from $\\mathcal{P}(L)$ into $\\mathcal{P}(D)$.\n\nCounting gives the contradiction. Listing $D$ as $d_1,d_2,\\dots$ and sending $S\\subseteq D$ to $\\sum_{d_k\\in S}2\\cdot3^{-k}$ injects $\\mathcal{P}(D)$ into $\\mathbb{R}$, as for the Cantor set, and $x\\mapsto(x,-x)$ is a bijection $\\mathbb{R}\\to L$. So $\\mathcal{P}(L)$ would inject into $L$, contradicting Cantor's theorem $|L|<|\\mathcal{P}(L)|$.\n\nWatch out: each factor $\\mathbb{R}_\\ell$ is normal, so this also shows a product of normal spaces need not be normal.",
+      "searchQuery": "Sorgenfrey plane regular not normal antidiagonal",
+      "refs": [
+        "Munkres, Topology 2e, §30–32"
+      ]
+    },
+    {
+      "id": "pst-embedding-definition",
+      "unit": "urysohn-and-tietze",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define an **embedding** $f:X\\to Y$ of topological spaces.",
+      "body": "An injective continuous map $f$ such that $f$ is a homeomorphism from $X$ onto its image $f(X)$, where $f(X)$ carries the subspace topology.\n\nSo an embedding realizes $X$ as a subspace of $Y$. Equivalently, every open set of $X$ is of the form $f^{-1}(W)$ for some open $W\\subseteq Y$.\n\nExample: the inclusion of a subspace is an embedding, and $t\\mapsto(\\cos2\\pi t,\\sin2\\pi t)$ embeds the circle $[0,1]/(0\\sim1)$ in $\\mathbb{R}^2$.\n\nWatch out: injective and continuous is not enough. The map $[0,1)\\to\\mathbb{R}^2$ onto the circle is continuous and injective but not an embedding. An injective continuous map from a compact space to a Hausdorff space is always an embedding.",
+      "searchQuery": "embedding topology definition homeomorphism onto image",
+      "refs": [
+        "Munkres, Topology 2e, §33–36"
+      ]
+    },
+    {
+      "id": "pst-urysohn-lemma",
+      "unit": "urysohn-and-tietze",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Urysohn's lemma**.",
+      "body": "If $X$ is normal and $A,B$ are disjoint closed sets, there is a continuous $f:X\\to[0,1]$ with $f=0$ on $A$ and $f=1$ on $B$.\n\nWhy it matters: it says disjoint closed sets can be separated by a continuous function, not just by open sets. The converse is easy (take $f^{-1}[0,\\tfrac12)$ and $f^{-1}(\\tfrac12,1]$), so for a space whose one-point sets are closed, normality is equivalent to this separation. The lemma is the source of many real-valued functions on abstract spaces, used for Tietze extension and for metrization.\n\nExample: in a metric space with $A,B$ nonempty, $f(x)=\\dfrac{d(x,A)}{d(x,A)+d(x,B)}$ works; the denominator never vanishes because $A$ and $B$ are closed and disjoint.\n\nWatch out: normality is the hypothesis; for general spaces such functions need not exist.",
+      "searchQuery": "Urysohn lemma normal space continuous function separates closed sets",
+      "refs": [
+        "Munkres, Topology 2e, §33–36"
+      ]
+    },
+    {
+      "id": "pst-urysohn-lemma-dyadic-idea",
+      "unit": "urysohn-and-tietze",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the proof of Urysohn's lemma via dyadic rationals.",
+      "body": "Build open sets $U_r$ for the dyadic rationals $r=k/2^n$ in $[0,1]$ with $A\\subseteq U_0$, $U_1=X\\setminus B$ and $\\overline{U_r}\\subseteq U_s$ for $r<s$, then set $f(x)=\\inf\\{r : x\\in U_r\\}$, with $f(x)=1$ if no such $r$.\n\n1. Normality gives: for closed $C$ inside open $U$ there is an open $V$ with $C\\subseteq V\\subseteq\\overline{V}\\subseteq U$ (separate $C$ from $X\\setminus U$).\n2. Put $U_1=X\\setminus B$ and choose $U_0$ with $A\\subseteq U_0\\subseteq\\overline{U_0}\\subseteq U_1$.\n3. Inductively insert the midpoint between consecutive dyadics already chosen, using step 1, so that $\\overline{U_r}\\subseteq U_s$ whenever $r<s$.\n4. $f=0$ on $A$ since $A\\subseteq U_0$, and $f=1$ on $B$ since $B$ misses every $U_r$.\n5. Continuity: for $0\\le c\\le1$, $f(x)<c$ iff $x\\in U_r$ for some $r<c$ (open), and $f(x)>c$ iff $x\\notin\\overline{U_s}$ for some $s>c$ (open). For $c$ outside $[0,1]$ these rays pull back to $\\varnothing$ or $X$. Rays form a subbasis.\n\nKey idea: $U_r$ plays the role of the set $\\{f<r\\}$, so the nested family is a discrete version of the sublevel sets of $f$.",
+      "searchQuery": "Urysohn lemma proof dyadic rationals nested open sets",
+      "refs": [
+        "Munkres, Topology 2e, §33–36"
+      ]
+    },
+    {
+      "id": "pst-tietze-extension-theorem",
+      "unit": "urysohn-and-tietze",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Tietze extension theorem**.",
+      "body": "Let $X$ be normal and $A\\subseteq X$ closed. Every continuous $f:A\\to[a,b]$ extends to a continuous $g:X\\to[a,b]$, and every continuous $f:A\\to\\mathbb{R}$ extends to a continuous $g:X\\to\\mathbb{R}$.\n\nKey idea: for $f:A\\to[-1,1]$, Urysohn's lemma gives $g_1$ on $X$ with $|g_1|\\le\\tfrac13$ and $|f-g_1|\\le\\tfrac23$ on $A$; repeating on the error and summing the geometric series gives a uniformly convergent extension. For $\\mathbb{R}$, use a homeomorphism $\\mathbb{R}\\cong(-1,1)$, extend to $[-1,1]$, and multiply by a Urysohn function that is $1$ on $A$ and $0$ on the closed set where $|g|=1$.\n\nWatch out: $A$ must be closed. On $A=(0,1]\\subseteq[0,1]$ the continuous function $1/x$ has no continuous extension to $[0,1]$.",
+      "searchQuery": "Tietze extension theorem normal space closed subset continuous function",
+      "refs": [
+        "Munkres, Topology 2e, §33–36"
+      ]
+    },
+    {
+      "id": "pst-problem-extension-implies-normal",
+      "unit": "urysohn-and-tietze",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Let $X$ be a space with one-point sets closed such that every continuous function from a closed subset $A$ into $[0,1]$ extends to a continuous function $X\\to[0,1]$. Prove that $X$ is normal.",
+      "body": "Define $f=0$ on one closed set and $f=1$ on the other, extend it, and use the preimages of $[0,\\tfrac12)$ and $(\\tfrac12,1]$.\n\n1. Let $A,B$ be disjoint closed sets and $C=A\\cup B$, which is closed.\n2. Define $f:C\\to[0,1]$ by $f=0$ on $A$ and $f=1$ on $B$. It is continuous since $A$ and $B$ are open and closed in $C$.\n3. Extend to a continuous $F:X\\to[0,1]$.\n4. $F^{-1}([0,\\tfrac12))$ and $F^{-1}((\\tfrac12,1])$ are disjoint open sets containing $A$ and $B$.\n\nCombined with the Tietze theorem this characterizes normal spaces: a space with closed points is normal iff closed subsets' continuous $[0,1]$-valued functions extend.\n\nTip: the same pattern, extend a two-valued function and pull back open sets, recovers separation from any extension or separation-by-functions property.",
+      "searchQuery": "extension property implies normal space Tietze converse",
+      "refs": [
+        "Munkres, Topology 2e, §33–36"
+      ]
+    },
+    {
+      "id": "pst-problem-connected-normal-uncountable",
+      "unit": "urysohn-and-tietze",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Prove that a connected normal space with more than one point is uncountable.",
+      "body": "Urysohn's lemma gives a continuous map onto $[0,1]$, which is uncountable.\n\n1. Take distinct points $x,y$. One-point sets are closed (part of normality), so $\\{x\\},\\{y\\}$ are disjoint closed sets.\n2. By Urysohn's lemma there is a continuous $f:X\\to[0,1]$ with $f(x)=0$ and $f(y)=1$.\n3. $f(X)$ is connected, since $X$ is connected, and it is a subset of $[0,1]$ containing $0$ and $1$. Connected subsets of $\\mathbb{R}$ are intervals, so $f(X)=[0,1]$.\n4. A countable set has a countable image under any map, but $[0,1]$ is uncountable, so $X$ is uncountable.\n\nWatch out: connectedness is essential; a two-point discrete space is normal and countable. Closed one-point sets are used to start the argument.",
+      "searchQuery": "connected normal space uncountable Urysohn lemma",
+      "refs": [
+        "Munkres, Topology 2e, §33–36"
+      ]
+    },
+    {
+      "id": "pst-urysohn-metrization-theorem",
+      "unit": "urysohn-and-tietze",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Urysohn metrization theorem**.",
+      "body": "Every regular space with a countable basis is metrizable.\n\nWhy: such a space is Lindelöf, hence normal, so Urysohn's lemma supplies countably many continuous functions to $[0,1]$ that distinguish points from closed sets; combining them embeds the space in $\\mathbb{R}^\\omega$, which is metrizable.\n\nWhy it matters: it turns a purely topological condition into the existence of a metric. A converse holds: a metrizable space is regular, and it is second countable iff it is separable. So for second countable spaces, regular is the same as metrizable.\n\nWatch out: second countability cannot simply be dropped. The lower limit line $\\mathbb{R}_\\ell$ (the Sorgenfrey line) is regular but not second countable, and it is not metrizable, because it is separable and a separable metrizable space is second countable. The hypothesis is not necessary either: an uncountable discrete space is metrizable without being second countable.",
+      "searchQuery": "Urysohn metrization theorem regular second countable metrizable",
+      "checkpoint": true,
+      "refs": [
+        "Munkres, Topology 2e, §33–36"
+      ]
+    },
+    {
+      "id": "pst-urysohn-metrization-embedding-idea",
+      "unit": "urysohn-and-tietze",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the proof of the Urysohn metrization theorem: how is a regular space $X$ with a countable basis embedded in $\\mathbb{R}^\\omega$?",
+      "body": "Build countably many functions $f_k:X\\to[0,1]$ so that for each $x$ and open $U\\ni x$ some $f_k(x)>0$ with $f_k=0$ off $U$; then $F=(f_k)_k:X\\to\\mathbb{R}^\\omega$ is an embedding.\n\n1. $X$ is normal (regular and Lindelöf). Let $\\{B_n\\}$ be a countable basis.\n2. For each pair $(n,m)$ with $\\overline{B_n}\\subseteq B_m$, Urysohn's lemma gives $g_{n,m}:X\\to[0,1]$ equal to $1$ on $\\overline{B_n}$ and $0$ on $X\\setminus B_m$. There are countably many such pairs; list these functions as $f_1,f_2,\\dots$.\n3. Given $x\\in U$ open, choose $B_m$ with $x\\in B_m\\subseteq U$, then by regularity a basis set $B_n$ with $x\\in B_n$ and $\\overline{B_n}\\subseteq B_m$. Then $g_{n,m}(x)=1$ and $g_{n,m}=0$ off $U$.\n4. $F$ is continuous by the component criterion and injective since points are closed.\n5. $F$ is open onto its image: for $x_0\\in U$ pick $k$ with $f_k(x_0)>0$, $f_k=0$ off $U$; the set $\\{F(x):f_k(x)>0\\}$ is open in $F(X)$, contains $F(x_0)$ and lies inside $F(U)$.\n\nThen $X\\cong F(X)$, a subspace of $\\mathbb{R}^\\omega$ with the product topology, which is metrizable.",
+      "searchQuery": "Urysohn metrization proof embedding in R omega countably many functions",
+      "refs": [
+        "Munkres, Topology 2e, §33–36"
+      ]
+    },
+    {
+      "id": "pst-compact-manifold-embeds",
+      "unit": "urysohn-and-tietze",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "A **manifold** here is a Hausdorff, second countable space in which each point has an open neighborhood homeomorphic to an open subset of $\\mathbb{R}^m$. What does the embedding theorem say about compact manifolds? Illustrate with an explicit embedding of the torus.",
+      "body": "Every compact manifold embeds in $\\mathbb{R}^N$ for some $N$; the torus $S^1\\times S^1$ embeds in $\\mathbb{R}^3$ by $(\\theta,\\varphi)\\mapsto\\big((2+\\cos\\varphi)\\cos\\theta,\\ (2+\\cos\\varphi)\\sin\\theta,\\ \\sin\\varphi\\big)$.\n\nIdea of the theorem: cover the manifold by finitely many coordinate charts, use Urysohn-type bump functions to extend each chart to a global map to $\\mathbb{R}^m$ and a global function that is $1$ on a smaller piece, and combine these finitely many maps into one injective continuous map into some $\\mathbb{R}^N$. Compactness upgrades it to an embedding.\n\nFor the torus: with $r=\\sqrt{x^2+y^2}=2+\\cos\\varphi\\in[1,3]$ and $z=\\sin\\varphi$, the pair $(r-2,z)=(\\cos\\varphi,\\sin\\varphi)$ determines $\\varphi$, and then $\\theta$ from $(x,y)$. So the map is injective and continuous on a compact space, hence an embedding.\n\nTip: for smooth manifolds the Whitney embedding theorem gives the sharper $N=2m$ for an $m$-dimensional manifold.",
+      "searchQuery": "compact manifold embeds in Euclidean space torus embedding",
+      "refs": [
+        "Munkres, Topology 2e, §33–36"
+      ]
+    },
+    {
+      "id": "pst-finite-intersection-property",
+      "unit": "tychonoff-theorem",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **finite intersection property** for a collection of sets.",
+      "body": "A collection $\\mathcal{C}$ of subsets of $X$ has the finite intersection property (FIP) if every finite subcollection has nonempty intersection.\n\nExample: the closed sets $[n,\\infty)$, $n\\ge1$, in $\\mathbb{R}$ have the FIP, since $[n_1,\\infty)\\cap\\cdots\\cap[n_k,\\infty)=[\\max n_i,\\infty)$, but their total intersection is empty.\n\nWatch out: the FIP does not say the whole intersection is nonempty. In a compact space it does, for closed sets (next card); the example above shows $\\mathbb{R}$ is not compact.",
+      "searchQuery": "finite intersection property definition collection of sets",
+      "refs": [
+        "Munkres, Topology 2e, §37–38"
+      ]
+    },
+    {
+      "id": "pst-compact-iff-fip-closed-sets",
+      "unit": "tychonoff-theorem",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "Restate compactness of $X$ in terms of closed sets and the finite intersection property.",
+      "body": "$X$ is compact iff every collection of closed sets of $X$ with the finite intersection property has nonempty intersection.\n\nWhy: take complements. A family of closed sets $C_\\alpha$ with empty intersection has open complements covering $X$, and a finite subcover means $\\bigcap_{i\\le n}C_{\\alpha_i}=\\varnothing$ for finitely many $\\alpha_i$, violating the FIP. The two statements are contrapositives of each other.\n\nExample: nested nonempty closed bounded intervals $[a_n,b_n]$ have the FIP, so their intersection is nonempty; this is the nested interval property inside the compact $[a_1,b_1]$.\n\nTip: to prove compactness it is enough to show that every family of subsets with the FIP has a point lying in the closure of every member.",
+      "searchQuery": "compactness finite intersection property closed sets characterization",
+      "refs": [
+        "Munkres, Topology 2e, §37–38"
+      ]
+    },
+    {
+      "id": "pst-zorns-lemma",
+      "unit": "tychonoff-theorem",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "State **Zorn's lemma**. (A **chain** in a partially ordered set is a subset that is totally ordered, and a **maximal** element is one with nothing strictly above it.)",
+      "body": "If every chain in a nonempty partially ordered set has an upper bound in the set, then the set has a maximal element.\n\nZorn's lemma is equivalent to the **axiom of choice** (for every family of nonempty sets there is a function picking one element from each), given the other standard axioms of set theory, and is the usual tool for building maximal objects.\n\nExample: every vector space has a basis. Order the linearly independent subsets by inclusion; the union of a chain is independent, so a maximal independent set exists, and maximality makes it span.\n\nWatch out: maximal does not mean largest. A partial order can have several maximal elements and no maximum.",
+      "searchQuery": "Zorn's lemma statement chain upper bound maximal element",
+      "refs": [
+        "Munkres, Topology 2e, §37–38"
+      ]
+    },
+    {
+      "id": "pst-tychonoff-theorem-statement",
+      "unit": "tychonoff-theorem",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Tychonoff theorem**.",
+      "body": "Any product of compact spaces is compact in the product topology.\n\nExample: $[0,1]^J$ is compact for every index set $J$, including the Hilbert cube $[0,1]^{\\mathbb{Z}_{>0}}$ and $\\{0,1\\}^J$.\n\nWhy it matters: it supplies compact spaces of functions, and it is the engine behind the Stone–Čech compactification.\n\nWatch out: the theorem for arbitrary products of arbitrary compact spaces is equivalent to the axiom of choice (Kelley, 1950), which is why a proof must use something like Zorn's lemma. It also fails for the box topology.",
+      "searchQuery": "Tychonoff theorem product of compact spaces compact",
+      "refs": [
+        "Munkres, Topology 2e, §37–38"
+      ]
+    },
+    {
+      "id": "pst-maximal-fip-family-idea",
+      "unit": "tychonoff-theorem",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch why a collection $\\mathcal{A}$ of subsets of $X$ with the FIP lies in a maximal collection $\\mathcal{D}$ with the FIP, and why such a $\\mathcal{D}$ is closed under finite intersections and contains every subset of $X$ that meets all its members.",
+      "body": "Apply Zorn's lemma to the FIP collections containing $\\mathcal{A}$, ordered by inclusion; both properties hold because adding such a set to $\\mathcal{D}$ keeps the FIP, so maximality says it was already in $\\mathcal{D}$.\n\n1. The union of a chain of FIP collections has the FIP: a finite subfamily already lies in one member of the chain.\n2. So Zorn gives a maximal FIP collection $\\mathcal{D}\\supseteq\\mathcal{A}$.\n3. If $D_1,D_2\\in\\mathcal{D}$, adding $D_1\\cap D_2$ preserves the FIP, so $D_1\\cap D_2\\in\\mathcal{D}$ by maximality; induction gives all finite intersections.\n4. If $S$ meets every member of $\\mathcal{D}$, then $S$ meets every finite intersection of members (these lie in $\\mathcal{D}$), so adding $S$ preserves the FIP and $S\\in\\mathcal{D}$.\n\nKey idea: maximality turns the FIP into a rigid structure: it decides, for every set meeting all its members, that the set belongs to it. The proof of Tychonoff's theorem exploits this.",
+      "searchQuery": "maximal collection finite intersection property Zorn lemma proof",
+      "refs": [
+        "Munkres, Topology 2e, §37–38"
+      ]
+    },
+    {
+      "id": "pst-tychonoff-proof-idea",
+      "unit": "tychonoff-theorem",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the proof of the Tychonoff theorem using the finite intersection property and Zorn's lemma.",
+      "body": "Extend a FIP family on $\\prod X_\\alpha$ to a maximal one $\\mathcal{D}$, project coordinatewise, choose a limit point in each compact factor, and show the resulting point lies in the closure of every member of $\\mathcal{D}$.\n\n1. By the earlier card it suffices to show that every collection $\\mathcal{A}$ of subsets of $X=\\prod X_\\alpha$ with the FIP has $\\bigcap_{A\\in\\mathcal{A}}\\overline{A}\\neq\\varnothing$.\n2. Take a maximal FIP collection $\\mathcal{D}\\supseteq\\mathcal{A}$.\n3. For each $\\alpha$ the collection $\\{\\pi_\\alpha(D):D\\in\\mathcal{D}\\}$ has the FIP in the compact $X_\\alpha$, so pick $x_\\alpha\\in\\bigcap_D\\overline{\\pi_\\alpha(D)}$. Let $x=(x_\\alpha)$.\n4. A subbasis neighborhood $\\pi_\\beta^{-1}(U)$ of $x$ meets every $D\\in\\mathcal{D}$: $x_\\beta\\in\\overline{\\pi_\\beta(D)}$ gives a point of $\\pi_\\beta(D)$ in $U$.\n5. By maximality $\\pi_\\beta^{-1}(U)\\in\\mathcal{D}$, so the finite intersections of such subbasis sets, which are the basis sets containing $x$, lie in $\\mathcal{D}$ too and meet every $D\\in\\mathcal{D}$ by the FIP. So every neighborhood of $x$ meets every $D$, hence $x\\in\\overline{D}$ for all $D\\in\\mathcal{D}\\supseteq\\mathcal{A}$.",
+      "searchQuery": "Tychonoff theorem proof maximal finite intersection property projection",
+      "refs": [
+        "Munkres, Topology 2e, §37–38"
+      ]
+    },
+    {
+      "id": "pst-counterexample-box-product-not-compact",
+      "unit": "tychonoff-theorem",
+      "kind": "counterexample",
+      "difficulty": 5,
+      "title": "Why does the Tychonoff theorem fail for the box topology? Give a product of compact spaces that is not compact in the box topology.",
+      "body": "$\\{0,1\\}^{\\mathbb{Z}_{>0}}$, a product of compact two-point spaces: in the box topology it is an infinite discrete space, so it is not compact.\n\nEach factor $\\{0,1\\}$ has the discrete topology and is compact. In the box topology every singleton $\\prod_n\\{x_n\\}$ is a basis set, hence open. The singletons form an open cover with no finite subcover, since the space is infinite.\n\nContrast: in the product topology the same set is compact by the Tychonoff theorem, and its topology is far from discrete: a basic neighborhood fixes only finitely many coordinates.\n\nKey idea: the product topology's finite-restriction rule is exactly what makes compactness survive infinite products.",
+      "searchQuery": "box topology product of compact not compact counterexample",
+      "refs": [
+        "Munkres, Topology 2e, §37–38"
+      ]
+    },
+    {
+      "id": "pst-problem-cantor-set-product",
+      "unit": "tychonoff-theorem",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Show that the Cantor set $\\mathcal{C}\\subseteq[0,1]$ is homeomorphic to $\\{0,1\\}^{\\mathbb{Z}_{>0}}$, with each factor discrete and the product topology.",
+      "body": "Define $\\varphi(a)=\\sum_{n\\ge1}2a_n3^{-n}$ and use that a continuous bijection from a compact space to a Hausdorff space is a homeomorphism.\n\n1. $\\{0,1\\}^{\\mathbb{Z}_{>0}}$ is compact by the Tychonoff theorem.\n2. The Cantor set is the set of numbers in $[0,1]$ having a ternary expansion with digits only $0$ and $2$; $\\varphi$ maps onto it.\n3. $\\varphi$ is injective: expansions using only digits $0,2$ are unique, since two such expansions that first differ at place $N$ differ by at least $2\\cdot3^{-N}-\\sum_{n>N}2\\cdot3^{-n}=3^{-N}>0$.\n4. $\\varphi$ is continuous: if $a,a'$ agree in their first $N$ coordinates (a basic open set of the product), then $|\\varphi(a)-\\varphi(a')|\\le\\sum_{n>N}2\\cdot3^{-n}=3^{-N}$.\n5. $\\mathcal{C}$ is a subspace of $\\mathbb{R}$, so it is Hausdorff. By the compact-to-Hausdorff theorem, $\\varphi$ is a homeomorphism.\n\nTip: this explains why the Cantor set is compact, totally disconnected and has no isolated points.",
+      "searchQuery": "Cantor set homeomorphic to product of two point spaces",
+      "refs": [
+        "Munkres, Topology 2e, §37–38"
+      ]
+    },
+    {
+      "id": "pst-stone-cech-compactification",
+      "unit": "tychonoff-theorem",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "A space $X$ is **completely regular** if points are closed and for each $x$ and closed $A\\not\\ni x$ some continuous $f:X\\to[0,1]$ has $f(x)=0$ and $f=1$ on $A$. State the characterizing property of the **Stone–Čech compactification** $\\beta X$ of a completely regular space $X$, and say what it means for $X=\\mathbb{Z}_{>0}$ with the discrete topology.",
+      "body": "$\\beta X$ is a compact Hausdorff space containing $X$ as a subspace whose closure is all of $\\beta X$, such that every continuous map from $X$ to a compact Hausdorff space $K$ extends uniquely to a continuous map $\\beta X\\to K$; for $X=\\mathbb{Z}_{>0}$, every bounded real sequence extends continuously to $\\beta X$.\n\nConstruction (outline): embed $X$ into the product $[0,1]^{J}$, where $J$ indexes all continuous functions $X\\to[0,1]$, via $x\\mapsto(f(x))_{f\\in J}$; complete regularity makes this an embedding. This product is compact by the Tychonoff theorem, and $\\beta X$ is the closure of the image of $X$.\n\nFor $X=\\mathbb{Z}_{>0}$, a bounded real sequence is a continuous map (the domain is discrete) into some $[-M,M]$, which is compact Hausdorff, so it extends uniquely to a continuous real function on $\\beta X$.\n\nWatch out: this is a statement, not an easy computation; $\\beta X$ is usually enormous and not describable by sequences.",
+      "searchQuery": "Stone-Cech compactification universal property bounded sequences extend",
+      "refs": [
+        "Munkres, Topology 2e, §37–38"
+      ]
+    },
+    {
+      "id": "pst-completion-definition",
+      "unit": "complete-metric-spaces-and-baire",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **completion** of a metric space $(X,d)$. (A subset $D$ of a space $Y$ is dense if $\\overline{D}=Y$.)",
+      "body": "A complete metric space $(\\hat X,\\hat d)$ together with a distance-preserving map $\\iota:X\\to\\hat X$ whose image is dense in $\\hat X$.\n\nEvery point of $\\hat X$ is therefore a limit of points $\\iota(x)$, and $\\hat X$ has no gaps. The map $\\iota$ is an embedding, so one often regards $X\\subseteq\\hat X$.\n\nExample: $\\mathbb{R}$ is a completion of $\\mathbb{Q}$, and $[0,1]$ is a completion of $(0,1)$ with the usual metric.\n\nWatch out: a completion is a pair $(\\hat X,\\iota)$ with density; a complete space that merely contains $X$ (such as $\\mathbb{R}^2$ containing $\\mathbb{Q}\\times\\{0\\}$) is not a completion of it.",
+      "searchQuery": "completion of a metric space definition dense isometric embedding",
+      "refs": [
+        "Munkres, Topology 2e, §43, §45, §47–49"
+      ]
+    },
+    {
+      "id": "pst-example-completeness-not-topological",
+      "unit": "complete-metric-spaces-and-baire",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Is completeness determined by the topology of a metric space? Compare $(0,\\infty)$ with the metric $|x-y|$ and with $d(x,y)=|x-y|+\\left|\\tfrac1x-\\tfrac1y\\right|$.",
+      "body": "No: $(0,\\infty)$ with $|x-y|$ is not complete, but $d$ induces the same topology and is complete.\n\nSame topology: $d(x,y)\\ge|x-y|$, so each $d$-ball lies inside the Euclidean ball of the same radius. Conversely, given $x$ and $\\varepsilon$, continuity of $t\\mapsto1/t$ at $x$ gives a $\\delta<\\varepsilon/2$ with $|1/x-1/y|<\\varepsilon/2$ whenever $|x-y|<\\delta$, so the Euclidean $\\delta$-ball lies in the $d$-ball of radius $\\varepsilon$.\n\nComplete: a $d$-Cauchy sequence is Cauchy for $|x-y|$ and for $|1/x-1/y|$. It converges in $\\mathbb{R}$ to some $a\\ge0$; since $1/x_n$ is Cauchy, hence bounded, $x_n$ stays away from $0$, so $a>0$ and $d(x_n,a)\\to0$.\n\nKey idea: completeness depends on the metric, not just the topology. A space whose topology comes from some complete metric is called completely metrizable. Nowhere dense sets depend only on the topology, so the Baire category theorem holds in every completely metrizable space. For example it holds in $(0,1)$: the usual metric there is not complete, but $(0,1)$ is homeomorphic to $\\mathbb{R}$.",
+      "searchQuery": "completeness depends on metric not topology 1/x metric positive reals",
+      "refs": [
+        "Munkres, Topology 2e, §43, §45, §47–49"
+      ]
+    },
+    {
+      "id": "pst-completion-existence-uniqueness",
+      "unit": "complete-metric-spaces-and-baire",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the theorem on existence and uniqueness of completions.",
+      "body": "Every metric space has a completion, and any two completions are isometric via a map compatible with the embeddings of $X$.\n\nWhy it matters: it builds complete spaces from incomplete ones, such as complete function spaces from spaces of nice functions with a norm-like metric. The same Cauchy-sequence construction, run with rational $\\varepsilon$, is one standard way to build $\\mathbb{R}$ from $\\mathbb{Q}$; the theorem itself cannot do that, since its metrics already take values in $\\mathbb{R}$.\n\nUniqueness idea: if $(Y,\\iota)$ and $(Z,\\kappa)$ are completions, the map $\\kappa\\circ\\iota^{-1}$ preserves distances on the dense subset $\\iota(X)$, and a distance-preserving map on a dense set into a complete space extends uniquely to the closure, giving a distance-preserving map $Y\\to Z$. It is onto: its image is complete, hence closed in $Z$, and contains the dense set $\\kappa(X)$. So it is an isometry of $Y$ onto $Z$.\n\nWatch out: uniqueness is up to isometry, not equality. The standard concrete model uses equivalence classes of Cauchy sequences.",
+      "searchQuery": "completion of metric space exists unique up to isometry",
+      "refs": [
+        "Munkres, Topology 2e, §43, §45, §47–49"
+      ]
+    },
+    {
+      "id": "pst-completion-cauchy-sequences-idea",
+      "unit": "complete-metric-spaces-and-baire",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the construction of the completion of $(X,d)$ from Cauchy sequences.",
+      "body": "Take Cauchy sequences modulo \"difference tending to $0$\", define the distance as the limit of the termwise distances, and embed $X$ by constant sequences.\n\n1. Let $\\hat X$ be the set of Cauchy sequences in $X$, with $(x_n)\\sim(y_n)$ iff $d(x_n,y_n)\\to0$; this is an equivalence relation.\n2. Define $\\hat d([x_n],[y_n])=\\lim_n d(x_n,y_n)$. The limit exists because $|d(x_n,y_n)-d(x_m,y_m)|\\le d(x_n,x_m)+d(y_n,y_m)$ makes the real sequence Cauchy; it is independent of representatives and is a metric on classes.\n3. $\\iota(x)$ is the class of the constant sequence $(x,x,\\dots)$, which preserves distances.\n4. The image is dense: $[x_n]=\\lim_k\\iota(x_k)$ since $\\hat d([x_n],\\iota(x_k))=\\lim_nd(x_n,x_k)\\to0$ as $k\\to\\infty$.\n5. $\\hat X$ is complete: given a Cauchy sequence of classes, choose $\\iota(z_k)$ within $1/k$ of the $k$th class; $(z_k)$ is Cauchy in $X$, and its class is the limit.\n\nKey idea: the missing limits are manufactured as the Cauchy sequences themselves.",
+      "searchQuery": "construct completion Cauchy sequences equivalence classes proof",
+      "refs": [
+        "Munkres, Topology 2e, §43, §45, §47–49"
+      ]
+    },
+    {
+      "id": "pst-meager-set-definition",
+      "unit": "complete-metric-spaces-and-baire",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define a **nowhere dense** set and a **meager** set (spelled *meagre* in British English) in a topological space $X$.",
+      "body": "$A$ is nowhere dense if $\\overline{A}$ has empty interior; $A$ is meager if it is a countable union of nowhere dense sets.\n\nMeager sets are \"small\": a subset of a meager set is meager, and a countable union of meager sets is meager. Their complements are called **residual** sets.\n\nExample: every countable subset of $\\mathbb{R}$ is meager, being a countable union of points, each nowhere dense. The Cantor set is nowhere dense in $\\mathbb{R}$.\n\nWatch out: meager is not the same as countable. The Cantor set is uncountable, yet it is nowhere dense, hence meager.",
+      "searchQuery": "meager set nowhere dense first category definition residual",
+      "refs": [
+        "Munkres, Topology 2e, §43, §45, §47–49"
+      ]
+    },
+    {
+      "id": "pst-baire-category-theorem",
+      "unit": "complete-metric-spaces-and-baire",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **Baire category theorem**. (A space is a **Baire space** if every countable intersection of dense open sets is dense.)",
+      "body": "Every complete metric space and every compact Hausdorff space is a Baire space.\n\nEquivalently, no nonempty open subset of such a space is meager: a countable union of closed sets with empty interior still has empty interior.\n\nWhy it matters: it proves existence of objects without constructing them. If a nonempty space of either kind is a countable union of closed sets, one of them has nonempty interior, which is the engine behind results on uniform boundedness, open mappings and generic properties of functions.\n\nWatch out: completeness cannot be dropped in the metric case. $\\mathbb{Q}$ is a countable union of points, each closed with empty interior, so $\\mathbb{Q}$ is not a Baire space; it is neither complete nor compact.",
+      "searchQuery": "Baire category theorem complete metric space compact Hausdorff Baire space",
+      "checkpoint": true,
+      "refs": [
+        "Munkres, Topology 2e, §43, §45, §47–49"
+      ]
+    },
+    {
+      "id": "pst-baire-nested-balls-idea",
+      "unit": "complete-metric-spaces-and-baire",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Sketch the proof of the Baire category theorem for a complete metric space.",
+      "body": "Given dense open sets $U_n$ and a nonempty open $W$, build nested closed balls of radii tending to $0$, the $n$th inside $U_n$; completeness gives a point in all of them.\n\n1. Pick $x_1\\in W\\cap U_1$ (nonempty since $U_1$ is dense and $W$ is open) and $0<r_1<1$ with the closed ball $\\bar B(x_1,r_1)\\subseteq W\\cap U_1$.\n2. Given $x_n,r_n$, the set $B(x_n,r_n)\\cap U_{n+1}$ is open and nonempty, so choose $x_{n+1}$ in it and $0<r_{n+1}<\\tfrac1{n+1}$ with $\\bar B(x_{n+1},r_{n+1})\\subseteq B(x_n,r_n)\\cap U_{n+1}$.\n3. For $m\\ge n$, $x_m\\in B(x_n,r_n)$, so $d(x_m,x_n)<r_n\\to0$ and $(x_n)$ is Cauchy.\n4. By completeness $x_n\\to x$, and $x\\in\\bar B(x_n,r_n)$ for every $n$ since these closed balls are nested and closed.\n5. So $x\\in W\\cap\\bigcap_nU_n$, showing $\\bigcap U_n$ meets every nonempty open $W$.\n\nKey idea: shrinking radii turn the sequence of centers into a Cauchy sequence, and completeness provides the limit.\n\nTip: for a compact Hausdorff space, run the same recursion with nonempty open sets $V_n$ in place of balls, choosing $\\overline{V_1}\\subseteq W\\cap U_1$ and $\\overline{V_{n+1}}\\subseteq V_n\\cap U_{n+1}$ by regularity. The nested nonempty closed sets $\\overline{V_n}$ have the finite intersection property, so compactness, in place of completeness, gives a point in all of them.",
+      "searchQuery": "Baire category theorem proof nested closed balls complete metric space",
+      "refs": [
+        "Munkres, Topology 2e, §43, §45, §47–49"
+      ]
+    },
+    {
+      "id": "pst-problem-rationals-not-g-delta",
+      "unit": "complete-metric-spaces-and-baire",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A set is a **$G_\\delta$ set** if it is a countable intersection of open sets. Prove that no function $f:\\mathbb{R}\\to\\mathbb{R}$ is continuous exactly at the points of $\\mathbb{Q}$.",
+      "body": "The set of points where any $f$ is continuous is a $G_\\delta$ set, but $\\mathbb{Q}$ is not a $G_\\delta$ set, by the Baire category theorem.\n\n1. For $n\\ge1$ let $O_n$ be the set of $x$ lying in some open interval $I$ with $|f(s)-f(t)|<\\tfrac1n$ for all $s,t\\in I$. Each $O_n$ is open: the interval $I$ that works for $x$ works for every point of $I$.\n2. $f$ is continuous at $x$ iff $x\\in O_n$ for every $n$, so the continuity set is $\\bigcap_nO_n$, a $G_\\delta$ set.\n3. Suppose $\\mathbb{Q}=\\bigcap_nU_n$ with each $U_n$ open. Each $U_n$ contains $\\mathbb{Q}$, so it is dense. Listing $\\mathbb{Q}=\\{q_1,q_2,\\dots\\}$, each $\\mathbb{R}\\setminus\\{q_k\\}$ is dense and open too.\n4. These countably many dense open sets have intersection $\\mathbb{Q}\\setminus\\mathbb{Q}=\\varnothing$, contradicting the Baire category theorem for the complete space $\\mathbb{R}$. So $\\mathbb{Q}$ is not a $G_\\delta$ set.\n\nExample: the irrationals are a $G_\\delta$ set, $\\bigcap_k(\\mathbb{R}\\setminus\\{q_k\\})$, and Thomae's function is continuous exactly there.\n\nWatch out: the argument uses that $\\mathbb{Q}$ is dense, which makes every $U_n$ dense so that the Baire category theorem applies. A countable set that is not dense can be a $G_\\delta$ set: $\\mathbb{Z}=\\bigcap_{n\\ge1}\\bigcup_{k\\in\\mathbb{Z}}(k-\\tfrac1n,k+\\tfrac1n)$.",
+      "searchQuery": "no function continuous exactly at rationals G delta Baire",
+      "refs": [
+        "Munkres, Topology 2e, §43, §45, §47–49"
+      ]
+    },
+    {
+      "id": "pst-problem-nowhere-differentiable-generic",
+      "unit": "complete-metric-spaces-and-baire",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Give $C[0,1]$ the sup metric $d(f,g)=\\sup|f-g|$, in which it is complete. Prove that the set of functions differentiable at some point (one-sided at $0$ and $1$) is meager, so the nowhere-differentiable continuous functions form a residual set.",
+      "body": "Let $A_n=\\{f:\\exists x\\in[0,1],\\ |f(y)-f(x)|\\le n|y-x|\\ \\forall y\\in[0,1]\\}$; each $A_n$ is closed with empty interior, and every function differentiable somewhere lies in some $A_n$.\n\n1. Differentiable at $x$ implies $f\\in A_n$ for large $n$: the derivative gives $|f(y)-f(x)|\\le(|f'(x)|+1)|y-x|$ for $|y-x|<\\delta$, and for $|y-x|\\ge\\delta$ we have $|f(y)-f(x)|\\le2\\|f\\|_\\infty\\le(2\\|f\\|_\\infty/\\delta)|y-x|$.\n2. $A_n$ is closed: if $f_k\\to f$ uniformly with witnesses $x_k$, pass to a subsequence $x_k\\to x$. Then $f_k(x_k)\\to f(x)$, so $|f(y)-f(x)|=\\lim|f_k(y)-f_k(x_k)|\\le n|y-x|$.\n3. $A_n$ has empty interior: given $f$ and $\\varepsilon$, choose a piecewise linear $p$ with $\\|f-p\\|<\\varepsilon/2$ and slopes bounded by $M$. Add a sawtooth of height below $\\varepsilon/2$ with slopes $\\pm(M+n+1)$. The result $h$ is within $\\varepsilon$ of $f$ and every linear piece has slope of absolute value at least $n+1$, so near any $x$ on a piece $|h(y)-h(x)|\\ge(n+1)|y-x|>n|y-x|$, hence $h\\notin A_n$.\n4. So each $A_n$ is nowhere dense and $\\bigcup A_n$ is meager. The somewhere-differentiable functions form a subset of it, so they are meager too, and the nowhere-differentiable functions form a residual set. By the Baire category theorem a residual set in the complete space $C[0,1]$ is dense, in particular nonempty.\n\nTip: this proves existence of continuous nowhere-differentiable functions without writing one down.",
+      "searchQuery": "nowhere differentiable functions generic residual C[0,1] Baire category",
+      "refs": [
+        "Munkres, Topology 2e, §43, §45, §47–49"
+      ]
+    },
+    {
+      "id": "pst-ascoli-theorem-compact-hausdorff",
+      "unit": "complete-metric-spaces-and-baire",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State **Ascoli's theorem** for $C(X,\\mathbb{R})$ with $X$ compact Hausdorff and the sup metric $d(f,g)=\\sup_{x\\in X}|f(x)-g(x)|$.",
+      "body": "A subset $\\mathcal{F}\\subseteq C(X,\\mathbb{R})$ is compact iff it is closed, uniformly bounded, and equicontinuous, where equicontinuity means: for each $x\\in X$ and $\\varepsilon>0$ there is an open $U\\ni x$ with $|f(y)-f(x)|<\\varepsilon$ for all $y\\in U$ and all $f\\in\\mathcal{F}$.\n\nEquivalently, $\\mathcal{F}$ is relatively compact iff it is uniformly bounded and equicontinuous. For a compact metric space $X$, such as $[a,b]$, this is the Arzelà–Ascoli characterization from real analysis.\n\nWhy it matters: it is the standard way to extract a uniformly convergent subsequence from a family of functions, for instance in existence proofs for differential equations and in the study of compact operators.\n\nWatch out: equicontinuity here is pointwise, with one open set $U$ for each $x$, because $X$ need not be a metric space; on a compact metric space it is equivalent to the uniform version used in real analysis. The Hausdorff hypothesis is not actually used: the proof needs only compactness of $X$.",
+      "searchQuery": "Ascoli theorem compact subsets of C(X) equicontinuous uniformly bounded",
+      "refs": [
+        "Munkres, Topology 2e, §43, §45, §47–49"
+      ]
+    }
+  ]
+}

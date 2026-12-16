@@ -26,7 +26,8 @@ import { fonts, layout, palette, radii, spacing, springs, useScreenBackground, u
 import { CardBack, CardFront } from './CardFace';
 import { FlipCard } from './FlipCard';
 import { SessionComplete } from './SessionComplete';
-import { attemptsFor, requeue, withoutLast } from './session';
+import { attemptsFor, orderSkippedLast, requeue, skipToEnd, withoutLast } from './session';
+import { useSkippedToday } from './skipped';
 import type { CardDecoration, FailureHandler, ReviewCard, ReviewGrade, SessionAction } from './types';
 
 const MAX_TRIES = 3;
@@ -85,8 +86,12 @@ export function ReviewSession<C extends ReviewCard>({
   const insets = useSafeAreaInsets();
   const toast = useToast();
 
+  // Cards skipped earlier today wait at the end, so the queue is captured once they have loaded.
+  const skippedToday = useSkippedToday();
   const [queue, setQueue] = useState<C[] | null>(null);
-  if (queue === null && initialQueue) setQueue(initialQueue);
+  if (queue === null && initialQueue && skippedToday.ids) setQueue(orderSkippedLast(initialQueue, skippedToday.ids));
+  // Skipped in this session and not reviewed since: still due when the session ends.
+  const [skippedIds, setSkippedIds] = useState<ReadonlySet<string>>(new Set());
 
   const [index, setIndex] = useState(0);
   // Counted as soon as they're graded; a review that fails to save is taken back out.
@@ -172,11 +177,7 @@ export function ReviewSession<C extends ReviewCard>({
     }
   }
 
-  function finishCard(passed: boolean) {
-    if (!card) return;
-    save({ id: card.id, passed, attempts: attemptsFor({ typed, misses, passed, overridden }) });
-    setResults((r) => [...r, { id: card.id, passed }]);
-    setIndex((i) => i + 1);
+  function resetCardState() {
     setInput('');
     setLastTry('');
     setMisses(0);
@@ -184,6 +185,38 @@ export function ReviewSession<C extends ReviewCard>({
     setCloseUsed(false);
     setFeedback(null);
     setOutcome(null);
+  }
+
+  /**
+   * Puts the card at the end of the queue without grading it (say the answer needs a
+   * calculator). It stays due; with nothing after it, the session ends and it waits for later.
+   */
+  function skipCard() {
+    if (!card || !queue || outcome) return;
+    haptics.tap();
+    skippedToday.add(card.id);
+    setSkippedIds((ids) => new Set(ids).add(card.id));
+    // When everything after it was skipped too, cycling through them again helps nobody: end the session.
+    const rest = queue.slice(index + 1);
+    const last = rest.every((later) => later.id === card.id || skippedIds.has(later.id));
+    if (last) setIndex(queue.length);
+    else setQueue((list) => (list ? skipToEnd(list, index) : list));
+    resetCardState();
+    if (!last) toast({ tone: 'info', icon: 'skip-next', message: 'Skipped. It’s at the end of today’s reviews.' });
+  }
+
+  function finishCard(passed: boolean) {
+    if (!card) return;
+    save({ id: card.id, passed, attempts: attemptsFor({ typed, misses, passed, overridden }) });
+    setResults((r) => [...r, { id: card.id, passed }]);
+    setSkippedIds((ids) => {
+      if (!ids.has(card.id)) return ids;
+      const next = new Set(ids);
+      next.delete(card.id);
+      return next;
+    });
+    setIndex((i) => i + 1);
+    resetCardState();
   }
 
   // Desktop shortcuts: Enter/Space to flip or continue, 1/2 to grade.
@@ -233,6 +266,7 @@ export function ReviewSession<C extends ReviewCard>({
       <SessionComplete
         reviewed={results.length}
         correct={results.filter((r) => r.passed).length}
+        skipped={skippedIds.size}
         actions={completeActions}
       />
     );
@@ -326,6 +360,7 @@ export function ReviewSession<C extends ReviewCard>({
                 />
                 <Button title="Check" icon="check" size="md" onPress={check} style={styles.flex} fullWidth />
               </View>
+              <SkipButton onPress={skipCard} />
             </Animated.View>
           ) : null}
 
@@ -358,6 +393,7 @@ export function ReviewSession<C extends ReviewCard>({
           {!typed && !outcome ? (
             <Animated.View key={`flip-${card.id}`} entering={FadeInDown.springify().damping(16)}>
               <Button title="Show answer" icon="rotate-3d-variant" fullWidth onPress={() => setOutcome('revealed')} />
+              <SkipButton onPress={skipCard} />
               {showKeyboardTips ? (
                 <Text variant="caption" tone="subtle" align="center" style={styles.hint}>
                   Tip: press Space to flip, then 1 or 2
@@ -428,6 +464,21 @@ export function ReviewSession<C extends ReviewCard>({
   );
 }
 
+/** Skips the card for now. Only offered before it is answered, so a miss can't be dodged after seeing the back. */
+function SkipButton({ onPress }: { onPress: () => void }) {
+  return (
+    <Button
+      title="Skip for now"
+      variant="ghost"
+      size="sm"
+      icon="skip-next"
+      accessibilityLabel="Skip this card for now. It moves to the end of today’s reviews."
+      onPress={onPress}
+      style={styles.skip}
+    />
+  );
+}
+
 const styles = StyleSheet.create({
   root: { flex: 1 },
   flex: { flex: 1 },
@@ -455,4 +506,5 @@ const styles = StyleSheet.create({
   gradeArea: { gap: spacing.sm },
   hint: { marginTop: spacing.sm },
   override: { alignSelf: 'center', marginTop: spacing.xs },
+  skip: { alignSelf: 'center' },
 });

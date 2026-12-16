@@ -11,6 +11,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { ID, markupProblems, normalizedPrompt, searchQueryProblems, typedAnswerProblems } from '@/lib/cardRules';
+import { parseChords } from '@/lib/chords';
 import { parseBlocks, parseRich, plainText, splitAnswer } from '@/lib/rich';
 
 const glyphs = require('@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/MaterialCommunityIcons.json') as Record<
@@ -34,6 +35,8 @@ export const KINDS = [
   'trade-off',
   'landmark',
   'misconception',
+  // How to play something: crafts such as guitar.
+  'technique',
 ] as const;
 type Kind = (typeof KINDS)[number];
 
@@ -78,6 +81,10 @@ export type ProfessionMeta = {
   gradient: string[];
   position?: number;
   notation?: string[];
+  /** The finish line on the bar; "PhD" when left out. */
+  goal?: string;
+  /** What reaching the goal means, shown under About. */
+  goalNote?: string;
 };
 export type Card = {
   id: string;
@@ -171,6 +178,12 @@ export function structureProblems(loaded: Loaded): string[] {
     if (!HEX.test(p.accent ?? '')) problems.push('profession.json: accent must be a #RRGGBB colour');
     if (!Array.isArray(p.gradient) || p.gradient.length !== 2 || !p.gradient.every((g) => HEX.test(g))) {
       problems.push('profession.json: gradient must be two #RRGGBB colours');
+    }
+    if (p.goal !== undefined && (typeof p.goal !== 'string' || !p.goal.trim() || p.goal.length > 40)) {
+      problems.push('profession.json: goal must be 1–40 characters, e.g. "PhD" or "Pro"');
+    }
+    if (p.goalNote !== undefined && (typeof p.goalNote !== 'string' || !p.goalNote.trim() || p.goalNote.length > 1000)) {
+      problems.push('profession.json: goalNote must be 1–1000 characters');
     }
   }
   if (!c) return problems;
@@ -295,6 +308,11 @@ export function moduleProblems(loaded: Loaded, moduleSlug: string): string[] {
       problems.push(...markupProblems(`${at} ${label}`, text));
       if (parseRich(text).some((s) => s.kind === 'code' && s.block && !s.lang)) {
         problems.push(`${at} ${label}: code blocks need a language, e.g. \`\`\`c`);
+      }
+      for (const s of parseRich(text)) {
+        if (s.kind !== 'code' || !s.block || s.lang !== 'chord') continue;
+        const chords = parseChords(s.code);
+        if (!chords.ok) problems.push(`${at} ${label}: chord diagram: ${chords.error}`);
       }
     }
     problems.push(...typedAnswerProblems(at, card));
