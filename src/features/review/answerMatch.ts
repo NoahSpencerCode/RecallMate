@@ -23,7 +23,11 @@ const REPLACEMENTS: [string, string][] = [
   ['𝄪', '##'], ['𝄫', 'bb'], ['♯', '#'], ['♭', 'b'], ['♮', ''],
 ];
 
-export function normalizeAnswer(text: string): string {
+/**
+ * `decimalComma` reads a lone "1,5" as 1.5. It is for what the learner types; expected answers
+ * are written with a decimal point, so a comma in one ("2, 3") always separates items.
+ */
+export function normalizeAnswer(text: string, { decimalComma = true }: { decimalComma?: boolean } = {}): string {
   const lower = text.trim().toLowerCase();
 
   // Runs of superscripts become ^x or ^(xy): x² → x^2, xⁿ⁻¹ → x^(n-1).
@@ -51,17 +55,17 @@ export function normalizeAnswer(text: string): string {
     .replace(/^(the|an?)\s+(?=[\p{L}\p{N}])/u, '')
     .replace(/\s+/g, '')
     .replace(/\.+$/, '');
-  return normalizeNumbers(s);
+  return normalizeNumbers(s, decimalComma);
 }
 
 /** Writes numbers one way: 1,000 → 1000, a lone 1,5 → 1.5, .5 → 0.5, 0.50 → 0.5, 2.0 → 2. */
-function normalizeNumbers(s: string): string {
+function normalizeNumbers(s: string, decimalComma: boolean): string {
+  const grouped = s
+    // Thousands separators (groups of exactly three digits). Lists like 1,1,2,3 are left alone.
+    .replace(/(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])/g, (n) => n.replaceAll(',', ''));
   return (
-    s
-      // Thousands separators (groups of exactly three digits). Lists like 1,1,2,3 are left alone.
-      .replace(/(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d,])/g, (n) => n.replaceAll(',', ''))
-      // A decimal comma, only when the whole answer is one number.
-      .replace(/^(-?\d+),(\d+)$/, '$1.$2')
+    // A decimal comma, only when the whole answer is one number.
+    (decimalComma ? grouped.replace(/^(-?\d+),(\d+)$/, '$1.$2') : grouped)
       // A missing leading zero.
       .replace(/(?<![\w.])\.(\d)/g, '0.$1')
       // Trailing zeros after the point (not inside dotted runs like 192.168.0.10).
@@ -101,8 +105,10 @@ export function checkAnswer(
   const given = normalizeAnswer(input);
   if (!given || !answer) return 'wrong';
 
-  const targets = [answer, ...acceptedAnswers].map(normalizeAnswer).filter(Boolean);
-  if (targets.includes(given)) return 'correct';
+  // "4,5" may be a decimal comma (4.5) or a list (4, 5): accept the reading that matches.
+  const readings = new Set([given, normalizeAnswer(input, { decimalComma: false })]);
+  const targets = [answer, ...acceptedAnswers].map((target) => normalizeAnswer(target, { decimalComma: false })).filter(Boolean);
+  if (targets.some((target) => readings.has(target))) return 'correct';
 
   const isWord = (s: string) => /^[a-z]+$/.test(s);
   const close = targets.some(
