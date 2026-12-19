@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { ID, markupProblems, normalizedPrompt, searchQueryProblems, typedAnswerProblems } from '@/lib/cardRules';
 import { parseChords } from '@/lib/chords';
 import { parseBlocks, parseRich, plainText, splitAnswer } from '@/lib/rich';
+import { isVisualLang, parseTable, parseVisual } from '@/lib/visuals';
 
 const glyphs = require('@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/MaterialCommunityIcons.json') as Record<
   string,
@@ -85,6 +86,8 @@ export type ProfessionMeta = {
   goal?: string;
   /** What reaching the goal means, shown under About. */
   goalNote?: string;
+  /** From this tier on, every card's explanation carries a drawn visual aid (plot, bars, grid, diagram or table). */
+  visualsFromTier?: number;
 };
 export type Card = {
   id: string;
@@ -103,7 +106,15 @@ export type Card = {
   asOf?: string | null;
   retired?: boolean;
 };
-export type CardFile = { profession: string; module: string; tier: number; partial?: boolean; cards: Card[] };
+export type CardFile = {
+  profession: string;
+  module: string;
+  tier: number;
+  partial?: boolean;
+  /** Written before the tier required visual aids; the release build refuses it until they're added. */
+  visualsPending?: boolean;
+  cards: Card[];
+};
 
 export type Loaded = {
   slug: string;
@@ -184,6 +195,9 @@ export function structureProblems(loaded: Loaded): string[] {
     }
     if (p.goalNote !== undefined && (typeof p.goalNote !== 'string' || !p.goalNote.trim() || p.goalNote.length > 1000)) {
       problems.push('profession.json: goalNote must be 1–1000 characters');
+    }
+    if (p.visualsFromTier !== undefined && (!Number.isInteger(p.visualsFromTier) || p.visualsFromTier < 0)) {
+      problems.push('profession.json: visualsFromTier must be a tier number');
     }
   }
   if (!c) return problems;
@@ -310,10 +324,26 @@ export function moduleProblems(loaded: Loaded, moduleSlug: string): string[] {
         problems.push(`${at} ${label}: code blocks need a language, e.g. \`\`\`c`);
       }
       for (const s of parseRich(text)) {
-        if (s.kind !== 'code' || !s.block || s.lang !== 'chord') continue;
-        const chords = parseChords(s.code);
-        if (!chords.ok) problems.push(`${at} ${label}: chord diagram: ${chords.error}`);
+        if (s.kind !== 'code' || !s.block) continue;
+        if (s.lang === 'chord') {
+          const chords = parseChords(s.code);
+          if (!chords.ok) problems.push(`${at} ${label}: chord diagram: ${chords.error}`);
+        } else if (isVisualLang(s.lang)) {
+          const visual = parseVisual(s.lang, s.code);
+          if (!visual.ok) problems.push(`${at} ${label}: ${s.lang}: ${visual.error}`);
+        }
       }
+    }
+    const explanationBlocks = parseBlocks(explanation);
+    for (const block of explanationBlocks) {
+      if (block.kind !== 'table') continue;
+      const table = parseTable(block.lines);
+      if (!table.ok) problems.push(`${at} body: table: ${table.error}`);
+    }
+    const visualsFrom = loaded.profession?.visualsFromTier;
+    if (visualsFrom !== undefined && tier.tier >= visualsFrom && !card.retired && !file.visualsPending) {
+      const hasVisual = explanationBlocks.some((b) => b.kind === 'table' || (b.kind === 'code' && isVisualLang(b.lang)));
+      if (!hasVisual) problems.push(`${at}: the explanation needs a visual aid: a \`\`\`plot, \`\`\`bars, \`\`\`grid or \`\`\`diagram block, or a table`);
     }
     problems.push(...typedAnswerProblems(at, card));
     problems.push(...searchQueryProblems(at, card.searchQuery, 120));

@@ -78,6 +78,11 @@ Titles, bodies and `answerDisplay` support:
 | ` ```lang ` … ` ``` ` | A code block of up to 8 lines |
 | ` ```chord ` … ` ``` ` | Guitar chord boxes, drawn as diagrams (see below) |
 | ` ```tab ` … ` ``` ` | Guitar tablature, shown in a monospace box: six lines, high E on top (`e|---0---|`) |
+| ` ```plot ` … ` ``` ` | A chart of curves and data (see Visual aids) |
+| ` ```bars ` … ` ``` ` | A horizontal bar chart |
+| ` ```grid ` … ` ``` ` | A heatmap of numbers: attention weights, a confusion matrix, a kernel |
+| ` ```diagram ` … ` ``` ` | Boxes and arrows, or a layered neural network |
+| `\| a \| b \|` rows | A table (header row, then `\|---\|---\|`, then rows) |
 | `**…**` | A highlighted key term |
 | `\\$` | A literal dollar sign |
 
@@ -96,6 +101,89 @@ fingers: - 3 2 - 1 -
 - The box starts at the nut when every note fits in the first four frets; otherwise it starts at the lowest fretted note and shows a "5fr" label. `base: 5` sets it by hand.
 - Several chords in one block, separated by a blank line, sit side by side, which suits a progression.
 - Leave `name` out when the card asks the learner to name the chord. Where only one line of text fits (list previews, the question shown above the answer), a chord shows as its frets: `(x32010)`.
+
+## Visual aids
+
+The app draws these blocks; they sit in the explanation (never on the answer line). Each block's labels are **plain text**: no `$…$`, backticks or `**`. Use Unicode instead: `xₜ`, `hₜ₋₁`, `θ`, `σ`, `x²`, `×`, `→`, `≤`. In the JSON file each line ends with `\n`.
+
+**```plot** draws up to 4 series over one x range:
+
+````
+```plot
+title: Sigmoid vs ReLU
+x: -4 to 4
+y: -0.5 to 4
+xlabel: pre-activation z
+ylabel: output
+f: sigmoid(x) | sigmoid
+f: max(0, x) | ReLU
+line: (1, 2.3) (2, 1.4) (3, 0.9) | train loss
+points: (0.5, 1) (1.5, 2) | samples
+vline: 0 | threshold
+hline: 1
+mark: (2, 0.3) | minimum
+```
+````
+
+- `f:` is a function of `x`: `+ - * / ^`, parentheses, `pi`, `e`, and `exp log ln log2 log10 sqrt abs sin cos tan tanh sigmoid relu softplus erf floor ceil sign step max min`. Write `2*x`, not `2x`. `-x^2` means `-(x^2)`.
+- `line:` joins points written `(x, y) (x, y) …`; `points:` draws them as dots.
+- `x:` is required with `f:` (otherwise it comes from the data); `y:` is optional and is needed when a curve shoots off (e.g. `1/x`).
+- With two or more series, name each after a `|`. At most 6 `vline`/`hline`/`mark` lines.
+- Plot real formulas and real or clearly illustrative numbers. If the numbers are made up to show a shape, say so in the text ("an illustrative run").
+
+**```bars** is one `label: number` per line (2–10 bars, labels up to 24 characters), plus optional `title:`, `unit:` (shown after each value, e.g. `%` or ` ms`) and `highlight: <label>`:
+
+````
+```bars
+title: Softmax output
+cat: 0.71
+dog: 0.24
+fox: 0.05
+highlight: cat
+```
+````
+
+**```grid** is rows of numbers separated by spaces (up to 8×8, each value at most 6 characters as written), with optional `title:`, `rows:` and `cols:` labels separated by `|` (at most 12 characters each), `highlight: row,col …` (counting from 1) and `values: off` to hide the numbers. Negative and positive values get a two-color scale; otherwise darker means larger.
+
+````
+```grid
+title: Attention weights
+cols: The | cat | sat
+rows: The | cat | sat
+0.80 0.10 0.10
+0.20 0.70 0.10
+0.10 0.50 0.40
+highlight: 3,2
+```
+````
+
+**```diagram** draws boxes and arrows from top to bottom (`direction: right` for a short chain of up to 5 steps). Write `id[Label]` the first time a box appears and `id` after that; `a -> b -> c` chains arrows; `a -> c : skip` labels a single arrow; `h -> h : hₜ₋₁` loops back to itself. No other loops. At most 12 boxes, 4 side by side, labels up to 40 characters.
+
+````
+```diagram
+title: Residual block
+x[Input x] -> c1[Conv 3×3] -> r[ReLU] -> c2[Conv 3×3] -> add[Add]
+x -> add : skip
+```
+````
+
+`layers:` draws a fully connected network instead (2–6 layers of 1–8 neurons), with optional `labels:`:
+
+````
+```diagram
+layers: 3 4 4 2
+labels: Input | Hidden | Hidden | Output
+```
+````
+
+**Tables** compare things side by side: 2–4 columns, up to 8 rows, cells up to 60 characters. Cells can hold inline math, code and `**…**`. Put `---:` in the separator to right-align a column of numbers.
+
+```
+| Format | Bits | Range |
+|---|---:|---|
+| FP16 | 16 | $\pm 65504$ |
+| BF16 | 16 | $\pm 3.4 \times 10^{38}$ |
+```
 
 - Put every formula, variable, expression and number-with-units in math: `$x$`, `$9.8\\,\\mathrm{m/s^2}$`, `$25\\,^\\circ\\mathrm{C}$`. Prose stays outside math.
 - In the JSON file every backslash is doubled: `"$\\frac{a}{b}$"`, and a newline is `\n` (a blank line is `\n\n`). The examples above are written that way.
