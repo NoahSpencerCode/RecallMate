@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-nati
 import Svg, { Circle, ClipPath, Defs, G, Line, Path, Polygon, Rect, Text as SvgText } from 'react-native-svg';
 
 import { Text } from '@/components/Text';
+import { plainText } from '@/lib/rich';
 import { describeVisual, type Bars, type Diagram, type Grid, type Plot, type Table, type Visual } from '@/lib/visuals';
 import { fonts, radii, spacing, useTheme } from '@/theme';
 
@@ -442,7 +443,6 @@ function FlowDiagram({ diagram, width }: { diagram: Extract<Diagram, { kind: 'fl
   const { colors } = useTheme();
   const ranks = Math.max(...diagram.nodes.map((n) => n.rank)) + 1;
   const perRank = Array.from({ length: ranks }, (_, r) => diagram.nodes.filter((n) => n.rank === r).sort((a, b) => a.order - b.order));
-  const down = diagram.direction === 'down';
   const rankOf = new Map(diagram.nodes.map((n) => [n.id, n.rank]));
   const skips = diagram.edges.filter((e) => e.from !== e.to && rankOf.get(e.to)! - rankOf.get(e.from)! > 1);
   const loops = diagram.edges.filter((e) => e.from === e.to);
@@ -450,55 +450,67 @@ function FlowDiagram({ diagram, width }: { diagram: Extract<Diagram, { kind: 'fl
   const GAP_MAIN = diagram.edges.some((e) => e.label && e.from !== e.to) ? 40 : 30;
   const GAP_CROSS = 14;
 
-  const boxes = new Map<string, Box>();
-  let natW = 0;
-  let natH = 0;
-  if (down) {
-    const avail = width - side;
-    let y = 2;
-    for (const row of perRank) {
-      const maxW = Math.min(200, (avail - GAP_CROSS * (row.length - 1)) / row.length);
-      const sized = row.map((n) => {
-        const lines = wrap(n.label, maxW);
-        const w = Math.min(maxW, Math.max(...lines.map((l) => textWidth(l, FONT))) + 2 * PAD_X);
-        return { n, lines, w, h: lines.length * LINE + 2 * PAD_Y };
+  // A sideways diagram that doesn't fit the card is drawn top to bottom
+  // instead of being shrunk until its labels are unreadable.
+  const layout = (vertical: boolean) => {
+    const boxes = new Map<string, Box>();
+    let natW = 0;
+    let natH = 0;
+    if (vertical) {
+      const avail = width - side;
+      let y = 2;
+      for (const row of perRank) {
+        const maxW = Math.min(200, (avail - GAP_CROSS * (row.length - 1)) / row.length);
+        const sized = row.map((n) => {
+          const lines = wrap(n.label, maxW);
+          const w = Math.min(maxW, Math.max(...lines.map((l) => textWidth(l, FONT))) + 2 * PAD_X);
+          return { n, lines, w, h: lines.length * LINE + 2 * PAD_Y };
+        });
+        const total = sized.reduce((s, b) => s + b.w, 0) + GAP_CROSS * (row.length - 1);
+        const rowH = Math.max(...sized.map((b) => b.h));
+        let x = (avail - total) / 2;
+        for (const b of sized) {
+          boxes.set(b.n.id, { x, y: y + (rowH - b.h) / 2, w: b.w, h: b.h, lines: b.lines });
+          x += b.w + GAP_CROSS;
+        }
+        y += rowH + GAP_MAIN;
+      }
+      natW = width;
+      natH = y - GAP_MAIN + 2;
+    } else {
+      const maxW = Math.max(70, Math.min(130, (width - GAP_MAIN * (ranks - 1)) / ranks));
+      const top = side;
+      let x = 2;
+      const cols = perRank.map((col) =>
+        col.map((n) => {
+          const lines = wrap(n.label, maxW);
+          const w = Math.min(maxW, Math.max(...lines.map((l) => textWidth(l, FONT))) + 2 * PAD_X);
+          return { n, lines, w, h: lines.length * LINE + 2 * PAD_Y };
+        }),
+      );
+      const colHeights = cols.map((c) => c.reduce((s, b) => s + b.h, 0) + GAP_CROSS * (c.length - 1));
+      const tallest = Math.max(...colHeights);
+      cols.forEach((col, r) => {
+        const colW = Math.max(...col.map((b) => b.w));
+        let y = top + (tallest - colHeights[r]) / 2;
+        for (const b of col) {
+          boxes.set(b.n.id, { x: x + (colW - b.w) / 2, y, w: b.w, h: b.h, lines: b.lines });
+          y += b.h + GAP_CROSS;
+        }
+        x += colW + GAP_MAIN;
       });
-      const total = sized.reduce((s, b) => s + b.w, 0) + GAP_CROSS * (row.length - 1);
-      const rowH = Math.max(...sized.map((b) => b.h));
-      let x = (avail - total) / 2;
-      for (const b of sized) {
-        boxes.set(b.n.id, { x, y: y + (rowH - b.h) / 2, w: b.w, h: b.h, lines: b.lines });
-        x += b.w + GAP_CROSS;
-      }
-      y += rowH + GAP_MAIN;
+      natW = x - GAP_MAIN + 2;
+      natH = top + tallest + 4;
     }
-    natW = width;
-    natH = y - GAP_MAIN + 2;
-  } else {
-    const maxW = Math.max(70, Math.min(130, (width - GAP_MAIN * (ranks - 1)) / ranks));
-    const top = side;
-    let x = 2;
-    const cols = perRank.map((col) =>
-      col.map((n) => {
-        const lines = wrap(n.label, maxW);
-        const w = Math.min(maxW, Math.max(...lines.map((l) => textWidth(l, FONT))) + 2 * PAD_X);
-        return { n, lines, w, h: lines.length * LINE + 2 * PAD_Y };
-      }),
-    );
-    const colHeights = cols.map((c) => c.reduce((s, b) => s + b.h, 0) + GAP_CROSS * (c.length - 1));
-    const tallest = Math.max(...colHeights);
-    cols.forEach((col, r) => {
-      const colW = Math.max(...col.map((b) => b.w));
-      let y = top + (tallest - colHeights[r]) / 2;
-      for (const b of col) {
-        boxes.set(b.n.id, { x: x + (colW - b.w) / 2, y, w: b.w, h: b.h, lines: b.lines });
-        y += b.h + GAP_CROSS;
-      }
-      x += colW + GAP_MAIN;
-    });
-    natW = x - GAP_MAIN + 2;
-    natH = top + tallest + 4;
+    return { boxes, natW, natH };
+  };
+  let down = diagram.direction === 'down';
+  let laid = layout(down);
+  if (!down && laid.natW > width) {
+    down = true;
+    laid = layout(true);
   }
+  const { boxes, natW, natH } = laid;
 
   const ink = colors.textMuted;
   const parts: ReactNode[] = [];
@@ -686,6 +698,14 @@ export function VisualBlock({ visual }: { visual: Visual }) {
 export function TableBlock({ table }: { table: Table }) {
   const { colors } = useTheme();
   const cols = table.header.length;
+  // Each column grows with its text and is never narrower than its longest
+  // word, so words wrap between, not inside, themselves.
+  const sizes = table.header.map((_, j) => {
+    const texts = [table.header[j], ...table.rows.map((r) => r[j])].map((c) => plainText(c));
+    const longestWord = Math.max(...texts.flatMap((t) => t.split(/\s+/).map((w) => w.length)));
+    const longest = Math.max(...texts.map((t) => t.length));
+    return { flexGrow: Math.min(28, Math.max(4, longest)), minWidth: Math.min(150, longestWord * 8 + 14) };
+  });
   const row = (cells: string[], header: boolean, key: number) => (
     <View
       key={key}
@@ -695,7 +715,7 @@ export function TableBlock({ table }: { table: Table }) {
         header ? { backgroundColor: colors.surfaceSunken } : key % 2 === 0 ? null : { backgroundColor: `${colors.surfaceSunken}80` },
       ]}>
       {cells.map((cell, j) => (
-        <View key={j} style={[styles.tableCell, j < cols - 1 ? { borderRightWidth: 1, borderColor: colors.border } : null]}>
+        <View key={j} style={[styles.tableCell, { flexGrow: sizes[j].flexGrow, minWidth: sizes[j].minWidth }, j < cols - 1 ? { borderRightWidth: 1, borderColor: colors.border } : null]}>
           <RichText
             inline
             variant={header ? 'smallStrong' : 'small'}
@@ -707,8 +727,8 @@ export function TableBlock({ table }: { table: Table }) {
     </View>
   );
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tableScroll}>
-      <View style={[styles.table, { borderColor: colors.borderStrong, minWidth: cols * 92 }]}>
+    <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.tableScroll}>
+      <View style={[styles.table, { borderColor: colors.borderStrong, minWidth: sizes.reduce((sum, c) => sum + c.minWidth, 0) }]}>
         {row(table.header, true, -1)}
         {table.rows.map((r, i) => row(r, false, i))}
       </View>
@@ -723,5 +743,5 @@ const styles = StyleSheet.create({
   tableScroll: { flexGrow: 1 },
   table: { flex: 1, borderWidth: 1, borderRadius: radii.md, overflow: 'hidden' },
   tableRow: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth },
-  tableCell: { flex: 1, paddingHorizontal: 8, paddingVertical: 6, justifyContent: 'center' },
+  tableCell: { flexBasis: 0, paddingHorizontal: 6, paddingVertical: 6, justifyContent: 'center' },
 });
