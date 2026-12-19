@@ -5,10 +5,12 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Text, type TextProps, type TextVariant } from '@/components/Text';
 import { chordText, parseChords } from '@/lib/chords';
 import { parseBlocks, parseRich, plainText, type CalloutKind, type RichSegment } from '@/lib/rich';
+import { isVisualLang, parseTable, parseVisual, visualText } from '@/lib/visuals';
 import { fonts, palette, radii, spacing, useTheme } from '@/theme';
 
 import { ChordDiagrams } from './ChordDiagram';
 import { MathSpan } from './MathSpan';
+import { TableBlock, VisualBlock } from './Visuals';
 
 type RichTextProps = Omit<TextProps, 'children'> & {
   children: string;
@@ -70,6 +72,8 @@ export function RichText({ children, inline = false, style, accessibilityLabel, 
       }
       // A chord box can't sit in a line of text, so one-line contexts show its frets: "(x32010)".
       if (segment.lang === 'chord') return chordText(segment.code);
+      // Charts and diagrams likewise become a short description.
+      if (isVisualLang(segment.lang)) return visualText(segment.lang, segment.code);
       const code = segment.block ? segment.code.replace(/\s*\n\s*/g, ' ') : segment.code;
       return (
         <Text key={i} style={[styles.codeInline, { backgroundColor: colors.surfaceSunken, color: colors.text }]}>
@@ -130,9 +134,16 @@ export function RichText({ children, inline = false, style, accessibilityLabel, 
                 <MathSpan tex={block.tex} display />
               </View>
             );
+          case 'table': {
+            const table = parseTable(block.lines);
+            if (table.ok) return <TableBlock key={i} table={table.value} />;
+            return paragraph(block.lines.join('\n'), i);
+          }
           case 'code': {
             const chords = block.lang === 'chord' ? parseChords(block.code) : null;
             if (chords?.ok) return <ChordDiagrams key={i} chords={chords.chords} />;
+            const visual = isVisualLang(block.lang) ? parseVisual(block.lang, block.code) : null;
+            if (visual?.ok) return <VisualBlock key={i} visual={visual.value} />;
             return (
               <View key={i} style={[styles.codeBlock, { backgroundColor: colors.surfaceSunken, borderColor: colors.border }]}>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>

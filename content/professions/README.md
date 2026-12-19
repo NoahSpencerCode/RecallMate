@@ -122,6 +122,25 @@ example, or the classic trap. Use the callouts (`Why:`, `Why it matters:`,
 `Why it works:`, `Key idea:`, `Example:`, `Watch out:`, `Tip:`, `Mnemonic:`),
 each at the start of its own paragraph, and keep paragraphs short.
 
+**Visual aids.** When `profession.json` sets `visualsFromTier`, every card from
+that tier on carries at least one drawn visual in its explanation: a ` ```plot `,
+` ```bars `, ` ```grid ` or ` ```diagram ` block, or a table (format in
+[`../README.md`](../README.md), "Visual aids"). The validator enforces it. Pick
+the visual that does the explaining, not decoration:
+- a curve or a trend → `plot` (activations, loss curves, a decision threshold,
+  learning-rate schedules, distributions);
+- sizes, scores or shares → `bars` (softmax outputs, parameter counts, latency);
+- a matrix → `grid` (attention weights, a confusion matrix, a convolution kernel
+  and the patch it slides over);
+- structure or data flow → `diagram` (a layer stack, a residual or recurrent
+  connection, a training loop, a pipeline; `layers:` for a small MLP);
+- a side-by-side comparison → a table.
+Card files written before the rule carry `"visualsPending": true`; the
+validator lets them through, but `--release` refuses to build their tier until
+the visuals are added and the flag is removed. The text around the visual says
+what to notice in it. A visual repeats nothing
+the answer line gives away when it sits in the prompt.
+
 **Notation.** Follow the profession's notation sheet exactly, so a symbol means
 the same thing on every card.
 

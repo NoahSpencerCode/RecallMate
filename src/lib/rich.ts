@@ -6,17 +6,21 @@
  *   `…`         inline code
  *   ```lang     a code block, closed by ```
  *               (```chord draws guitar chord boxes, see src/lib/chords.ts;
- *               ```tab is guitar tablature, shown as monospace text)
+ *               ```tab is guitar tablature, shown as monospace text;
+ *               ```plot, ```bars, ```grid and ```diagram draw visual aids,
+ *               see src/lib/visuals.ts)
  *   **…**       a highlighted key term
  *   \$          a literal dollar sign
  *
  * and, for whole lines (parseBlocks): blank lines between paragraphs,
- * "- " or "1. " list items, and callouts such as "Why: …" or "Watch out: …".
+ * "- " or "1. " list items, callouts such as "Why: …" or "Watch out: …", and
+ * Markdown pipe tables ("| a | b |", then "|---|---|", then rows).
  *
  * A "$" only opens math when a non-space follows it, and only closes it when
  * a non-space precedes it and no digit follows, so "$5 or $10" stays text.
  */
 import { chordText } from './chords';
+import { isVisualLang, visualText } from './visuals';
 
 export type RichSegment =
   | { kind: 'text'; text: string; strong?: boolean }
@@ -149,7 +153,9 @@ export function plainText(input: string): string {
         : segment.kind === 'code'
           ? segment.lang === 'chord'
             ? chordText(segment.code)
-            : segment.code
+            : isVisualLang(segment.lang)
+              ? visualText(segment.lang, segment.code)
+              : segment.code
           : texToPlain(segment.tex),
     )
     .join('');
@@ -369,7 +375,9 @@ export type RichBlock =
   | { kind: 'callout'; callout: CalloutKind; label: string; text: string }
   | { kind: 'list'; ordered: boolean; items: string[] }
   | { kind: 'code'; code: string; lang?: string }
-  | { kind: 'math'; tex: string };
+  | { kind: 'math'; tex: string }
+  /** A Markdown pipe table: its raw lines, parsed by parseTable in visuals.ts. */
+  | { kind: 'table'; lines: string[] };
 
 /** Line prefixes that turn a paragraph into a callout box. */
 export const CALLOUTS: Record<string, { kind: CalloutKind; label: string }> = {
@@ -449,6 +457,14 @@ export function parseBlocks(input: string): RichBlock[] {
     }
     if (!trimmed) {
       close();
+      continue;
+    }
+    if (trimmed.startsWith('|') && lines[i + 1]?.trim().startsWith('|')) {
+      close();
+      let end = i;
+      while (end + 1 < lines.length && lines[end + 1].trim().startsWith('|')) end++;
+      blocks.push({ kind: 'table', lines: lines.slice(i, end + 1).map((l) => l.trim()) });
+      i = end;
       continue;
     }
     const bullet = BULLET.exec(trimmed) ?? NUMBERED.exec(trimmed);

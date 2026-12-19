@@ -1,0 +1,505 @@
+{
+  "profession": "embedded-ai",
+  "module": "sequence-audio-models",
+  "tier": 4,
+  "cards": [
+    {
+      "id": "seq-rnn-definition",
+      "unit": "rnns-lstms-and-grus",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **recurrent neural network** (RNN), and what does it carry from one step to the next?",
+      "body": "A network that reads a sequence one step at a time, applying the same weights at every step and passing a hidden state forward.\n\nThe **hidden state** $h_t$ is a vector that summarizes what the network has seen up to step $t$. It is the network's only memory: the new state $h_t$ is computed from $x_t$ and $h_{t-1}$, and the output at step $t$ is read from $h_t$.\n\n```diagram\ntitle: One RNN cell, used at every step\nx[Input xₜ] -> cell[RNN cell, same weights each step] -> y[Output yₜ]\ncell -> cell : hₜ₋₁\n```\n\nNotice the loop on the cell: the hidden state leaves at step $t-1$ and comes back in at step $t$.\n\nKey idea: the **sequence length** $T$ is just how many times the cell runs. It changes the compute and the memory used, but not the parameter count, so one small model handles a 20-step input or a 2,000-step one.\n\nWatch out: the hidden state has the same fixed size however long the input is, so everything the model remembers about a long sequence must fit in those few numbers.",
+      "searchQuery": "recurrent neural network hidden state definition",
+      "refs": [
+        "D2L v1.0 §9.4"
+      ]
+    },
+    {
+      "id": "seq-bptt-definition",
+      "unit": "rnns-lstms-and-grus",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **backpropagation through time** (BPTT)?",
+      "body": "Unroll the RNN over the $T$ steps of a sequence into one long feed-forward graph, then run ordinary backpropagation through it.\n\nBecause the same weights $W_h$ appear at every step, the gradient for each weight is the **sum** of its gradients from all $T$ copies.\n\n```diagram\ntitle: Unrolled over 3 steps\nh0[h₀] -> c1[Cell, t=1] -> c2[Cell, t=2] -> c3[Cell, t=3] -> L[Loss]\nx1[x₁] -> c1\nx2[x₂] -> c2\nx3[x₃] -> c3\n```\n\nThe error signal travels back along the chain of cells from the loss to $h_0$, passing through every cell on the way.\n\nWhy it matters: training must store every step's activations until the backward pass reaches them, so memory grows in proportion to $T$.\n\nWatch out: BPTT is not a new algorithm, only backpropagation applied to the unrolled graph. The special difficulty is the very long chain of multiplications it creates.",
+      "searchQuery": "backpropagation through time unrolled RNN gradient",
+      "refs": [
+        "D2L v1.0 §9.7"
+      ]
+    },
+    {
+      "id": "seq-lstm-definition",
+      "unit": "rnns-lstms-and-grus",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is an **LSTM** cell, and what do its input, forget and output gates each control?",
+      "body": "An RNN cell with a cell state $c_t$ plus three sigmoid gates: the input gate $i_t$ controls what is written to $c_t$, the forget gate $f_t$ what is kept from $c_{t-1}$, and the output gate $o_t$ what is read out as $h_t$.\n\nEach gate is a number in $(0,1)$ per unit, computed from $x_t$ and $h_{t-1}$. With $g_t = \\tanh(W_g[x_t, h_{t-1}] + b_g)$ as the candidate update:\n\n$$c_t = f_t \\odot c_{t-1} + i_t \\odot g_t, \\qquad h_t = o_t \\odot \\tanh(c_t)$$\n\n| Gate | Activation | Acts on | Near 0 means |\n|---|---|---|---|\n| Input $i_t$ | $\\sigma$ | the candidate $g_t$ | write nothing new |\n| Forget $f_t$ | $\\sigma$ | the old $c_{t-1}$ | erase the old value |\n| Output $o_t$ | $\\sigma$ | $\\tanh(c_t)$ | hide the state from $h_t$ |\n\nKey idea: $c_t$ is updated by **adding**, not by pushing everything through a matrix and a $\\tanh$. When $f_t$ is near 1, the old value and its gradient pass along almost unchanged.\n\nExample: a unit that tracks \"has the word started?\" can hold $f_t \\approx 1$ for many steps, then drop to 0 when the word ends.",
+      "searchQuery": "LSTM input forget output gates cell state",
+      "refs": [
+        "D2L v1.0 §10.1",
+        "Hochreiter & Schmidhuber, Neural Computation 1997"
+      ]
+    },
+    {
+      "id": "seq-vanishing-gradient-time",
+      "unit": "rnns-lstms-and-grus",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why do plain RNNs struggle to learn dependencies that span many time steps?",
+      "body": "The gradient from step $t$ back to step $t-k$ is a product of $k$ Jacobians, and when each is smaller than 1 in size the product shrinks exponentially with $k$.\n\nFor $h_t = \\tanh(W_x x_t + W_h h_{t-1} + b)$, one factor is $\\partial h_t/\\partial h_{t-1} = \\mathrm{diag}(1-h_t^2)\\,W_h$. Since $\\tanh' \\le 1$, its size is at most $\\|W_h\\|_2$, so the product of $k$ factors is at most $\\|W_h\\|_2^{\\,k}$. If $\\|W_h\\|_2 < 1$, the gradient provably vanishes as $k$ grows.\n\n```plot\ntitle: Size of a k-step gradient if each step multiplies by a factor\nx: 0 to 30\ny: 0 to 1\nxlabel: steps back k\nylabel: relative gradient size\nf: 0.9^x | factor 0.9\nf: 0.7^x | factor 0.7\nf: 0.5^x | factor 0.5\n```\n\nThe factors are illustrative bounds, not measured values. After 20 steps a factor of 0.9 leaves about 12% of the signal, 0.7 leaves under 0.1% and 0.5 leaves about a millionth.\n\nWatch out: a factor above 1 does not guarantee explosion (the $\\tanh$ slope is below 1 away from zero), but it allows it, which is why gradient clipping is standard. Vanishing does not stop learning altogether: short-range patterns still train, and only the long-range signal is lost.",
+      "searchQuery": "vanishing gradient RNN long-range dependencies product of Jacobians",
+      "refs": [
+        "D2L v1.0 §9.7"
+      ]
+    },
+    {
+      "id": "seq-gru-gates",
+      "unit": "rnns-lstms-and-grus",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How does a **GRU** use its update and reset gates, and how does it differ from an LSTM?",
+      "body": "A GRU keeps one state $h_t$ (no separate cell state): the update gate $z_t$ blends the old state with a new candidate, and the reset gate $r_t$ decides how much of the old state feeds that candidate.\n\nIn PyTorch's convention (bias terms simplified), with candidate $n_t = \\tanh(W_n x_t + r_t \\odot (U_n h_{t-1}) + b_n)$:\n\n$$h_t = (1 - z_t)\\odot n_t + z_t \\odot h_{t-1}$$\n\n```diagram\ntitle: GRU data flow (gates in the middle)\nx[xₜ] -> z[Update gate zₜ]\nx -> r[Reset gate rₜ]\nhp[hₜ₋₁] -> z\nhp -> r\nr -> n[Candidate nₜ]\nx -> n\nz -> h[New state hₜ]\nn -> h\nhp -> h : keep\n```\n\nRead the diagram from the bottom: $h_t$ mixes the candidate with the kept old state, and $z_t$ sets the mix.\n\nWhy it matters: when $z_t \\approx 1$ the old state is copied through almost unchanged, giving a gradient path like the LSTM's, with 3 weight blocks instead of 4 and only $h_t$ to store.\n\nWatch out: papers and code differ on whether $z_t$ weights the old or the new state, and on where the reset gate is applied (Keras has a `reset_after` option), so a ported checkpoint can silently mismatch.",
+      "searchQuery": "GRU update gate reset gate candidate state",
+      "refs": [
+        "D2L v1.0 §10.2",
+        "PyTorch docs: torch.nn.GRU"
+      ]
+    },
+    {
+      "id": "seq-rnn-update-formula",
+      "unit": "rnns-lstms-and-grus",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "Write the update of a plain (Elman) RNN layer, and give the shape of each parameter for input size $x$ and hidden size $h$.",
+      "body": "$h_t = \\tanh(W_x x_t + W_h h_{t-1} + b)$, with $W_x$ of shape $h \\times x$, $W_h$ of shape $h \\times h$ and $b$ of length $h$.\n\nOne bias vector is used here. That gives $h(h+x)+h$ parameters per layer, however long the sequence is.\n\nExample: a tiny cell with $h=2$, one input, $W_x=(0.5,\\,-0.8)^\\top$, $W_h=\\begin{pmatrix}0.6&0.2\\\\-0.4&0.5\\end{pmatrix}$, $b=(0.1,\\,0)$, $h_0=0$, fed $x=1,0,1,1$:\n\n```grid\ntitle: hₜ over four steps (computed with NumPy)\ncols: t=1 | t=2 | t=3 | t=4\nrows: unit 1 | unit 2\n0.537 0.282 0.585 0.656\n-0.664 -0.498 -0.822 -0.895\n```\n\nStep 1 is $\\tanh(0.5\\cdot 1 + 0.1) = \\tanh(0.6) = 0.537$. At step 2 the input is 0, yet the state is nonzero: it comes only from $h_1$.\n\nWatch out: $\\tanh$ squeezes every unit into $(-1,1)$, which keeps the state bounded but is also where the gradient shrinks.",
+      "searchQuery": "RNN hidden state update tanh W_x W_h formula",
+      "refs": [
+        "D2L v1.0 §9.4"
+      ]
+    },
+    {
+      "id": "seq-gru-vs-lstm-mcu",
+      "unit": "rnns-lstms-and-grus",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "On a microcontroller with little RAM and flash, when would you choose a GRU over an LSTM of the same hidden size?",
+      "body": "Choose the GRU when memory is the limit: it has about 3/4 of the weights and only half the state, and comparisons such as Chung et al. (2014) found neither cell consistently more accurate.\n\nPer layer, with input size $x=10$ and hidden size $h=64$ (PyTorch counts, two bias vectors per gate block):\n\n```bars\ntitle: Parameters per layer (x = 10, h = 64)\nPlain RNN: 4864\nGRU: 14592\nLSTM: 19456\nhighlight: GRU\n```\n\nA streaming device must also keep the state between steps: an LSTM stores $h_t$ and $c_t$ ($2h = 128$ values), a GRU only $h_t$ (64 values).\n\nThe other side: if your validation accuracy is clearly better with the LSTM on your data, the extra quarter of the weights may be worth paying. Both must run step by step; the GRU's 3/4 of the MACs per step makes it somewhat faster, but it cannot process steps in parallel either.\n\nTip: let the validation set decide, then check the weights fit your flash budget after quantization.",
+      "searchQuery": "GRU vs LSTM parameters memory microcontroller",
+      "refs": [
+        "D2L v1.0 §10.2",
+        "PyTorch docs: torch.nn.LSTM, torch.nn.GRU",
+        "https://arxiv.org/abs/1412.3555"
+      ]
+    },
+    {
+      "id": "seq-truncated-bptt-tradeoff",
+      "unit": "rnns-lstms-and-grus",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "For very long sequences, what do you trade by choosing the truncation length $k$ in truncated BPTT?",
+      "body": "A larger $k$ lets gradients reach further back but stores $k$ steps of activations (memory linear in $k$) and gives fewer updates per sequence; a smaller $k$ trains cheaply but cannot learn dependencies longer than about $k$ steps.\n\nIn truncated BPTT you cut the sequence into chunks of $k$ steps. The hidden state is carried forward across chunk boundaries, but gradients are not sent back across them.\n\n| Truncation $k$ | Hidden states stored ($h=128$, fp32) | Longest learnable dependency |\n|---|---|---|\n| 20 | at least 10.2 kB | about 20 steps |\n| 100 | at least 51.2 kB | about 100 steps |\n| 500 | at least 256 kB | about 500 steps |\n\nThe stored size counts only the $h_t$ values ($k \\times 128 \\times 4$ bytes); a real LSTM stores several times more per step.\n\nTip: pick $k$ near the longest dependency you actually need. For a keyword that lasts under a second, tens of steps is enough.\n\nWatch out: even with a large $k$, vanishing gradients mean the signal from step $t-k$ may be too weak to learn from.",
+      "searchQuery": "truncated backpropagation through time truncation length memory",
+      "refs": [
+        "D2L v1.0 §9.7"
+      ]
+    },
+    {
+      "id": "seq-lstm-1997-landmark",
+      "unit": "rnns-lstms-and-grus",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "Who introduced the LSTM, when, and what problem was it built to solve?",
+      "body": "Hochreiter and Schmidhuber, 1997: a recurrent cell whose additive memory path lets error signals flow across long gaps without vanishing.\n\nThe paper was published in *Neural Computation* 9(8). The vanishing-gradient analysis behind it was Hochreiter's 1991 diploma thesis.\n\n| Year | Who | What |\n|---|---|---|\n| 1991 | Hochreiter | analyzed the vanishing gradient in recurrent nets |\n| 1997 | Hochreiter and Schmidhuber | the LSTM, with input and output gates |\n| 2000 | Gers, Schmidhuber and Cummins | added the forget gate |\n| 2014 | Cho et al. | the GRU, a simpler gated cell |\n\nWhy it matters: the original 1997 cell had no forget gate. The version in every library today, with all three gates, includes the 2000 addition.\n\nWatch out: the framing \"LSTM solves vanishing gradients\" is too strong. It makes long-range credit assignment possible, but very long dependencies still train poorly.",
+      "searchQuery": "Hochreiter Schmidhuber 1997 long short-term memory",
+      "refs": [
+        "https://doi.org/10.1162/neco.1997.9.8.1735",
+        "https://doi.org/10.1162/089976600300015015",
+        "https://arxiv.org/abs/1406.1078"
+      ]
+    },
+    {
+      "id": "seq-lstm-param-count-code",
+      "unit": "rnns-lstms-and-grus",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "How many learnable parameters does this layer have? Assume PyTorch.\n\n```python\nimport torch.nn as nn\nlstm = nn.LSTM(input_size=10, hidden_size=20)\nprint(sum(p.numel() for p in lstm.parameters()))\n```",
+      "body": "2560\n\nPyTorch stores four gate blocks stacked together. With $x=10$ and $h=20$:\n\n| Tensor | Shape | Count |\n|---|---|---|\n| `weight_ih_l0` | $4h \\times x = 80 \\times 10$ | 800 |\n| `weight_hh_l0` | $4h \\times h = 80 \\times 20$ | 1,600 |\n| `bias_ih_l0` | $4h = 80$ | 80 |\n| `bias_hh_l0` | $4h = 80$ | 80 |\n\nThe sum is $800 + 1600 + 80 + 80 = 2560$.\n\nWatch out: the textbook count $4(h(h+x)+h)$ assumes one bias per gate and gives 2,480. PyTorch keeps two bias vectors per gate, so its count is $4(h(h+x)+2h)$. Keras' `LSTM` uses one, so the same layer there has 2,480. A parameter count that doesn't match the framework's is the first sign of a different layer definition.\n\nTip: compare parameter counts whenever you port a model between frameworks, to catch a missing or duplicated layer or a different bias convention.",
+      "searchQuery": "PyTorch nn.LSTM parameter count weight_ih bias_hh",
+      "refs": [
+        "PyTorch docs: torch.nn.LSTM"
+      ]
+    },
+    {
+      "id": "seq-gru-output-shapes-code",
+      "unit": "rnns-lstms-and-grus",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What shapes does this print? Assume PyTorch with 4 clips of 49 MFCC frames of 10 coefficients each.\n\n```python\nimport torch, torch.nn as nn\ngru = nn.GRU(input_size=10, hidden_size=16, batch_first=True)\nx = torch.zeros(4, 49, 10)\nout, h = gru(x)\nprint(out.shape, h.shape)\n```",
+      "body": "`torch.Size([4, 49, 16]) torch.Size([1, 4, 16])`\n\n`out` holds the hidden state at **every** step, shape (batch, steps, hidden). `h` holds only the **last** step for each layer, shape (layers, batch, hidden).\n\n```diagram\ntitle: Where each output comes from\nx[x: 4 × 49 × 10] -> g[GRU, hidden size 16]\ng -> o[out: 4 × 49 × 16, all steps]\ng -> hn[h: 1 × 4 × 16, last step only]\n```\n\nHere `h[0]` equals `out[:, -1, :]`, the final step.\n\nWatch out: `h` puts the layer count first even when `batch_first=True`; that flag changes only the input and `out`. Forgetting this is the classic shape bug when feeding `h` to a classifier head.\n\nTip: for a one-layer, one-direction GRU a clip classifier can use `h[0]`. With `num_layers > 1`, `h[-1]` is the top layer.",
+      "searchQuery": "PyTorch GRU output shape h_n batch_first",
+      "refs": [
+        "PyTorch docs: torch.nn.GRU"
+      ]
+    },
+    {
+      "id": "seq-1d-convolution-definition",
+      "unit": "temporal-convolutions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **1-D convolution** over a feature sequence such as MFCC frames, and which axis does it slide along?",
+      "body": "A kernel that slides along time only, mixing all input channels (the features of each frame) at every position.\n\nTreat an MFCC clip as a sequence of $T$ frames with $C_{in}$ coefficients each. A kernel of width $k$ has shape $k \\times C_{in}$ per output channel, so the layer has $k \\cdot C_{in} \\cdot C_{out} + C_{out}$ parameters.\n\n| Tensor | Shape (time × channels) | Note |\n|---|---|---|\n| Input MFCCs | $49 \\times 10$ | $T=49$, $C_{in}=10$ |\n| Kernel | $3 \\times 10 \\times 64$ | $k=3$, $C_{out}=64$ |\n| Output (no padding) | $47 \\times 64$ | $T-k+1$ frames |\n| Parameters | $3\\cdot10\\cdot64+64 = 1{,}984$ | the same for any $T$ |\n\nNotice that the parameter count does not depend on $T$, so the same layer works on any clip length.\n\nKey idea: unlike a 2-D convolution on a spectrogram image, the kernel spans the whole feature axis, so it does not slide across frequency.\n\nWatch out: in deep-learning libraries the operation is cross-correlation (no kernel flip), as in the signals units.",
+      "searchQuery": "1-D convolution time axis channels MFCC parameter count",
+      "refs": [
+        "D2L v1.0 §7.4"
+      ]
+    },
+    {
+      "id": "seq-tcn-definition",
+      "unit": "temporal-convolutions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **temporal convolutional network** (TCN)?",
+      "body": "A sequence model built from stacked causal, dilated 1-D convolutions with residual connections, so that every output depends only on the past.\n\nThis is the design Bai, Kolter and Koltun evaluated in 2018 as a generic sequence model. Each block holds two dilated causal convolutions, each followed by a ReLU and dropout, plus a skip connection:\n\n```diagram\ntitle: One TCN residual block\nx[Input x] -> c1[Dilated causal conv] -> r1[ReLU + dropout] -> c2[Dilated causal conv] -> r2[ReLU + dropout] -> add[Add]\nx -> add : skip\n```\n\nDilation grows from block to block, usually doubling (1, 2, 4, 8, …), so a short stack sees a long history.\n\nWhy it matters: every time step of a training sequence can be computed at once, with no step-by-step recurrence, and the gradient path length does not grow with the sequence length.\n\nWatch out: if the skip input and block output have different channel counts, the skip needs a 1×1 convolution to match them before the add.",
+      "searchQuery": "temporal convolutional network TCN causal dilated residual",
+      "refs": [
+        "https://arxiv.org/abs/1803.01271"
+      ]
+    },
+    {
+      "id": "seq-causal-convolution",
+      "unit": "temporal-convolutions",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What makes a 1-D convolution **causal**, and how is that arranged for a kernel of width $k$?",
+      "body": "The output at step $t$ uses only inputs from steps $\\le t$; pad $k-1$ zeros on the left (the past side) and none on the right.\n\n```grid\ntitle: Which padded inputs each output sees (k = 3, 1 = used)\ncols: pad | pad | x₁ | x₂ | x₃ | x₄ | x₅\nrows: y₁ | y₂ | y₃ | y₄ | y₅\n1 1 1 0 0 0 0\n0 1 1 1 0 0 0\n0 0 1 1 1 0 0\n0 0 0 1 1 1 0\n0 0 0 0 1 1 1\n```\n\nEach row is one output, and its three marked cells are its inputs. No output uses an input to its right, and the output has the same length as the input.\n\nWhy it matters on a device: a causal layer needs only the last $k-1$ inputs, so a streaming implementation keeps those few frames in a small buffer and computes one new output per new frame.\n\nWatch out: ordinary \"same\" padding puts zeros on both sides, so the output at $t$ would peek at $x_{t+1}$. That is fine offline but cannot be run live, because the future audio has not arrived.",
+      "searchQuery": "causal convolution left padding no future leakage",
+      "refs": [
+        "https://arxiv.org/abs/1803.01271"
+      ]
+    },
+    {
+      "id": "seq-dilated-convolution",
+      "unit": "temporal-convolutions",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What does a **dilation** of $d$ do to a 1-D convolution with kernel width $k$, and what does it cost?",
+      "body": "The $k$ taps are spaced $d$ steps apart, so the kernel spans $(k-1)d+1$ steps with the same $k$ weights and the same compute.\n\n```grid\ntitle: Inputs seen by the output at position 8 (k = 3, 1 = used)\ncols: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8\nrows: d = 1 | d = 2 | d = 3\n0 0 0 0 0 1 1 1\n0 0 0 1 0 1 0 1\n0 1 0 0 1 0 0 1\n```\n\nWith $d=1$ the taps are neighbors (span 3). With $d=2$ the same three weights cover span 5, and with $d=3$ span 7, skipping the steps in between.\n\nWhy it matters: dilation widens what one layer sees without adding parameters or MACs per output.\n\nWatch out: a single dilated layer ignores the skipped steps, so a stack with a bad dilation pattern can leave gaps. Doubling dilations with $k=3$ leave none.",
+      "searchQuery": "dilated convolution taps spacing effective kernel span",
+      "refs": [
+        "https://arxiv.org/abs/1803.01271"
+      ]
+    },
+    {
+      "id": "seq-dilated-receptive-field-formula",
+      "unit": "temporal-convolutions",
+      "kind": "formula",
+      "difficulty": 6,
+      "title": "For a stack of $L$ stride-1 causal layers with kernel width $k$ and dilations $d_1,\\dots,d_L$, what is the receptive field, and what does it become when $d_i = 2^{i-1}$?",
+      "body": "$R = 1 + (k-1)\\sum_{i=1}^{L} d_i$, which becomes $R = 1 + (k-1)(2^L - 1)$ for doubling dilations.\n\nEach layer extends the reach by $(k-1)d_i$ steps. With doubling, the sum of dilations is $1+2+\\dots+2^{L-1} = 2^L-1$.\n\n```plot\ntitle: Receptive field with k = 3 (frames)\nx: 1 to 6\ny: 0 to 130\nxlabel: layers L\nylabel: receptive field\nf: 1+2*(2^x-1) | doubling dilation\nf: 1+2*x | no dilation\n```\n\nDoubling grows the field exponentially in depth (3, 7, 15, 31, 63, 127), while plain stacking grows only linearly (3, 5, 7, 9, 11, 13).\n\nWatch out: the formula assumes stride 1 and no pooling. Strides and pooling multiply later layers' reach, so recompute for those networks.",
+      "searchQuery": "receptive field dilated convolution stack formula doubling",
+      "refs": [
+        "https://arxiv.org/abs/1803.01271"
+      ]
+    },
+    {
+      "id": "seq-tcn-layers-problem",
+      "unit": "temporal-convolutions",
+      "kind": "problem",
+      "difficulty": 6,
+      "title": "A causal TCN has kernel width $k=3$, stride 1 and dilations $1, 2, 4, \\dots$ (doubling per layer). How many layers does it need before the last output can depend on all 49 frames of a 1 s MFCC clip?",
+      "body": "5 layers (receptive field 63 frames).\n\nRequire $R = 1 + 2(2^L - 1) \\ge 49$, so $2^L \\ge 25$ and $L \\ge \\log_2 25 \\approx 4.64$. Round up to $L = 5$.\n\n```bars\ntitle: Receptive field by layers (frames)\nL = 3: 15\nL = 4: 31\nL = 5: 63\nL = 6: 127\nhighlight: L = 5\n```\n\nWith 4 layers the last output sees 31 frames, 18 short of 49. The fifth layer, dilation 16, takes it to 63, more than needed.\n\nCheck: the dilations are $1+2+4+8+16 = 31$, and $1 + 2 \\cdot 31 = 63$.\n\nExample: cost of those 5 layers with 64 channels everywhere is about $5 \\cdot 3 \\cdot 64^2 = 61{,}440$ weights.\n\nWatch out: this counts the model's reach, not what it uses. Training can learn to ignore frames, and with zero padding the first outputs of a clip see padding rather than audio.",
+      "searchQuery": "minimum layers dilated causal convolution cover 49 frames receptive field",
+      "refs": [
+        "https://arxiv.org/abs/1803.01271"
+      ]
+    },
+    {
+      "id": "seq-tcn-vs-lstm-streaming",
+      "unit": "temporal-convolutions",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "For a streaming model on a microcontroller, how do a 4-layer dilated TCN and an LSTM compare on training parallelism, per-step compute and state?",
+      "body": "A TCN trains in parallel over the sequence and has no vanishing recurrence, but at these sizes needs more compute and more buffer per step; an LSTM needs the least state but must run step by step.\n\nIllustrative comparison of a 4-layer TCN and a one-layer LSTM, both with 64 channels in and out, $k=3$, dilations 1, 2, 4, 8, biases ignored:\n\n| | 4-layer TCN | LSTM, $h=64$ |\n|---|---|---|\n| Training over a clip | all steps in parallel | one step at a time |\n| MACs per new step | $4\\cdot3\\cdot64^2 = 49{,}152$ | $4\\cdot64\\cdot(64+64) = 32{,}768$ |\n| State kept between steps | $2\\cdot(1+2+4+8)\\cdot 64 = 1{,}920$ values | $h_t$ and $c_t$: 128 values |\n| Reach into the past | fixed: 31 frames | unbounded in principle, weak in practice |\n\nOn the device, the LSTM's tiny state wins if RAM is the bottleneck, and the TCN wins if training time, a hard bound on how far back it looks, or simpler deployment matters.\n\nThe paper behind this design (Bai et al., 2018) reports a simple TCN beating generic LSTMs and GRUs on a range of benchmarks.\n\nWatch out: this says nothing about which is more accurate on your keyword data. Measure both, since the compute and state numbers above change with channel count.",
+      "searchQuery": "TCN vs LSTM streaming memory latency parallelism trade-off",
+      "refs": [
+        "https://arxiv.org/abs/1803.01271"
+      ]
+    },
+    {
+      "id": "seq-dilation-vs-wide-kernel",
+      "unit": "temporal-convolutions",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "To reach a 31-frame receptive field with 64 channels, why prefer 4 dilated layers over one layer with a 31-wide kernel?",
+      "body": "The dilated stack needs about 2.6 times fewer weights and adds three extra nonlinearities, at the cost of four sequential layers instead of one.\n\nWith $C_{in}=C_{out}=64$, weights only:\n\n```bars\ntitle: Weights for a 31-frame receptive field\nOne 31-wide kernel: 126976\n4 dilated layers, k = 3: 49152\nhighlight: 4 dilated layers, k = 3\n```\n\nThe wide kernel costs $31 \\cdot 64 \\cdot 64 = 126{,}976$ weights; the stack costs $4 \\cdot 3 \\cdot 64 \\cdot 64 = 49{,}152$. Per-step compute is in the same ratio.\n\nThe other side: the wide kernel is one layer, so it runs as one simple kernel call. For streaming, both keep the same 1,920 past values: 30 frames × 64 channels for the wide kernel, $2\\cdot(1+2+4+8)\\cdot64$ across the stack. It also sees every frame in its span directly, while the stack's reach depends on the dilation pattern having no gaps.\n\nTip: on a device, compare flash (weights) and RAM (buffers and activations) separately, since a design can win one and lose the other.",
+      "searchQuery": "dilated convolution versus large kernel parameters receptive field",
+      "refs": [
+        "https://arxiv.org/abs/1803.01271"
+      ]
+    },
+    {
+      "id": "seq-tc-resnet-landmark",
+      "unit": "temporal-convolutions",
+      "kind": "landmark",
+      "difficulty": 6,
+      "title": "What did TC-ResNet (Choi et al., 2019) change about keyword-spotting CNNs, and what did it show?",
+      "body": "It treats each frame's MFCC features as input channels and convolves along time only, which made a keyword spotter far faster at similar or better accuracy.\n\nEarlier KWS CNNs treated the MFCC clip as a 2-D image and convolved over time and frequency. TC-ResNet instead uses 1-D temporal convolutions inside ResNet-style blocks. The paper reports results on Google Speech Commands (the 64,727-utterance version, 12 classes), with latency measured by the TensorFlow Lite benchmark tool on one little core of a Google Pixel 1 phone. The Res15 accuracy is taken from its original paper.\n\n| Model | Accuracy | Parameters | Latency |\n|---|---:|---:|---:|\n| Res15 (baseline) | 95.8% | 239K | 424 ms |\n| TC-ResNet8 | 96.1% | 66K | 1.1 ms |\n\nThe paper's FLOPs are 1,950M for Res15 and 3.0M for TC-ResNet8. The ratio 424 / 1.1 is the abstract's \"more than 385×\" speedup.\n\nWatch out: the speedup is for one phone core and one runtime, as reported by the paper. The figures do not transfer to a microcontroller; measure there.\n\nPeer-reviewed: Interspeech 2019. The 2-D to 1-D idea carries over directly to DS-CNN pipelines.",
+      "searchQuery": "TC-ResNet temporal convolution keyword spotting Pixel 1 385x",
+      "asOf": "2026-12-18",
+      "refs": [
+        "https://arxiv.org/abs/1904.03814"
+      ]
+    },
+    {
+      "id": "seq-kws-wake-word-definition",
+      "unit": "ds-cnn-keyword-spotting",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **keyword spotting** (KWS), and how does a **wake word** differ from the other keywords?",
+      "body": "KWS is classifying short audio into a small fixed vocabulary of command words; a wake word is the one special keyword whose detection starts a larger system.\n\nA KWS model listens continuously and outputs a label every fraction of a second. The wake word (\"Hey ...\" phrases on voice assistants) is the first gate: only after it fires does a bigger model or a phone-sized processor wake up.\n\n| | Keyword spotting | Full speech recognition |\n|---|---|---|\n| Output | one of a few labels | open-ended text |\n| Vocabulary | small and fixed | tens of thousands of words |\n| Runs | always, on a tiny budget | on demand, with more compute |\n\nWhy it matters: an always-on detector must be tiny, so it can run on a microcontroller at milliwatt power while the expensive part sleeps.\n\nWatch out: spotting a word is not understanding it. A KWS model only says which of its few labels best matches the sound.",
+      "searchQuery": "keyword spotting wake word definition always-on",
+      "refs": [
+        "Warden & Situnayake, TinyML ch. 7"
+      ]
+    },
+    {
+      "id": "seq-ds-cnn-definition",
+      "unit": "ds-cnn-keyword-spotting",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **DS-CNN** for keyword spotting, layer by layer, in the small version of the Hello Edge paper?",
+      "body": "A CNN that uses one regular convolution first and then depthwise-separable blocks: Conv(64, 10×4, stride 2×2) → 4 × DS-Conv(64, 3×3) → average pool → dense layer.\n\nEach DS-Conv is a 3×3 depthwise convolution followed by a 1×1 pointwise convolution (usually with batch norm and ReLU after each), as in MobileNet.\n\n```diagram\ntitle: DS-CNN (small) on a 49×10 MFCC input\nin[Input 49×10 MFCC] -> c1[Conv 64 filters, 10×4, stride 2×2]\nc1 -> ds[4 × DS-Conv: 3×3 depthwise + 1×1]\nds -> p[Average pool over time and features]\np -> fc[Dense 12] -> sm[Softmax]\n```\n\nThe input is treated as a one-channel image: time by MFCC coefficient. The first layer is wide in kernel and strided, so it shrinks the map early to 25×5 and saves the cost of every later layer.\n\nWhy it matters: in Hello Edge this design beat a standard CNN in accuracy under the same memory and compute limits, which is why it became the standard KWS baseline.\n\nWatch out: the pattern stays the same across sizes, but the numbers differ: the medium and large versions use more filters (172 and 276) and other strides, and the large one has five DS blocks.",
+      "searchQuery": "DS-CNN keyword spotting architecture depthwise separable Hello Edge",
+      "refs": [
+        "https://arxiv.org/abs/1711.07128"
+      ]
+    },
+    {
+      "id": "seq-kws-pipeline",
+      "unit": "ds-cnn-keyword-spotting",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Trace the standard keyword-spotting pipeline from 1 s of microphone audio to a label.",
+      "body": "16,000 audio samples → 49 frames of 10 MFCCs → DS-CNN → softmax over 12 classes.\n\nAt 16 kHz, a 40 ms window is 640 samples and a 20 ms stride is 320 samples. That gives $1 + (16000-640)/320 = 49$ frames (Hello Edge's setting), each reduced to 10 MFCC coefficients. The MLPerf Tiny reference uses a 30 ms window with the same stride, which also gives 49 frames.\n\n```diagram\ntitle: From audio to a keyword\na[1 s of audio, 16,000 samples] -> w[Frames: 40 ms window, 20 ms stride]\nw -> m[10 MFCCs per frame: 49 × 10 values]\nm -> n[DS-CNN]\nn -> s[Softmax over 12 classes]\n```\n\nNotice how much each stage shrinks the data: 16,000 samples become 490 features, then 12 probabilities.\n\nWhy it matters: the MFCC step is a fixed, cheap, hand-designed front end, so the network only has to learn on 490 numbers instead of raw audio. The same front end must be used in training and on the device.\n\nWatch out: if the device computes MFCCs with different settings than training (window, hop, scaling), accuracy collapses, a form of training-serving skew.",
+      "searchQuery": "keyword spotting pipeline audio MFCC 49x10 DS-CNN softmax",
+      "refs": [
+        "Banbury et al., MLPerf Tiny Benchmark §4.3",
+        "https://arxiv.org/abs/1711.07128"
+      ],
+      "checkpoint": true
+    },
+    {
+      "id": "seq-unknown-silence-classes",
+      "unit": "ds-cnn-keyword-spotting",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why does a 12-class keyword spotter need **unknown** and **silence** classes in addition to its 10 keywords?",
+      "body": "Without them the model must name one of the 10 keywords for every sound, so any other speech or quiet would be forced into a keyword.\n\nThe 12 classes are the 10 commands (yes, no, up, down, left, right, on, off, stop, go) plus **silence** (background noise with no speech) and **unknown** (other words that aren't commands). They give the softmax a legitimate \"none of these\".\n\n```bars\ntitle: Softmax for the word \"bed\" (illustrative top 5 of 12)\nunknown: 0.86\noff: 0.05\nup: 0.03\nno: 0.03\ngo: 0.02\nhighlight: unknown\n```\n\nIn this illustrative output the model puts most mass on unknown. Without that class, the remaining 10 would be renormalized and something like \"off\" would become the winner.\n\nWhy it matters: in real use almost everything the microphone hears is neither a keyword nor an unknown word, but silence or noise. Those classes are what keep the false accepts down.\n\nWatch out: in the standard 12-class Speech Commands test set each class makes up roughly a twelfth of the clips, but a live stream is mostly silence and unknown audio.",
+      "searchQuery": "keyword spotting unknown class silence class why needed",
+      "refs": [
+        "https://arxiv.org/abs/1804.03209"
+      ]
+    },
+    {
+      "id": "seq-hello-edge-landmark",
+      "unit": "ds-cnn-keyword-spotting",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "What did the 2017 paper *Hello Edge* show about neural-network architectures for keyword spotting on microcontrollers?",
+      "body": "Zhang, Suda, Lai and Chandra (2017) showed that a depthwise-separable CNN (DS-CNN) gives the best accuracy within microcontroller memory and compute limits.\n\nThey compared DNN, CNN, LSTM, GRU, CRNN and DS-CNN models on the same 12-class Speech Commands task under three size classes, with 49×10 MFCC input (40 ms frames, 20 ms stride). Reported results:\n\n| Size class | DS-CNN accuracy | Memory (8-bit weights + activations) | Ops per inference |\n|---|---:|---:|---:|\n| S (limits 80 KB, 6 M ops) | 94.4% | 38.6 KB | 5.4 M |\n| M (200 KB, 20 M) | 94.9% | 189.2 KB | 19.8 M |\n| L (500 KB, 80 M) | 95.4% | 497.6 KB | 56.9 M |\n\nThe ops limits assume 10 inferences per second. The same table puts the CNN at 91.6%, 92.2% and 92.7%, so DS-CNN wins at every size. The abstract adds that DS-CNN reaches 95.4%, about 10% higher than a DNN with a similar number of parameters.\n\nWhy it matters: the S network is the ancestor of the MLPerf Tiny keyword-spotting reference.\n\nPreprint (arXiv 1711.07128), widely cited. The figures are the paper's own, on its own training setup.",
+      "searchQuery": "Hello Edge keyword spotting microcontrollers Zhang 2017 DS-CNN",
+      "asOf": "2026-12-18",
+      "refs": [
+        "https://arxiv.org/abs/1711.07128"
+      ]
+    },
+    {
+      "id": "seq-speech-commands-landmark",
+      "unit": "ds-cnn-keyword-spotting",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "What is the **Speech Commands dataset** (Warden, 2018), and how big is its second version?",
+      "body": "A public set of one-second recordings of spoken command words; version 2 has 105,829 utterances of 35 words from 2,618 speakers.\n\nWarden's paper describes the collection: single-channel 16-bit PCM WAV files at 16 kHz, recorded in the browser by volunteers. Version 1 (2017) had 64,727 utterances from 1,881 speakers.\n\n| | Version 1 | Version 2 |\n|---|---:|---:|\n| Utterances | 64,727 | 105,829 |\n| Speakers | 1,881 | 2,618 |\n| Words | 30 | 35 |\n\nVersion 1 has 30 words: ten commands (yes, no, up, down, left, right, on, off, stop, go), the digits zero to nine, and ten auxiliary words (such as bed, bird, tree) that a 12-class model files under unknown. Version 2 adds backward, forward, follow and learn (the text names these four; the paper's word table also lists visual, making 35). Background-noise recordings supply the one-second silence clips.\n\nWhy it matters: it gave the field a shared, open benchmark for short command words, and MLPerf Tiny uses version 2.\n\nWatch out: noisy, varied home recordings make it realistic, but a model that scores well here still needs separate testing on continuous audio.",
+      "searchQuery": "Speech Commands dataset Warden 2018 utterances speakers",
+      "asOf": "2026-12-18",
+      "refs": [
+        "https://arxiv.org/abs/1804.03209"
+      ]
+    },
+    {
+      "id": "seq-mlperf-kws-reference-numbers",
+      "unit": "ds-cnn-keyword-spotting",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "What are the defining numbers of the MLPerf Tiny keyword-spotting reference model?",
+      "body": "DS-CNN on Speech Commands v2 (49×10 MFCC input, 12 classes), 52.5 KB as a TFLite model, 90% top-1 accuracy target.\n\nThese come from the MLPerf Tiny benchmark paper (Banbury et al., 2021). The closed-division quality target means a submission must reach at least 90% top-1 on the test set while running the reference model.\n\n```bars\ntitle: Reference model sizes in MLPerf Tiny (KB)\nKeyword spotting: 52.5\nImage classification: 96\nAnomaly detection: 270\nVisual wake words: 325\nhighlight: Keyword spotting\n```\n\nThe keyword spotter is the smallest of the four reference models, which fits the always-on use case.\n\nWatch out: the paper's table also lists 38.6K parameters, but that equals Hello Edge's 38.6 KB memory figure (weights plus activations). Counting the layers of the reference Keras model gives about 24.9K parameters, including batch-norm statistics. File size is not parameter count either: the 52.5 KB file also holds the graph and quantization parameters.\n\nFeature extraction is not part of the timed benchmark: the model gets precomputed 49×10 features.",
+      "searchQuery": "MLPerf Tiny keyword spotting DS-CNN 52.5 KB 90% top-1",
+      "asOf": "2026-12-18",
+      "refs": [
+        "https://arxiv.org/abs/2106.07597"
+      ]
+    },
+    {
+      "id": "seq-dscnn-tensor-sizes",
+      "unit": "ds-cnn-keyword-spotting",
+      "kind": "numbers",
+      "difficulty": 6,
+      "title": "For the small Hello Edge DS-CNN with 'same' padding, how many values does each layer's output hold, starting from the 49×10 input?",
+      "body": "Input 490 values; after the first conv and after each DS block 25 × 5 × 64 = 8,000; after pooling 64; logits 12.\n\nThe first convolution has stride 2×2, so 49×10 becomes 25×5 with 64 channels. The stride-1 DS blocks keep that size.\n\n```bars\ntitle: Values per tensor (small DS-CNN)\nInput MFCCs: 490\nAfter first conv: 8000\nAfter each DS block: 8000\nAfter average pool: 64\nLogits: 12\nhighlight: After first conv\n```\n\nWhy it matters: activation memory, not weights, sets the RAM need. At int8 a layer holding its 8,000-value input and 8,000-value output together needs about 16 kB of scratch, even though its weights are only a few kilobytes.\n\nWatch out: the 8,000 peak is about 16 times the input size, because the channel count grows from 1 to 64 while the map shrinks only 2×2.",
+      "searchQuery": "DS-CNN activation size 25x5x64 8000 values int8 RAM",
+      "refs": [
+        "https://arxiv.org/abs/1711.07128"
+      ]
+    },
+    {
+      "id": "seq-dscnn-shape-trace-code",
+      "unit": "ds-cnn-keyword-spotting",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print? Assume PyTorch (NCHW layout, so the clip is time × MFCC).\n\n```python\nimport torch, torch.nn as nn\nx = torch.zeros(1, 1, 49, 10)\nc = nn.Conv2d(1, 64, (10, 4), stride=(2, 2), padding=(5, 1))\ny = c(x)\np = nn.AdaptiveAvgPool2d(1)(y).flatten(1)\nprint(y.shape, nn.Linear(64, 12)(p).shape)\n```",
+      "body": "`torch.Size([1, 64, 25, 5]) torch.Size([1, 12])`\n\nUse the convolution output formula $\\lfloor (n + 2p - k)/s \\rfloor + 1$ per axis (no dilation).\n\n| Stage | Computation | Shape |\n|---|---|---|\n| Time axis | $\\lfloor (49 + 10 - 10)/2 \\rfloor + 1 = 25$ | 25 |\n| MFCC axis | $\\lfloor (10 + 2 - 4)/2 \\rfloor + 1 = 5$ | 5 |\n| After conv | 64 channels | $1 \\times 64 \\times 25 \\times 5$ |\n| After pool + flatten | one value per channel | $1 \\times 64$ |\n| After `Linear(64, 12)` | one logit per class | $1 \\times 12$ |\n\n`AdaptiveAvgPool2d(1)` averages each channel's whole 25×5 map to one number, which is global average pooling.\n\nWatch out: the 49 comes out odd, so $(49+10-10)/2 = 24.5$ is floored to 24 before adding 1. Forgetting the floor gives the wrong 25.5.\n\nTip: the printed shape is the quickest check that a converted model matches the paper's 25×5 map.",
+      "searchQuery": "PyTorch Conv2d output shape 49x10 stride 2 padding DS-CNN",
+      "refs": [
+        "PyTorch docs: torch.nn.Conv2d"
+      ]
+    },
+    {
+      "id": "seq-kws-eval-mode-code",
+      "unit": "ds-cnn-keyword-spotting",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "This validation loop for a DS-CNN (which has BatchNorm and Dropout layers) gives noisy, drifting validation numbers. What is wrong? Assume PyTorch.\n\n```python\nmodel = DSCNN()\nfor epoch in range(10):\n    for x, y in train_loader:\n        ...  # train step\n    val_loss = 0.0\n    for x, y in val_loader:\n        val_loss += loss_fn(model(x), y).item()\n```",
+      "body": "The model is still in training mode and gradients are still tracked: it needs `model.eval()` and `torch.no_grad()` around validation.\n\nIn training mode, BatchNorm normalizes with the current batch's statistics and **updates its running mean and variance with validation data**, and Dropout randomly zeroes activations.\n\n| | `model.train()` | `model.eval()` |\n|---|---|---|\n| BatchNorm | batch statistics, updates running stats | uses stored running stats |\n| Dropout | active | off |\n| Result on same input | varies from run to run | deterministic |\n\nThe fix is to call `model.eval()` and wrap the loop in `with torch.no_grad():`, then call `model.train()` again before the next epoch.\n\nWhy it matters: the deployed model runs in eval mode, so a validation score computed in train mode isn't measuring the model you will ship. Worse, the contaminated running statistics change the saved model.\n\nTip: `no_grad` doesn't change results, only memory and speed. The mode switch is the correctness fix.",
+      "searchQuery": "PyTorch model.eval no_grad validation BatchNorm dropout bug",
+      "refs": [
+        "PyTorch docs: nn.Module.eval, torch.no_grad"
+      ]
+    },
+    {
+      "id": "seq-dscnn-vs-cnn-tradeoff",
+      "unit": "ds-cnn-keyword-spotting",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "On a microcontroller, when does replacing a standard 3×3 convolution with a depthwise-separable one pay off, and when does it disappoint?",
+      "body": "It pays off when weights and MACs are the limit: for 64→64 channels it uses about 7.9 times fewer of both; it disappoints when measured latency is limited by memory traffic, where depthwise layers gain far less than 7.9 times.\n\nWeights (and MACs per output position) for a 3×3 layer with 64 input and output channels:\n\n```bars\ntitle: Weights per layer, 64 → 64 channels\nStandard 3×3: 36864\nDepthwise 3×3: 576\nPointwise 1×1: 4096\nDepthwise-separable: 4672\nhighlight: Depthwise-separable\n```\n\nThe ratio is $36{,}864 / 4{,}672 \\approx 7.9$, matching $1/C_{out} + 1/K^2 \\approx 0.127$.\n\nThe other side: a depthwise layer does very few MACs per byte it moves, so it uses a MCU's SIMD multipliers poorly, and the pointwise layer holds 88% of the DS weights. (In Hello Edge the DS-CNN still came out more accurate than a standard CNN under the same limits.)\n\nTip: judge by measured latency and RAM on the target. MAC counts are a guide, not the answer.",
+      "searchQuery": "depthwise separable vs standard convolution MACs microcontroller latency trade-off",
+      "refs": [
+        "https://arxiv.org/abs/1711.07128",
+        "CMSIS-NN documentation"
+      ]
+    },
+    {
+      "id": "seq-sliding-window-definition",
+      "unit": "streaming-inference",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **sliding-window inference** for a continuous audio stream?",
+      "body": "Every stride, take the most recent fixed-length window of features and run the whole model on it as if it were a fresh clip.\n\nFor a keyword spotter the window is the last 49 MFCC frames (1 s) and the stride is one frame (20 ms), so a new inference starts every 20 ms.\n\n```grid\ntitle: Illustrative: 5-frame windows sliding by 1 frame (1 = in window)\ncols: f1 | f2 | f3 | f4 | f5 | f6 | f7 | f8\nrows: window 1 | window 2 | window 3 | window 4\n1 1 1 1 1 0 0 0\n0 1 1 1 1 1 0 0\n0 0 1 1 1 1 1 0\n0 0 0 1 1 1 1 1\n```\n\nEach frame appears in up to five windows, so the network repeats the same work on it. With a 49-frame window and a 1-frame stride, a frame is processed in up to 49 different inferences.\n\nWhy it matters: it needs no changes to a model trained on fixed-length clips, so it is the simplest way to deploy one.\n\nWatch out: it is easy to build but wasteful. The model has no memory between windows, and the repeated computation is paid every stride.",
+      "searchQuery": "sliding window inference continuous audio overlapping windows",
+      "refs": [
+        "Warden & Situnayake, TinyML ch. 7"
+      ]
+    },
+    {
+      "id": "seq-streaming-stateful-definition",
+      "unit": "streaming-inference",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **streaming inference** with a **stateful model**?",
+      "body": "The model consumes one new frame (or a few) per step and keeps state between steps, so each step computes only what is new.\n\nThe state is whatever the layers need to continue: an RNN's hidden vectors, or for a causal convolution the last $(k-1)d$ input frames kept in a buffer.\n\n```diagram\ntitle: A stateful streaming step\nf[New frame xₜ] -> m[Model step]\nm -> o[Output yₜ]\nm -> m : stateₜ₋₁\n```\n\nThe loop shows the state coming back in at the next step, so nothing is recomputed for frames already seen.\n\nKey idea: a streaming model gives the same outputs as running the full model on the whole sequence (for causal layers), but spreads the work evenly, one small step at a time.\n\nWatch out: state costs RAM and must be reset at the right moments (start up, after a long pause), or old audio leaks into the new decisions.",
+      "searchQuery": "streaming inference stateful model carry state between steps",
+      "refs": [
+        "Warden & Situnayake, TinyML ch. 7",
+        "mlsysbook.ai Vol. I §6.5.5"
+      ]
+    },
+    {
+      "id": "seq-time-budget-per-stride",
+      "unit": "streaming-inference",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How long may one inference take when audio features arrive every 20 ms?",
+      "body": "Less than 20 ms, for everything done per stride, and in practice well under it.\n\nIf the work per stride (feature extraction, the model, post-processing) takes longer than the stride, the device falls behind and the audio buffer overflows. At a 20 ms stride the device runs 50 inferences per second.\n\n```bars\ntitle: Illustrative budget for one 20 ms stride\nFeature extraction: 3\nModel inference: 9\nPost-processing: 0.5\nFree time: 7.5\nunit: ms\nhighlight: Model inference\n```\n\nThe times are made up to show the split, not measured. The model gets only what is left after features and bookkeeping, and the free time is where the CPU can sleep.\n\nWhy it matters: the free time is also the power saving. Here the CPU can sleep 7.5 ms of every 20 ms (37.5%), and every millisecond cut from the work becomes more sleep.\n\nWatch out: the limit applies to the worst stride, not the average. If one inference occasionally runs past 20 ms, the audio buffer must be large enough to absorb the delay, or frames are lost.",
+      "searchQuery": "time budget per stride inference must finish before next audio frame",
+      "refs": [
+        "Warden & Situnayake, TinyML ch. 7"
+      ]
+    },
+    {
+      "id": "seq-score-smoothing-suppression",
+      "unit": "streaming-inference",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "How do averaging recent scores and a suppression period reduce false accepts in streaming keyword spotting?",
+      "body": "Averaging the last few scores means one noisy spike cannot cross the threshold, and a suppression period after a detection stops the same word from firing again.\n\nAn illustrative run (made-up scores for one class, average over the last 4 frames, threshold 0.7):\n\n```plot\ntitle: Raw score vs 4-frame average (illustrative)\nx: 1 to 12\ny: 0 to 1\nxlabel: frame\nylabel: class score\nline: (1, 0.05) (2, 0.1) (3, 0.9) (4, 0.1) (5, 0.05) (6, 0.6) (7, 0.8) (8, 0.85) (9, 0.9) (10, 0.8) (11, 0.3) (12, 0.1) | raw score\nline: (1, 0.05) (2, 0.075) (3, 0.35) (4, 0.288) (5, 0.288) (6, 0.412) (7, 0.388) (8, 0.575) (9, 0.788) (10, 0.837) (11, 0.712) (12, 0.525) | average\nhline: 0.7 | threshold\n```\n\nThe lone spike at frame 3 would fire on the raw score but the average stays at 0.35. The real word (frames 7 to 10) pushes the average over 0.7 at frame 9, a few frames later than the raw score.\n\nThe average stays high for frames 9 to 11, so without suppression the system fires three times for one word. A hold-off of about a second after each detection prevents that.\n\nWatch out: smoothing adds delay and can miss a short word whose peak is brief. The window length trades false accepts against latency.",
+      "searchQuery": "score averaging suppression keyword spotting false accepts smoothing",
+      "refs": [
+        "TFLM micro_speech example README",
+        "Warden & Situnayake, TinyML ch. 7"
+      ]
+    },
+    {
+      "id": "seq-clip-accuracy-misconception",
+      "unit": "streaming-inference",
+      "kind": "misconception",
+      "difficulty": 6,
+      "title": "Why is it false that a keyword spotter with 95% accuracy on 1 s test clips will rarely misfire on live audio?",
+      "body": "Clip accuracy is measured on roughly balanced, pre-cut clips, but live audio is mostly non-keyword sound and the model is run on it 50 times a second, so even a tiny per-window error rate gives many false accepts.\n\n| | Test set of 1 s clips | Live stream |\n|---|---|---|\n| Keyword content | each of 12 classes equally likely | keywords are rare; mostly speech, noise or silence |\n| Decisions | one per clip | 50 per second at a 20 ms stride |\n| What counts | share correct | **false accepts per hour** |\n| Boundaries | clip starts at the word | words start anywhere, windows cut them |\n\nThe metric in the left column cannot show the problem: a 5% error spread over balanced clips says nothing about how often one particular wrong label appears across 180,000 windows per hour.\n\nWhy it matters: products are specified in false accepts per hour (and false rejects of real keywords), so evaluate on long recordings of background audio with no keyword.\n\nWatch out: raising the decision threshold reduces false accepts but also rejects real keywords. Report both on the same stream.",
+      "searchQuery": "keyword spotting accuracy 1 second clips versus continuous audio false accepts per hour",
+      "refs": [
+        "Warden & Situnayake, TinyML ch. 7",
+        "mlsysbook.ai Vol. I §6.5.5"
+      ],
+      "checkpoint": true
+    },
+    {
+      "id": "seq-false-accepts-per-hour",
+      "unit": "streaming-inference",
+      "kind": "numbers",
+      "difficulty": 6,
+      "title": "At a 20 ms stride, how many inferences run per hour, and how many false accepts per hour does a 0.1% per-inference false-trigger rate give?",
+      "body": "180,000 inferences per hour, so 180 false accepts per hour at 0.1% per inference.\n\n$50 \\text{ inferences/s} \\times 3600\\ \\text{s} = 180{,}000$. To stay at 1 false accept per hour or fewer you need a per-inference rate of at most $1/180{,}000 \\approx 5.6\\times10^{-6}$.\n\n```bars\ntitle: False accepts per hour at 50 inferences/s\nrate 10⁻³: 180\nrate 10⁻⁴: 18\nrate 10⁻⁵: 1.8\nrate 10⁻⁶: 0.18\nhighlight: rate 10⁻³\n```\n\nThis treats each inference as independent, which is optimistic: consecutive windows overlap and share audio, so false triggers come in bursts. Smoothing and suppression exist to turn a burst into at most one event.\n\nWatch out: a rate that sounds tiny, 0.1%, is a false trigger every 20 seconds on a stream (1/50 per second times 1000). Always convert to events per hour or per day.",
+      "searchQuery": "false accepts per hour inferences per hour 50 per second calculation",
+      "refs": [
+        "Warden & Situnayake, TinyML ch. 7"
+      ]
+    },
+    {
+      "id": "seq-sliding-vs-streaming-tradeoff",
+      "unit": "streaming-inference",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "When is a stateful streaming model better than sliding-window inference for always-on keyword spotting?",
+      "body": "Streaming is better when running the full model every stride would exceed the time or energy budget; sliding-window is better when it fits and you want the simplest deployment.\n\nFor layers with stride 1 over a 49-frame window, a sliding window recomputes about 49 output positions per stride where a streaming layer computes 1. That is an upper bound; strides and pooling reduce it.\n\n```bars\ntitle: Illustrative relative work per stride in a stride-1 layer\nSliding (49 frames): 49\nStreaming (1 new frame): 1\nhighlight: Streaming (1 new frame)\n```\n\nThe other side: streaming needs a buffer per layer, a model written or converted to be causal with explicit state, and extra care to keep training and deployment behavior identical. A global average pool over the whole clip, as in the plain DS-CNN, doesn't stream as is.\n\nTip: if a sliding window already leaves most of each stride free, the simple version may use less engineering effort and the same power.",
+      "searchQuery": "streaming vs sliding window inference compute cost state memory",
+      "refs": [
+        "mlsysbook.ai Vol. I §6.5.5",
+        "Warden & Situnayake, TinyML ch. 7"
+      ]
+    },
+    {
+      "id": "seq-smoothing-window-tradeoff",
+      "unit": "streaming-inference",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "How do you choose how many recent scores to average before applying the keyword threshold?",
+      "body": "Pick the shortest window that brings false accepts under the product's limit, and no longer than the shortest keyword you must catch.\n\nAt a 20 ms stride, each score in the average adds 20 ms of audio to what the decision depends on:\n\n| Scores averaged | Span of audio | Effect |\n|---:|---:|---|\n| 1 | 20 ms | no smoothing; spikes fire |\n| 10 | 200 ms | short bursts removed |\n| 25 | 500 ms | stable, but a brief word can be missed |\n\nA longer window cuts false accepts but delays the detection (a trailing average lags the speech) and lowers the peak of a short word, so some real keywords no longer clear the threshold.\n\nWatch out: the window, threshold and suppression time interact. Retuning one means measuring false accepts per hour and missed keywords again, on recordings the model has not been tuned on.\n\nTip: set the suppression period near the length of a spoken command (about a second), so one utterance gives one event.",
+      "searchQuery": "smoothing window length threshold latency false accept trade-off keyword",
+      "refs": [
+        "TFLM micro_speech example README"
+      ]
+    },
+    {
+      "id": "seq-smoothing-suppression-code",
+      "unit": "streaming-inference",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "What does this print? It averages up to the last 4 scores and blocks a new detection for `hold` frames.\n\n```python\nscores = [.05,.1,.9,.1,.05,.6,.8,.85,.9,.8,.3,.1]\nN, thr, hold = 4, 0.7, 5\nlast = -hold\nfor t in range(len(scores)):\n    avg = sum(scores[max(0, t-N+1):t+1]) / min(N, t+1)\n    if avg > thr and t - last >= hold:\n        print(\"fire at\", t); last = t\n```",
+      "body": "`fire at 8`\n\nOnly one line prints. Trace the interesting frames (0-based `t`):\n\n| `t` | `avg` | `avg > 0.7` | Result |\n|---:|---:|---|---|\n| 2 | 0.35 | no | none |\n| 8 | 0.788 | yes | fires (8 − (−5) = 13 ≥ 5) |\n| 9 | 0.837 | yes | held (9 − 8 = 1 < 5) |\n| 10 | 0.712 | yes | held (10 − 8 = 2 < 5) |\n\nThe spike at `t=2` (score 0.9) averages with its earlier values (0.05, 0.1) to 0.35 and never fires. The real word is detected at `t=8`, and the next two above-threshold frames fall inside the 5-frame hold.\n\nWatch out: the slice uses `max(0, t-N+1)`, and dividing by `min(N, t+1)` keeps the first frames from being averaged against nonexistent scores. Without the `max`, a negative start index counts from the end of the list, so for $t < 3$ the slice comes out empty and the average is wrong.\n\nTip: with `hold = 1` the same code fires at 8, 9 and 10, which is exactly the repeated trigger that suppression prevents.",
+      "searchQuery": "python moving average score threshold suppression hold detection trace",
+      "refs": [
+        "TFLM micro_speech example README"
+      ]
+    }
+  ]
+}

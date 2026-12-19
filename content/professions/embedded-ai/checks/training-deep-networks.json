@@ -1,0 +1,31 @@
+{
+  "module": "training-deep-networks",
+  "checker": "claude (independent checker)",
+  "verdicts": [
+    { "id": "sgd-epoch-definition", "verdict": "fixed", "note": "Text said 'each box on the right' but the diagram drew top to bottom; added direction: right and reworded." },
+    { "id": "sgd-momentum-reset-bug-code", "verdict": "fixed", "note": "Snippet used np without importing NumPy, so it did not run; added the import." },
+    { "id": "sgd-batch-size-trade-off", "verdict": "fixed", "note": "'Throughput per example' is meaningless; changed prompt and table to throughput in examples per second." },
+    { "id": "sgd-linear-scaling-rule", "verdict": "fixed", "note": "Wrong reasoning: a k-times larger batch gives a better (averaged) gradient estimate, not an equally good one; the rule follows from averaging vs summing the same kB gradients." },
+    { "id": "adaptive-optimizer-state-definition", "verdict": "fixed", "note": "Unclear phrase 'as large as the model itself, once per tensor'; reworded to one value per weight for each kind of state." },
+    { "id": "adaptive-adamw-update-formula", "verdict": "fixed", "note": "Table compared Adam+L2 decay without η against AdamW's ηλw; made both per-step and marked the coupled one as approximate." },
+    { "id": "adaptive-adam-paper-landmark", "verdict": "fixed", "note": "Vague 'regret bound later shown to have a gap'; named Reddi, Kale & Kumar (ICLR 2018), the proof error, the convex counterexample and AMSGrad, with ref." },
+    { "id": "norm-batchnorm-definition", "verdict": "fixed", "note": "Santurkar et al. named without venue or ref; added NeurIPS 2018 and the arXiv ref." },
+    { "id": "norm-train-vs-eval-concept", "verdict": "fixed", "note": "BatchNorm1d error condition was unstated; it is a batch of one example in train mode." },
+    { "id": "norm-bn-folding-formula", "verdict": "fixed", "note": "Diagram's two chains were unlabeled, so before/after folding was unclear; labeled them and said what to notice." },
+    { "id": "norm-stats-not-learned-misconception", "verdict": "fixed", "note": "Ambiguous 'if you set requires_grad=False they still change'; buffers never require grad. Now says freezing γ and β does not stop the running statistics changing." },
+    { "id": "norm-eval-mode-bug-code", "verdict": "fixed", "note": "Confusing sentence 'the two inputs are different from what the model learned'; rewritten to say the pair is normalized by its own mean and spread." },
+    { "id": "reg-dropout-definition", "verdict": "fixed", "note": "Garbled 'units cannot rely on each other's mistakes'; now states co-adaptation." },
+    { "id": "reg-dropout-inference-concept", "verdict": "fixed", "note": "Overclaim: the full network 'matches' the mask average only in expectation for one layer, approximately through nonlinearities; said so." },
+    { "id": "mixp-bf16-vs-fp16-trade-off", "verdict": "fixed", "note": "Muddled 'Averages, such as sums over many terms'; now says long sums inside matrix products accumulate in fp32." },
+    { "id": "mixp-micikevicius-landmark", "verdict": "fixed", "note": "Overclaim that every framework's AMP tool follows the recipe; narrowed to framework tools such as PyTorch AMP." },
+    { "id": "debug-gradient-norm-clipping-concept", "verdict": "fixed", "note": "Claimed the step length is at most ηc in general; true only for plain SGD (momentum and Adam transform the clipped gradient)." },
+    { "id": "debug-unshuffled-labels-code", "verdict": "fixed", "note": "Said uniform prediction is the best the model can do, which contradicts its own table (random labels can be memorized); now conditioned on a model that cannot memorize the set." }
+  ],
+  "summary": {
+    "reviewed": 75,
+    "ok": 57,
+    "fixed": 18,
+    "dropped": 0,
+    "added": 0
+  }
+}

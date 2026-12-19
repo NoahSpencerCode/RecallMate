@@ -141,6 +141,11 @@ for (const t of tierNumbers) {
     process.exit(1);
   }
 }
+const pendingVisuals = [...content.files.values()].filter((f) => f.visualsPending && tierNumbers.includes(f.tier));
+if (pendingVisuals.length && release) {
+  console.error(`Can't release: ${pendingVisuals.map((f) => f.module).join(', ')} still need visual aids ("visualsPending": true).`);
+  process.exit(1);
+}
 const partial = [...content.files.values()].filter((f) => f.partial && tierNumbers.includes(f.tier));
 if (partial.length && !allowPartial) {
   console.warn(`Skipping partial modules: ${partial.map((f) => f.module).join(', ')} (pass --allow-partial to include them)`);

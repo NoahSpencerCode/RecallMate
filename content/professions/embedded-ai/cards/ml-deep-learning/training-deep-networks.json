@@ -1,0 +1,847 @@
+{
+  "profession": "embedded-ai",
+  "module": "training-deep-networks",
+  "tier": 4,
+  "cards": [
+    {
+      "id": "sgd-epoch-definition",
+      "unit": "minibatch-sgd-and-momentum",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "In training a neural network, what is an **epoch**?",
+      "body": "One full pass over the training set: every training example is used once.\n\nWhy: Datasets are too big to use all at once, so training walks through them in chunks. Counting epochs gives a unit of training length that does not depend on how big a chunk is.\n\n```diagram\ndirection: right\ntitle: One epoch\nd[Training set, shuffled] -> b1[Batch 1] -> b2[Batch 2] -> b3[Batch 3] -> b4[Last batch]\n```\n\nEach batch box is one parameter update. When the last batch is used up, the epoch ends and the data is usually reshuffled for the next one.\n\nWatch out: \"Train for 10 epochs\" means 10 passes, not 10 updates. The number of updates depends on the batch size.",
+      "searchQuery": "epoch definition neural network training pass"
+    },
+    {
+      "id": "sgd-iteration-definition",
+      "unit": "minibatch-sgd-and-momentum",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "In deep-learning training, what is one **iteration**?",
+      "body": "One parameter update: a forward and backward pass on one minibatch, followed by one weight step.\n\n```diagram\ntitle: One iteration\nm[Draw a minibatch] -> f[Forward pass] -> l[Loss] -> bw[Backward pass] -> u[Update weights]\n```\n\nWhy: The weights change only at the last box. Everything before it exists to produce the gradient for that single step.\n\nKey idea: An epoch contains many iterations. Reports of \"step\" or \"global step\" in training logs count iterations.\n\nWatch out: Some libraries count a step only after several minibatches have been added together (gradient accumulation). The word then means an update, not a forward pass.",
+      "searchQuery": "iteration training step minibatch weight update definition"
+    },
+    {
+      "id": "sgd-batch-size-definition",
+      "unit": "minibatch-sgd-and-momentum",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **batch size** in minibatch training?",
+      "body": "The number of training examples whose gradients are averaged to make one weight update.\n\n| Batch size B | Name | Updates per epoch (1,000 examples) |\n|---|---|---:|\n| 1 | one example at a time | 1,000 |\n| 100 | minibatch | 10 |\n| 1,000 | full batch | 1 |\n\nWhy: B is a dial between two extremes. At B = 1 each update is cheap but very noisy. At B equal to the whole dataset you get exact gradient descent with one update per epoch.\n\nTip: In practice B is set by what fits in memory and keeps the hardware busy, then the learning rate is tuned for it.",
+      "searchQuery": "batch size definition minibatch gradient average update"
+    },
+    {
+      "id": "sgd-gradient-noise-minibatch",
+      "unit": "minibatch-sgd-and-momentum",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "**Minibatch SGD** replaces the full-data gradient with the gradient on a random minibatch. Is that estimate biased, and how does its noise scale with batch size B?",
+      "body": "It is unbiased (its average equals the full gradient), and its noise, the **gradient noise**, shrinks like 1/√B.\n\n```bars\ntitle: Relative gradient noise (illustrative: σ/√B, σ = 1)\nB = 1: 1\nB = 4: 0.5\nB = 16: 0.25\nB = 64: 0.125\nB = 256: 0.0625\nhighlight: B = 256\n```\n\nWhy: If examples are drawn at random, the minibatch gradient is an average of B per-example gradients. The expected value of an average equals the true mean, and the standard deviation of an average of B independent values is σ/√B, where σ is the spread of a single example's gradient.\n\nKey idea: Quadrupling B only halves the noise. Gains in smoothness get expensive fast.\n\nWatch out: This assumes examples are drawn independently at random. A minibatch made of near-duplicate or sorted examples is biased, which is why data is shuffled.",
+      "searchQuery": "minibatch SGD unbiased gradient noise batch size square root"
+    },
+    {
+      "id": "sgd-momentum-update",
+      "unit": "minibatch-sgd-and-momentum",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Write the **momentum** SGD update with gradient g, velocity v, momentum coefficient β and learning rate η. (Use v ← βv + g.)",
+      "body": "$v \\leftarrow \\beta v + g, \\qquad w \\leftarrow w - \\eta v$\n\nWhy: Unrolling gives v as a running sum of past gradients, each older one weighted by another factor of β. So v is a running average (up to a constant) of recent gradients: directions that keep repeating add up, and directions that flip sign cancel.\n\nExample: On f(w) = w², starting at w = 1 with η = 0.1 and β = 0.9, plain gradient descent shrinks w smoothly. Momentum builds speed, overshoots zero and oscillates back (illustrative run, computed from the update rule).\n\n```plot\ntitle: Minimizing w² from w = 1 (η = 0.1, β = 0.9)\nx: 0 to 16\ny: -1 to 1\nxlabel: iteration\nylabel: w\nline: (0, 1.0) (1, 0.8) (2, 0.64) (3, 0.512) (4, 0.4096) (5, 0.3277) (6, 0.2621) (7, 0.2097) (8, 0.1678) (9, 0.1342) (10, 0.1074) (11, 0.0859) (12, 0.0687) (13, 0.055) (14, 0.044) (15, 0.0352) (16, 0.0281) | plain SGD\nline: (0, 1.0) (1, 0.8) (2, 0.46) (3, 0.062) (4, -0.3086) (5, -0.5804) (6, -0.709) (7, -0.6829) (8, -0.5228) (9, -0.2742) (10, 0.0044) (11, 0.2543) (12, 0.4283) (13, 0.4992) (14, 0.4633) (15, 0.3382) (16, 0.158) | momentum\nhline: 0 | minimum\n```\n\nWatch out: With this form, a steady gradient g makes v approach g/(1 − β), so the effective step is 1/(1 − β) times larger (10× for β = 0.9). Frameworks differ in whether they scale the gradient by (1 − β); this is the form PyTorch's SGD uses with its default dampening of 0.",
+      "searchQuery": "SGD with momentum update rule velocity beta running average"
+    },
+    {
+      "id": "sgd-nesterov-update",
+      "unit": "minibatch-sgd-and-momentum",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "Write the **Nesterov momentum** update. Where is the gradient evaluated?",
+      "body": "$v \\leftarrow \\beta v + \\nabla L(w - \\eta\\beta v), \\qquad w \\leftarrow w - \\eta v$\n\nThe gradient is taken at the look-ahead point w − ηβv, where the old velocity alone would carry the weights.\n\nWhy: Classical momentum computes the gradient where you are, then adds the old velocity. Nesterov momentum peeks ahead first, so if the step is about to overshoot, the gradient there already points back and the correction arrives one step earlier.\n\n```plot\ntitle: Same problem, w² from w = 1 (η = 0.1, β = 0.9)\nx: 0 to 16\ny: -1 to 1\nxlabel: iteration\nylabel: w\nline: (0, 1.0) (1, 0.8) (2, 0.46) (3, 0.062) (4, -0.3086) (5, -0.5804) (6, -0.709) (7, -0.6829) (8, -0.5228) (9, -0.2742) (10, 0.0044) (11, 0.2543) (12, 0.4283) (13, 0.4992) (14, 0.4633) (15, 0.3382) (16, 0.158) | momentum\nline: (0, 1.0) (1, 0.8) (2, 0.496) (3, 0.1779) (4, -0.0867) (5, -0.2599) (6, -0.3326) (7, -0.3184) (8, -0.2445) (9, -0.1424) (10, -0.0404) (11, 0.0411) (12, 0.0916) (13, 0.1096) (14, 0.1007) (15, 0.0741) (16, 0.0401) | Nesterov\nhline: 0 | minimum\n```\n\nLook at the dip: the Nesterov curve swings less far below zero than classical momentum on this quadratic (illustrative run, computed from both rules).\n\nWatch out: PyTorch's `nesterov=True` rewrites this as a step along g + βv with the gradient taken at the current weights. It is an equivalent reformulation, not a different method.",
+      "searchQuery": "Nesterov momentum look-ahead gradient update rule"
+    },
+    {
+      "id": "sgd-iterations-per-epoch-problem",
+      "unit": "minibatch-sgd-and-momentum",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "A training set has 60,000 examples and the batch size is 128. The last batch is kept even when smaller. How many iterations are there per epoch, and in total for 30 epochs? How does the total change if the incomplete last batch is dropped?",
+      "body": "469 per epoch, 14,070 in 30 epochs; dropping the incomplete batch gives 468 per epoch and 14,040.\n\nSolution outline:\n\n| Step | Value |\n|---|---|\n| Full batches: ⌊60,000 / 128⌋ | 468 |\n| Examples used by them: 468 × 128 | 59,904 |\n| Left over: 60,000 − 59,904 | 96 |\n| Iterations per epoch with the partial batch: ⌈60,000 / 128⌉ | 469 |\n| Total over 30 epochs | 30 × 469 = 14,070 |\n| Total if the 96 are dropped | 30 × 468 = 14,040 |\n\nKey idea: Iterations per epoch = ⌈N / B⌉ when the partial batch is kept, and ⌊N / B⌋ when it is dropped.\n\nWatch out: A last batch of 96 gives a noisier gradient than the others. If your loss averages over the batch, it still weights each example equally within the batch, so it is not a bug, just a slightly different step.",
+      "searchQuery": "iterations per epoch ceil dataset size batch size"
+    },
+    {
+      "id": "sgd-momentum-numpy-code",
+      "unit": "minibatch-sgd-and-momentum",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This NumPy code runs momentum SGD on f(w) = w², whose gradient is 2w. What does it print?\n\n```python\nw, v = 1.0, 0.0\nlr, beta = 0.1, 0.9\nfor _ in range(3):\n    g = 2 * w\n    v = beta * v + g\n    w = w - lr * v\nprint(round(w, 3))\n```",
+      "body": "0.062\n\nTrace the three iterations:\n\n| Iteration | g = 2w | v = 0.9v + g | w − 0.1v |\n|---|---:|---:|---:|\n| 1 | 2.000 | 2.000 | 0.800 |\n| 2 | 1.600 | 3.400 | 0.460 |\n| 3 | 0.920 | 3.980 | 0.062 |\n\nKey idea: Plain SGD would be at 0.8³ = 0.512 after three steps. Momentum is already near zero because v accumulated 3.98, far more than the current gradient 0.92.\n\nWatch out: Update v before w. Using the old v in the weight step silently delays momentum by one iteration.",
+      "searchQuery": "momentum SGD numpy implementation velocity update loop"
+    },
+    {
+      "id": "sgd-momentum-reset-bug-code",
+      "unit": "minibatch-sgd-and-momentum",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "Someone adds momentum to this loop (β = 0.9) but sees the exact same loss curve as plain SGD. Why?\n\n```python\nimport numpy as np\nw = np.array([1.0])\nfor _ in range(50):\n    v = np.zeros_like(w)\n    g = 2 * w\n    v = 0.9 * v + g\n    w = w - 0.1 * v\n```",
+      "body": "The velocity v is reset to zero on every iteration, so v = 0.9·0 + g = g and the loop is plain SGD.\n\nThe velocity must live outside the loop, so it carries over from one step to the next.\n\n```plot\ntitle: w over the first 3 steps, minimizing w² (η = 0.1)\nx: 0 to 3\ny: 0 to 1\nxlabel: iteration\nylabel: w\nline: (0, 1) (1, 0.8) (2, 0.64) (3, 0.512) | buggy loop (= plain SGD)\nline: (0, 1) (1, 0.8) (2, 0.46) (3, 0.062) | v kept across steps\n```\n\nWhy: Momentum is memory. The line `v = 0.9 * v + g` only means something if `v` still holds last step's value when it runs.\n\nTip: In PyTorch the optimizer object keeps this state for you. A hand-written loop that creates its state inside the loop body reproduces this bug.",
+      "searchQuery": "momentum bug velocity reset every iteration plain SGD"
+    },
+    {
+      "id": "sgd-batch-size-trade-off",
+      "unit": "minibatch-sgd-and-momentum",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "You can fit either B = 32 or B = 1024 on the accelerator. Which has the higher throughput (examples processed per second), and what do you pay for it?",
+      "body": "B = 1024: the hardware is used more efficiently, but you pay in activation memory (growing about in proportion to B) and in fewer, smoother updates per epoch.\n\n| | B = 32 | B = 1024 |\n|---|---|---|\n| Updates per epoch | many | 32× fewer |\n| Gradient noise | high | about 5.7× lower (√32) |\n| Throughput (examples/s) | often lower, hardware underused | higher, up to the hardware limit |\n| Activation memory | small | about 32× larger |\n\nWhy: Big matrix products keep the hardware busy; small ones leave it idle. But a bigger batch does not give 32× more learning per epoch: noise falls only like 1/√B while the update count falls 32×.\n\nWatch out: The small-batch side can win for final accuracy: its noisier gradients sometimes find solutions that generalize better. That depends on the task and the learning rate, so treat it as a tendency, not a law.",
+      "searchQuery": "batch size trade-off throughput memory gradient noise"
+    },
+    {
+      "id": "sgd-linear-scaling-rule",
+      "unit": "minibatch-sgd-and-momentum",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "You multiply the batch size by k when training with SGD and momentum. What learning-rate change does the **linear scaling rule** suggest, and when does it stop working?",
+      "body": "Multiply the learning rate by k too, and ramp the learning rate up gradually over the first epochs. It was shown to hold for ResNet-50 on ImageNet up to batches of about 8,192 (Goyal et al., 2017) and degrades beyond.\n\n```bars\ntitle: Linear scaling rule from base η = 0.1 at B = 256\nB = 256: 0.1\nB = 512: 0.2\nB = 1024: 0.4\nB = 2048: 0.8\nB = 8192: 3.2\nhighlight: B = 8192\n```\n\nWhy: Take k small steps with batch B, each using similar gradients. Their sum is about k × (one step of size η). One step on a k-times larger batch averages the same kB example gradients instead of adding k separate averages, so it needs a k-times larger learning rate to cover the same ground.\n\nWatch out: The argument assumes the gradient barely changes across those k steps, which fails early in training when weights move fast. That is why the gradual ramp-up is part of the rule. For adaptive optimizers the rule is less reliable, and other scalings are used.",
+      "searchQuery": "linear scaling rule learning rate batch size Goyal ImageNet one hour",
+      "refs": [
+        "Goyal et al., Accurate, Large Minibatch SGD (2017) https://arxiv.org/abs/1706.02677"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "adaptive-adagrad-definition",
+      "unit": "adaptive-optimizers",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What does **AdaGrad** do to give each parameter its own step size?",
+      "body": "It divides each parameter's step by the square root of the running sum of all its past squared gradients: $G \\leftarrow G + g^2$, then $w \\leftarrow w - \\eta\\, g / (\\sqrt{G} + \\epsilon)$ (everything element-wise).\n\nWhy: Parameters that have seen large gradients get a smaller step; rarely updated parameters, such as weights for rare words or features, keep a larger one.\n\nExample: With a constant gradient g = 1 the step shrinks as η/√t, because G = t.\n\n```plot\ntitle: AdaGrad step size for a constant gradient g = 1 (η = 1)\nx: 1 to 50\ny: 0 to 1.1\nxlabel: iteration t\nylabel: step size\nf: 1/sqrt(x) | η/√G\n```\n\nWatch out: G only grows, so steps shrink forever. On a long deep-learning run the learning effectively stops. RMSProp fixes this by forgetting old gradients.",
+      "searchQuery": "AdaGrad per-parameter learning rate sum squared gradients",
+      "refs": [
+        "D2L v1.0 §12.7",
+        "Duchi, Hazan & Singer, JMLR 2011"
+      ]
+    },
+    {
+      "id": "adaptive-rmsprop-definition",
+      "unit": "adaptive-optimizers",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "How does **RMSProp** differ from AdaGrad in tracking squared gradients?",
+      "body": "It keeps an exponential moving average of squared gradients, $s \\leftarrow \\rho s + (1-\\rho) g^2$, instead of a sum, and steps by $\\eta\\, g / (\\sqrt{s} + \\epsilon)$.\n\n```plot\ntitle: Denominator for a constant gradient g = 1 (ρ = 0.9)\nx: 1 to 40\ny: 0 to 7\nxlabel: iteration t\nylabel: √(accumulator)\nf: sqrt(x) | AdaGrad: √(sum)\nf: sqrt(1-0.9^x) | RMSProp: √s\n```\n\nWhy: The sum grows without bound, so AdaGrad's steps vanish. The average levels off at the typical size of g², so RMSProp's step size stays roughly constant for a stable gradient scale.\n\nKey idea: The \"RMS\" is the root mean square of recent gradients. Dividing by it normalizes each parameter's step to about η regardless of how large its gradients are.\n\nTip: RMSProp was proposed by Hinton in a lecture (Coursera, 2012) and never in a paper, so you cite the lecture.",
+      "searchQuery": "RMSProp exponential moving average squared gradient Hinton",
+      "refs": [
+        "D2L v1.0 §12.8"
+      ]
+    },
+    {
+      "id": "adaptive-optimizer-state-definition",
+      "unit": "adaptive-optimizers",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **optimizer state**, and how many extra values per parameter do SGD with momentum and Adam keep?",
+      "body": "Optimizer state is the per-parameter memory an optimizer carries between steps. Plain SGD keeps 0, SGD with momentum 1 (v), Adam 2 (m and v).\n\n| Optimizer | State per parameter | Extra memory, fp32 |\n|---|---|---:|\n| SGD | none | 0 B |\n| SGD with momentum | velocity v | 4 B |\n| RMSProp | average s | 4 B |\n| Adam / AdamW | m and v | 8 B |\n\nWhy it matters: Each kind of state is as large as the model itself (one value for every weight). During training you hold weights, gradients and Adam's m and v, which is 4 values per parameter, or 16 B in fp32.\n\nWatch out: This extra memory is paid only while training. At inference the optimizer is gone, so the state does not count toward deployed model size.",
+      "searchQuery": "optimizer state memory per parameter Adam momentum"
+    },
+    {
+      "id": "adaptive-bias-correction-concept",
+      "unit": "adaptive-optimizers",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Adam starts its moving averages at zero. What goes wrong in the first steps, and what is **bias correction**?",
+      "body": "The averages are biased toward zero early on; bias correction divides them by $1-\\beta^t$ to undo that.\n\nExample: First step with g = 2, β₁ = 0.9, β₂ = 0.999. Raw m = 0.1·2 = 0.2 and raw v = 0.001·4 = 0.004, so an uncorrected step would be 0.2 / √0.004 ≈ 3.16 times η, larger than intended. Corrected: m̂ = 0.2 / 0.1 = 2, v̂ = 0.004 / 0.001 = 4, step = 2/√4 = 1 times η.\n\n```plot\ntitle: Fraction of the average that is \"real\" after t steps\nx: 0 to 100\ny: 0 to 1\nxlabel: step t\nylabel: 1 − βᵗ\nf: 1-0.9^x | β = 0.9 (m)\nf: 1-0.999^x | β = 0.999 (v)\n```\n\nWhy: Each average starts at zero, so after t steps only the share 1 − βᵗ of its weight comes from real gradients. The second moment with β₂ = 0.999 stays very biased for hundreds of steps, which is where the correction matters most.",
+      "searchQuery": "Adam bias correction initialization zero moving average",
+      "refs": [
+        "Kingma & Ba, Adam (ICLR 2015) §2"
+      ]
+    },
+    {
+      "id": "adaptive-adamw-decoupled-decay-concept",
+      "unit": "adaptive-optimizers",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why does adding an L2 penalty to the loss not give proper weight decay under Adam, and what does **AdamW**'s **decoupled weight decay** do instead?",
+      "body": "With an L2 term the decay gradient λw enters m and v and gets divided by √v̂, so weights with large gradient history decay less. AdamW shrinks the weights directly, outside the adaptive step.\n\n```diagram\ntitle: Where the decay enters\ng[Loss gradient] -> a[Adam: m, v, divide by √v]\na -> upd[Weight update]\nwd[Decay λ·w · η] -> upd : decoupled (AdamW)\n```\n\nWhy: In SGD, an L2 penalty and a weight shrinkage by (1 − ηλ) are the same thing. Under Adam they are not, since the rescaling by √v̂ changes the strength of the penalty per parameter. Loshchilov and Hutter (ICLR 2019) showed that decoupling restores the intended behavior and makes the best λ less dependent on the learning rate.\n\nWatch out: In PyTorch, `Adam(weight_decay=…)` is the coupled L2 form and `AdamW` is the decoupled one.",
+      "searchQuery": "AdamW decoupled weight decay versus L2 regularization Adam",
+      "refs": [
+        "Loshchilov & Hutter, ICLR 2019 https://arxiv.org/abs/1711.05101"
+      ]
+    },
+    {
+      "id": "adaptive-adam-update-formula",
+      "unit": "adaptive-optimizers",
+      "checkpoint": true,
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "Write the **Adam** update for gradient g at step t, with the two moments, bias correction and the default hyperparameters.",
+      "body": "$m \\leftarrow \\beta_1 m + (1-\\beta_1) g,\\quad v \\leftarrow \\beta_2 v + (1-\\beta_2) g^2,\\quad \\hat m = \\dfrac{m}{1-\\beta_1^t},\\ \\hat v = \\dfrac{v}{1-\\beta_2^t},\\quad w \\leftarrow w - \\eta\\,\\dfrac{\\hat m}{\\sqrt{\\hat v}+\\epsilon}$\n\nDefaults from the paper: η = 0.001, β₁ = 0.9, β₂ = 0.999, ε = 10⁻⁸. Operations are element-wise on g².\n\n```diagram\ntitle: Adam's two running averages\ng[Gradient g] -> m[m: average of g]\ng -> v[v: average of g²]\nm -> s[Step: m̂ / (√v̂ + ε)]\nv -> s\n```\n\nWhy: m acts like momentum (a direction) and v like RMSProp (a scale). The ratio m̂/√v̂ is about 1 in size when the gradient is consistent, so each step moves a parameter by about η, whatever the gradient's scale.\n\nWatch out: ε sits outside the square root in the paper's formula and in PyTorch. Where it is placed changes results slightly when v̂ is tiny.",
+      "searchQuery": "Adam update rule first second moment bias corrected defaults",
+      "refs": [
+        "Kingma & Ba, Adam (ICLR 2015)"
+      ]
+    },
+    {
+      "id": "adaptive-adamw-update-formula",
+      "unit": "adaptive-optimizers",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "Write the AdamW weight update with decay coefficient λ, using $\\hat m$ and $\\hat v$ from Adam.",
+      "body": "$w \\leftarrow w - \\eta\\left(\\dfrac{\\hat m}{\\sqrt{\\hat v}+\\epsilon} + \\lambda w\\right)$\n\nThe decay term λw is added after the adaptive rescaling, so it is never divided by √v̂.\n\n| | Where λ enters | Effective decay of weight w |\n|---|---|---|\n| Adam + L2 penalty | in g, before m and v | about ηλw / (√v̂ + ε): smaller for large-gradient weights |\n| AdamW | after the rescaling | ηλw, same for every weight |\n\nExample: With η = 0.001 and λ = 0.01, each step multiplies the weight by (1 − 10⁻⁵) on top of the Adam move.\n\nWatch out: PyTorch's `AdamW` default weight_decay is 0.01; `Adam` defaults to 0. A model trained with the \"same\" settings behaves differently across the two.",
+      "searchQuery": "AdamW update rule weight decay lambda formula",
+      "refs": [
+        "Loshchilov & Hutter, ICLR 2019"
+      ]
+    },
+    {
+      "id": "adaptive-adam-vs-sgd-trade-off",
+      "unit": "adaptive-optimizers",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "For a new model you have little time to tune. Which optimizer is the safer first choice, Adam(W) or SGD with momentum, and what does it cost?",
+      "body": "AdamW: its default settings work across many architectures (it is the standard choice for transformers), but it keeps twice the optimizer state of SGD with momentum.\n\n| | AdamW | SGD with momentum |\n|---|---|---|\n| Learning-rate sensitivity | forgiving: defaults often work | high: needs careful tuning |\n| State per parameter | 2 values | 1 value |\n| Typical home | transformers, quick starts | well-tuned image models |\n| Risk | worse generalization in some tuned setups | slow or unstable if η is off |\n\nWhy: Adam's per-parameter scaling hides differences in gradient size between layers. SGD applies one η to all of them, so it needs more care.\n\nWatch out: \"Adam generalizes worse\" is a tendency seen in some image tasks, not a law. With tuned schedules and decay both can reach the same accuracy.",
+      "searchQuery": "Adam versus SGD momentum which optimizer to choose trade-off"
+    },
+    {
+      "id": "adaptive-adam-paper-landmark",
+      "unit": "adaptive-optimizers",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "Who introduced Adam, when and where was it published, and what did it combine?",
+      "body": "Kingma and Ba, \"Adam: A Method for Stochastic Optimization\", ICLR 2015 (peer-reviewed; arXiv 1412.6980). It combines a momentum-style average of gradients with RMSProp-style scaling by squared gradients, plus bias correction.\n\n| Hyperparameter | Default | Role |\n|---|---:|---|\n| η | 0.001 | step size |\n| β₁ | 0.9 | decay of the gradient average m |\n| β₂ | 0.999 | decay of the squared-gradient average v |\n| ε | 10⁻⁸ | avoids division by zero |\n\nWhy it matters: One method with usable defaults made training a new network far less tuning work, and Adam became a default in deep learning. The paper also gave a convergence (regret) bound for convex problems; Reddi, Kale and Kumar (ICLR 2018) found an error in its proof and a convex example where Adam fails to converge, which led to the AMSGrad variant.\n\nWatch out: Those defaults are the paper's. Large transformer runs often change β₂ (to around 0.95–0.99) and add warmup and decay.",
+      "searchQuery": "Kingma Ba Adam ICLR 2015 stochastic optimization",
+      "refs": [
+        "Kingma & Ba, ICLR 2015",
+        "https://arxiv.org/abs/1412.6980",
+        "Reddi, Kale & Kumar, On the Convergence of Adam and Beyond (ICLR 2018) https://openreview.net/forum?id=ryQu7f-RZ"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "adaptive-adam-numpy-code",
+      "unit": "adaptive-optimizers",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "One Adam step on two weights with the default hyperparameters. What does this print?\n\n```python\nimport numpy as np\nw = np.array([1.0, 1.0]); g = np.array([2.0, -0.5])\nm = 0.1 * g\nv = 0.001 * g**2\nm_hat = m / (1 - 0.9)\nv_hat = v / (1 - 0.999)\nw = w - 0.001 * m_hat / (np.sqrt(v_hat) + 1e-8)\nprint(w)\n```",
+      "body": "[0.999 1.001]\n\nBoth weights move by almost exactly η = 0.001, in the direction opposite to the gradient's sign, even though one gradient is four times larger than the other.\n\n| Weight | g, m̂ | v̂ | Step |\n|---|---:|---:|---|\n| w₀ | 2.0 | 4.0 | 0.001 · 2/2 |\n| w₁ | −0.5 | 0.25 | −0.001 · 0.5/0.5 |\n\nWhy: On the first step m̂ = g and v̂ = g², so m̂/√v̂ = sign(g). That is bias correction at work: without it the steps would be 3.16 times too large.\n\nWatch out: This is step 1 only (t = 1, hence 1 − 0.9 and 1 − 0.999). Later steps use 1 − β₁ᵗ and 1 − β₂ᵗ.",
+      "searchQuery": "Adam one step numpy implementation bias correction"
+    },
+    {
+      "id": "adaptive-optimizer-memory-code",
+      "unit": "adaptive-optimizers",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A model has a 784→256 layer and a 256→10 layer, both with biases. Training uses Adam in fp32. What does this print, and what does it count?\n\n```python\nn = 784*256 + 256 + 256*10 + 10\nprint(n, n * 4 * 4)\n```",
+      "body": "203530 3256480 (parameters, then bytes: about 3.26 MB)\n\nThe second factor of 4 is 4 bytes per fp32 value; the first is 4 stored tensors per parameter: weights, gradients, Adam's m and Adam's v.\n\n```bars\ntitle: Training memory for the weights of this model (kB)\nweights: 814\ngradients: 814\nAdam m: 814\nAdam v: 814\n```\n\nWhy: 203,530 × 4 B = 814,120 B, about 814 kB per tensor, and four tensors give 3,256,480 B. Optimizer state is half of it.\n\nWatch out: This leaves out activations, which depend on batch size and often dominate for larger models.",
+      "searchQuery": "Adam training memory weights gradients m v bytes per parameter"
+    },
+    {
+      "id": "lrsched-definition",
+      "unit": "learning-rate-schedules",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **learning-rate schedule**?",
+      "body": "A rule that sets the learning rate η as a function of training progress (step or epoch), instead of keeping it fixed.\n\n```plot\ntitle: Three schedules over 100 epochs (illustrative, peak η = 0.1)\nx: 0 to 100\ny: 0 to 0.11\nxlabel: epoch\nylabel: learning rate η\nf: 0.1 | constant\nf: 0.1*0.1^floor(x/30) | step decay\nf: 0.05*(1+cos(pi*x/100)) | cosine\n```\n\nWhy: Early in training a large η makes fast progress. Late in training the same η makes the weights bounce around the minimum because of gradient noise, so a smaller η lets them settle.\n\nKey idea: The schedule is a hyperparameter of the same importance as the optimizer. Many runs that \"plateau\" simply need a lower η at the right moment.",
+      "searchQuery": "learning rate schedule definition decay training",
+      "refs": [
+        "D2L v1.0 §12.11"
+      ]
+    },
+    {
+      "id": "lrsched-warmup-definition",
+      "unit": "learning-rate-schedules",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is learning-rate **warmup**?",
+      "body": "Starting with a very small learning rate and raising it, usually linearly, to the target value over the first few hundred or thousand steps.\n\n```plot\ntitle: Linear warmup for 10 steps, then constant (peak η = 0.001)\nx: 0 to 30\ny: 0 to 0.0012\nxlabel: step\nylabel: learning rate η\nline: (0, 0.0001) (1, 0.0002) (2, 0.0003) (3, 0.0004) (4, 0.0005) (5, 0.0006) (6, 0.0007) (7, 0.0008) (8, 0.0009) (9, 0.001) (30, 0.001) | warmup then hold\n```\n\nWhy: The weights begin random and the optimizer's statistics begin empty, so the first steps are the most likely to blow up. Easing in costs little and avoids that.\n\nTip: Warmup lengths are small compared with the whole run, often a few percent of the steps. The right length is found by trying, not computed.",
+      "searchQuery": "learning rate warmup definition linear ramp start of training",
+      "refs": [
+        "Goyal et al. 2017"
+      ]
+    },
+    {
+      "id": "lrsched-step-decay-concept",
+      "unit": "learning-rate-schedules",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Describe **step decay** and say why lowering the rate late in training reduces the training loss.",
+      "body": "Step decay multiplies η by a factor γ (such as 0.1) every k epochs, so $\\eta_t = \\eta_0\\,\\gamma^{\\lfloor t/k \\rfloor}$. A smaller η shrinks the size of the random jitter from gradient noise, so the weights settle into the bottom of the valley.\n\n```plot\ntitle: Step decay: η₀ = 0.1, γ = 0.1, k = 30\nx: 0 to 90\ny: 0 to 0.11\nxlabel: epoch\nylabel: learning rate η\nf: 0.1*0.1^floor(x/30) | η\n```\n\nExample: The classic image-classification recipe starts at 0.1 and divides it by 10 at fixed epochs. The loss curve typically drops sharply right after each drop in η.\n\nWhy: With noisy gradients the weights move around a minimum at a distance that grows with η. Lowering η tightens that circle.\n\nWatch out: The drop epochs are extra hyperparameters, and step decay needs them chosen up front.",
+      "searchQuery": "step decay learning rate multiply gamma every epochs",
+      "refs": [
+        "D2L v1.0 §12.11"
+      ]
+    },
+    {
+      "id": "lrsched-warmup-why-concept",
+      "unit": "learning-rate-schedules",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why does warmup help the early training of large models and transformers?",
+      "body": "At the start the weights are random and the optimizer's averages are based on few gradients, so full-size steps can send the loss to a bad region. Starting small avoids this.\n\nWhy: Two causes are commonly given. First, Adam's second-moment estimate v rests on only a handful of gradients at first, so its step sizes are unreliable. Second, in a deep stack of layers, a large change to early layers shifts everything after them. These are explanations supported by experiments, not a proof for every model.\n\n```plot\ntitle: Illustrative loss curves (made-up numbers, shape only)\nx: 0 to 10\ny: 0 to 12\nxlabel: step (hundreds)\nylabel: loss\nline: (0, 6) (1, 9) (2, 12) (3, 12) (4, 12) | no warmup: diverges\nline: (0, 6) (1, 5) (2, 4.2) (4, 3.2) (6, 2.7) (10, 2.2) | with warmup\n```\n\nWatch out: Warmup is more important the larger the model and batch size, and with Adam. A small network trained with SGD often works without it.",
+      "searchQuery": "why learning rate warmup transformers early training instability",
+      "refs": [
+        "Goyal et al. 2017",
+        "Vaswani et al., Attention Is All You Need (2017)"
+      ]
+    },
+    {
+      "id": "lrsched-adam-no-schedule-misconception",
+      "unit": "learning-rate-schedules",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it false that Adam adapts each parameter's step size, so a learning-rate schedule is unnecessary?",
+      "body": "Adam normalizes the gradient's scale, so each step is about η in size; η itself still controls how far weights move, and it needs scheduling like any other.\n\n| Belief | Reality |\n|---|---|\n| Adam picks the right step size | Adam sets step ≈ η × (a ratio near 1) |\n| No schedule needed | Adam runs commonly use warmup, then decay |\n| Defaults always fine | Default η = 0.001 is too large or small for many models |\n\nWhy: The ratio m̂/√v̂ removes the gradient's units, which makes η easy to compare between layers. It does not know when training needs smaller steps.\n\nExample: Large language model recipes use AdamW with a warmup followed by a cosine or linear decay.",
+      "searchQuery": "Adam still needs learning rate schedule decay misconception"
+    },
+    {
+      "id": "lrsched-cosine-vs-step-trade-off",
+      "unit": "learning-rate-schedules",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "Cosine annealing or step decay: which is the easier default when you do not know where to drop the rate, and what is the formula?",
+      "body": "Cosine annealing: $\\eta_t = \\eta_{\\min} + \\tfrac12(\\eta_0 - \\eta_{\\min})\\left(1 + \\cos\\frac{\\pi t}{T}\\right)$ declines smoothly from η₀ to η_min over T steps, with no drop points to choose.\n\n```plot\ntitle: Step decay vs cosine annealing over T = 90 (η₀ = 0.1, η_min = 0)\nx: 0 to 90\ny: 0 to 0.11\nxlabel: epoch\nylabel: learning rate η\nf: 0.1*0.1^floor(x/30) | step decay\nf: 0.05*(1+cos(pi*x/90)) | cosine\n```\n\nWhy: Cosine needs only the total length T. Step decay needs the drop epochs and the factor, but its long constant stretches are easy to read from a loss curve and to resume.\n\nWatch out: Cosine requires knowing T in advance, since the curve ends at η_min at step T. If you may stop early or extend the run, step decay or a constant rate with a final decay is easier. Cosine annealing is from Loshchilov & Hutter (SGDR, 2017).",
+      "searchQuery": "cosine annealing learning rate schedule formula vs step decay",
+      "refs": [
+        "Loshchilov & Hutter, SGDR (ICLR 2017) https://arxiv.org/abs/1608.03983"
+      ]
+    },
+    {
+      "id": "lrsched-one-cycle-trade-off",
+      "unit": "learning-rate-schedules",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "With a short, fixed training budget, when is the **one-cycle policy** a better choice than a constant rate with a final decay?",
+      "body": "When the total number of steps is fixed in advance: one-cycle ramps the rate up to a large peak and then down to a tiny value, which often reaches good accuracy in fewer epochs.\n\n```plot\ntitle: One cycle over 100 epochs (illustrative shape, peak η = 0.1)\nx: 0 to 100\ny: 0 to 0.11\nxlabel: epoch\nylabel: learning rate η\nline: (0, 0.01) (30, 0.1) (100, 0.0001) | one-cycle\n```\n\nWhy: The rise acts as warmup and explores with a large η. The long fall acts as annealing. Leslie Smith's 2018 report (arXiv 1803.09820) argued this helps most when training time is short.\n\nWatch out: The policy needs the total step count ahead of time, and its peak η must be chosen well (a range test helps). It also usually varies momentum in the opposite direction. The gains are empirical and vary by task.",
+      "searchQuery": "one-cycle policy learning rate Leslie Smith super-convergence",
+      "refs": [
+        "Smith, A disciplined approach (2018) https://arxiv.org/abs/1803.09820"
+      ]
+    },
+    {
+      "id": "lrsched-range-test-trade-off",
+      "unit": "learning-rate-schedules",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "To pick a starting learning rate, is a **learning-rate range test** or a full grid of training runs the better first move, and how do you read the result?",
+      "body": "Range test first: one short run in which η is raised steadily from tiny to large while you record the loss, which costs a few hundred steps instead of full runs. Pick a rate about an order of magnitude below where the loss starts to rise.\n\n```plot\ntitle: Range test (illustrative loss curve, made-up numbers)\nx: -6 to -1\ny: 0 to 4\nxlabel: log₁₀ learning rate\nylabel: loss\nline: (-6, 2.3) (-5, 2.28) (-4, 1.9) (-3, 1.1) (-2.5, 0.95) (-2, 1.0) (-1.5, 1.8) (-1, 3.5) | loss\nmark: (-3, 1.1) | candidate η ≈ 10⁻³\n```\n\nWhy: The loss falls where η is big enough to learn, bottoms out, then climbs as η becomes too large. The best constant rate lies on the falling side, below the minimum.\n\nWatch out: This is a rule of thumb. The test sees only the very start of training, with changing rates, so the best final rate can differ; refine with a few full runs.",
+      "searchQuery": "learning rate range test pick learning rate loss curve",
+      "refs": [
+        "Smith, Cyclical Learning Rates (WACV 2017) https://arxiv.org/abs/1506.01186"
+      ]
+    },
+    {
+      "id": "lrsched-warmup-cosine-code",
+      "unit": "learning-rate-schedules",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A schedule with linear warmup then cosine decay. What does it print?\n\n```python\nfrom math import cos, pi\ndef lr_at(t, peak=0.001, warm=10, total=100):\n    if t < warm:\n        return peak * (t + 1) / warm\n    p = (t - warm) / (total - warm)\n    return 0.5 * peak * (1 + cos(pi * p))\nfor t in (0, 4, 9, 55, 99):\n    print(f\"{lr_at(t):.2e}\")\n```",
+      "body": "1.00e-04, 5.00e-04, 1.00e-03, 5.00e-04, 3.05e-07 (one per line).\n\n| t | Phase | η |\n|---|---|---:|\n| 0 | warmup | 1.00e-04 |\n| 4 | warmup | 5.00e-04 |\n| 9 | peak reached | 1.00e-03 |\n| 55 | cosine, halfway (p = 0.5) | 5.00e-04 |\n| 99 | cosine, almost done | 3.05e-07 |\n\nKey idea: The cosine part starts at p = 0 with η = peak and ends near zero at p = 1. Halfway through, cos(π/2) = 0, so η is half the peak.\n\nWatch out: The last step is not exactly zero: p = 89/90 at t = 99, never reaching 1.",
+      "searchQuery": "linear warmup cosine decay schedule python function"
+    },
+    {
+      "id": "lrsched-scheduler-step-bug-code",
+      "unit": "learning-rate-schedules",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "This PyTorch loop uses a step schedule meant to divide the rate by 10 every 30 epochs, with 469 iterations per epoch. What is wrong?\n\n```python\nopt = torch.optim.SGD(model.parameters(), lr=0.1, momentum=0.9)\nsched = torch.optim.lr_scheduler.StepLR(opt, step_size=30, gamma=0.1)\nfor epoch in range(90):\n    for x, y in loader:\n        loss = loss_fn(model(x), y)\n        opt.zero_grad(); loss.backward(); opt.step()\n        sched.step()\n```",
+      "body": "`sched.step()` is called every iteration, not every epoch, so the rate is divided by 10 after only 30 iterations and by the end of the first epoch it has been divided by 10 fifteen times (469 // 30), leaving η near 10⁻¹⁶: the model stops learning.\n\nMove `sched.step()` out of the inner loop, after each epoch, and after `opt.step()`.\n\n```plot\ntitle: Learning rate with the scheduler in the wrong place (log₁₀ η vs iteration)\nx: 0 to 120\ny: -8 to 0\nxlabel: iteration\nylabel: log₁₀ η\nf: -1-floor(x/30) | scheduler stepped per iteration\nf: -1 | intended: still 0.1 in epoch 1\n```\n\nWhy: A scheduler counts calls to `step()`, and its `step_size` is in those calls. The unit is whatever you call it in.\n\nWatch out: Some schedulers, such as warmup ones, are designed to be stepped per iteration. Read the one you use.",
+      "searchQuery": "PyTorch StepLR scheduler step per epoch not per iteration bug",
+      "refs": [
+        "PyTorch docs: torch.optim.lr_scheduler.StepLR"
+      ]
+    },
+    {
+      "id": "norm-batchnorm-definition",
+      "unit": "normalization-layers",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What does a **batch normalization** layer compute during training?",
+      "body": "For each channel, it normalizes the activations to zero mean and unit variance using the current minibatch's statistics, then applies a learned scale γ and shift β.\n\n```diagram\ntitle: Batch normalization, one channel, training\nx[Activations of the channel] -> n[Subtract batch mean, divide by batch std]\nn -> a[Scale by γ, shift by β]\na -> y[Output]\n```\n\nFor a convolutional layer in NCHW layout, the mean and variance of channel c are taken over the batch and both spatial axes (N, H, W).\n\nWhy: Keeping every layer's inputs on a steady scale makes training less sensitive to initialization and allows larger learning rates. The learned γ and β let the network undo the normalization where that is better.\n\nWatch out: The original paper explained the benefit as less \"internal covariate shift\". Later work (Santurkar et al., NeurIPS 2018) found that explanation doubtful and pointed to a smoother loss surface. The practical benefit is not in dispute; its cause is.",
+      "searchQuery": "batch normalization definition normalize per channel batch mean variance gamma beta",
+      "refs": [
+        "D2L v1.0 §8.5",
+        "Ioffe & Szegedy, ICML 2015",
+        "Santurkar et al., How Does Batch Normalization Help Optimization? (NeurIPS 2018) https://arxiv.org/abs/1805.11604"
+      ]
+    },
+    {
+      "id": "norm-running-stats-definition",
+      "unit": "normalization-layers",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What are the **running mean and variance** of a batch-norm layer, and how are they updated?",
+      "body": "Exponential moving averages of the batch means and variances seen during training, used in place of batch statistics at inference: running ← (1 − m)·running + m·batch.\n\n```plot\ntitle: Running mean after t batches, each with batch mean 5 (m = 0.1, start 0)\nx: 0 to 30\ny: 0 to 5.5\nxlabel: training step t\nylabel: running mean\nf: 5*(1-0.9^x) | running mean\nhline: 5 | true mean\n```\n\nExample: After one batch the running mean is 0.1·5 = 0.5, after two 0.95. It needs tens of steps to catch up.\n\nWhy: At inference there may be one example, or a batch that is unlike the training data, so batch statistics would be noisy or meaningless. The running averages give fixed, stable values.\n\nWatch out: In PyTorch the BatchNorm argument `momentum` (default 0.1) is this weight m on the new batch, the opposite way round from optimizer momentum.",
+      "searchQuery": "batch norm running mean running variance exponential moving average inference",
+      "refs": [
+        "PyTorch docs: torch.nn.BatchNorm2d"
+      ]
+    },
+    {
+      "id": "norm-layernorm-definition",
+      "unit": "normalization-layers",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What does **layer normalization** normalize over, and what does that change versus batch norm?",
+      "body": "For each example separately, it normalizes across that example's features, $y = \\gamma\\,\\dfrac{x-\\mu}{\\sqrt{\\sigma^2+\\epsilon}} + \\beta$, with μ and σ² taken over the features of that one example.\n\nBecause nothing is shared across the batch, training and inference compute exactly the same thing, and the batch size does not matter.\n\n```grid\ntitle: LayerNorm output (γ = 1, β = 0, ε = 10⁻⁵), A = [1, 2, 3, 4], B = [10, 20, 30, 40]\nrows: Input A | Input B\ncols: f₁ | f₂ | f₃ | f₄\n-1.342 -0.447 0.447 1.342\n-1.342 -0.447 0.447 1.342\n```\n\nLook at the rows: after normalization the scale of the input no longer shows. Both inputs give the same output to three decimals.\n\nWhy it matters: Layer norm is the standard normalization in transformers, where sequence lengths and batch sizes vary. (Ba, Kiros and Hinton, 2016.)",
+      "searchQuery": "layer normalization definition per example features transformer",
+      "refs": [
+        "Ba, Kiros & Hinton, Layer Normalization (2016) https://arxiv.org/abs/1607.06450",
+        "UDL ch. 11"
+      ]
+    },
+    {
+      "id": "norm-train-vs-eval-concept",
+      "unit": "normalization-layers",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How does a batch-norm layer behave differently in **train vs eval mode**?",
+      "body": "Train mode uses the current batch's mean and variance (and updates the running averages). Eval mode uses the stored running averages and updates nothing.\n\n| | Train mode (`model.train()`) | Eval mode (`model.eval()`) |\n|---|---|---|\n| Statistics used | this batch | stored running averages |\n| Running averages | updated | frozen |\n| Output for one example depends on | the other examples in the batch | only that example |\n\nWhy: Training needs batch statistics to normalize the data it sees. Prediction must be the same whatever else is in the batch, which only fixed statistics give.\n\nWatch out: Forgetting `model.eval()` before validation or deployment tests is a classic bug. Accuracy then depends on batch composition and size, and for a batch of one example there is only one value per channel to average over (PyTorch's BatchNorm1d raises an error in train mode).",
+      "searchQuery": "batch norm train mode eval mode difference model.eval running statistics",
+      "refs": [
+        "PyTorch docs: torch.nn.Module.eval"
+      ]
+    },
+    {
+      "id": "norm-rmsnorm-concept",
+      "unit": "normalization-layers",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "What does **RMSNorm** do compared with layer norm?",
+      "body": "It rescales each example's feature vector by its root mean square, $y = \\gamma\\,x / \\sqrt{\\operatorname{mean}(x^2)+\\epsilon}$, with no mean subtraction and no shift β.\n\n| x = [1, 2, 3, 4] | Output |\n|---|---|\n| LayerNorm (γ = 1, β = 0) | −1.342, −0.447, 0.447, 1.342 |\n| RMSNorm (γ = 1) | 0.365, 0.730, 1.095, 1.461 |\n\nLook at the second row: RMSNorm keeps the signs and the shape of x and only fixes its length. LayerNorm also centers the values.\n\nWhy: The bet is that fixing the scale is what matters and centering adds little. Dropping it saves a pass over the data and a parameter vector. RMSNorm (Zhang and Sennrich, 2019) is used in several recent open language models such as LLaMA.",
+      "searchQuery": "RMSNorm root mean square normalization versus layer norm no mean subtraction",
+      "refs": [
+        "Zhang & Sennrich, Root Mean Square Layer Normalization (2019) https://arxiv.org/abs/1910.07467"
+      ]
+    },
+    {
+      "id": "norm-bn-folding-formula",
+      "unit": "normalization-layers",
+      "kind": "formula",
+      "difficulty": 6,
+      "title": "At inference, **batch-norm folding** merges a batch-norm layer into the preceding convolution (per output channel, weights w, bias b, running μ and σ², scale γ, shift β). What are the new weights and bias?",
+      "body": "$w' = w\\cdot\\dfrac{\\gamma}{\\sqrt{\\sigma^2+\\epsilon}}, \\qquad b' = \\dfrac{\\gamma\\,(b-\\mu)}{\\sqrt{\\sigma^2+\\epsilon}} + \\beta$\n\n```diagram\ntitle: Folding at inference\nc[Before: Conv with w, b] -> bn[BatchNorm: μ, σ², γ, β] -> r[Next layer]\nc2[After: one Conv with w′, b′] -> r2[Next layer]\n```\n\nThe top chain is the trained model; the bottom chain computes the same outputs with the batch-norm box gone.\n\nWhy: In eval mode batch norm is a fixed per-channel affine map: y = s·z + t with s = γ/√(σ²+ε) and t = β − sμ. A convolution is linear, so scaling its output by s means scaling its kernel by s. The shift joins the bias.\n\nWhy it matters: The fused layer produces the same outputs with one fewer layer, so no extra pass over the activations. Deployment tools do this automatically.\n\nWatch out: It is valid only with frozen running statistics, so it cannot be used for training. Each output channel uses its own s.",
+      "searchQuery": "batch norm folding into convolution weights bias inference fuse",
+      "refs": [
+        "D2L v1.0 §8.5"
+      ]
+    },
+    {
+      "id": "norm-stats-not-learned-misconception",
+      "unit": "normalization-layers",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it false that batch norm's mean and variance are learned parameters trained by gradient descent?",
+      "body": "Only γ and β are learned. The running mean and variance are buffers updated by a moving average during forward passes, with no gradient.\n\n| Quantity | Updated by | Counted in `parameters()` |\n|---|---|---|\n| γ (scale) | optimizer | yes |\n| β (shift) | optimizer | yes |\n| running mean | moving average in the forward pass | no |\n| running variance | moving average in the forward pass | no |\n\nWhy it matters: The optimizer never touches the buffers, so freezing γ and β with `requires_grad=False` does not stop the running statistics from changing in train mode. A model restored without its buffers, or run in train mode, gives wrong outputs. In PyTorch they are saved in the `state_dict`.\n\nTip: To freeze a batch-norm layer in fine-tuning, call `.eval()` on it as well as freezing its parameters.",
+      "searchQuery": "batch norm running statistics buffers not learned parameters state_dict",
+      "refs": [
+        "PyTorch docs: torch.nn.BatchNorm2d"
+      ]
+    },
+    {
+      "id": "norm-small-batch-trade-off",
+      "unit": "normalization-layers",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "Training with only 2 examples per device (large inputs). Which normalization should replace batch norm, and why?",
+      "body": "Group normalization (or layer norm): their statistics come from a single example, so they do not degrade as the batch shrinks. Batch norm's statistics from 2 examples are very noisy.\n\n| Layer | Statistics over | Depends on batch | Typical home |\n|---|---|---|---|\n| Batch norm | N, H, W (per channel) | yes | image models, batches of 32 or more |\n| Group norm | groups of channels, H, W (per example) | no | small batches, detection |\n| Layer norm | all features (per example) | no | transformers |\n\nWhy: Group normalization (Wu and He, ECCV 2018) splits channels into groups and normalizes each group within one example. It reported stable accuracy down to small batches where batch norm's error grew.\n\nWatch out: With large batches batch norm is often at least as accurate and, once folded, adds no inference cost, whereas group norm must compute its statistics at inference.",
+      "searchQuery": "group normalization small batch size versus batch norm layer norm",
+      "refs": [
+        "Wu & He, Group Normalization (ECCV 2018) https://arxiv.org/abs/1803.08494"
+      ]
+    },
+    {
+      "id": "norm-layernorm-vs-rmsnorm-trade-off",
+      "unit": "normalization-layers",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "For a transformer's norm layers where speed and parameter count matter, which is the better choice under typical conditions, LayerNorm or RMSNorm, and what do you give up?",
+      "body": "RMSNorm: fewer operations and half the parameters, with quality that is typically about the same in reported experiments. You give up mean-centering and the bias β.\n\n```bars\ntitle: Parameters of one norm layer, width d = 4096\nLayerNorm (γ and β): 8192\nRMSNorm (γ only): 4096\nhighlight: RMSNorm (γ only)\n```\n\nWhy: The norm layers are a tiny part of a model's compute, so the gain is modest, but they run in every block and are limited by memory traffic, not arithmetic.\n\nWatch out: \"About the same quality\" is an empirical finding in specific papers and models. Changing the norm in an already-trained network is not safe, since later layers were trained to expect centered inputs.",
+      "searchQuery": "RMSNorm vs LayerNorm trade-off parameters speed transformer"
+    },
+    {
+      "id": "norm-eval-mode-bug-code",
+      "unit": "normalization-layers",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "A trained batch-norm layer has running mean 10 and running variance 4 (γ = 1, β = 0, ε = 10⁻⁵). The same two inputs are passed in eval mode and then in train mode. What values does each call give, and what bug does the difference illustrate?\n\n```python\nimport torch\nbn = torch.nn.BatchNorm1d(1)\nbn.running_mean.fill_(10.0); bn.running_var.fill_(4.0)\nx = torch.tensor([[10.0], [12.0]])\nbn.eval();  print(bn(x).flatten())\nbn.train(); print(bn(x).flatten())\n```",
+      "body": "Eval: about [0, 1]. Train: about [−1, 1]. Evaluating in train mode normalizes with the batch's own statistics instead of the stored ones.\n\n| Mode | Mean used | Variance used | Output (≈) |\n|---|---:|---:|---|\n| eval | 10 (running) | 4 (running) | (10−10)/2 = 0, (12−10)/2 = 1 |\n| train | 11 (batch) | 1 (batch, biased) | −1, 1 |\n\nWhy: In train mode the pair is re-centered on its own mean (11) and rescaled by its own spread instead of the stored statistics, so each value's output depends on its partner. The same test image would get different outputs with different batch-mates.\n\nKey idea: A model that validates well in train mode but poorly in eval mode (or the reverse) points to a missing `model.eval()`.\n\nWatch out: The train-mode call also updates the running statistics, so evaluating in train mode quietly changes the model.",
+      "searchQuery": "evaluating in training mode batch norm bug model.eval outputs depend on batch",
+      "refs": [
+        "PyTorch docs: torch.nn.BatchNorm1d"
+      ]
+    },
+    {
+      "id": "norm-fold-numpy-code",
+      "unit": "normalization-layers",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "This NumPy code checks batch-norm folding on a 2-channel layer. What does it print, and what are `W2` and `b2`?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nW = rng.normal(size=(2, 3)); b = rng.normal(size=2); x = rng.normal(size=3)\ng, be = np.array([1.5, 0.5]), np.array([0.1, -0.2])\nmu, var, eps = np.array([0.3, -0.4]), np.array([2.0, 0.5]), 1e-5\ny = g * (W @ x + b - mu) / np.sqrt(var + eps) + be\ns = g / np.sqrt(var + eps)\nW2, b2 = W * s[:, None], s * (b - mu) + be\nprint(np.allclose(y, W2 @ x + b2))\n```",
+      "body": "True. `W2` and `b2` are the folded weights and bias of a single layer that reproduces the layer plus batch norm.\n\n| Piece | Meaning |\n|---|---|\n| `y` | layer, then batch norm in eval mode (fixed μ, σ²) |\n| `s` | per-channel factor γ/√(σ²+ε) |\n| `W2 = W * s[:, None]` | row i (output channel i) scaled by sᵢ |\n| `b2 = s * (b − mu) + be` | shift folded into the bias |\n\nWhy: The `[:, None]` is what makes each row of `W` use its own channel's scale. Writing `W * s` would scale columns, which is wrong.\n\nWatch out: `allclose` is true up to floating-point rounding, not bit-for-bit, since the operations run in a different order.",
+      "searchQuery": "fold batch norm into linear layer numpy allclose per channel scale"
+    },
+    {
+      "id": "norm-batchnorm-paper-landmark",
+      "unit": "normalization-layers",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "Who introduced batch normalization, where and when, and what training-speed gain did the paper report on ImageNet?",
+      "body": "Ioffe and Szegedy, \"Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift\", ICML 2015 (peer-reviewed). It reported the same accuracy with 14 times fewer training steps on a state-of-the-art ImageNet classifier (an Inception-style network).\n\n| Item | Detail |\n|---|---|\n| Idea | normalize with minibatch statistics, then γ and β |\n| Claimed benefit | higher learning rates, easier initialization |\n| Setting | image classification on ImageNet |\n| Status of the explanation | \"internal covariate shift\" is disputed, the method is not |\n\nWhy it matters: Batch norm made very deep image networks train reliably and became standard in convolutional networks; transformers later moved to layer norm.\n\nTip: The paper's 14× refers to its specific model and setup, not a general speedup.",
+      "searchQuery": "Ioffe Szegedy batch normalization ICML 2015 14 times fewer steps",
+      "refs": [
+        "Ioffe & Szegedy, ICML 2015",
+        "https://arxiv.org/abs/1502.03167"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "reg-dropout-definition",
+      "unit": "dropout-and-augmentation",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What does **dropout** do to a layer during training?",
+      "body": "On each forward pass it zeroes every unit independently with probability p, a different random subset each time.\n\n```grid\ntitle: Which of 8 units are kept (1) or dropped (0) on three passes, p = 0.5 (illustrative masks)\nrows: Pass 1 | Pass 2 | Pass 3\ncols: u1 | u2 | u3 | u4 | u5 | u6 | u7 | u8\n1 0 1 1 0 0 1 0\n0 1 0 1 1 1 0 0\n1 1 0 0 1 0 0 1\n```\n\nWhy: No unit can count on a particular partner being present, so units cannot co-adapt (rely on specific others to correct their errors), which reduces overfitting. Training behaves like using a huge family of thinned networks that share weights.\n\nWatch out: In PyTorch `nn.Dropout(p)`, p is the probability of dropping a unit (default 0.5). The original paper used p for the probability of keeping it.",
+      "searchQuery": "dropout definition randomly zero units probability p regularization",
+      "refs": [
+        "D2L v1.0 §5.6",
+        "Srivastava et al., Dropout, JMLR 2014"
+      ]
+    },
+    {
+      "id": "reg-inverted-dropout-definition",
+      "unit": "dropout-and-augmentation",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **inverted dropout**, and what scaling does it apply when the drop probability is p?",
+      "body": "Dropout in which the kept units are multiplied by 1/(1 − p) during training, so inference needs no change.\n\n| Unit input x = 1, p = 0.5 | Value |\n|---|---|\n| Dropped (probability 0.5) | 0 |\n| Kept (probability 0.5), scaled by 1/(1 − p) = 2 | 2 |\n| Average over the mask | 0.5·0 + 0.5·2 = 1 = x |\n\nWhy: The scaling keeps the expected output of the layer equal to its input, so the next layer sees the same average magnitude in training and at inference. The older formulation instead scaled the weights at test time.\n\nWatch out: The factor is 1/(1 − p), not 1/p. The two agree at p = 0.5 and hide the mistake, but at p = 0.1 the right factor is 1.11 and 1/p would scale kept units by 10.",
+      "searchQuery": "inverted dropout scale 1/(1-p) training expected value",
+      "refs": [
+        "D2L v1.0 §5.6"
+      ]
+    },
+    {
+      "id": "reg-augmentation-definition",
+      "unit": "dropout-and-augmentation",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **data augmentation**?",
+      "body": "Creating extra training examples by applying random transformations that keep the label correct, such as flips, crops or added noise.\n\n```diagram\ntitle: One photo, many training examples\np[Photo labeled cat] -> t[Random flip, crop, color jitter]\nt -> a[Cat, mirrored and cropped]\nt -> b[Cat, brighter]\n```\n\nWhy: The model sees many variants of each example, so it learns what stays the same under those changes. It is regularization that comes from the data and costs no parameters.\n\nKey idea: Each transformation states an assumption: \"the label does not change under this.\" Pick transformations for which that is true for your task.\n\nWatch out: Augmentation is applied to training data only. Validation and test sets are left as they are.",
+      "searchQuery": "data augmentation definition label preserving transformations",
+      "refs": [
+        "D2L v1.0 §14.1"
+      ]
+    },
+    {
+      "id": "reg-dropout-inference-concept",
+      "unit": "dropout-and-augmentation",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why is dropout switched off at inference?",
+      "body": "Because predictions should be deterministic, and with inverted dropout the full network already approximates the average over the training-time masks.\n\n| | Training | Inference |\n|---|---|---|\n| Mask | random each pass | none |\n| Output for one unit with x = 1, p = 0.5 | 2 or 0 | 1 |\n| Repeating the same input | different outputs | same output |\n\nWhy: A random mask would add noise to the prediction without a benefit. All units are used, and since the kept ones were scaled up in training, nothing needs rescaling. The match is exact in expectation for one layer's output and only approximate after later nonlinearities, which is good enough in practice.\n\nWatch out: This only works if you call `model.eval()`. Forgetting it leaves dropout on, which makes the validation score noisy and lower. (Dropout kept on at inference on purpose is a separate technique for estimating uncertainty.)",
+      "searchQuery": "dropout turned off at inference eval mode why deterministic",
+      "refs": [
+        "D2L v1.0 §5.6"
+      ]
+    },
+    {
+      "id": "reg-mixup-concept",
+      "unit": "dropout-and-augmentation",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "What is **mixup**, and what happens to the label?",
+      "body": "Training on blends of two examples with the same blend of their labels: $\\tilde x = \\lambda x_i + (1-\\lambda)x_j$ and $\\tilde y = \\lambda y_i + (1-\\lambda) y_j$, where λ is drawn from a Beta(α, α) distribution.\n\n```bars\ntitle: Mixed target for λ = 0.7 (cat example 70%, truck example 30%)\ncat: 0.7\ndog: 0\ntruck: 0.3\nhighlight: cat\n```\n\nWhy: The model is pushed to behave linearly between training examples, so its predictions change gradually instead of jumping. This works as a regularizer and often reduces overconfident predictions.\n\nWatch out: The labels become soft, so the loss must accept probability targets. It was introduced by Zhang et al. (ICLR 2018) for image classification; blended inputs may be meaningless for other kinds of data.",
+      "searchQuery": "mixup data augmentation blend two examples labels beta distribution",
+      "refs": [
+        "Zhang et al., mixup (ICLR 2018) https://arxiv.org/abs/1710.09412",
+        "UDL ch. 9"
+      ]
+    },
+    {
+      "id": "reg-specaugment-example",
+      "unit": "dropout-and-augmentation",
+      "kind": "example",
+      "difficulty": 6,
+      "title": "A keyword-spotting model trains on log-mel spectrograms. What is **SpecAugment** masking, and what does it change?",
+      "body": "Blocking out random bands of the spectrogram: a few consecutive frequency rows and a few consecutive time columns are set to zero (or the mean), while the label stays the same.\n\n```grid\ntitle: A 6×8 spectrogram (illustrative values) with a frequency mask (rows 3–4) and a time mask (columns 6–7)\nrows: f1 | f2 | f3 | f4 | f5 | f6\ncols: t1 | t2 | t3 | t4 | t5 | t6 | t7 | t8\n0.6 0.9 0.3 0.9 0.4 0.0 0.0 0.5\n0.6 0.2 0.7 0.6 0.4 0.0 0.0 0.5\n0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0\n0.0 0.0 0.0 0.0 0.0 0.0 0.0 0.0\n0.6 0.7 0.6 0.8 0.2 0.0 0.0 0.2\n0.6 0.8 0.6 0.4 0.8 0.0 0.0 0.7\n```\n\nWhy: The model must recognize the word without a particular band or moment, so it cannot lean on one narrow feature, and it becomes more robust to noise and to speakers whose voices differ. SpecAugment (Park et al., Interspeech 2019) also used time warping, all applied directly to the spectrogram.\n\nWatch out: Keep masks short. A mask that covers the whole word makes the label wrong.",
+      "searchQuery": "SpecAugment frequency masking time masking spectrogram",
+      "refs": [
+        "Park et al., SpecAugment (Interspeech 2019) https://arxiv.org/abs/1904.08779"
+      ]
+    },
+    {
+      "id": "reg-label-valid-augmentation-trade-off",
+      "unit": "dropout-and-augmentation",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "Horizontal flip is a standard image augmentation. For which task is it harmful, and what is the general rule for choosing augmentations?",
+      "body": "Reading digits or text (a mirrored 2 or the letter b is a different symbol): use only augmentations under which the label stays valid for your task.\n\n| Task | Horizontal flip | Why |\n|---|---|---|\n| Cats vs dogs | safe | a mirrored cat is still a cat |\n| Handwritten digits | harmful | mirrored digits are not the same digit |\n| Traffic signs with arrows | harmful | the arrow's direction is the label |\n| Defect detection on a part with a fixed layout | depends | only if defects look the same mirrored |\n\nWhy: Augmentation encodes an invariance. Imposing one that is false trains the model to ignore exactly what it needs to see.\n\nTip: Look at a batch of augmented images before training. If you cannot tell the label from the picture, neither can the model.",
+      "searchQuery": "choose data augmentation label preserving horizontal flip digits harmful"
+    },
+    {
+      "id": "reg-noise-mixing-trade-off",
+      "unit": "dropout-and-augmentation",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "For a keyword spotter that must work in noisy rooms, how loud should the **background-noise mixing** be added to training clips?",
+      "body": "Over a range of signal-to-noise ratios, from clean up to noise about as loud as the word, rather than one fixed level. Noise too quiet teaches nothing; noise louder than the word makes the label false.\n\nBackground-noise mixing means adding recorded noise (cafeteria, street, fan) to the clean clip, each time at a random level.\n\n| Mixed-in noise level | Effect |\n|---|---|\n| Very low (high SNR) | almost no robustness gained |\n| Moderate (SNR around 0 to 20 dB) | helps; matches real use |\n| Much louder than the word | word inaudible, label no longer valid |\n\nWhy: The training noise should look like what the device hears. The right range depends on the deployment: a toy in a quiet room needs less than a speaker in a kitchen.\n\nWatch out: Mix in noise before computing the spectrogram. The dB values here are typical ranges to start from, not fixed rules.",
+      "searchQuery": "background noise mixing augmentation keyword spotting SNR range"
+    },
+    {
+      "id": "reg-label-smoothing-trade-off",
+      "unit": "dropout-and-augmentation",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "With K classes and smoothing ε, what target does **label smoothing** use in place of the one-hot label, and what does it cost?",
+      "body": "Target 1 − ε + ε/K for the true class and ε/K for each other class (as in PyTorch's `label_smoothing`); it gives less overconfident models but discards information about how wrong each class is.\n\n```bars\ntitle: Targets for K = 4, ε = 0.1 (true class first)\ntrue class: 0.925\nother 1: 0.025\nother 2: 0.025\nother 3: 0.025\nhighlight: true class\n```\n\nWhy: A one-hot target can only be matched by pushing the logit of the true class to infinity, so the model grows overconfident. Smoothing sets a finite goal.\n\nWatch out: Müller, Kornblith and Hinton (NeurIPS 2019) found that smoothed models can make worse teachers for distillation, since the class-similarity signal in the wrong-class outputs is flattened. It also changes calibration: it can help or hurt depending on the setup.",
+      "searchQuery": "label smoothing target distribution epsilon K classes overconfidence",
+      "refs": [
+        "Müller, Kornblith & Hinton, When Does Label Smoothing Help? (NeurIPS 2019)",
+        "UDL ch. 9"
+      ]
+    },
+    {
+      "id": "reg-inverted-dropout-code",
+      "unit": "dropout-and-augmentation",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A NumPy implementation of inverted dropout with a fixed mask. What does it print?\n\n```python\nimport numpy as np\nx = np.array([1., 2., 3., 4., 5.])\nmask = np.array([1, 0, 1, 1, 0])\np = 0.4\nout = x * mask / (1 - p)\nprint(out.round(2), out.sum().round(2), x.sum())\n```",
+      "body": "[1.67 0.   5.   6.67 0.  ] 13.33 15.0\n\nKept values are divided by 0.6: 1/0.6 = 1.67, 3/0.6 = 5, 4/0.6 = 6.67; the others are zero.\n\n| | Values | Sum |\n|---|---|---:|\n| x | 1, 2, 3, 4, 5 | 15 |\n| after this mask | 1.67, 0, 5, 6.67, 0 | 13.33 |\n\nWhy: One random mask does not preserve the sum exactly, since it kept 3 of 5 units. The scaling makes the average over many masks equal x, because each unit is kept with probability 0.6.\n\nWatch out: The mask in real code is drawn at random each call, for example with `rng.random(x.shape) >= p` (keep where the random number is at least p).",
+      "searchQuery": "inverted dropout numpy implementation mask scale"
+    },
+    {
+      "id": "reg-mixup-numpy-code",
+      "unit": "dropout-and-augmentation",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "A NumPy mixup of two examples with 3 classes and λ = 0.7. What does it print?\n\n```python\nimport numpy as np\nx1, x2 = np.array([1., 3.]), np.array([5., 1.])\ny1, y2 = np.array([1., 0., 0.]), np.array([0., 0., 1.])\nlam = 0.7\nprint(lam * x1 + (1 - lam) * x2)\nprint(lam * y1 + (1 - lam) * y2)\n```",
+      "body": "[2.2 2.4] then [0.7 0.  0.3]\n\nThe input is 70% of x1 plus 30% of x2, and the label gets the same 70/30 split.\n\n| | x (2 features) | y (3 classes) |\n|---|---|---|\n| example 1 | 1, 3 | 1, 0, 0 |\n| example 2 | 5, 1 | 0, 0, 1 |\n| mixed, λ = 0.7 | 0.7·1 + 0.3·5 = 2.2, 0.7·3 + 0.3·1 = 2.4 | 0.7, 0, 0.3 |\n\nWatch out: The same λ must be used for the inputs and the labels. In practice one λ is drawn per batch (or per pair) from a Beta(α, α) distribution, and the second example comes from shuffling the batch.",
+      "searchQuery": "mixup numpy implementation lambda mix inputs and labels"
+    },
+    {
+      "id": "mixp-exponent-mantissa-definition",
+      "unit": "mixed-precision-training",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "In a floating-point format, what do the **exponent bits** and the **mantissa bits** each control?",
+      "body": "Exponent bits set the range (how large and small the numbers can be); mantissa bits set the precision (how finely numbers near each other are told apart).\n\n```diagram\ndirection: right\ntitle: Floating-point fields\ns[Sign: 1 bit] -> e[Exponent: range] -> m[Mantissa: precision]\n```\n\n| Format | Sign | Exponent | Mantissa |\n|---|---:|---:|---:|\n| FP32 | 1 | 8 | 23 |\n| FP16 | 1 | 5 | 10 |\n| BF16 | 1 | 8 | 7 |\n\nWhy: Each exponent bit doubles how many powers of two can be reached, and each mantissa bit halves the gap between neighbors. FP16 spends its 16 bits on precision, BF16 on range.\n\nKey idea: BF16 is FP32 with the lower 16 mantissa bits cut off, so it keeps FP32's range but only 7 bits of precision.",
+      "searchQuery": "floating point exponent bits range mantissa bits precision fp16 bf16 fp32",
+      "refs": [
+        "mlsysbook.ai Vol. I §8.6.3"
+      ]
+    },
+    {
+      "id": "mixp-master-weights-definition",
+      "unit": "mixed-precision-training",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What are **master weights** in mixed-precision training, and why keep them in fp32?",
+      "body": "An fp32 copy of the weights that the optimizer updates; the fp16 or bf16 weights used in the forward pass are rounded from it each step.\n\nWhy: A weight update is often much smaller than the weight. Near 1.0, fp16 can only represent steps of about 0.001, so a small update is rounded away and learning stalls.\n\n| Weight 1.0, update +0.0001 | Result |\n|---|---|\n| in fp16 | 1.0 (update lost) |\n| in bf16 | 1.0 (update lost) |\n| in fp32 (master copy) | 1.0001 |\n\nWatch out: Master weights cost memory: 4 bytes per parameter on top of the 2-byte copy, plus the optimizer's state. Mixed precision saves mostly activation memory, not weight memory.",
+      "searchQuery": "master weights fp32 copy mixed precision training small updates lost",
+      "refs": [
+        "Micikevicius et al., ICLR 2018"
+      ]
+    },
+    {
+      "id": "mixp-recipe-concept",
+      "unit": "mixed-precision-training",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Outline the fp16 **mixed-precision** training recipe, from master weights to the weight update.",
+      "body": "Keep fp32 master weights; round them to fp16 for the forward and backward passes; scale the loss; unscale the gradients into fp32; update the master weights.\n\n```diagram\ntitle: One mixed-precision step (fp16)\nm[fp32 master weights] -> h[fp16 copy of weights]\nh -> f[Forward in fp16, loss × scale]\nf -> b[Backward: fp16 gradients]\nb -> u[Unscale in fp32]\nu -> o[Optimizer updates master weights]\n```\n\nWhy: Matrix products and convolutions, which dominate the cost, run fast in 16 bits and move half the memory. Everything that needs accuracy, such as the weight update, stays in fp32.\n\nTip: Libraries automate this. PyTorch's `torch.autocast` picks the precision per operation, and a gradient scaler handles the loss scale.",
+      "searchQuery": "mixed precision training recipe fp32 master weights fp16 forward backward",
+      "refs": [
+        "Micikevicius et al., ICLR 2018",
+        "PyTorch docs: Automatic Mixed Precision"
+      ]
+    },
+    {
+      "id": "mixp-loss-scaling-concept",
+      "unit": "mixed-precision-training",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "Why does fp16 training need **loss scaling**, and how is it done?",
+      "body": "Many gradients are smaller than fp16 can store and become zero; multiplying the loss by a factor S before backward lifts them into range, and the gradients are divided by S in fp32 before the update.\n\n| Step | Gradient value (true value 1e-8) |\n|---|---|\n| Stored in fp16 directly | 0 (underflow) |\n| After loss × 1024 | about 1.0e-5, stored |\n| Divided by 1024 in fp32 | about 1.0e-8, recovered |\n\nWhy: The backward pass is linear, so scaling the loss by S scales every gradient by S. FP16's smallest positive value is about 6e-8, and its smallest normal value about 6e-5.\n\nWatch out: S cannot be too large: fp16's maximum is 65504, and gradients that overflow become infinity. Dynamic loss scaling raises S while steps are clean, and when it sees inf or NaN it skips that update and lowers S.",
+      "searchQuery": "loss scaling fp16 gradient underflow dynamic loss scale skip step",
+      "refs": [
+        "Micikevicius et al., ICLR 2018 §3.2"
+      ]
+    },
+    {
+      "id": "mixp-format-ranges-numbers",
+      "unit": "mixed-precision-training",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "Give the maximum value and the machine epsilon of FP16 and of BF16.",
+      "body": "FP16: max 65,504 and ε = 2⁻¹⁰ ≈ 9.8×10⁻⁴. BF16: max ≈ 3.4×10³⁸ and ε = 2⁻⁷ ≈ 7.8×10⁻³.\n\n| Format | Max | Smallest normal | ε (spacing at 1.0) |\n|---|---|---|---|\n| FP32 | ≈ 3.4×10³⁸ | ≈ 1.2×10⁻³⁸ | 2⁻²³ ≈ 1.2×10⁻⁷ |\n| FP16 | 65,504 | 2⁻¹⁴ ≈ 6.1×10⁻⁵ | 2⁻¹⁰ ≈ 9.8×10⁻⁴ |\n| BF16 | ≈ 3.4×10³⁸ | ≈ 1.2×10⁻³⁸ | 2⁻⁷ ≈ 7.8×10⁻³ |\n\nWhy it matters: FP16 can overflow at values like 70,000. BF16 almost never does, but its precision is eight times coarser than FP16's.\n\nTip: These are properties of the IEEE binary16 and bfloat16 formats, independent of year or hardware.",
+      "searchQuery": "fp16 bf16 max value machine epsilon range precision comparison",
+      "refs": [
+        "IEEE 754-2008 binary16",
+        "mlsysbook.ai Vol. I §8.6.3"
+      ]
+    },
+    {
+      "id": "mixp-activation-memory-numbers",
+      "unit": "mixed-precision-training",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "One activation tensor in NCHW layout has shape 64×256×56×56. How many MB does it take in fp32 and in fp16 (1 MB = 10⁶ bytes)?",
+      "body": "About 205.5 MB in fp32 and 102.8 MB in fp16: 16-bit storage halves it.\n\n```bars\ntitle: Memory of one 64×256×56×56 activation tensor\nfp32: 205.5\nfp16 or bf16: 102.8\nunit: MB\nhighlight: fp16 or bf16\n```\n\nCalculation: 64 × 256 × 56 × 56 = 51,380,224 elements; × 4 bytes ≈ 205.5 MB; × 2 bytes ≈ 102.8 MB.\n\nWhy it matters: Training must keep many such tensors until the backward pass. Halving them lets you use about twice the batch size, or a bigger model, in the same memory, and halves the memory traffic per tensor.\n\nWatch out: The saving applies to tensors actually stored in 16 bits. Weights' master copies and the optimizer state stay fp32, and autocast keeps some operations in fp32, so total memory falls by less than half.",
+      "searchQuery": "mixed precision activation memory saved fp16 half bytes tensor",
+      "refs": [
+        "mlsysbook.ai Vol. I §8.6.3"
+      ]
+    },
+    {
+      "id": "mixp-bf16-vs-fp16-trade-off",
+      "unit": "mixed-precision-training",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "On hardware that supports both, which 16-bit format is the easier choice for training, and why does it usually need no loss scaling?",
+      "body": "BF16: its 8 exponent bits give the same range as FP32, so gradients rarely underflow or overflow and loss scaling is usually unnecessary. The price is only 7 mantissa bits of precision.\n\n| | FP16 | BF16 |\n|---|---|---|\n| Range | max 65,504 | max ≈ 3.4×10³⁸ |\n| Gradient underflow | common: needs loss scaling | rare |\n| Precision (ε) | about 10⁻³ | about 8×10⁻³ |\n| Extra machinery | loss scaler, skipped steps | none |\n\nWhy: Training mostly needs range, since gradients span many orders of magnitude, and tolerates noisy low-order bits. Long sums, such as the accumulations inside matrix products, are still done in fp32.\n\nWatch out: FP16 is still used where hardware lacks BF16 support, and in inference, where values are well bounded and its extra precision helps. \"Usually\" is the word: some runs still need care.",
+      "searchQuery": "bf16 vs fp16 training loss scaling not needed bfloat16 exponent range",
+      "refs": [
+        "PyTorch docs: Automatic Mixed Precision"
+      ]
+    },
+    {
+      "id": "mixp-autocast-vs-half-trade-off",
+      "unit": "mixed-precision-training",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "To train in 16 bits, is wrapping the forward pass in **autocast** or converting the whole model with `model.half()` the safer choice, and why?",
+      "body": "Autocast: it runs matrix products and convolutions in 16 bits but keeps the weights in fp32 and numerically sensitive operations (such as losses and softmax) in fp32. A model converted with `.half()` has fp16 weights, so small updates are lost.\n\n| | `torch.autocast` | `model.half()` |\n|---|---|---|\n| Weights stored as | fp32 | fp16 |\n| Weight updates | exact in fp32 | rounded: small ones vanish |\n| Sensitive ops (loss, softmax) | chosen to run in fp32 | fp16 |\n| Memory | weights stay 4 bytes per parameter | half the weight memory |\n\nWhy: An update of 10⁻⁴ to a weight near 1 is lost in fp16 but kept in fp32. Autocast's per-operation policy is the same idea as the master-weights recipe.\n\nWatch out: `.half()` is common for inference, where nothing is updated. Pure low-precision training is possible, but needs extra care that this recipe is meant to avoid.",
+      "searchQuery": "torch.autocast versus model.half mixed precision training safer fp32 weights",
+      "refs": [
+        "PyTorch docs: Automatic Mixed Precision"
+      ]
+    },
+    {
+      "id": "mixp-loss-scale-underflow-code",
+      "unit": "mixed-precision-training",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "A tiny gradient is stored in fp16, then again after a loss scale of 1024 and unscaling. What does this print?\n\n```python\nimport numpy as np\ng, S = 1e-8, 1024.0\nprint(np.float16(g))\nscaled = np.float16(g * S)\nprint(f\"{float(scaled) / S:.3e}\")\n```",
+      "body": "0.0 then 1.001e-08\n\nStored directly, 1e-8 is below half of fp16's smallest positive value (about 5.96e-8), so it rounds to zero. Scaled by 1024 it is 1.024e-5, a representable (subnormal) fp16 value.\n\n| | Value |\n|---|---|\n| g | 1.000e-08 |\n| fp16(g) | 0 |\n| fp16(g × 1024) | 1.0252e-5 |\n| ÷ 1024 in fp32 | 1.001e-08 |\n\nWhy: The recovered 1.001e-8 differs from 1e-8 by 0.1%, because subnormal fp16 numbers have very few significant bits. That is accurate enough for a gradient, and far better than zero.\n\nWatch out: Unscale in fp32 (or as float). Dividing in fp16 would lose the same small values again.",
+      "searchQuery": "numpy float16 underflow loss scaling example gradient 1e-8"
+    },
+    {
+      "id": "mixp-micikevicius-landmark",
+      "unit": "mixed-precision-training",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "Which paper introduced the fp16 mixed-precision training recipe, when and where, and what three techniques does it combine?",
+      "body": "Micikevicius et al., \"Mixed Precision Training\", ICLR 2018 (peer-reviewed, NVIDIA and Baidu): fp32 master weights, loss scaling, and accumulating some operations (such as dot products) in fp32.\n\n| Technique | Problem it solves |\n|---|---|\n| fp32 master copy of weights | small updates rounded away in fp16 |\n| Loss scaling | small gradients underflow to zero |\n| fp32 accumulation for dot products, fp32 where sensitive | rounding error in long sums |\n\nWhy it matters: The authors trained image classification, speech, translation, language modeling and generative models in half precision with accuracy matching fp32 while cutting memory use of weights and activations by nearly half. Framework mixed-precision tools, such as PyTorch's automatic mixed precision with its gradient scaler, follow this recipe.\n\nWatch out: This is the fp16 recipe. bfloat16 hardware later made loss scaling unnecessary for most runs.",
+      "searchQuery": "Micikevicius mixed precision training ICLR 2018 master weights loss scaling",
+      "refs": [
+        "Micikevicius et al., ICLR 2018",
+        "https://arxiv.org/abs/1710.03740"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "debug-checklist-concept",
+      "unit": "debugging-training-runs",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What order of checks does a reliable recipe for debugging a neural-network run follow?",
+      "body": "Look at the data first, get a tiny model working end to end, overfit one batch, then scale up, changing one thing at a time and keeping a log.\n\n```diagram\ntitle: Debugging order\nd[1. Inspect the data and labels] -> p[2. Simple model, whole pipeline runs]\np -> o[3. Overfit one batch]\no -> s[4. Scale up: full data, bigger model]\ns -> t[5. Tune, one change per run]\n```\n\nWhy: Each step rules out a family of bugs before the next adds complexity. If a full-size run fails, too many things could be wrong at once.\n\nTip: Write down every run's settings and result (a short table is enough). Changing two things at once means you cannot tell which one mattered. The order follows Karpathy's \"A Recipe for Training Neural Networks\" (2019).",
+      "searchQuery": "neural network debugging recipe inspect data overfit one batch scale up",
+      "refs": [
+        "Karpathy, A Recipe for Training Neural Networks (2019) https://karpathy.github.io/2019/04/25/recipe/"
+      ]
+    },
+    {
+      "id": "debug-loss-curve-diagnosis-concept",
+      "unit": "debugging-training-runs",
+      "checkpoint": true,
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How do you read a training loss curve: what do a flat loss, NaN loss and a widening train–validation gap usually mean?",
+      "body": "Flat loss: the learning rate is too low or something is broken. NaN loss: the learning rate is too high or a numerical overflow. Widening gap between training and validation loss: overfitting.\n\n```plot\ntitle: Three typical shapes (illustrative curves, made-up numbers)\nx: 0 to 100\ny: 0 to 2.6\nxlabel: step\nylabel: loss\nline: (0, 2.3) (20, 2.29) (50, 2.29) (100, 2.28) | flat\nline: (0, 2.3) (20, 1.2) (50, 0.7) (100, 0.4) | train, overfitting\nline: (0, 2.3) (20, 1.4) (50, 1.1) (70, 1.15) (100, 1.5) | validation, overfitting\n```\n\n| Symptom | Likely causes |\n|---|---|\n| Flat at the starting value | η far too low, a bug in labels or data, frozen parameters |\n| NaN or inf | η too high, 16-bit overflow, log(0) or 0/0, bad input |\n| Train falls, validation rises | overfitting: more data, regularization, early stopping |\n\nWatch out: These are first guesses, not diagnoses. Confirm each with a test, such as changing η by 10× or the overfit-one-batch test.",
+      "searchQuery": "loss curve diagnosis flat loss NaN train validation gap overfitting",
+      "refs": [
+        "UDL ch. 8",
+        "D2L v1.0 ch. 5"
+      ]
+    },
+    {
+      "id": "debug-gradient-norm-clipping-concept",
+      "unit": "debugging-training-runs",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is the **gradient norm**, and how does **gradient clipping** use it?",
+      "body": "The gradient norm is the L2 length of all gradients joined into one vector; clipping rescales the gradient whenever that length exceeds a limit, keeping its direction.\n\n```plot\ntitle: Gradient norm over a run with one spike (illustrative values)\nx: 0 to 10\ny: 0 to 12\nxlabel: step\nylabel: global gradient norm\nline: (0, 2) (1, 1.8) (2, 1.7) (3, 1.6) (4, 11) (5, 2) (6, 1.5) (7, 1.4) (8, 1.3) (9, 1.2) (10, 1.1) | norm\nhline: 1 | clip limit (max_norm = 1)\n```\n\nRule: if ‖g‖ > c, replace g by g · c/‖g‖; otherwise leave it. With plain SGD the step then has length at most ηc (momentum and Adam transform the clipped gradient further, so the bound is on the gradient, not the step).\n\nWhy it matters: One bad batch can produce a gradient hundreds of times larger than normal and throw the weights far off. Clipping bounds the damage of that step. Logging the norm also shows trouble early: a norm creeping to infinity precedes a NaN.\n\nTip: Clip the global norm over all parameters, as PyTorch's `clip_grad_norm_` does, not each tensor on its own, so the direction is kept.",
+      "searchQuery": "gradient norm gradient clipping global norm rescale threshold",
+      "refs": [
+        "D2L v1.0 ch. 9"
+      ]
+    },
+    {
+      "id": "debug-nan-not-always-lr-misconception",
+      "unit": "debugging-training-runs",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it false that a NaN loss always means the learning rate is too high?",
+      "body": "A high learning rate is only one cause. NaN also comes from invalid math (log of 0, dividing by 0), overflow in 16-bit arithmetic, and NaN or infinite values in the data.\n\n| Cause | How to check |\n|---|---|\n| η too high: weights blow up | lower η 10× and see if it goes away |\n| log(0) or 0/0 in a hand-written loss | use a fused, stable loss; add ε |\n| fp16 overflow (values above 65,504) | use loss scaling or bf16; look for inf first |\n| NaN in the inputs or labels | check the data with `isnan` before training |\n\nWhy: Once any value is NaN, every operation it touches returns NaN, and the loss is NaN from then on. The first NaN may appear many layers before the loss.\n\nTip: Find the first step at which a NaN or inf appears, and print per-layer values there, instead of guessing.",
+      "searchQuery": "NaN loss causes not only learning rate overflow log zero bad data",
+      "refs": [
+        "Karpathy, A Recipe for Training Neural Networks (2019)"
+      ]
+    },
+    {
+      "id": "debug-loss-decreasing-not-correct-misconception",
+      "unit": "debugging-training-runs",
+      "kind": "misconception",
+      "difficulty": 6,
+      "title": "Why is it false that a steadily falling training loss shows the training pipeline is correct?",
+      "body": "A falling training loss shows only that the model can fit the data it is given. Label leaks, wrong preprocessing at test time, and a train–test mismatch all leave it falling.\n\n| Bug | Training loss | What reveals it |\n|---|---|---|\n| Test data normalized differently from training | falls normally | poor test accuracy |\n| Validation examples leaked into training | falls normally | validation too good to be true |\n| Labels correct only in part | falls, then plateaus high | per-class errors, a look at the data |\n| Dropout or batch norm left in train mode at evaluation | falls normally | validation noisy and low |\n\nWhy: Gradient descent is good at reducing the loss, even when the task it solved is not the one you meant.\n\nTip: Track a validation metric from the first run, and look at actual inputs and labels, at least a few dozen of them.",
+      "searchQuery": "falling training loss does not prove pipeline correct data leakage preprocessing mismatch"
+    },
+    {
+      "id": "debug-overfit-one-batch-example",
+      "unit": "debugging-training-runs",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "How do you run the **overfit-one-batch test**, and what result tells you the pipeline is healthy?",
+      "body": "Train on one small fixed batch (say 16 examples) with regularization off, and check that the training loss falls to nearly zero.\n\n```plot\ntitle: Training on one fixed batch (illustrative curves, made-up numbers)\nx: 0 to 100\ny: 0 to 2.6\nxlabel: step\nylabel: loss\nline: (0, 2.3) (10, 1.4) (25, 0.5) (50, 0.08) (100, 0.01) | healthy: memorizes\nline: (0, 2.3) (10, 2.1) (25, 1.9) (50, 1.8) (100, 1.8) | stuck: bug\n```\n\nWhy: A network with enough capacity can memorize 16 examples, so failing to do so means a bug in the model, loss, labels or optimizer, not a lack of data. It is the cheapest test that covers the whole training path.\n\nExample: A 10-class model should start near ln 10 ≈ 2.30 and approach 0. If it stalls near 1.8 as above, suspect the loss or labels first.\n\nWatch out: Turn dropout and augmentation off for this test, or noise stops the loss reaching zero.",
+      "searchQuery": "overfit one batch test training loss near zero debug neural network",
+      "refs": [
+        "Karpathy, A Recipe for Training Neural Networks (2019)"
+      ]
+    },
+    {
+      "id": "debug-clip-vs-lower-lr-trade-off",
+      "unit": "debugging-training-runs",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "A run is stable except for rare loss spikes, each after a huge gradient norm. Is gradient clipping or a lower learning rate the better fix, and when is it the other?",
+      "body": "Gradient clipping, for rare spikes: it limits only the bad steps and leaves normal steps untouched. A lower learning rate is better when the run is unstable all the time.\n\n| | Clipping | Lower η |\n|---|---|---|\n| Effect on normal steps | none (norm below limit) | all steps shrink |\n| Effect on spike steps | bounded | still large relative to the model |\n| Cost | one threshold to choose | slower training overall |\n| Best for | occasional spikes | steady divergence |\n\nWhy: Clipping acts only when the norm crosses the limit. If the norm is above the limit on every step, clipping becomes a smaller, constant-length step, an expensive way of lowering η.\n\nTip: Log the share of steps that get clipped. A few percent is healthy; most steps clipped means the threshold or learning rate is wrong.",
+      "searchQuery": "gradient clipping versus lower learning rate loss spikes trade-off"
+    },
+    {
+      "id": "debug-unshuffled-labels-code",
+      "unit": "debugging-training-runs",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A classifier with 10 balanced classes trains on this code, and the loss stays near 2.3 forever. What is wrong?\n\n```python\nperm = torch.randperm(len(x))\nx = x[perm]                  # shuffle the examples\nfor i in range(0, len(x), 32):\n    xb, yb = x[i:i+32], y[i:i+32]\n    loss = loss_fn(model(xb), yb)\n    opt.zero_grad(); loss.backward(); opt.step()\n```",
+      "body": "Only `x` was shuffled, so inputs and labels no longer line up. Every example has a random label, so there is no relation to learn; a model that cannot memorize the whole set does best by predicting uniformly, giving loss ln 10 ≈ 2.30.\n\nIndex both with the same permutation: `x, y = x[perm], y[perm]`.\n\n| Check | Healthy | This bug |\n|---|---|---|\n| Training loss after many steps | well below 2.30 | stays ≈ 2.30 |\n| Training accuracy | rises | about 10% (chance) |\n| Overfit-one-batch test | reaches ≈ 0 | also ≈ 0 (random labels can be memorized) |\n\nWhy: Nothing crashes, since the shapes still fit. Flat loss at exactly ln K is the signature of a model that has learned no relation between input and label.\n\nTip: Sanity-check the pipeline by plotting a few images with their labels as the model receives them.",
+      "searchQuery": "shuffle inputs and labels mismatch loss stuck at ln K bug"
+    },
+    {
+      "id": "debug-clip-global-norm-code",
+      "unit": "debugging-training-runs",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "Global-norm clipping in NumPy with max_norm = 1. What does it print?\n\n```python\nimport numpy as np\ngrads = [np.array([3.0, 4.0]), np.array([12.0])]\ntotal = np.sqrt(sum((g**2).sum() for g in grads))\nscale = min(1.0, 1.0 / (total + 1e-6))\nprint(round(total, 2), [(g * scale).round(3) for g in grads])\n```",
+      "body": "13.0 [array([0.231, 0.308]), array([0.923])]\n\nThe global norm is √(3² + 4² + 12²) = √169 = 13, so every gradient is scaled by about 1/13.\n\n| | Before | After (× 1/13) |\n|---|---|---|\n| first tensor | 3, 4 | 0.231, 0.308 |\n| second tensor | 12 | 0.923 |\n| global norm | 13 | 1.0 |\n\nKey idea: One scale factor is applied to all tensors, so the direction of the whole gradient is unchanged and only its length is cut to 1.\n\nWatch out: The `1e-6` keeps the division safe and makes the result a hair under 1.0. PyTorch's `clip_grad_norm_` uses the same form and returns the norm before clipping.",
+      "searchQuery": "clip gradient global norm numpy implementation scale factor",
+      "refs": [
+        "PyTorch docs: torch.nn.utils.clip_grad_norm_"
+      ]
+    },
+    {
+      "id": "debug-flat-loss-chance-problem",
+      "unit": "debugging-training-runs",
+      "kind": "problem",
+      "difficulty": 6,
+      "title": "A balanced 5-class classifier logs training loss 1.61 at step 0 and still 1.61 after 2,000 steps, with training accuracy near 20% and a global gradient norm of about 2×10⁻⁷. What loss would random guessing give, what does the log say, and what do you check first?",
+      "body": "Guessing uniformly gives ln 5 ≈ 1.61, so the model has learned nothing; the tiny gradient points to a bug or a dead network, and the first check is the overfit-one-batch test.\n\nSolution outline:\n\n| Step | Result |\n|---|---|\n| Chance loss for K = 5 | ln 5 ≈ 1.609 |\n| Observed loss | equal to chance, so predictions are uniform |\n| Accuracy | 20% = 1/5, chance |\n| Gradient norm 2×10⁻⁷ | almost no learning signal |\n| First test | overfit one batch: stuck at 1.61 means a code bug |\n| Then check | label alignment, η, frozen parameters, dead units |\n\nWhy: Loss and accuracy sit at chance level for 2,000 steps. A slow learner would show at least a small downward drift, so this looks like no learning at all.\n\nWatch out: A tiny gradient does not say whether the cause is the learning rate, the data, or the architecture. Test each in turn instead of changing all at once.",
+      "searchQuery": "loss equals ln K chance level not learning gradient norm tiny debug"
+    }
+  ]
+}

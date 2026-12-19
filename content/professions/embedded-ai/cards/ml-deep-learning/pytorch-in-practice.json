@@ -1,0 +1,1227 @@
+{
+  "profession": "embedded-ai",
+  "module": "pytorch-in-practice",
+  "tier": 4,
+  "cards": [
+    {
+      "id": "pytorch-tensor-definition",
+      "unit": "tensors-and-devices",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **torch.Tensor**?",
+      "body": "A multi-dimensional array of numbers that all share one dtype, stored on one device (CPU or an accelerator), and that can also record operations for automatic differentiation.\n\nIt looks like a NumPy `ndarray`, with two additions that matter for deep learning: a `device` attribute and gradient tracking.\n\n| Attribute | NumPy ndarray | torch.Tensor |\n|---|---|---|\n| Shape | `a.shape` | `t.shape` |\n| Element type | `a.dtype` | `t.dtype` |\n| Where it lives | CPU memory only | `t.device`: CPU or an accelerator |\n| Gradient tracking | none | `t.requires_grad` |\n\nKey idea: because a tensor knows its device, the same code can run on a laptop CPU or a GPU, as long as every tensor in one operation lives on the same device.",
+      "searchQuery": "torch.Tensor definition dtype device multi-dimensional array",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Tensors)",
+        "D2L v1.0, §2.1"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-dtype-defaults",
+      "unit": "tensors-and-devices",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What dtype does `torch.tensor([1.0, 2.0])` get, and what dtype does `torch.tensor([1, 2])` get?",
+      "body": "float32 for the floats, int64 for the integers.\n\nA **dtype** is the number format of every element in a tensor. PyTorch's default floating-point dtype is float32, and Python integers become int64. NumPy differs: `np.array([1.0, 2.0])` is float64.\n\n| dtype | Bytes per element | Typical use |\n|---|---:|---|\n| `torch.float32` | 4 | default for weights and activations |\n| `torch.float16`, `torch.bfloat16` | 2 | mixed-precision training and inference |\n| `torch.int8` | 1 | quantized tensors |\n| `torch.int64` | 8 | class labels, indices |\n\nWatch out: class labels for `nn.CrossEntropyLoss` must be int64 (class indices), while the inputs must be floats. Mixing the two up is a common first error.",
+      "searchQuery": "torch.tensor default dtype float32 int64",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Tensors)",
+        "D2L v1.0, §2.1"
+      ],
+      "tags": [
+        "pytorch",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "pytorch-device-mismatch-concept",
+      "unit": "tensors-and-devices",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why does adding a CPU tensor to a tensor on the GPU raise an error, and how do you fix it?",
+      "body": "Each tensor's data lives in one device's memory and an operation runs on one device, so PyTorch refuses to copy implicitly; move one tensor with `.to(device)` first.\n\nAn implicit copy across the bus would be slow and would hide mistakes, so PyTorch makes the transfer explicit.\n\n```diagram\ntitle: Moving data between devices\nx[x on CPU, host RAM] -> mv[x.to cuda, an explicit copy] -> g[new tensor on GPU memory]\nw[w on GPU memory] -> op[x_gpu + w runs on the GPU]\ng -> op\n```\n\nExample: a model's weights are on the GPU, a batch from the data loader is on the CPU. Calling the model fails until the batch is moved with `x = x.to(device)`.\n\nTip: pick `device` once at the top of a script and move both the model and every batch to it.\n\nWatch out: the one exception is a zero-dimensional CPU tensor (a single scalar), which PyTorch accepts in an operation with GPU tensors.",
+      "searchQuery": "pytorch tensors same device error cuda cpu",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Tensors)",
+        "D2L v1.0, §2.1"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-view-vs-reshape",
+      "unit": "tensors-and-devices",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How do `Tensor.view` and `Tensor.reshape` differ?",
+      "body": "`view` always shares the original storage and raises an error if the strides cannot describe the new shape; `reshape` returns a view when it can and otherwise makes a copy.\n\n| | `view` | `reshape` |\n|---|---|---|\n| Shares memory with the original | always | when possible |\n| Can copy the data | never | yes, silently |\n| Fails when strides don't fit | yes (RuntimeError) | no |\n\nWhy: a tensor is a block of memory plus a shape and strides. A new shape is free only if some choice of strides still addresses the same elements in the right order. After `permute` or a transpose, it often cannot.\n\nWatch out: because `reshape` may or may not copy, don't rely on writes to its result changing (or not changing) the original.",
+      "searchQuery": "pytorch view vs reshape shares memory copy",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Tensors)",
+        "D2L v1.0, §2.1"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-code-view-after-transpose",
+      "unit": "tensors-and-devices",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "```python\nimport torch\nx = torch.arange(6).reshape(2, 3)\ny = x.t()\nprint(y.is_contiguous())\nz = y.reshape(6)\nw = y.view(6)\n```\nWhat does the snippet print, and which line then fails?",
+      "body": "It prints `False`, and the `y.view(6)` line raises a RuntimeError (the `reshape` line works by copying).\n\nThe transpose `x.t()` is a view: it reuses the same memory with swapped strides. The memory still holds 0 1 2 3 4 5, but reading `y` row by row needs the order 0 3 1 4 2 5, and no single stride can produce that.\n\n```grid\ntitle: Memory order vs reading order of y\ncols: 1 | 2 | 3 | 4 | 5 | 6\nrows: memory | y read order\n0 1 2 3 4 5\n0 3 1 4 2 5\n```\n\nThe `reshape` call copied the elements into that new order. To flatten with `view` you would first call `y.contiguous()`, which does the same copy.\n\nKey idea: **contiguous** means the elements sit in memory in row-major reading order, so `view` can reinterpret them freely.",
+      "searchQuery": "pytorch view contiguous transpose runtime error reshape",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Tensors)",
+        "D2L v1.0, §2.1"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-code-from-numpy-shares",
+      "unit": "tensors-and-devices",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "```python\nimport numpy as np, torch\na = np.zeros(3)\nt = torch.from_numpy(a)\na[0] = 5\nprint(t[0].item(), t.dtype)\n```\nWhat does it print?",
+      "body": "`5.0 torch.float64`: the tensor shares memory with the array, so it sees the write, and it keeps NumPy's float64.\n\n`torch.from_numpy` makes no copy. The tensor and the array are two views of one buffer, so a change through either is visible through the other. Converting back with `t.numpy()` (for a CPU tensor) shares memory too.\n\n| Call | Copies the data? |\n|---|---|\n| `torch.from_numpy(a)` | no, shares |\n| `t.numpy()` (CPU tensor) | no, shares |\n| `torch.tensor(a)` | yes |\n| `torch.as_tensor(a)` | no when dtype and device already match |\n\nWatch out: the dtype carries over too. A float64 array gives a float64 tensor, which then clashes with float32 model weights.",
+      "searchQuery": "torch.from_numpy shares memory numpy array dtype float64",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Tensors)",
+        "D2L v1.0, §2.1",
+        "PyTorch docs: torch.from_numpy"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-code-linear-dtype-mismatch",
+      "unit": "tensors-and-devices",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "```python\nimport torch\nfrom torch import nn\nlayer = nn.Linear(3, 2)\nx = torch.ones(4, 3, dtype=torch.float64)\ny = layer(x)\n```\nWhat happens, and why?",
+      "body": "A RuntimeError: the input is float64 but the layer's weights are float32, and a matrix multiply needs both operands in the same dtype.\n\nFix it by converting the input, `layer(x.float())`, or the layer, `layer.double()`. Converting the input is usually right, because the rest of the model is float32.\n\n| Operation on float32 and float64 tensors | Result |\n|---|---|\n| `a + b` (element-wise) | promoted to float64 |\n| `a @ b`, `nn.Linear` | RuntimeError |\n\nWhy: element-wise arithmetic follows promotion rules, but a matmul kernel is compiled for one dtype, so PyTorch asks you to choose.\n\nWatch out: data loaded through NumPy is a common source of float64 inputs.",
+      "searchQuery": "pytorch nn.Linear float64 input dtype mismatch error",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Tensors)",
+        "D2L v1.0, §2.1"
+      ],
+      "tags": [
+        "pytorch",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "pytorch-code-permute-nchw-nhwc",
+      "unit": "tensors-and-devices",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "```python\nimport torch\nx = torch.zeros(8, 3, 32, 64)   # N, C, H, W\ny = x.permute(0, 2, 3, 1)\nprint(y.shape, y.is_contiguous())\n```\nWhat does it print?",
+      "body": "`torch.Size([8, 32, 64, 3]) False`: the axes are reordered to NHWC, but no data moved, so `y` is not contiguous.\n\n`permute` returns a view with the shape and strides rearranged. The memory is still in NCHW order.\n\n| Tensor | Shape | Strides (in elements) |\n|---|---|---|\n| `x` (NCHW) | $8 \\times 3 \\times 32 \\times 64$ | 6144, 2048, 64, 1 |\n| `y` (permuted) | $8 \\times 32 \\times 64 \\times 3$ | 6144, 64, 1, 2048 |\n\nTip: `y.contiguous()` copies the data into true NHWC order. Do that when a tool needs a flat buffer in NHWC order, such as a TFLite input.",
+      "searchQuery": "pytorch permute NCHW NHWC contiguous strides",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Tensors)",
+        "D2L v1.0, §2.1"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-to-not-in-place",
+      "unit": "tensors-and-devices",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it wrong to write `x.to(device)` on its own line and expect `x` to now live on that device?",
+      "body": "For a tensor, `.to()` returns a new tensor (or the same one if it is already there) and leaves `x` unchanged, so you must assign: `x = x.to(device)`.\n\n```diagram\ntitle: What x.to(device) does to a tensor\nx[x stays on CPU] -> c[copy] -> n[returned tensor on GPU]\nn -> v[x = x.to device rebinds the name]\n```\n\nThe exception is a model: `model.to(device)` moves the parameters and buffers in place and returns the same module, so it needs no assignment.\n\nWatch out: forgetting the assignment on a batch gives a device-mismatch error at the first layer. Moving the model but leaving the batch on the CPU gives the same error.",
+      "searchQuery": "pytorch tensor.to returns new tensor not in place",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Tensors)",
+        "D2L v1.0, §2.1"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-create-on-device-tradeoff",
+      "unit": "tensors-and-devices",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "To make a large tensor of zeros on the GPU, is `torch.zeros(n, device='cuda')` or `torch.zeros(n).to('cuda')` better?",
+      "body": "Creating it directly on the device, because it allocates once on the GPU and skips both the temporary CPU buffer and the host-to-device copy.\n\n| | `torch.zeros(n, device='cuda')` | `torch.zeros(n).to('cuda')` |\n|---|---|---|\n| CPU allocation | none | n elements, then freed |\n| Copy over the bus | none | n elements |\n| Fits when | the values can be generated on the device | the values come from the CPU |\n\nThe other side: data read from disk or NumPy starts on the CPU, so a copy is unavoidable there. Then the cost to manage is the copy itself, for example by moving whole batches rather than single samples.\n\nTip: the same keyword works for `dtype`, so `torch.zeros(n, dtype=torch.int8, device=dev)` sets both at once.",
+      "searchQuery": "pytorch create tensor directly on device vs to cuda",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Tensors)",
+        "D2L v1.0, §2.1"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-requires-grad-definition",
+      "unit": "autograd-in-pytorch",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What does setting `requires_grad=True` on a tensor tell PyTorch to do?",
+      "body": "To record every operation that uses the tensor, building a graph from which gradients with respect to it can be computed later by `backward()`.\n\n```diagram\ntitle: A recorded computation\nw[w, requires_grad=True] -> m[w * x] -> a[+ b] -> l[loss]\nx[x, plain data] -> m\n```\n\nEach result of a recorded operation remembers how it was made (its `grad_fn`), which is what lets `backward()` walk the graph in reverse.\n\nExample: model parameters have `requires_grad=True`; input batches and labels do not, because nobody needs the gradient of the loss with respect to the data.\n\nWatch out: an operation on tensors that all have `requires_grad=False` records nothing, and its result has `requires_grad=False`.",
+      "searchQuery": "pytorch requires_grad autograd records operations",
+      "refs": [
+        "PyTorch tutorial: A Gentle Introduction to torch.autograd",
+        "PyTorch docs: Autograd mechanics"
+      ],
+      "tags": [
+        "pytorch",
+        "autograd"
+      ]
+    },
+    {
+      "id": "pytorch-backward-grad-definition",
+      "unit": "autograd-in-pytorch",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "After `loss.backward()` on a scalar loss, where does PyTorch store $\\partial\\,\\mathrm{loss}/\\partial w$ for a parameter `w`?",
+      "body": "In `w.grad`, a tensor with the same shape as `w`, filled for every leaf tensor that has `requires_grad=True`.\n\n`backward()` runs reverse-mode automatic differentiation from the loss back through the recorded graph and adds each leaf's gradient into its `.grad`.\n\n| `x` | `loss = (x ** 2).sum()` term | `x.grad` after `backward()` |\n|---|---|---|\n| 1.0 | $x^2 = 1$ | $2x = 2$ |\n| 2.0 | $x^2 = 4$ | $2x = 4$ |\n| 3.0 | $x^2 = 9$ | $2x = 6$ |\n\nKey idea: `.grad` has the same shape as the tensor, so an optimizer can update the parameter element by element.\n\nWatch out: before the first backward pass `.grad` is `None`, not zeros.",
+      "searchQuery": "pytorch backward .grad gradient stored leaf tensor",
+      "refs": [
+        "PyTorch tutorial: A Gentle Introduction to torch.autograd",
+        "PyTorch docs: Autograd mechanics"
+      ],
+      "tags": [
+        "pytorch",
+        "autograd"
+      ]
+    },
+    {
+      "id": "pytorch-leaf-tensor",
+      "unit": "autograd-in-pytorch",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is a **leaf tensor**, and which tensors have `.grad` filled in after `backward()`?",
+      "body": "A leaf is a tensor not produced by a recorded operation (its `grad_fn` is `None`), such as a parameter or an input you created; by default only leaves with `requires_grad=True` get `.grad`.\n\n```diagram\ntitle: Leaves and intermediate results\nw[w: leaf, gets .grad] -> m[y = w * x: not a leaf] -> l[loss]\nx[x: leaf, requires_grad False, no .grad] -> m\n```\n\nIntermediate results such as `y` are freed or have their gradient discarded after `backward()` to save memory, and reading `y.grad` gives `None` with a warning.\n\nTip: call `y.retain_grad()` before `backward()` if you need an intermediate gradient for debugging.\n\nWatch out: `w.to('cuda')` on a leaf produces a non-leaf, because the copy is a recorded operation. Create the parameter on the device, or move it before setting `requires_grad`.",
+      "searchQuery": "pytorch leaf tensor grad_fn is_leaf retain_grad",
+      "refs": [
+        "PyTorch tutorial: A Gentle Introduction to torch.autograd",
+        "PyTorch docs: Autograd mechanics"
+      ],
+      "tags": [
+        "pytorch",
+        "autograd"
+      ]
+    },
+    {
+      "id": "pytorch-no-grad-inference-detach",
+      "unit": "autograd-in-pytorch",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How do `torch.no_grad()`, `torch.inference_mode()` and `.detach()` differ in what they stop recording?",
+      "body": "`no_grad` and `inference_mode` stop recording for everything computed inside the block; `detach()` cuts one existing tensor out of the graph. `inference_mode` is stricter and faster.\n\n| Tool | Scope | Result of an operation | Later use in autograd |\n|---|---|---|---|\n| `torch.no_grad()` | a `with` block | `requires_grad=False` | allowed |\n| `torch.inference_mode()` | a `with` block | inference tensor | not allowed |\n| `t.detach()` | one tensor | shares storage, no graph | allowed |\n\nWhy: `inference_mode` skips extra bookkeeping (version counters, view tracking) that autograd needs, which is why its tensors can't later take part in a backward pass.\n\nTip: use `inference_mode` for pure deployment-style inference; use `no_grad` for validation inside a training script, where the same tensors might be reused.",
+      "searchQuery": "pytorch no_grad vs inference_mode vs detach difference",
+      "refs": [
+        "PyTorch tutorial: A Gentle Introduction to torch.autograd",
+        "PyTorch docs: Autograd mechanics"
+      ],
+      "tags": [
+        "pytorch",
+        "autograd"
+      ]
+    },
+    {
+      "id": "pytorch-grad-accumulates-misconception",
+      "unit": "autograd-in-pytorch",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it false that each call to `backward()` overwrites `.grad`?",
+      "body": "`backward()` adds into `.grad`, so gradients accumulate across calls until you zero them (`optimizer.zero_grad()` or `x.grad = None`).\n\n```bars\ntitle: x.grad after k backward calls on (3 * x).sum()\nafter 1 call: 3\nafter 2 calls: 6\nafter 3 calls: 9\nhighlight: after 3 calls\n```\n\nThe gradient of $3x$ is $3$ each time, so the stored value grows by 3 per call.\n\nWhy: accumulation is deliberate. It lets you sum gradients over several micro-batches before one optimizer step, and it handles a parameter used in several places in a model.\n\nWatch out: in a training loop with no `zero_grad()`, step $k$ uses the sum of the gradients of steps $1$ to $k$, which usually makes the loss diverge.",
+      "searchQuery": "pytorch gradients accumulate backward zero_grad",
+      "refs": [
+        "PyTorch tutorial: A Gentle Introduction to torch.autograd",
+        "PyTorch docs: Autograd mechanics"
+      ],
+      "tags": [
+        "pytorch",
+        "autograd"
+      ]
+    },
+    {
+      "id": "pytorch-detach-shares-storage",
+      "unit": "autograd-in-pytorch",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it wrong to treat `t.detach()` as an independent copy of `t`?",
+      "body": "`detach()` returns a tensor that shares the same storage and only drops the graph link, so an in-place change to one shows up in the other.\n\n| Expression | Shares memory with `t` | Tracks gradient |\n|---|---|---|\n| `t.detach()` | yes | no |\n| `t.detach().clone()` | no | no |\n| `t.clone()` | no | yes (stays in the graph) |\n\nExample: `a = t.detach(); a[0] = 99` also changes `t[0]`. If `t` was needed for a later backward pass, that edit can trigger a version-counter error or silently corrupt the gradient.\n\nTip: for logging or plotting use `t.detach().cpu().numpy()`. NumPy arrays can't carry a graph, so `t.numpy()` on a tensor that requires grad raises an error.",
+      "searchQuery": "pytorch detach shares storage clone difference",
+      "refs": [
+        "PyTorch tutorial: A Gentle Introduction to torch.autograd",
+        "PyTorch docs: Autograd mechanics"
+      ],
+      "tags": [
+        "pytorch",
+        "autograd"
+      ]
+    },
+    {
+      "id": "pytorch-code-backward-value",
+      "unit": "autograd-in-pytorch",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "```python\nimport torch\nw = torch.tensor(2.0, requires_grad=True)\nx = torch.tensor(3.0)\nloss = (w * x + 1 - 10) ** 2\nloss.backward()\nprint(w.grad)\n```\nWhat does it print?",
+      "body": "`tensor(-18.)`.\n\nForward: $w x = 6$, then $7$, then $-3$ after subtracting 10, then $\\mathrm{loss} = 9$. Backward multiplies local derivatives from the loss inward.\n\n| Step | Local derivative | Running $\\partial\\,\\mathrm{loss}/\\partial(\\cdot)$ |\n|---|---|---|\n| loss $= u^2$, $u = -3$ | $2u = -6$ | $-6$ |\n| $u = v - 10$ | $1$ | $-6$ |\n| $v = p + 1$ | $1$ | $-6$ |\n| $p = w x$ | $x = 3$ | $-18$ |\n\nKey idea: autograd applies the chain rule you know, one recorded step at a time, in reverse.",
+      "searchQuery": "pytorch autograd backward gradient value chain rule",
+      "refs": [
+        "PyTorch tutorial: A Gentle Introduction to torch.autograd",
+        "PyTorch docs: Autograd mechanics"
+      ],
+      "tags": [
+        "pytorch",
+        "autograd"
+      ]
+    },
+    {
+      "id": "pytorch-code-nonscalar-backward",
+      "unit": "autograd-in-pytorch",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "```python\nimport torch\nx = torch.tensor([1.0, 2.0], requires_grad=True)\ny = x * 2\ny.backward()\n```\nWhat happens, and how do you fix it?",
+      "body": "A RuntimeError: `backward()` with no argument needs a scalar output, and `y` has two elements. Reduce first, for example `y.sum().backward()`, or pass `y.backward(torch.ones_like(y))`.\n\nWhy: the gradient of a vector output with respect to a vector input is a whole Jacobian matrix. Reverse mode computes a vector–Jacobian product, so it needs a vector $v$ of the same shape as `y` to contract with.\n\n```grid\ntitle: Jacobian ∂y/∂x of y = 2x\ncols: x1 | x2\nrows: y1 | y2\n2 0\n0 2\n```\n\nWith `y.sum()` the vector is all ones, so `x.grad` becomes the column sums of the Jacobian: `tensor([2., 2.])`.\n\nTip: a loss is a scalar by design, so this error usually means you forgot to average over the batch.",
+      "searchQuery": "pytorch backward non-scalar output error gradient argument",
+      "refs": [
+        "PyTorch tutorial: A Gentle Introduction to torch.autograd",
+        "PyTorch docs: Autograd mechanics"
+      ],
+      "tags": [
+        "pytorch",
+        "autograd"
+      ]
+    },
+    {
+      "id": "pytorch-code-no-grad-block",
+      "unit": "autograd-in-pytorch",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nimport torch\nw = torch.tensor(2.0, requires_grad=True)\nwith torch.no_grad():\n    y = w * 3\nz = w * 3\nprint(y.requires_grad, z.requires_grad, z.is_leaf)\n```\nWhat does it print?",
+      "body": "`False True False`.\n\nInside `no_grad`, the product is computed without recording, so `y` has no graph and `requires_grad=False`. Outside, `z` is recorded: it requires grad, and because it came from an operation it is not a leaf.\n\n| Tensor | `requires_grad` | `is_leaf` | `grad_fn` |\n|---|---|---|---|\n| `w` | True | True | None |\n| `y` (in `no_grad`) | False | True | None |\n| `z` | True | False | a multiply node |\n\nWatch out: a tensor with `requires_grad=False` counts as a leaf, so `is_leaf` alone doesn't tell you it will receive a `.grad`.",
+      "searchQuery": "pytorch no_grad block requires_grad is_leaf output",
+      "refs": [
+        "PyTorch tutorial: A Gentle Introduction to torch.autograd",
+        "PyTorch docs: Autograd mechanics"
+      ],
+      "tags": [
+        "pytorch",
+        "autograd"
+      ]
+    },
+    {
+      "id": "pytorch-code-inplace-saved-tensor",
+      "unit": "autograd-in-pytorch",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nimport torch\na = torch.tensor([1.0, 2.0], requires_grad=True)\nb = a.exp()\nb.add_(1)\nb.sum().backward()\n```\nWhat happens, and why?",
+      "body": "A RuntimeError saying a variable needed for gradient computation was modified by an in-place operation.\n\n`exp` saves its output `b` for the backward pass, because $\\frac{d}{da}e^a = e^a$. `add_(1)` changes `b` in place, so the saved values are no longer what the backward formula needs. Autograd detects this with a per-tensor version counter.\n\n```diagram\ntitle: Why the backward pass refuses\na[a] -> e[exp saves its output b, version 0] -> b[b]\nb -> i[b.add_ 1 bumps the version to 1] -> bw[backward finds a version mismatch]\n```\n\nFix: write `b = b + 1`, which makes a new tensor and leaves the saved one untouched.\n\nWatch out: not every in-place operation fails. It only breaks when a recorded operation saved the modified value.",
+      "searchQuery": "pytorch in-place operation modified variable needed for gradient",
+      "refs": [
+        "PyTorch tutorial: A Gentle Introduction to torch.autograd",
+        "PyTorch docs: Autograd mechanics"
+      ],
+      "tags": [
+        "pytorch",
+        "autograd"
+      ]
+    },
+    {
+      "id": "pytorch-nn-module-definition",
+      "unit": "nn-module-and-state-dict",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is an **nn.Module**, and what goes in its `__init__` and its `forward`?",
+      "body": "The base class for every layer and network in PyTorch: create the layers in `__init__` (as attributes), write the computation in `forward`, and call the object like a function.\n\n```python\nclass Net(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.fc = nn.Linear(4, 2)\n    def forward(self, x):\n        return self.fc(x)\n```\n\n```diagram\ntitle: What Net registers\nn[Net module] -> f[fc: Linear 4 to 2]\nf -> p[weight 2×4 and bias 2]\n```\n\nAssigning a module or `nn.Parameter` as an attribute registers it automatically, so `parameters()`, `state_dict()` and `.to(device)` all find it.\n\nWatch out: call `model(x)`, not `model.forward(x)`. The call runs hooks and bookkeeping around `forward`.",
+      "searchQuery": "pytorch nn.Module __init__ forward subclass",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Build the Neural Network; Save and Load the Model)",
+        "D2L v1.0, §6.1–6.6"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-state-dict-definition",
+      "unit": "nn-module-and-state-dict",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a model's **state_dict**?",
+      "body": "An ordered dictionary that maps each parameter and persistent buffer name to its tensor; it is what you save to disk and load back.\n\nFor `nn.Sequential(nn.Linear(4, 3), nn.BatchNorm1d(3))` the entries are:\n\n| Key | Shape | Kind |\n|---|---|---|\n| `0.weight` | $3 \\times 4$ | parameter |\n| `0.bias` | $3$ | parameter |\n| `1.weight` | $3$ | parameter |\n| `1.bias` | $3$ | parameter |\n| `1.running_mean` | $3$ | buffer |\n| `1.running_var` | $3$ | buffer |\n| `1.num_batches_tracked` | scalar | buffer |\n\nTip: save with `torch.save(model.state_dict(), path)`, then build the model and call `model.load_state_dict(torch.load(path))`. Saving only the weights, not the whole pickled model, survives code refactors. Recent PyTorch versions load with `weights_only=True` by default, which accepts plain tensor dictionaries like this.",
+      "searchQuery": "pytorch state_dict parameters buffers save load",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Build the Neural Network; Save and Load the Model)",
+        "D2L v1.0, §6.1–6.6",
+        "PyTorch docs: torch.load"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-parameters-vs-buffers",
+      "unit": "nn-module-and-state-dict",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is the difference between a **parameter** and a **buffer** in an `nn.Module`?",
+      "body": "Parameters are tensors the optimizer trains; buffers are tensors the module needs that are not trained, such as batch norm's running mean. Both move with `.to(device)`, and both are saved in the `state_dict` (buffers unless registered with `persistent=False`).\n\n```diagram\ntitle: What a module tracks\nm[nn.Module] -> p[parameters: weight, bias, trained]\nm -> b[buffers: running stats, not trained]\nm -> o[plain tensor attribute: not tracked]\n```\n\nA plain tensor stored as `self.scale = torch.ones(3)` is none of these: it is not saved, not moved by `.to(device)`, and not in `parameters()`.\n\nTip: use `self.register_buffer('scale', torch.ones(3))` for fixed constants a layer needs (a lookup table, a mask), and `nn.Parameter` for anything trained.",
+      "searchQuery": "pytorch register_buffer vs nn.Parameter difference",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Build the Neural Network; Save and Load the Model)",
+        "D2L v1.0, §6.1–6.6"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-train-eval-layers",
+      "unit": "nn-module-and-state-dict",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Which layers behave differently under `model.train()` and `model.eval()`, and how?",
+      "body": "Dropout and batch normalization: dropout zeroes random elements only in train mode, and batch norm uses the current batch's statistics in train mode but its stored running statistics in eval mode.\n\n| Layer | `train()` | `eval()` |\n|---|---|---|\n| `nn.Dropout` | zeroes random elements, scales rest by $1/(1-p)$ | identity |\n| `nn.BatchNorm2d` | uses batch statistics, updates running stats | uses running statistics |\n| `nn.Linear`, `nn.Conv2d` | same | same |\n\nWhy: dropout is a regularizer that would make predictions noisy at test time, and batch statistics from a batch of one or a skewed batch would make inference depend on its neighbors.\n\nWatch out: modules start in train mode, so a model you load and forget to `eval()` gives different, noisier outputs.",
+      "searchQuery": "pytorch train vs eval mode dropout batchnorm behavior",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Build the Neural Network; Save and Load the Model)",
+        "D2L v1.0, §6.1–6.6"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-code-count-parameters",
+      "unit": "nn-module-and-state-dict",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "```python\nimport torch\nfrom torch import nn\nmodel = nn.Sequential(nn.Linear(784, 128), nn.ReLU(), nn.Linear(128, 10))\nprint(sum(p.numel() for p in model.parameters()))\n```\nWhat does it print?",
+      "body": "`101770`.\n\nA `Linear(in, out)` layer has $\\mathrm{in} \\times \\mathrm{out}$ weights plus $\\mathrm{out}$ biases. `ReLU` has no parameters.\n\n```bars\ntitle: Parameters per layer (total 101,770)\nLinear 784 to 128: 100480\nReLU: 0\nLinear 128 to 10: 1290\nhighlight: Linear 784 to 128\n```\n\nThe first layer is $784 \\times 128 + 128 = 100{,}480$ and the second $128 \\times 10 + 10 = 1{,}290$. At float32 that is about $407\\,\\mathrm{kB}$.\n\nTip: add `if p.requires_grad` inside the sum to count only trainable parameters.",
+      "searchQuery": "pytorch count parameters numel nn.Sequential Linear",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Build the Neural Network; Save and Load the Model)",
+        "D2L v1.0, §6.1–6.6"
+      ],
+      "tags": [
+        "pytorch",
+        "parameter-count"
+      ]
+    },
+    {
+      "id": "pytorch-code-plain-list-unregistered",
+      "unit": "nn-module-and-state-dict",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nimport torch\nfrom torch import nn\nclass Net(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.layers = [nn.Linear(4, 4), nn.Linear(4, 2)]\n    def forward(self, x):\n        for layer in self.layers:\n            x = layer(x)\n        return x\nprint(len(list(Net().parameters())))\n```\nWhat does it print, and what is the fix?",
+      "body": "`0`: a plain Python list does not register its modules, so the model has no parameters. Use `nn.ModuleList` (or `nn.Sequential`).\n\n| Attribute type | In `parameters()` | In `state_dict()` | Moved by `.to(device)` |\n|---|---|---|---|\n| `list` of layers | no | no | no |\n| `nn.ModuleList` | yes | yes | yes |\n\nThe forward pass still works, which hides the bug. It shows up later: `torch.optim.SGD(model.parameters(), ...)` raises an error for an empty parameter list, and a saved checkpoint would contain no weights.\n\nKey idea: modules register their children through `__setattr__`, and only `nn.Module`, `nn.Parameter` and the containers `ModuleList`, `ModuleDict` and `Sequential` take part in that.",
+      "searchQuery": "pytorch ModuleList vs python list parameters not registered",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Build the Neural Network; Save and Load the Model)",
+        "D2L v1.0, §6.1–6.6"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-code-load-state-dict-keys",
+      "unit": "nn-module-and-state-dict",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nfrom torch import nn\na = nn.Sequential(nn.Linear(2, 1))\nb = nn.Sequential(nn.Linear(2, 1), nn.ReLU())\nb.load_state_dict(a.state_dict())      # line 1\nc = nn.Sequential(nn.Linear(2, 1), nn.Linear(1, 1))\nc.load_state_dict(a.state_dict())      # line 2\n```\nWhich line raises an error?",
+      "body": "Only line 2: `c` has keys `1.weight` and `1.bias` that the checkpoint lacks. Line 1 works because `ReLU` adds no state.\n\n`load_state_dict` matches entries by name and shape (it is strict by default). It never compares the architectures.\n\n| Model | Keys |\n|---|---|\n| `a` | `0.weight`, `0.bias` |\n| `b` | `0.weight`, `0.bias` (ReLU adds none) |\n| `c` | `0.weight`, `0.bias`, `1.weight`, `1.bias` |\n\nWatch out: two different networks with the same key names and shapes load without complaint. A silent mismatch is possible, so keep the model definition and its checkpoint together.",
+      "searchQuery": "pytorch load_state_dict missing keys strict error",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Build the Neural Network; Save and Load the Model)",
+        "D2L v1.0, §6.1–6.6"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-code-dropout-eval",
+      "unit": "nn-module-and-state-dict",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "```python\nimport torch\nfrom torch import nn\ndrop = nn.Dropout(p=0.5)\nx = torch.ones(8)\ndrop.eval()\nprint(drop(x))\n```\nWhat does it print, and which values could appear after `drop.train()`?",
+      "body": "All ones in eval mode; in train mode each element is either 0 or 2.0.\n\nIn train mode each element is zeroed with probability $p$ and the survivors are multiplied by $1/(1-p) = 2$. This keeps the expected value of each output at $0.5 \\times 2 + 0.5 \\times 0 = 1$, matching the identity used in eval.\n\n| Mode | Possible values of one output (input 1) | Expected value |\n|---|---|---|\n| `eval()` | 1 | 1 |\n| `train()` | 0 or 2 | 1 |\n\nWhy: scaling during training means no scaling is needed at inference, which is why eval mode is simply the identity.",
+      "searchQuery": "pytorch nn.Dropout eval mode identity scaling train",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Build the Neural Network; Save and Load the Model)",
+        "D2L v1.0, §6.1–6.6"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-problem-count-params-buffers",
+      "unit": "nn-module-and-state-dict",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Model:\n```python\nnn.Sequential(\n    nn.Conv2d(3, 16, kernel_size=3),   # bias=True by default\n    nn.BatchNorm2d(16), nn.ReLU(),\n    nn.AdaptiveAvgPool2d(1), nn.Flatten(),\n    nn.Linear(16, 10))\n```\nHow many trainable parameters does it have, and how many entries are in its `state_dict`?",
+      "body": "650 trainable parameters and 9 `state_dict` entries.\n\nCount layer by layer. Weights, biases and the batch-norm scale and shift are parameters. The running mean, running variance and a batch counter are buffers: they are in the `state_dict` but are not trained.\n\n| Layer | Parameters | `state_dict` entries |\n|---|---:|---:|\n| `Conv2d(3, 16, 3)` | $16 \\cdot 3 \\cdot 3 \\cdot 3 + 16 = 448$ | 2 |\n| `BatchNorm2d(16)` | $16 + 16 = 32$ | 5 (weight, bias, running mean, running var, counter) |\n| `Linear(16, 10)` | $16 \\cdot 10 + 10 = 170$ | 2 |\n| Total | $650$ | 9 |\n\nWatch out: the running statistics add $2 \\times 16$ stored values that `parameters()` never reports, so a model's file is a little larger than 4 bytes times its parameter count.",
+      "searchQuery": "pytorch count parameters conv batchnorm linear state_dict entries",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Build the Neural Network; Save and Load the Model)",
+        "D2L v1.0, §6.1–6.6"
+      ],
+      "tags": [
+        "pytorch",
+        "parameter-count"
+      ]
+    },
+    {
+      "id": "pytorch-eval-not-no-grad",
+      "unit": "nn-module-and-state-dict",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it false that `model.eval()` turns off gradient tracking?",
+      "body": "`eval()` only switches layers such as dropout and batch norm to their inference behavior; gradient tracking is controlled separately by `torch.no_grad()` or `torch.inference_mode()`.\n\n| Setting | Dropout and batch norm | Graph recorded |\n|---|---|---|\n| `model.eval()` alone | inference behavior | yes, memory still used |\n| `torch.no_grad()` alone | still in train behavior | no |\n| both together | inference behavior | no |\n\nWhy: the two switches answer different questions, \"which formula does this layer use?\" and \"does autograd need to remember this?\".\n\nTip: evaluate with both: `model.eval()` first, then `with torch.no_grad():` around the loop.",
+      "searchQuery": "pytorch model.eval does not disable gradients no_grad",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Build the Neural Network; Save and Load the Model)",
+        "D2L v1.0, §6.1–6.6"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "pytorch-dataset-definition",
+      "unit": "datasets-and-dataloaders",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What must a map-style **Dataset** provide?",
+      "body": "A `__len__` method that returns the number of samples and a `__getitem__(i)` method that returns sample number `i`.\n\n```python\nclass Pairs(Dataset):\n    def __init__(self, x, y):\n        self.x, self.y = x, y\n    def __len__(self):\n        return len(self.x)\n    def __getitem__(self, i):\n        return self.x[i], self.y[i]\n```\n\n```diagram\ntitle: What a Dataset answers\nd[Dataset] -> l[len d: how many samples]\nd -> g[d at index i: one sample]\n```\n\nKey idea: a Dataset describes one sample at a time and says nothing about batching, shuffling or parallelism. Those belong to the DataLoader.\n\nTip: load or decode data lazily inside `__getitem__` when the dataset is too big for memory, and keep `__init__` cheap.",
+      "searchQuery": "pytorch Dataset __len__ __getitem__ custom dataset",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Datasets and DataLoaders)",
+        "mlsysbook.ai Vol. I, §7.5.3"
+      ],
+      "tags": [
+        "pytorch",
+        "data-pipeline"
+      ]
+    },
+    {
+      "id": "pytorch-dataloader-definition",
+      "unit": "datasets-and-dataloaders",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What does a **DataLoader** do with a Dataset?",
+      "body": "It iterates over the dataset in batches: it picks the sample order (optionally shuffled), fetches samples (optionally in worker processes) and stacks them into batch tensors.\n\n```diagram\ntitle: Inside one DataLoader pass\ns[Sampler picks indices] -> f[Fetch samples: dataset at i]\nf -> c[Collate: stack into a batch]\nc -> m[Batch tensors for the model]\n```\n\nThe main knobs are `batch_size`, `shuffle`, `num_workers` and `drop_last`. By default the collate step stacks each field of the samples along a new first axis, so samples of shape $(3,)$ in a batch of 4 become a tensor of shape $(4, 3)$.\n\nWatch out: `drop_last=False` is the default, so the final batch can be smaller than `batch_size`.",
+      "searchQuery": "pytorch DataLoader batch shuffle num_workers collate",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Datasets and DataLoaders)",
+        "mlsysbook.ai Vol. I, §7.5.3"
+      ],
+      "tags": [
+        "pytorch",
+        "data-pipeline"
+      ]
+    },
+    {
+      "id": "pytorch-transforms-in-getitem",
+      "unit": "datasets-and-dataloaders",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Where in a PyTorch data pipeline do transforms and augmentation run, and why must training and validation differ?",
+      "body": "Per sample, inside `__getitem__` (or a transform it calls), every time the sample is fetched; training uses random augmentations, validation uses only deterministic preprocessing.\n\n| Step | Training set | Validation set |\n|---|---|---|\n| Resize, crop to fixed size | yes | yes |\n| Normalize with training mean and std | yes | yes (same numbers) |\n| Random flip, crop, noise | yes | no |\n\nWhy: random augmentation makes each epoch see slightly different versions of the same sample, which acts as a regularizer. The validation score must measure the model on fixed inputs, otherwise it would change from run to run for reasons unrelated to the model.\n\nWatch out: normalization with different statistics at training and deployment is a classic source of training–serving skew, so reuse exactly the same preprocessing on the device.",
+      "searchQuery": "pytorch transforms augmentation dataset train validation difference",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Datasets and DataLoaders)",
+        "mlsysbook.ai Vol. I, §7.5.3"
+      ],
+      "tags": [
+        "pytorch",
+        "data-pipeline"
+      ]
+    },
+    {
+      "id": "pytorch-code-dataloader-batches",
+      "unit": "datasets-and-dataloaders",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "```python\nimport torch\nfrom torch.utils.data import Dataset, DataLoader\nclass DS(Dataset):\n    def __len__(self):\n        return 10\n    def __getitem__(self, i):\n        return torch.full((3,), float(i)), i\nfor x, y in DataLoader(DS(), batch_size=4):\n    print(x.shape, y.shape)\n```\nWhat is printed?",
+      "body": "Three lines: `torch.Size([4, 3]) torch.Size([4])`, again the same, then `torch.Size([2, 3]) torch.Size([2])`.\n\nTen samples with batch size 4 give $\\lceil 10/4 \\rceil = 3$ batches: 4, 4 and the 2 left over. Default collation stacks the 3-vectors into shape $(\\mathrm{batch}, 3)$ and turns the Python ints into an int64 tensor of shape $(\\mathrm{batch},)$.\n\n```bars\ntitle: Samples in each batch\nbatch 1: 4\nbatch 2: 4\nbatch 3: 2\nhighlight: batch 3\n```\n\nTip: pass `drop_last=True` for training when a short final batch would upset batch norm or a fixed-shape export; the loader then yields 2 batches here.",
+      "searchQuery": "pytorch DataLoader batch size shapes last batch smaller",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Datasets and DataLoaders)",
+        "mlsysbook.ai Vol. I, §7.5.3"
+      ],
+      "tags": [
+        "pytorch",
+        "data-pipeline"
+      ]
+    },
+    {
+      "id": "pytorch-code-shuffle-each-epoch",
+      "unit": "datasets-and-dataloaders",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nfrom torch.utils.data import DataLoader\ndl = DataLoader(list(range(6)), batch_size=3, shuffle=True)\nfirst = [b.tolist() for b in dl]\nsecond = [b.tolist() for b in dl]\nprint(first == second)\n```\nWhat does it print?",
+      "body": "`False` almost always: with `shuffle=True` every pass over the loader draws a new random order, so the two epochs differ (they match only with probability $1/6! = 1/720$).\n\nA plain list is a valid map-style dataset, and default collation turns the ints into tensors, hence the `.tolist()`.\n\n| Epoch | Illustrative order of the 6 samples | Batches |\n|---|---|---|\n| 1 | 4, 0, 5, 2, 1, 3 | [4,0,5], [2,1,3] |\n| 2 | 2, 3, 0, 5, 4, 1 | [2,3,0], [5,4,1] |\n\nThe orders in the table are made up to show the idea.\n\nWatch out: fixing the random seed makes the whole run repeat, including the sequence of reshuffles, but it does not make epoch 2 equal epoch 1.",
+      "searchQuery": "pytorch DataLoader shuffle new order every epoch",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Datasets and DataLoaders)",
+        "mlsysbook.ai Vol. I, §7.5.3"
+      ],
+      "tags": [
+        "pytorch",
+        "data-pipeline"
+      ]
+    },
+    {
+      "id": "pytorch-code-collate-variable-length",
+      "unit": "datasets-and-dataloaders",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nimport torch\nfrom torch.utils.data import Dataset, DataLoader\nclass Seqs(Dataset):\n    def __len__(self):\n        return 3\n    def __getitem__(self, i):\n        return torch.ones(i + 1)\nbatch = next(iter(DataLoader(Seqs(), batch_size=3)))\n```\nWhat happens, and how do you fix it?",
+      "body": "A RuntimeError from the default collate function: it stacks tensors, which must have equal shapes, but these have lengths 1, 2 and 3. Pass a `collate_fn` that pads them.\n\n```grid\ntitle: Padding to the longest sample (zeros are padding)\ncols: t1 | t2 | t3\nrows: sample 0 | sample 1 | sample 2\n1 0 0\n1 1 0\n1 1 1\n```\n\nA padding collate function can use `torch.nn.utils.rnn.pad_sequence(samples, batch_first=True)`, which returns shape $(3, 3)$ here.\n\nWhy: `torch.stack` needs one rectangular tensor, so something must decide how to fill the missing positions.\n\nTip: for audio or text, also return the original lengths, so later layers can ignore the padding.",
+      "searchQuery": "pytorch DataLoader collate_fn variable length sequences pad_sequence",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Datasets and DataLoaders)",
+        "mlsysbook.ai Vol. I, §7.5.3"
+      ],
+      "tags": [
+        "pytorch",
+        "data-pipeline"
+      ]
+    },
+    {
+      "id": "pytorch-num-workers-tradeoff",
+      "unit": "datasets-and-dataloaders",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "For a DataLoader, when is `num_workers > 0` better than the default `num_workers=0`?",
+      "body": "When loading or augmenting each sample is slow (decoding images, reading files), because worker processes prepare the next batches while the accelerator computes on the current one.\n\n```diagram\ntitle: Overlapping data loading with compute\nw[Workers prepare batch k+1] -> q[Queue of ready batches]\nq -> t[Training step runs on batch k]\n```\n\n| | `num_workers=0` | `num_workers>0` |\n|---|---|---|\n| Loading happens | in the training process, in series with compute | in separate processes, overlapped |\n| Good for | small tensors already in memory | heavy decoding or augmentation |\n| Cost | the accelerator waits for data | process startup, memory, inter-process copies |\n\nThe other side: for a small in-memory tensor dataset, each worker adds overhead and can be slower than loading in the main process. Measure: if the accelerator sits idle between steps, add workers.",
+      "searchQuery": "pytorch DataLoader num_workers when to use trade-off",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Datasets and DataLoaders)",
+        "mlsysbook.ai Vol. I, §7.5.3"
+      ],
+      "tags": [
+        "pytorch",
+        "data-pipeline"
+      ]
+    },
+    {
+      "id": "pytorch-seed-not-full-reproducibility",
+      "unit": "datasets-and-dataloaders",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it false that calling `torch.manual_seed(0)` once makes a training run fully reproducible?",
+      "body": "The seed only fixes PyTorch's CPU and GPU random number generators; other random sources and non-deterministic operations can still change results, and PyTorch does not promise identical results across releases or platforms.\n\n| Source of variation | Does `torch.manual_seed` fix it? |\n|---|---|\n| Weight initialization, dropout, shuffling | yes, for the main process |\n| Python's `random` and NumPy | no, seed them separately |\n| Random augmentation in DataLoader workers | yes: worker seeds derive from a base seed torch draws |\n| Some GPU kernels (atomic adds) | no, needs deterministic mode |\n\nWhy: floating-point addition is not associative, so a parallel sum that adds in a different order gives slightly different bits, and those differences grow over many steps.\n\nIn each DataLoader worker, PyTorch seeds torch, `random` and NumPy from that base seed, so augmentation in workers repeats too.\n\nTip: seed `random`, NumPy and torch; consider `torch.use_deterministic_algorithms(True)` when you need exact repeats; and compare runs over several seeds rather than trusting one.",
+      "searchQuery": "pytorch manual_seed reproducibility deterministic algorithms",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Datasets and DataLoaders)",
+        "mlsysbook.ai Vol. I, §7.5.3",
+        "PyTorch docs: Reproducibility"
+      ],
+      "tags": [
+        "pytorch",
+        "reproducibility"
+      ]
+    },
+    {
+      "id": "pytorch-loop-five-steps",
+      "unit": "the-training-loop",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "In what order does one training step run in PyTorch, and what does each step do?",
+      "body": "Zero the gradients, run the forward pass, compute the loss, call `loss.backward()`, then `optimizer.step()` (with `scheduler.step()` after it when the schedule is per epoch or per step).\n\n```diagram\ntitle: One training step\nz[optimizer.zero_grad: clear old gradients] -> f[model forward: predictions]\nf -> l[loss function: one scalar]\nl -> b[loss.backward: fill .grad]\nb -> s[optimizer.step: update weights]\n```\n\n- `zero_grad` clears the gradients left by the previous step, because `backward` accumulates.\n- `backward` computes $\\partial\\,\\mathrm{loss}/\\partial\\theta$ for every parameter.\n- `step` moves each parameter using its `.grad`.\n\nWatch out: `zero_grad` can sit at the top of the loop or right after `step`; it must not sit between `backward` and `step`.",
+      "searchQuery": "pytorch training loop zero_grad forward loss backward step order",
+      "checkpoint": true,
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7"
+      ],
+      "tags": [
+        "pytorch",
+        "training-loop"
+      ]
+    },
+    {
+      "id": "pytorch-lr-scheduler-step",
+      "unit": "the-training-loop",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "When do you call `scheduler.step()` relative to `optimizer.step()`, and how often?",
+      "body": "After `optimizer.step()`, once per epoch for schedules such as `StepLR` and `CosineAnnealingLR`, or once per batch for schedules defined per step such as `OneCycleLR`.\n\nA **learning-rate scheduler** changes the optimizer's learning rate on a fixed plan. Calling it before the first `optimizer.step()` makes PyTorch warn that the first value of the schedule was skipped.\n\n```plot\ntitle: Cosine annealing from 0.1 to 0 over 50 epochs\nx: 0 to 50\ny: 0 to 0.1\nxlabel: epoch (scheduler.step calls)\nylabel: learning rate\nf: 0.05*(1+cos(pi*x/50)) | lr = 0.05 (1 + cos(π t / 50))\n```\n\nThe curve is the formula for `CosineAnnealingLR` with `T_max=50` and `eta_min=0`: $\\eta_t = \\tfrac{1}{2}\\eta_{\\max}(1+\\cos(\\pi t/T))$.\n\nTip: match the call frequency to what the schedule's length is counted in. A `T_max` counted in epochs with a `step()` per batch decays far too fast.",
+      "searchQuery": "pytorch lr_scheduler step after optimizer step per epoch",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7"
+      ],
+      "tags": [
+        "pytorch",
+        "training-loop"
+      ]
+    },
+    {
+      "id": "pytorch-code-zero-grad-misplaced",
+      "unit": "the-training-loop",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nfor x, y in loader:\n    loss = loss_fn(model(x), y)\n    loss.backward()\n    optimizer.zero_grad()\n    optimizer.step()\n```\nWith plain SGD (no momentum, no weight decay), what does this loop do to the weights?",
+      "body": "Nothing: `zero_grad()` clears the gradients just computed, so `step()` has no gradient to apply and the weights never change.\n\n```diagram\ntitle: Gradient lifetime in the buggy loop\nb[backward fills .grad] -> z[zero_grad clears .grad to None]\nz -> s[step finds no gradients]\ns -> n[weights unchanged, loss stays flat]\n```\n\nSince PyTorch 2.0, `zero_grad()` sets each `.grad` to `None` by default (`set_to_none=True`), and the built-in optimizers skip parameters whose `.grad` is `None`. So the result is the same with momentum or Adam: no update at all.\n\nThe symptom is a loss curve that stays flat from the first step while nothing raises an error.\n\nWatch out: with `zero_grad(set_to_none=False)` the gradients are zeros instead, and an optimizer with weight decay would still shrink the weights, which looks like slow, odd learning. Check that the loss falls when you overfit one batch.",
+      "searchQuery": "pytorch zero_grad after backward bug weights not updating",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7"
+      ],
+      "tags": [
+        "pytorch",
+        "training-loop"
+      ]
+    },
+    {
+      "id": "pytorch-code-validation-loop-train-mode",
+      "unit": "the-training-loop",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nmodel.eval()\ncorrect = 0\nwith torch.no_grad():\n    for x, y in val_loader:\n        correct += (model(x).argmax(dim=1) == y).sum().item()\nacc = correct / len(val_loader.dataset)\n# next epoch's training loop starts here\n```\nWhat line is missing before training resumes?",
+      "body": "`model.train()`: nothing switches the model back, so the next epoch would train with dropout off and batch norm using running statistics.\n\n```diagram\ntitle: Mode switches around a validation pass\nt[model.train: training loop] -> e[model.eval: validation loop]\ne -> t2[model.train: next epoch]\n```\n\nThe symptoms of forgetting: training loss behaves oddly, batch norm's running statistics stop being updated, and dropout no longer regularizes.\n\nTip: put `model.train()` at the top of the training function and `model.eval()` at the top of the validation function, so each is correct however it is called.",
+      "searchQuery": "pytorch validation loop eval no_grad model.train after",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7"
+      ],
+      "tags": [
+        "pytorch",
+        "training-loop"
+      ]
+    },
+    {
+      "id": "pytorch-code-best-checkpoint-init",
+      "unit": "the-training-loop",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nbest = 0.0\nfor epoch in range(20):\n    train_one_epoch(model, train_loader, optimizer)\n    val_loss = evaluate(model, val_loader)\n    if val_loss < best:\n        best = val_loss\n        torch.save(model.state_dict(), \"best.pt\")\n```\nThe loop runs without error. What is the bug?",
+      "body": "`best` starts at `0.0` but a cross-entropy or MSE loss is never below 0, so the comparison is never true and no checkpoint is ever saved. Start from `float('inf')`.\n\n| Epoch | `val_loss` (illustrative) | saved with `best = 0.0` | saved with `best = inf` |\n|---|---:|---|---|\n| 1 | 0.90 | no | yes |\n| 2 | 0.70 | no | yes |\n| 3 | 0.60 | no | yes |\n| 4 | 0.65 | no | no |\n\nWhy: the comparison direction depends on the metric. For a loss, start at infinity and test `<`. For accuracy, start at 0 and test `>`.\n\nTip: save the `state_dict`, not the whole model object, and keep the best file separate from the latest one so a crash doesn't lose the best.",
+      "searchQuery": "pytorch save best checkpoint validation loss inf bug",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7"
+      ],
+      "tags": [
+        "pytorch",
+        "training-loop"
+      ]
+    },
+    {
+      "id": "pytorch-code-autocast-gradscaler",
+      "unit": "the-training-loop",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nscaler = torch.amp.GradScaler(\"cuda\")\nfor x, y in loader:\n    optimizer.zero_grad()\n    with torch.autocast(device_type=\"cuda\", dtype=torch.float16):\n        loss = loss_fn(model(x), y)\n    scaler.scale(loss).backward()\n    scaler.step(optimizer)\n    scaler.update()\n```\nWhat does `scaler.step(optimizer)` do that a plain `optimizer.step()` does not?",
+      "body": "It first divides the gradients back by the loss scale, and it skips the weight update for that iteration if they contain infs or NaNs.\n\n```diagram\ntitle: Mixed-precision step with a gradient scaler\nf[Forward in autocast, fp16 where safe] -> s[scale loss up by S]\ns -> b[backward: gradients are S times larger]\nb -> u[step: divide by S, check for inf and NaN]\nu -> o[optimizer.step if finite]\nu -> d[update: adjust S for next iteration]\n```\n\nWhy: fp16 gradients that are tiny would underflow to 0. Scaling the loss by $S$ scales every gradient by $S$ and keeps them representable; the unscaling restores the true values before the weights see them.\n\nWatch out: the backward pass runs outside the `autocast` block. Only the forward pass and loss are inside it.",
+      "searchQuery": "pytorch GradScaler scaler.step unscale skip inf autocast",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7"
+      ],
+      "tags": [
+        "pytorch",
+        "training-loop",
+        "mixed-precision"
+      ]
+    },
+    {
+      "id": "pytorch-code-gradient-accumulation",
+      "unit": "the-training-loop",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\naccum = 4\noptimizer.zero_grad()\nfor i, (x, y) in enumerate(loader):   # batch size 16\n    loss = loss_fn(model(x), y) / accum\n    loss.backward()\n    if (i + 1) % accum == 0:\n        optimizer.step()\n        optimizer.zero_grad()\n```\nWhat batch size does each weight update see, and why divide the loss by `accum`?",
+      "body": "64 samples per update, and dividing makes the accumulated gradient the mean over those 64 samples rather than 4 times too large.\n\n`backward` adds the gradients of the 4 micro-batches. Each is a mean over 16 samples, so their sum is 4 times the mean over all 64.\n\n| Micro-batch (illustrative gradient of one weight) | Gradient |\n|---|---:|\n| 1 | −0.091 |\n| 2 | −1.013 |\n| 3 | −1.161 |\n| 4 | −6.262 |\n| Sum | −8.527 |\n| Sum ÷ 4 = full-batch mean | −2.132 |\n\nWhy it's used: it fits a large effective batch into limited memory, which matters on small GPUs and edge devices.\n\nWatch out: layers that compute statistics per micro-batch, such as batch norm, still see only 16 samples at a time.",
+      "searchQuery": "pytorch gradient accumulation divide loss effective batch size",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7"
+      ],
+      "tags": [
+        "pytorch",
+        "training-loop"
+      ]
+    },
+    {
+      "id": "pytorch-code-clip-grad-norm",
+      "unit": "the-training-loop",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nloss.backward()\ntotal = torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)\noptimizer.step()\n```\nSuppose all parameters' gradients together form the vector $(3, 4)$. What are the gradients after the clip, and what does `total` hold?",
+      "body": "The gradients become $(0.6, 0.8)$, and `total` holds the norm before clipping, $5.0$.\n\nThe call rescales all gradients together by $\\min(1,\\ \\mathrm{max\\_norm}/\\|g\\|)$, which here is $1/5$. The direction is unchanged and only the length shrinks. Gradients already within the limit are left alone.\n\n```grid\ntitle: Gradient vector before and after clipping\ncols: g1 | g2\nrows: before | after\n3 4\n0.6 0.8\n```\n\nWatch out: it goes between `backward()` and `step()`. With a `GradScaler`, call `scaler.unscale_(optimizer)` first so the threshold applies to true gradients, not scaled ones.\n\nTip: log `total`. A sudden spike is an early sign of instability.",
+      "searchQuery": "pytorch clip_grad_norm_ max_norm returns total norm",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7"
+      ],
+      "tags": [
+        "pytorch",
+        "training-loop"
+      ]
+    },
+    {
+      "id": "pytorch-softmax-before-crossentropy",
+      "unit": "the-training-loop",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it a bug to end a classifier with `nn.Softmax` and then feed its output to `nn.CrossEntropyLoss`?",
+      "body": "`nn.CrossEntropyLoss` expects raw logits and applies log-softmax itself, so a softmax before it applies softmax twice, which flattens the probabilities and weakens the gradients.\n\nFor logits $(4, 1, 0)$ and true class 0:\n\n| Input given to `CrossEntropyLoss` | Probability of class 0 | Loss | Gradient norm on the logits |\n|---|---:|---:|---:|\n| raw logits (correct) | 0.936 | 0.066 | 0.081 |\n| softmax outputs (bug) | 0.553 | 0.593 | 0.051 |\n\nEven a perfectly confident model can get a loss no lower than $\\ln(1 + 2/e) \\approx 0.55$ here with 3 classes, so the loss stays high and learning is slow, yet nothing crashes.\n\nTip: keep the model's last layer linear during training and apply `softmax` (or `argmax`) only when you need probabilities at inference time.",
+      "searchQuery": "pytorch CrossEntropyLoss expects logits not softmax double softmax",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7",
+        "PyTorch docs: torch.nn.CrossEntropyLoss"
+      ],
+      "tags": [
+        "pytorch",
+        "training-loop"
+      ]
+    },
+    {
+      "id": "pytorch-validate-in-train-mode",
+      "unit": "the-training-loop",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it wrong to validate with the model still in train mode, even inside `torch.no_grad()`?",
+      "body": "`no_grad` only stops graph recording; in train mode dropout still drops units and batch norm still normalizes with batch statistics and overwrites its running statistics with validation data.\n\n| Effect of validating in train mode | Consequence |\n|---|---|\n| Dropout stays active | the metric is noisy and pessimistic |\n| Batch norm uses batch statistics | each prediction depends on its batch neighbors |\n| Running statistics get updated | validation data leaks into the deployed statistics |\n\nWhy: the metric is meant to describe the deployed model, which runs in eval mode, so it must be measured the same way.\n\nWatch out: the reported accuracy can look only slightly off, which hides the bug. Check that two evaluation passes over the same data give identical numbers.",
+      "searchQuery": "pytorch validate in train mode no_grad batchnorm dropout bug",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7"
+      ],
+      "tags": [
+        "pytorch",
+        "training-loop"
+      ]
+    },
+    {
+      "id": "pytorch-bf16-vs-fp16-autocast",
+      "unit": "the-training-loop",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "For mixed-precision training on an accelerator that supports both, which is simpler and safer: bfloat16 or float16 autocast?",
+      "body": "bfloat16, when the hardware supports it: it keeps float32's exponent range, so it needs no loss scaling; float16 has more precision but a small range and needs a `GradScaler`.\n\n| Format | Exponent bits | Mantissa bits | Largest finite value |\n|---|---:|---:|---:|\n| FP16 | 5 | 10 | 65,504 |\n| BF16 | 8 | 7 | $3.4 \\times 10^{38}$ |\n\nThe smallest normal value is $6.1 \\times 10^{-5}$ for FP16 but $1.2 \\times 10^{-38}$ for BF16, which is why small gradients underflow in FP16.\n\nThe other side: with only 7 mantissa bits BF16 has coarser precision, which can matter for accumulations and sensitive layers. FP16 is the choice on older GPUs without BF16 support, and its extra precision can help on some models if you use the scaler.\n\nKey idea: FP16 fails by running out of range (underflow and overflow), BF16 by rounding more coarsely.",
+      "searchQuery": "bfloat16 vs float16 autocast loss scaling range precision pytorch",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7"
+      ],
+      "tags": [
+        "pytorch",
+        "mixed-precision",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "pytorch-example-pick-checkpoint",
+      "unit": "the-training-loop",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "A run logs these losses (illustrative numbers). Which epoch's checkpoint should you keep, and what does the shape tell you?",
+      "body": "Epoch 6, the lowest validation loss. After it validation loss rises while training loss keeps falling, which is overfitting.\n\n```plot\ntitle: Illustrative training and validation loss\nx: 1 to 10\ny: 0 to 1.4\nxlabel: epoch\nylabel: loss\nline: (1, 1.2) (2, 0.8) (3, 0.55) (4, 0.4) (5, 0.3) (6, 0.22) (7, 0.16) (8, 0.11) (9, 0.08) (10, 0.06) | training\nline: (1, 1.25) (2, 0.9) (3, 0.7) (4, 0.62) (5, 0.58) (6, 0.57) (7, 0.6) (8, 0.66) (9, 0.74) (10, 0.83) | validation\nmark: (6, 0.57) | best checkpoint\n```\n\nThe gap between the curves widens after epoch 6: the model starts memorizing the training set.\n\nKey idea: a loop that saves the `state_dict` whenever validation loss improves hands you epoch 6 automatically, even though training ran to epoch 10. Stopping the run there is called early stopping.\n\nWatch out: pick the checkpoint on the validation set and report the final number on a separate test set.",
+      "searchQuery": "pytorch checkpoint best validation loss overfitting early stopping",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics (Optimizing Model Parameters)",
+        "PyTorch docs: Automatic Mixed Precision",
+        "mlsysbook.ai Vol. I, §7.7"
+      ],
+      "tags": [
+        "pytorch",
+        "training-loop"
+      ]
+    },
+    {
+      "id": "pytorch-torch-export-definition",
+      "unit": "torch-export-and-onnx",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What does `torch.export.export(model, args)` return, and what does it contain?",
+      "body": "An `ExportedProgram`: the model's computation captured as a graph of PyTorch (ATen) operators, together with its parameters and a signature saying which graph inputs are weights and which are user inputs, with no Python code left in it.\n\n```diagram\ntitle: What export produces\nm[nn.Module and example inputs] -> e[torch.export.export]\ne -> p[ExportedProgram]\np -> g[graph of ATen operators]\np -> w[parameters and buffers lifted to inputs]\np -> s[signature and shape constraints]\n```\n\nThe graph is specialized to the example inputs' shapes unless you declare dimensions dynamic. The result can be inspected, transformed, saved, or handed to a converter.\n\nWatch out: export traces `forward` with the example inputs and records what the current mode does, so put the model in the mode you want to deploy (`model.eval()`) first.",
+      "searchQuery": "torch.export ExportedProgram ATen graph definition",
+      "refs": [
+        "PyTorch docs: torch.export",
+        "PyTorch docs: torch.onnx",
+        "mlsysbook.ai Vol. I, §7.3"
+      ],
+      "tags": [
+        "pytorch",
+        "export"
+      ]
+    },
+    {
+      "id": "pytorch-onnx-opset-definition",
+      "unit": "torch-export-and-onnx",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **ONNX**, and what does a model file's **opset** version mean?",
+      "body": "ONNX is an open file format that stores a model as a graph of standard operators plus its weights; the opset is the version of the ONNX operator set the file was written against, which fixes what each operator means.\n\n| Part of an `.onnx` file | What it holds |\n|---|---|\n| Graph nodes | operators such as `Conv`, `Relu`, `Gemm`, and their links |\n| Initializers | the trained weights and constants |\n| Inputs and outputs | names, dtypes and shapes |\n| Opset import | the opset version the operators follow |\n\nWhy it matters: any runtime that supports that opset, such as ONNX Runtime, or an NPU vendor's converter, can run the file without PyTorch. The definition of an operator can change between opsets (Softmax changed how it treats its axis at opset 13), so a runtime that is too old for the file's opset refuses it.\n\nTip: record the opset in the deployment notes, next to the runtime version you tested.",
+      "searchQuery": "ONNX format opset version operators graph weights",
+      "refs": [
+        "PyTorch docs: torch.export",
+        "PyTorch docs: torch.onnx",
+        "mlsysbook.ai Vol. I, §7.3"
+      ],
+      "tags": [
+        "pytorch",
+        "export"
+      ]
+    },
+    {
+      "id": "pytorch-onnx-export-dynamo-definition",
+      "unit": "torch-export-and-onnx",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "How does `torch.onnx.export` work since PyTorch 2.9, where `dynamo=True` is the default?",
+      "body": "It first captures the model with `torch.export`, then translates the resulting graph into ONNX operators and returns an `ONNXProgram` that you save with `.save(\"model.onnx\")`.\n\n```diagram\ntitle: The dynamo-based ONNX export path\nm[model in eval mode] -> e[torch.export capture]\ne -> t[translate ATen ops to ONNX ops]\nt -> o[ONNXProgram]\no -> f[save as model.onnx]\n```\n\nDynamic dimensions are declared with `dynamic_shapes`, the same style as `torch.export`. The older `dynamic_axes` argument belongs to the legacy path selected with `dynamo=False`.\n\nWatch out: older tutorials show the legacy TorchScript-based exporter, with `dynamic_axes` and a file path as the third positional argument, `export(model, args, f)`. Check which version a guide was written for.",
+      "searchQuery": "torch.onnx.export dynamo=True default 2.9 ONNXProgram",
+      "refs": [
+        "PyTorch docs: torch.export",
+        "PyTorch docs: torch.onnx",
+        "mlsysbook.ai Vol. I, §7.3"
+      ],
+      "tags": [
+        "pytorch",
+        "export"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "pytorch-eager-vs-graph-capture",
+      "unit": "torch-export-and-onnx",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why do deployment runtimes need a captured graph rather than your Python `forward` code?",
+      "body": "Eager mode runs your Python line by line and keeps no record of the whole computation; a runtime on a phone, MCU or NPU has no Python and needs the whole computation as data, which it can then optimize and plan memory for.\n\n| | Eager mode | Captured graph |\n|---|---|---|\n| Form | Python code run op by op | a data structure of operators |\n| Needs Python at run time | yes | no |\n| Can fuse operators, plan memory ahead | little | yes |\n| Good for | research, debugging | deployment |\n\nExample: with the whole graph visible, a converter can fold a batch norm into the convolution before it, or give every tensor a fixed offset in one preallocated block of memory.\n\nKey idea: **graph capture** turns \"a program that builds the computation\" into \"the computation itself\", at the price of only keeping what the capture could see.",
+      "searchQuery": "eager mode vs graph capture deployment why graph pytorch",
+      "refs": [
+        "PyTorch docs: torch.export",
+        "PyTorch docs: torch.onnx",
+        "mlsysbook.ai Vol. I, §7.3"
+      ],
+      "tags": [
+        "pytorch",
+        "export"
+      ]
+    },
+    {
+      "id": "pytorch-dynamic-shapes-concept",
+      "unit": "torch-export-and-onnx",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "By default a `torch.export` graph is specialized to the example input's shapes. How do you let a dimension vary?",
+      "body": "Declare it with `torch.export.Dim` in the `dynamic_shapes` argument, for example `{0: Dim(\"batch\")}` for the first axis of an input.\n\n```diagram\ntitle: Static and dynamic export\nx[Example input 2×8] -> s[Default: shape fixed to 2×8]\nx -> d[Dim batch on axis 0: shape s0×8]\ns -> f[Batch 5 input fails]\nd -> ok[Any batch size works, 8 stays fixed]\n```\n\nThe exporter then treats that axis as a symbol and checks the model's code works for any value. The other axes stay fixed unless you mark them too.\n\nWatch out: marking a dimension dynamic is a promise that the model is correct for every size. If your code branches on that size, export may reject the declaration or pin the value.",
+      "searchQuery": "torch.export dynamic_shapes Dim batch dimension",
+      "refs": [
+        "PyTorch docs: torch.export",
+        "PyTorch docs: torch.onnx",
+        "mlsysbook.ai Vol. I, §7.3"
+      ],
+      "tags": [
+        "pytorch",
+        "export"
+      ]
+    },
+    {
+      "id": "pytorch-code-export-dynamic-batch",
+      "unit": "torch-export-and-onnx",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nimport torch\nfrom torch import nn\nmodel = nn.Linear(8, 4).eval()\nx = torch.randn(2, 8)\nbatch = torch.export.Dim(\"batch\")\nep = torch.export.export(model, (x,), dynamic_shapes=({0: batch},))\ny = ep.module()(torch.randn(5, 8))\n```\nDoes the last line work? What would happen without `dynamic_shapes`?",
+      "body": "It works: the batch axis is symbolic, so any batch size is accepted while the feature axis stays 8. Without `dynamic_shapes`, the program is specialized to a batch of 2 and the call with batch 5 fails.\n\n| Export setting | Input shape the program accepts |\n|---|---|\n| no `dynamic_shapes` | exactly $2 \\times 8$ |\n| `{0: Dim(\"batch\")}` | $s \\times 8$ for any size $s$ in range |\n\n`ep.module()` turns the `ExportedProgram` back into a callable module, which makes it easy to test an export in Python before converting it.\n\nTip: test the export with an input whose shape differs from the example. A program that only works on its example shape is the usual export surprise.",
+      "searchQuery": "torch.export dynamic batch Dim ep.module test different shape",
+      "refs": [
+        "PyTorch docs: torch.export",
+        "PyTorch docs: torch.onnx",
+        "mlsysbook.ai Vol. I, §7.3"
+      ],
+      "tags": [
+        "pytorch",
+        "export"
+      ]
+    },
+    {
+      "id": "pytorch-code-onnx-export-verify",
+      "unit": "torch-export-and-onnx",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "```python\nimport numpy as np, onnxruntime, torch\nfrom torch import nn\nmodel = nn.Sequential(nn.Linear(8, 4), nn.Dropout(0.5))\nx = torch.randn(1, 8)\nprog = torch.onnx.export(model, (x,), dynamo=True)\nprog.save(\"m.onnx\")\nsess = onnxruntime.InferenceSession(\"m.onnx\")\nname = sess.get_inputs()[0].name\nout = sess.run(None, {name: x.numpy()})[0]\nok = np.allclose(out, model(x).detach().numpy(), atol=1e-4)\n```\nThe comparison cannot be trusted. Which line is missing, and where?",
+      "body": "`model.eval()` before the export and before the reference call `model(x)`: in train mode the dropout makes the PyTorch reference random, and the exported graph should describe inference behavior.\n\n```diagram\ntitle: Verify an export against ONNX Runtime\nm[model.eval] -> e[torch.onnx.export then save]\ne -> o[ONNX Runtime run on x]\nm -> r[PyTorch reference on the same x]\no -> c[compare with allclose and a tolerance]\nr -> c\n```\n\nThe `np.allclose` call with a small tolerance is right: the two runtimes use different kernels, so results agree closely, not bit for bit.\n\nTip: use several inputs, including edge cases, and also test a batch size other than the example's when the model has a dynamic batch axis.",
+      "searchQuery": "torch.onnx.export verify onnxruntime allclose model.eval",
+      "checkpoint": true,
+      "refs": [
+        "PyTorch docs: torch.export",
+        "PyTorch docs: torch.onnx",
+        "mlsysbook.ai Vol. I, §7.3"
+      ],
+      "tags": [
+        "pytorch",
+        "export"
+      ]
+    },
+    {
+      "id": "pytorch-code-export-data-dependent-branch",
+      "unit": "torch-export-and-onnx",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "```python\nclass Gate(nn.Module):\n    def forward(self, x):\n        if x.sum() > 0:\n            return x * 2\n        return x - 1\ntorch.export.export(Gate(), (torch.randn(4),))\n```\nWhat goes wrong, and how can you rewrite `forward`?",
+      "body": "Export fails because the branch depends on the tensor's values, which are unknown when the graph is captured. Rewrite it as a tensor operation: `torch.where(x.sum() > 0, x * 2, x - 1)`.\n\n```diagram\ntitle: A graph cannot follow a Python if on data\nx[x values unknown at capture] -> c[x.sum greater than 0]\nc -> a[branch A: x*2]\nc -> b[branch B: x-1]\na -> r[one graph must hold both choices]\nb -> r\n```\n\n`torch.where` computes both results and selects one, so one fixed graph covers every input. When the branches are expensive or only one is valid, `torch.cond` expresses a real branch inside the graph.\n\nWatch out: a Python `if` on a static shape or a plain Python number is fine, because those are fixed at capture time and simply get baked in.",
+      "searchQuery": "torch.export data-dependent control flow torch.where torch.cond",
+      "refs": [
+        "PyTorch docs: torch.export",
+        "PyTorch docs: torch.onnx",
+        "mlsysbook.ai Vol. I, §7.3"
+      ],
+      "tags": [
+        "pytorch",
+        "export"
+      ]
+    },
+    {
+      "id": "pytorch-static-vs-dynamic-shapes-tradeoff",
+      "unit": "torch-export-and-onnx",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "For a model going to a microcontroller or NPU, should you export with static shapes or dynamic ones?",
+      "body": "Static shapes, under the usual embedded conditions: a fixed input size, a memory plan decided ahead of time, and a toolchain that quantizes and compiles for exact tensor sizes.\n\n| | Static shapes | Dynamic shapes |\n|---|---|---|\n| Memory planning | every buffer size known at build time | sizes known only at run time |\n| Compiler support on MCUs and NPUs | widely supported | limited or absent |\n| Flexibility | one input size | variable batch or length |\n| Typical home | firmware, accelerators | servers, variable-length text |\n\nThe other side: a server handling requests of different sizes gains a lot from a dynamic batch axis, and one exported program can then serve them all.\n\nTip: for a microphone or camera pipeline the input is fixed by the front end (one spectrogram window, one image size), so static costs nothing.",
+      "searchQuery": "static vs dynamic shapes embedded deployment export trade-off",
+      "refs": [
+        "PyTorch docs: torch.export",
+        "PyTorch docs: torch.onnx",
+        "mlsysbook.ai Vol. I, §7.3"
+      ],
+      "tags": [
+        "pytorch",
+        "export"
+      ]
+    },
+    {
+      "id": "pytorch-onnx-vs-pt2-tradeoff",
+      "unit": "torch-export-and-onnx",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "To hand a model to a deployment team, is an `.onnx` file or a saved `ExportedProgram` the better artifact?",
+      "body": "The `.onnx` file when the target runtime is not PyTorch: ONNX Runtime and many vendor converters read it, while an `ExportedProgram` is meant for the PyTorch ecosystem.\n\n| | `.onnx` file | saved `ExportedProgram` |\n|---|---|---|\n| Readers | ONNX Runtime, vendor NPU and MCU converters | PyTorch tools and its own compilers |\n| Operator vocabulary | ONNX opset | ATen operators |\n| Best when | targets vary or are vendor-specific | the whole stack stays in PyTorch |\n\nThe other side: translating to ONNX can fail on operators with no ONNX equivalent, and a model that stays in PyTorch avoids that step entirely.\n\nWatch out: whichever you choose, ship the example inputs and expected outputs with it, so the receiving team can check their runtime reproduces your results.",
+      "searchQuery": "onnx file vs ExportedProgram deployment artifact comparison",
+      "refs": [
+        "PyTorch docs: torch.export",
+        "PyTorch docs: torch.onnx",
+        "mlsysbook.ai Vol. I, §7.3"
+      ],
+      "tags": [
+        "pytorch",
+        "export"
+      ]
+    },
+    {
+      "id": "pytorch-export-not-bit-exact",
+      "unit": "torch-export-and-onnx",
+      "kind": "misconception",
+      "difficulty": 6,
+      "title": "Why is it false that an exported ONNX model must give bit-identical outputs to the PyTorch model?",
+      "body": "The two run different kernels and may fuse or reorder operations, and floating-point addition is not associative, so outputs match closely, within a tolerance, not exactly.\n\nA fixed example: summing the same 1,000 standard-normal float32 numbers (NumPy `default_rng(1)`).\n\n| Order of addition | Result |\n|---|---:|\n| left to right, one at a time | −54.253178 |\n| NumPy's pairwise sum | −54.253223 |\n| difference | $4.6 \\times 10^{-5}$ |\n\nSuch differences are normal rounding noise, not an export bug. Compare with a tolerance suited to the dtype, for example `atol` near $10^{-4}$ for float32 outputs of moderate size, and look at the prediction itself, such as the argmax.\n\nWatch out: a much larger gap, for example a wrong class on many inputs, means a real problem such as train mode or a wrong preprocessing step.",
+      "searchQuery": "onnx export outputs not bit exact tolerance floating point order",
+      "refs": [
+        "PyTorch docs: torch.export",
+        "PyTorch docs: torch.onnx",
+        "mlsysbook.ai Vol. I, §7.3"
+      ],
+      "tags": [
+        "pytorch",
+        "export",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "keras-tflite-flatbuffer-definition",
+      "unit": "keras-and-tflite-conversion",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **.tflite** file, and why is its format convenient for microcontrollers?",
+      "body": "A FlatBuffers-serialized model: the graph of operators, the tensors with their quantization parameters, and the weights, in a layout the runtime can read in place without parsing or copying.\n\n```diagram\ntitle: What the runtime does with the file\nf[.tflite flatbuffer in flash] -> r[interpreter reads it in place]\nr -> k[operator kernels run each node]\nr -> a[tensor arena in RAM holds activations]\n```\n\nBecause the file needs no unpacking step, it can sit as a constant array in flash. Only the working memory for activations has to live in RAM.\n\nKey idea: the file holds a **model**, not code. Firmware still needs the interpreter and the kernels for the operators that the model uses.\n\nWatch out: the file is called TFLite for historical reasons; the runtime is now branded LiteRT, and the extension and format are unchanged.",
+      "searchQuery": "tflite flatbuffer file format microcontroller LiteRT",
+      "refs": [
+        "Géron (3rd ed.), ch. 10",
+        "LiteRT docs: post-training quantization",
+        "Warden & Situnayake, TinyML, ch. 4–6"
+      ],
+      "tags": [
+        "tinyml",
+        "export"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "keras-why-tinyml-courses",
+      "unit": "keras-and-tflite-conversion",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why do many TinyML courses still use Keras even when you do research in PyTorch?",
+      "body": "Keras connects most directly to LiteRT for Microcontrollers: a Keras model converts to a `.tflite` file with a few lines, and the course tools, tutorials and example firmware are built around that path.\n\n| Step | Keras path | PyTorch path |\n|---|---|---|\n| Train | `model.fit` | your training loop |\n| Convert | `TFLiteConverter.from_keras_model` | export to ONNX, then another converter |\n| Result | `.tflite` for LiteRT Micro | depends on the target toolchain |\n| Quantization calibration | built into the converter | handled by the next tool |\n\nWhy: fewer conversion hops mean fewer places for an operator to be missing or a shape to go wrong.\n\nKey idea: the choice follows the target runtime, not the framework's quality. If your device's vendor toolchain takes ONNX, PyTorch is just as direct.",
+      "searchQuery": "why Keras TinyML courses LiteRT microcontrollers conversion path",
+      "refs": [
+        "Géron (3rd ed.), ch. 10",
+        "LiteRT docs: post-training quantization",
+        "Warden & Situnayake, TinyML, ch. 4–6"
+      ],
+      "tags": [
+        "tinyml",
+        "export"
+      ]
+    },
+    {
+      "id": "keras-code-sequential-params",
+      "unit": "keras-and-tflite-conversion",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```python\nimport tensorflow as tf\nmodel = tf.keras.Sequential([\n    tf.keras.Input(shape=(1,)),\n    tf.keras.layers.Dense(16, activation=\"relu\"),\n    tf.keras.layers.Dense(16, activation=\"relu\"),\n    tf.keras.layers.Dense(1)])\nmodel.compile(optimizer=\"adam\", loss=\"mse\")\nprint(model.count_params())\n```\nWhat does it print, and which call would then train the model?",
+      "body": "`321`, and `model.fit(x_train, y_train, epochs=..., batch_size=...)` trains it.\n\nEach `Dense(n)` layer has (inputs × n) weights plus n biases.\n\n```bars\ntitle: Parameters per layer (total 321)\nDense 1 to 16: 32\nDense 16 to 16: 272\nDense 16 to 1: 17\nhighlight: Dense 16 to 16\n```\n\nThe **Sequential API** is a plain stack of layers where each layer's output feeds the next. `compile` chooses the optimizer and loss, and `fit` runs the minibatch loop that you wrote by hand in PyTorch.\n\nTip: after full int8 conversion the 288 weights take 1 byte each but the 33 biases are stored as int32, so the parameters take $288 + 4 \\times 33 = 420\\,\\mathrm{B}$; the model fits easily in the flash of any microcontroller.",
+      "searchQuery": "Keras Sequential Dense count_params model.fit compile",
+      "refs": [
+        "Géron (3rd ed.), ch. 10",
+        "LiteRT docs: post-training quantization",
+        "Warden & Situnayake, TinyML, ch. 4–6"
+      ],
+      "tags": [
+        "tinyml",
+        "parameter-count"
+      ]
+    },
+    {
+      "id": "keras-code-representative-dataset",
+      "unit": "keras-and-tflite-conversion",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "```python\ndef rep_data():\n    for x in calibration_inputs[:100]:\n        yield [x[None, ...].astype(\"float32\")]\nconv = tf.lite.TFLiteConverter.from_keras_model(model)\nconv.optimizations = [tf.lite.Optimize.DEFAULT]\nconv.representative_dataset = rep_data\nconv.target_spec.supported_ops = [tf.lite.OpsSet.TFLITE_BUILTINS_INT8]\nconv.inference_input_type = tf.int8\nconv.inference_output_type = tf.int8\ntflite_model = conv.convert()\n```\nWhat is the representative dataset for?",
+      "body": "To run sample inputs through the float model so the converter can record the range of every activation, from which it picks each tensor's scale and zero-point; weights' ranges are known without data.\n\nThe samples should look like real deployment inputs, after the same preprocessing. A hundred or so is typical. Random noise gives wrong ranges.\n\n| Observed range of an activation | Scale $S$ | Zero-point $Z$ |\n|---|---:|---:|\n| $[-2,\\ 6]$ | $8/255 \\approx 0.0314$ | $-64$ |\n\nWith these values the int8 codes $-128$ and $127$ stand for about $-2.0$ and $+6.0$. Values outside the observed range are clipped at those ends.\n\nWatch out: with `TFLITE_BUILTINS_INT8`, an operator that has no integer kernel makes the conversion fail rather than silently staying float.",
+      "searchQuery": "TFLiteConverter representative_dataset int8 calibration activation ranges",
+      "refs": [
+        "Géron (3rd ed.), ch. 10",
+        "LiteRT docs: post-training quantization",
+        "Warden & Situnayake, TinyML, ch. 4–6"
+      ],
+      "tags": [
+        "tinyml",
+        "export",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "keras-code-xxd-array",
+      "unit": "keras-and-tflite-conversion",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "```bash\nxxd -i sine_model.tflite > sine_model.h\n```\nWhat are the array and length variables in `sine_model.h` called, and what must you add so the array stays in flash?",
+      "body": "`sine_model_tflite` and `sine_model_tflite_len`; add `const` (and alignment, for example `alignas(8)`) to the array declaration.\n\n`xxd -i` prints the file as a C initializer, naming the variables after the file name with non-alphanumeric characters turned into underscores.\n\n```diagram\ntitle: From model file to firmware\nm[sine_model.tflite] -> x[xxd -i makes a C array in a header]\nx -> c[compile into firmware]\nc -> f[array stored in flash as .rodata]\n```\n\nWhy: without `const` the array is ordinary initialized data. It lands in `.data`, so the startup code copies the whole model into RAM and uses up scarce SRAM.\n\nTip: the text file is about 6 characters per byte, but that only affects the source. The binary still costs exactly the model's size in flash.",
+      "searchQuery": "xxd -i tflite C array const flash rodata microcontroller",
+      "refs": [
+        "Géron (3rd ed.), ch. 10",
+        "LiteRT docs: post-training quantization",
+        "Warden & Situnayake, TinyML, ch. 4–6"
+      ],
+      "tags": [
+        "tinyml",
+        "export"
+      ]
+    },
+    {
+      "id": "keras-code-input-quantization",
+      "unit": "keras-and-tflite-conversion",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "```python\ninterp = tf.lite.Interpreter(model_content=tflite_model)\ninterp.allocate_tensors()\nscale, zp = interp.get_input_details()[0][\"quantization\"]\nq = np.round(x / scale + zp).clip(-128, 127).astype(np.int8)\n```\nIf `scale = 0.05` and `zp = -10`, what int8 value does `x = 1.23` become, and what float does it stand for?",
+      "body": "It becomes 15, which stands for 1.25.\n\nThe model's input tensor is int8, so you quantize each float input with its stored scale and zero-point: $q = \\mathrm{round}(x/S) + Z = \\mathrm{round}(24.6) - 10 = 15$. The reverse map is $r = S(q - Z) = 0.05 \\times 25 = 1.25$.\n\n| Quantity | Value |\n|---|---:|\n| $x/S$ | 24.6 |\n| $q = \\mathrm{round}(x/S) + Z$ | 15 |\n| $S(q - Z)$ | 1.25 |\n| error | 0.02 |\n\nWatch out: firmware must do exactly this conversion on live sensor values using the numbers stored in the model, and apply the inverse to the outputs. A mismatch with the training-time scaling gives confident garbage.",
+      "searchQuery": "tflite input quantization scale zero point int8 get_input_details",
+      "refs": [
+        "Géron (3rd ed.), ch. 10",
+        "LiteRT docs: post-training quantization",
+        "Warden & Situnayake, TinyML, ch. 4–6"
+      ],
+      "tags": [
+        "tinyml",
+        "number-formats"
+      ]
+    },
+    {
+      "id": "keras-vs-pytorch-onnx-tradeoff",
+      "unit": "keras-and-tflite-conversion",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "For a first TinyML project targeting LiteRT for Microcontrollers, is it better to train in Keras or in PyTorch and export through ONNX?",
+      "body": "Keras, when the target is LiteRT for Microcontrollers and no existing PyTorch code needs reusing: the converter reads the Keras model directly and quantizes it, with fewer conversion hops.\n\n| | Keras to `.tflite` | PyTorch to ONNX to target |\n|---|---|---|\n| Hops to the device | 1 (converter) | 2 or more |\n| Where operator gaps show up | converter | export, then target converter |\n| Existing research code | must be rewritten | reused |\n| Fits when | the runtime is LiteRT | the vendor toolchain accepts ONNX |\n\nThe other side: if the team's models and training code live in PyTorch, rewriting them costs more than one extra conversion step, and vendor NPU toolchains often take ONNX as input.\n\nTip: whichever you choose, check on the first day that every operator in your model has a kernel on the target.",
+      "searchQuery": "Keras vs PyTorch ONNX TinyML LiteRT microcontrollers choice",
+      "refs": [
+        "Géron (3rd ed.), ch. 10",
+        "LiteRT docs: post-training quantization",
+        "Warden & Situnayake, TinyML, ch. 4–6"
+      ],
+      "tags": [
+        "tinyml",
+        "export"
+      ]
+    },
+    {
+      "id": "keras-example-flash-budget",
+      "unit": "keras-and-tflite-conversion",
+      "kind": "example",
+      "difficulty": 6,
+      "title": "A converted `.tflite` model is 20,000 bytes. What does it cost in flash and RAM on the microcontroller, and how big is the generated `.h` file?",
+      "body": "About 20,000 B of flash for the `const` array, no RAM for the weights, and a header of roughly 120 kB of source text; the RAM need is the tensor arena, which is separate.\n\n```bars\ntitle: Size of the same model in different forms\n.tflite file (bytes): 20000\nflash array (bytes): 20000\n.h source text (bytes): 120000\nhighlight: flash array (bytes)\n```\n\n`xxd -i` writes each byte as `0x1c, ` (6 characters), so the text is about six times the binary. The compiler turns it back into 20,000 bytes of `.rodata`.\n\nWatch out: the arena for activations is extra, and you size it by trying: start generously, run the interpreter, and shrink it toward the amount the interpreter reports it actually used. A 20 kB model can need more arena than weights.",
+      "searchQuery": "tflite model flash size C array tensor arena",
+      "refs": [
+        "Géron (3rd ed.), ch. 10",
+        "LiteRT docs: post-training quantization",
+        "Warden & Situnayake, TinyML, ch. 4–6"
+      ],
+      "tags": [
+        "tinyml",
+        "memory-budget"
+      ]
+    },
+    {
+      "id": "keras-landmark-tflm-paper",
+      "unit": "keras-and-tflite-conversion",
+      "kind": "landmark",
+      "difficulty": 6,
+      "title": "What did the paper \"TensorFlow Lite Micro: Embedded Machine Learning for TinyML Systems\" (David et al., MLSys 2021) present?",
+      "body": "An open-source, interpreter-based inference framework (TF Micro) for running neural networks on microcontrollers and other embedded hardware, built to replace one-off, hand-tuned frameworks for each platform.\n\n```diagram\ntitle: The TF Micro idea\nm[Model as a .tflite flatbuffer] -> i[Small interpreter on the device]\ni -> k[Operator kernels, per-chip optimized]\ni -> a[Tensor arena for working memory]\n```\n\nThe problem it targeted is fragmentation: each chip vendor and project had its own way to run networks. A shared interpreter plus swappable kernels lets one model file run on many devices.\n\nStatus: peer-reviewed, published in the MLSys 2021 proceedings (a preprint is arXiv:2010.08678). Its design is the basis of the runtime these TinyML labs use.\n\nWatch out: the paper describes the 2020–2021 design; the project has since been rebranded under LiteRT, so check current docs for APIs.",
+      "searchQuery": "TensorFlow Lite Micro MLSys 2021 David paper interpreter embedded",
+      "refs": [
+        "Géron (3rd ed.), ch. 10",
+        "LiteRT docs: post-training quantization",
+        "Warden & Situnayake, TinyML, ch. 4–6",
+        "https://arxiv.org/abs/2010.08678",
+        "https://proceedings.mlsys.org/paper_files/paper/2021/hash/6c44dc73014d66ba49b28d483a8f8b0d-Abstract.html"
+      ],
+      "tags": [
+        "tinyml"
+      ],
+      "asOf": "2026-12-18"
+    }
+  ]
+}
