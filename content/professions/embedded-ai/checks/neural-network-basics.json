@@ -1,0 +1,138 @@
+{
+  "module": "neural-network-basics",
+  "checker": "claude (independent checker)",
+  "verdicts": [
+    {
+      "id": "neural-width-vs-depth-tradeoff",
+      "verdict": "fixed",
+      "note": "Wrong number: peak activations 576 vs 256 is about 2.25x smaller, not about 3x."
+    },
+    {
+      "id": "neural-universal-approximation-theorem",
+      "verdict": "fixed",
+      "note": "Bar values were not reproducible (16-unit error 0.0001 was far lower than reruns give); replaced with a seeded run whose setup is stated (N(0,3^2) hidden weights, max error on 601 points)."
+    },
+    {
+      "id": "neural-missing-mean-division-code",
+      "verdict": "fixed",
+      "note": "Text misdescribed the buggy run (said it jumps to about 5.7 and bounces 3.5 to 6; actual peaks 6.5 at step 3, range 2.6 to 6.2); added the early steps 1 to 4 to the plot so it shows the oscillation."
+    },
+    {
+      "id": "neural-rosenblatt-perceptron-1958",
+      "verdict": "fixed",
+      "note": "The 1958 paper describes a hypothetical nervous system, not a machine; answer line said the connections were learned, which contradicts the explanation (only the connections feeding the response units were). Added the DOI and marked the diagram as simplified."
+    },
+    {
+      "id": "neural-gelu-silu-mcu-cost",
+      "verdict": "fixed",
+      "note": "An int8 lookup table is exact to half an output step (rounding), not one step; the tanh form was named but never defined (now defined below the table)."
+    },
+    {
+      "id": "neural-int8-vs-fp32-tradeoff",
+      "verdict": "fixed",
+      "note": "Integer SIMD MACs (SMLAD) exist only on cores with the DSP extension (M4/M7/M33), not on every Cortex-M; condition added."
+    },
+    {
+      "id": "neural-gelu-definition",
+      "verdict": "fixed",
+      "note": "Overstated 'the usual activation in transformer FFNs'; many current LLMs use gated SiLU variants. Now 'common (BERT, GPT-2, ViT)'."
+    },
+    {
+      "id": "neural-saturation-vanishing-slope",
+      "verdict": "fixed",
+      "note": "tanh does not saturate 'just as fast' as sigmoid; its slope decays faster."
+    },
+    {
+      "id": "neural-linear-layers-collapse",
+      "verdict": "fixed",
+      "note": "'Pure waste' is overstated: a linear low-rank bottleneck deliberately saves parameters."
+    },
+    {
+      "id": "neural-softmax-cross-entropy-formula",
+      "verdict": "fixed",
+      "note": "'y=1 (the first class)' contradicts the 0-based index y=1 used on the stable cross-entropy card; reworded."
+    },
+    {
+      "id": "neural-dense-gradient-derivation",
+      "verdict": "fixed",
+      "note": "Batch note invited dividing by N twice; clarified that a mean loss already puts 1/N in each delta."
+    },
+    {
+      "id": "neural-xavier-he-formula",
+      "verdict": "fixed",
+      "note": "Watch-out said both inits assume roughly linear units; that holds for Xavier only, while He is derived for ReLU."
+    },
+    {
+      "id": "neural-variance-propagation-concept",
+      "verdict": "fixed",
+      "note": "Answer line said the layer multiplies the signal's 'size'; it multiplies the second moment (the std scales by the square root)."
+    },
+    {
+      "id": "neural-tanh-vs-sigmoid-hidden",
+      "verdict": "fixed",
+      "note": "Vague claim that the 'weights move together in sign'; now the precise statement (one neuron's incoming weights all get gradients of the same sign, which causes zigzag)."
+    },
+    {
+      "id": "neural-dense-params-and-macs",
+      "verdict": "fixed",
+      "note": "'Under 1% for wide layers' was imprecise; the bias share is 1/(n_in+1), under 1% once n_in >= 100."
+    },
+    {
+      "id": "neural-stable-cross-entropy-code",
+      "verdict": "fixed",
+      "note": "Table column headed np.exp(z) showed np.exp(z - m) for the shifted row."
+    },
+    {
+      "id": "neural-relu6-leaky-code",
+      "verdict": "fixed",
+      "note": "Plot title said 'five test points' but the ReLU6 line has an extra point at the cap."
+    },
+    {
+      "id": "neural-loss-function-definition",
+      "verdict": "fixed",
+      "note": "Differentiability needs only 'almost everywhere' (ReLU, MAE)."
+    },
+    {
+      "id": "neural-multilabel-definition",
+      "verdict": "fixed",
+      "note": "A softmax can output both labels as equally likely (0.5 each); the point is that it cannot give both near 1."
+    },
+    {
+      "id": "neural-numpy-backward-code",
+      "verdict": "fixed",
+      "note": "Diagram used a dot (matrix-product-like) for the elementwise tanh step; changed to the elementwise symbol."
+    },
+    {
+      "id": "neural-minibatch-training-loop",
+      "verdict": "fixed",
+      "note": "Diagram implied validation after every update; arrow now labeled 'after the last minibatch'."
+    },
+    {
+      "id": "neural-params-macs-memory-budgets",
+      "verdict": "fixed",
+      "note": "'Independent of the weight count' was overstated; activation memory is set by the widest layers."
+    },
+    {
+      "id": "neural-depth-efficiency-concept",
+      "verdict": "fixed",
+      "note": "Pieces 'double per layer' is the best case; changed to 'can double'."
+    },
+    {
+      "id": "neural-latency-estimate-example",
+      "verdict": "fixed",
+      "note": "Grammar: 'a 80 MHz' changed to 'an 80 MHz'."
+    },
+    {
+      "id": "neural-count-params-macs-code",
+      "verdict": "fixed",
+      "note": "The tip counted 235,146 bytes 'with int8 weights' but the biases were counted at int8 too; it now says every parameter is int8 (biases are usually int32, as card 71 notes)."
+    }
+  ],
+  "summary": {
+    "reviewed": 80,
+    "ok": 55,
+    "fixed": 25,
+    "dropped": 0,
+    "added": 0
+  }
+}

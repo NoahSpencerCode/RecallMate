@@ -1,0 +1,1016 @@
+{
+  "profession": "embedded-ai",
+  "module": "neural-network-basics",
+  "tier": 4,
+  "cards": [
+    {
+      "id": "neural-neuron-definition",
+      "unit": "perceptrons-to-mlps",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What does a single artificial **neuron** compute from its inputs $\\mathbf{x}$?",
+      "body": "$a = \\varphi(\\mathbf{w}\\cdot\\mathbf{x} + b)$: a weighted sum of the inputs plus a bias, passed through a nonlinear function $\\varphi$.\n\nThe **weights** $\\mathbf{w}$ say how much each input counts, and the **bias** $b$ shifts the point where the neuron switches on. Together they are the neuron's learned parameters.\n\n```diagram\ntitle: One neuron with three inputs\nx1[x₁] -> s[z = w₁x₁ + w₂x₂ + w₃x₃ + b]\nx2[x₂] -> s\nx3[x₃] -> s\ns -> f[a = φ(z)]\n```\n\nKey idea: everything before $\\varphi$ is a plain dot product plus a constant, so a neuron is a linear model with a nonlinear squash on its output.\n\nExample: with $\\mathbf{w}=(2,-1)$, $b=0.5$ and $\\mathbf{x}=(1,3)$, $z = 2 - 3 + 0.5 = -0.5$.\n\nFor one input, a larger $|w|$ makes $\\sigma(wx+b)$ steeper and $b$ slides it sideways (midpoint at $x=-b/w$).\n\n```plot\ntitle: Weight steepens, bias shifts\nx: -6 to 6\ny: 0 to 1\nxlabel: input x\nylabel: output a\nf: sigmoid(x) | w=1, b=0\nf: sigmoid(3*x) | w=3, b=0\nf: sigmoid(x-2) | w=1, b=-2\n```",
+      "searchQuery": "artificial neuron weighted sum bias nonlinearity",
+      "refs": [
+        "UDL ch. 3",
+        "D2L v1.0 §5.1"
+      ]
+    },
+    {
+      "id": "neural-perceptron-definition",
+      "unit": "perceptrons-to-mlps",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "In the modern textbook sense, what is a **perceptron**?",
+      "body": "A single neuron with a hard threshold: output 1 if $\\mathbf{w}\\cdot\\mathbf{x}+b>0$, otherwise 0.\n\nIt splits its input space with a straight line (a plane in higher dimensions). With $\\mathbf{w}=(1,1)$ and $b=-1.5$ it computes logical AND, as the output table shows.\n\n```grid\ntitle: Output for AND (w = (1,1), b = -1.5)\nrows: x₁ = 0 | x₁ = 1\ncols: x₂ = 0 | x₂ = 1\n0 0\n0 1\nhighlight: 2,2\n```\n\nWhy: only (1,1) gives $z=0.5>0$; the other inputs give $-1.5$ or $-0.5$.\n\nWatch out: a hard threshold has zero slope almost everywhere, so gradient descent gets no signal from it. That is why modern networks use smooth or piecewise-linear nonlinearities instead.",
+      "searchQuery": "perceptron threshold unit definition AND gate",
+      "refs": [
+        "D2L v1.0 §5.1"
+      ]
+    },
+    {
+      "id": "neural-dense-layer-matrix",
+      "unit": "perceptrons-to-mlps",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How is a whole **dense (fully connected) layer** with $n_{in}$ inputs and $n_{out}$ neurons written as one matrix operation, and what shape is $W$?",
+      "body": "$\\mathbf{a}=\\varphi(W\\mathbf{x}+\\mathbf{b})$ with $W$ of shape $n_{out}\\times n_{in}$; every neuron sees every input.\n\nRow $i$ of $W$ holds neuron $i$'s weights, so $(W\\mathbf{x})_i$ is that neuron's dot product. For a batch stored as rows, $X$ of shape $N\\times n_{in}$, the layer is $\\varphi(XW^\\top+\\mathbf{b})$.\n\n```grid\ntitle: W for 3 neurons and 4 inputs\nrows: neuron 1 | neuron 2 | neuron 3\ncols: x₁ | x₂ | x₃ | x₄\n0.5 -1 0 2\n1 1 -1 0\n0 0.5 0.5 -0.5\n```\n\nExample: for $\\mathbf{x}=(1,2,3,4)$ the three dot products are 6.5, 0, 0.5, i.e. one row-by-vector product per neuron.\n\nWatch out: libraries disagree on the storage order. PyTorch's `nn.Linear` stores `weight` as (out, in); many NumPy tutorials store $W$ as (in, out) and compute `X @ W`.",
+      "searchQuery": "dense layer matrix multiply weight shape n_out n_in",
+      "refs": [
+        "UDL ch. 3",
+        "D2L v1.0 §5.1"
+      ]
+    },
+    {
+      "id": "neural-mlp-hidden-layer",
+      "unit": "perceptrons-to-mlps",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **multilayer perceptron (MLP)**, and what makes a layer a **hidden layer**?",
+      "body": "An MLP is a stack of dense layers applied in sequence; every layer between the input and the output layer is hidden.\n\nHidden means its values are neither the data nor the prediction: the network learns what they should represent. The diagram below is an MLP with two hidden layers.\n\n```diagram\nlayers: 3 4 4 2\nlabels: Input | Hidden 1 | Hidden 2 | Output\n```\n\nKey idea: each layer's output is the next layer's input, so the network is the composition $f(\\mathbf{x})=f_L(\\dots f_2(f_1(\\mathbf{x})))$.\n\nWatch out: the input is not counted as a layer in the usual \"depth\" count; this one has three weight layers.",
+      "searchQuery": "multilayer perceptron hidden layer definition",
+      "refs": [
+        "D2L v1.0 §5.1",
+        "UDL ch. 4"
+      ]
+    },
+    {
+      "id": "neural-linear-layers-collapse",
+      "unit": "perceptrons-to-mlps",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why does a stack of dense layers with **no nonlinearity** between them add no power over a single layer?",
+      "body": "Because a product of matrices is a matrix: $W_2(W_1\\mathbf{x}+\\mathbf{b}_1)+\\mathbf{b}_2=(W_2W_1)\\mathbf{x}+(W_2\\mathbf{b}_1+\\mathbf{b}_2)$, one linear map.\n\nTake $W_1=\\begin{pmatrix}1&2\\\\0&1\\end{pmatrix}$ and $W_2=\\begin{pmatrix}2&0\\\\1&1\\end{pmatrix}$. Two layers behave exactly like the single matrix shown below.\n\n```grid\ntitle: W₂W₁, the single layer that replaces both\n2 4\n1 3\n```\n\nWhy: a nonlinear $\\varphi$ between the layers stops the algebra, because $\\varphi(W_1\\mathbf{x})$ cannot be pulled apart. The nonlinearity is what lets depth add expressive power.\n\nWatch out: extra layers without nonlinearities still cost parameters and MACs while adding no expressive power. The one deliberate use is a narrow linear bottleneck (a low-rank factorization), which saves parameters.",
+      "searchQuery": "stacked linear layers collapse into one linear map",
+      "refs": [
+        "D2L v1.0 §5.1",
+        "UDL ch. 4"
+      ]
+    },
+    {
+      "id": "neural-universal-approximation-theorem",
+      "unit": "perceptrons-to-mlps",
+      "kind": "theorem",
+      "difficulty": 4,
+      "title": "State the **universal approximation theorem** for one-hidden-layer networks, in the form usually quoted.",
+      "body": "For a continuous, non-polynomial activation and any continuous $f$ on a compact set, some one-hidden-layer network with enough hidden units gets within any error $\\varepsilon>0$ of $f$ everywhere on that set.\n\nCybenko (1989) proved it for sigmoids; Hornik and later Leshno et al. (1993) extended it to non-polynomial activations. The bars show the idea on one illustrative run (seed 1): a fixed random sigmoid hidden layer (weights and biases drawn from $\\mathcal N(0,3^2)$) and least-squares output weights fitting $\\sin(2x)+0.5x$, with the worst error measured on 601 points of $[-3,3]$.\n\n```bars\ntitle: Worst-case error vs hidden units (illustrative)\n2 hidden units: 1.2143\n4 hidden units: 0.6345\n8 hidden units: 0.0694\n16 hidden units: 0.0137\n```\n\nWatch out: it promises existence only. It says nothing about how many units are needed (can be enormous), nor that gradient descent will find the weights, nor that the fit generalizes beyond the training data.",
+      "searchQuery": "universal approximation theorem one hidden layer non-polynomial",
+      "refs": [
+        "Cybenko 1989, Math. Control Signals Systems 2",
+        "Leshno et al. 1993, Neural Networks 6",
+        "UDL ch. 4"
+      ]
+    },
+    {
+      "id": "neural-dense-params-and-macs",
+      "unit": "perceptrons-to-mlps",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "A dense layer maps $n_{in}$ inputs to $n_{out}$ outputs. How many parameters does it have, and how many MACs per input vector?",
+      "body": "Parameters $=n_{in}n_{out}+n_{out}$ (weights plus one bias per neuron); MACs $=n_{in}n_{out}$.\n\nEach output needs $n_{in}$ multiply-accumulates and the biases are only added, so MACs equal the weight count. FLOPs are twice the MACs.\n\n| Layer | Parameters | MACs |\n|---|---:|---:|\n| $784\\to128$ | $100{,}480$ | $100{,}352$ |\n| $128\\to10$ | $1{,}290$ | $1{,}280$ |\n| $10\\to10$ | $110$ | $100$ |\n\nWhy: the weight matrix has $n_{out}\\times n_{in}$ entries and the bias vector has $n_{out}$.\n\nTip: the bias share is $1/(n_{in}+1)$, under 1% once a layer has 100 or more inputs, so there \"parameters $\\approx$ MACs\" is a good estimate.",
+      "searchQuery": "dense layer parameter count n_in n_out plus bias MACs",
+      "refs": [
+        "UDL ch. 4"
+      ]
+    },
+    {
+      "id": "neural-mlp-count-problem",
+      "unit": "perceptrons-to-mlps",
+      "kind": "problem",
+      "difficulty": 4,
+      "title": "An MLP has layer sizes $4\\to6\\to5\\to3$ (input, two hidden layers, output), with a bias in every non-input layer. How many parameters does it have?",
+      "body": "83 parameters.\n\nApply $n_{in}n_{out}+n_{out}$ to each of the three weight layers and add them.\n\n```diagram\nlayers: 4 6 5 3\nlabels: Input | Hidden 1 | Hidden 2 | Output\n```\n\n- $4\\to6$: $4\\cdot6+6=30$\n- $6\\to5$: $6\\cdot5+5=35$\n- $5\\to3$: $5\\cdot3+3=18$\n\nTotal $30+35+18=83$. The MACs per input are $24+30+15=69$, so there are 14 more parameters than MACs, one per bias.\n\nWatch out: do not count the input layer's four values as parameters; inputs are data, not learned.",
+      "searchQuery": "count parameters MLP 4-6-5-3 layers biases",
+      "refs": [
+        "UDL ch. 4"
+      ]
+    },
+    {
+      "id": "neural-rosenblatt-perceptron-1958",
+      "unit": "perceptrons-to-mlps",
+      "kind": "landmark",
+      "difficulty": 4,
+      "title": "Who introduced the **perceptron** in 1958, and what did his original model consist of?",
+      "body": "Frank Rosenblatt, in \"The Perceptron: a probabilistic model for information storage and organization in the brain\" (Psychological Review, 1958); a hypothetical nervous system of sensory, association and response units in which the connections feeding the response units were learned.\n\nThe original was a layered system, not the single threshold unit of textbooks. Only the last connections were adjusted by a learning rule, and the first stage fed fixed connections.\n\n```diagram\ndirection: right\ntitle: Rosenblatt's three stages (simplified)\ns[Sensory units] -> a[Association units] -> r[Response units]\n```\n\nWhy it matters: it showed that a machine could learn its connection strengths from examples, the idea every later neural network inherits.\n\nWatch out: the textbook perceptron (one unit, a threshold, a learning rule) is the simplest case of Rosenblatt's family of models, not the whole of it.",
+      "searchQuery": "Rosenblatt 1958 perceptron Psychological Review",
+      "refs": [
+        "Rosenblatt, The Perceptron, Psychological Review 65(6), 1958",
+        "https://psycnet.apa.org/record/1959-09865-001",
+        "https://doi.org/10.1037/h0042519"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "neural-two-layer-forward-code",
+      "unit": "perceptrons-to-mlps",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print? (`W1` has one row per hidden neuron.)\n\n```python\nimport numpy as np\nW1 = np.array([[1., -1.], [0.5, 2.]])\nb1 = np.array([0., -1.])\nW2 = np.array([[2., 1.]])\nx = np.array([1., 2.])\nh = 1 / (1 + np.exp(-(W1 @ x + b1)))\nprint(W1.shape, h.round(3), (W2 @ h).round(3))\n```",
+      "body": "`(2, 2) [0.269 0.971] [1.509]`\n\nThe pre-activations are $W_1\\mathbf{x}+\\mathbf{b}_1=(-1,\\ 3.5)$ , so the sigmoid gives about (0.269, 0.971) and the output is $2\\cdot0.269+0.971\\approx1.509$.\n\n```diagram\ndirection: right\nx[x: 2 values] -> h[hidden: 2 sigmoids] -> o[output: 1 value]\n```\n\nKey idea: `W1 @ x` multiplies a (2, 2) matrix by a length-2 vector, producing one value per hidden neuron, and `W2 @ h` collapses them into the single output.\n\nWatch out: `W2` has shape (1, 2), so the result is an array of length 1, which is why it prints in brackets.",
+      "searchQuery": "numpy two layer MLP forward pass sigmoid",
+      "refs": [
+        "D2L v1.0 §5.1"
+      ]
+    },
+    {
+      "id": "neural-pytorch-linear-shapes-code",
+      "unit": "perceptrons-to-mlps",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What shape does `net[0].weight` have, and how many parameters does `net` have in total?\n\n```python\nimport torch.nn as nn\nnet = nn.Sequential(nn.Linear(784, 128), nn.Sigmoid(), nn.Linear(128, 10))\nprint(net[0].weight.shape)\nprint(sum(p.numel() for p in net.parameters()))\n```",
+      "body": "`torch.Size([128, 784])` and `101770`.\n\n`nn.Linear(in_features, out_features)` stores its weight as (out_features, in_features) and applies $x W^\\top + b$. The sigmoid has no parameters.\n\n| Tensor | Shape | Count |\n|---|---|---:|\n| `0.weight` | (128, 784) | 100,352 |\n| `0.bias` | (128,) | 128 |\n| `2.weight` | (10, 128) | 1,280 |\n| `2.bias` | (10,) | 10 |\n\nTotal: $100{,}352+128+1{,}280+10=101{,}770$.\n\nWatch out: reading the layer as (784, 128) is the usual slip. The documented PyTorch order is output size first.",
+      "searchQuery": "pytorch nn.Linear weight shape out_features in_features",
+      "refs": [
+        "https://pytorch.org/docs/stable/generated/torch.nn.Linear.html"
+      ]
+    },
+    {
+      "id": "neural-relu-definition",
+      "unit": "activation-functions",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **ReLU** activation function and give its derivative.",
+      "body": "$\\mathrm{ReLU}(z)=\\max(0,z)$; its derivative is 1 for $z>0$ and 0 for $z<0$ (at $z=0$ libraries pick a value, usually 0).\n\nAn **activation function** is the nonlinearity $\\varphi$ applied after a layer's weighted sum, and ReLU (rectified linear unit) is the default choice for hidden layers. It is one compare per value and its slope never shrinks for positive inputs.\n\n```plot\ntitle: ReLU and its slope\nx: -3 to 3\ny: -0.5 to 3\nxlabel: pre-activation z\nylabel: value\nf: relu(x) | ReLU(z)\nf: step(x) | slope\n```\n\nWhy: a net of ReLUs is piecewise linear: each unit switches between \"off\" (0) and \"pass through\", so the whole network is a patchwork of linear pieces.\n\nWatch out: the kink at 0 is not differentiable; frameworks simply choose 0 or 1 there, which almost never matters in practice.",
+      "searchQuery": "ReLU activation function definition derivative max(0,z)",
+      "refs": [
+        "D2L v1.0 §5.1",
+        "UDL ch. 3"
+      ]
+    },
+    {
+      "id": "neural-sigmoid-definition",
+      "unit": "activation-functions",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **sigmoid** activation and state its range and its largest slope.",
+      "body": "$\\sigma(z)=\\dfrac{1}{1+e^{-z}}$; outputs lie in $(0,1)$ and the slope $\\sigma(z)(1-\\sigma(z))$ peaks at $0.25$ when $z=0$.\n\nSigmoid squashes any real number to a value readable as a probability, which is why it sits on binary-classification outputs. The slope curve below is bell-shaped and never exceeds 0.25.\n\n```plot\ntitle: Sigmoid and its slope\nx: -6 to 6\ny: 0 to 1\nxlabel: z\nylabel: value\nf: sigmoid(x) | σ(z)\nf: sigmoid(x)*(1-sigmoid(x)) | slope σ′(z)\n```\n\nWhy: the derivative identity $\\sigma'=\\sigma(1-\\sigma)$ follows from the quotient rule and lets backprop reuse the stored output.\n\nWatch out: far from zero the slope is almost 0, which is the saturation problem covered in a later card.",
+      "searchQuery": "sigmoid activation function range derivative 0.25",
+      "refs": [
+        "D2L v1.0 §5.1"
+      ]
+    },
+    {
+      "id": "neural-tanh-definition",
+      "unit": "activation-functions",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "Define the **tanh** activation and relate it to the sigmoid.",
+      "body": "$\\tanh(z)=\\dfrac{e^z-e^{-z}}{e^z+e^{-z}}=2\\sigma(2z)-1$: a sigmoid-shaped curve that outputs values in $(-1,1)$ and passes through 0 at $z=0$.\n\nIt is a rescaled, recentered sigmoid, so it keeps the S-shape but is zero-centered and four times steeper at the origin (slope 1 versus 0.25).\n\n```plot\ntitle: tanh versus sigmoid\nx: -4 to 4\ny: -1.2 to 1.2\nxlabel: z\nylabel: output\nf: tanh(x) | tanh(z)\nf: sigmoid(x) | σ(z)\n```\n\nExample: $\\tanh(0.5)\\approx0.462$, while $2\\sigma(1)-1=2(0.7311)-1\\approx0.462$.",
+      "searchQuery": "tanh activation definition relation to sigmoid",
+      "refs": [
+        "D2L v1.0 §5.1"
+      ]
+    },
+    {
+      "id": "neural-gelu-definition",
+      "unit": "activation-functions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Define the **GELU** activation in terms of the standard normal CDF $\\Phi$.",
+      "body": "$\\mathrm{GELU}(z)=z\\,\\Phi(z)=\\tfrac{z}{2}\\bigl(1+\\mathrm{erf}(z/\\sqrt2)\\bigr)$: the input scaled by the probability that a standard normal variable is below it.\n\nFor large positive $z$ the factor $\\Phi(z)\\to1$ and GELU is close to ReLU; for large negative $z$ it goes to 0. Near 0 it is smooth instead of kinked, and it dips slightly below zero.\n\n```plot\ntitle: GELU against ReLU\nx: -4 to 4\ny: -0.5 to 4\nxlabel: z\nylabel: output\nf: x*0.5*(1+erf(x/sqrt(2))) | GELU\nf: relu(x) | ReLU\n```\n\nWhy it matters: GELU is common in transformer feed-forward blocks (BERT, GPT-2, ViT). Its need for erf, or a close approximation, matters on MCUs.\n\nWatch out: do not confuse $\\Phi$ (the normal CDF) with the sigmoid; both are S-shaped, but GELU uses $\\Phi$ (the common sigmoid-based approximation is $z\\,\\sigma(1.702z)$).",
+      "searchQuery": "GELU activation definition normal CDF erf",
+      "refs": [
+        "Hendrycks & Gimpel 2016, arXiv 1606.08415",
+        "UDL ch. 3"
+      ]
+    },
+    {
+      "id": "neural-saturation-vanishing-slope",
+      "unit": "activation-functions",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is **saturation**, and why do sigmoid and tanh slow learning in a deep stack?",
+      "body": "Saturation is the flat part of an activation where large $|z|$ gives a slope near 0; backprop multiplies one such slope per layer, and the product shrinks.\n\nFor sigmoid the slope is at most 0.25, so ten layers contribute a factor of at most $0.25^{10}\\approx9.5\\times10^{-7}$ from slopes alone (unless the weights are large enough to compensate). Tanh peaks at slope 1 but also saturates away from 0 (its slope $1-\\tanh^2 z$ decays even faster than the sigmoid's).\n\n```plot\ntitle: Slopes of three activations\nx: -6 to 6\ny: 0 to 1.1\nxlabel: z\nylabel: derivative\nf: sigmoid(x)*(1-sigmoid(x)) | sigmoid\nf: 1-tanh(x)^2 | tanh\nf: step(x) | ReLU\n```\n\nWhy: a saturated unit passes almost no gradient back, so the layers below it barely learn.\n\nKey idea: ReLU does not saturate for $z>0$ (slope exactly 1), which is a main reason it replaced sigmoid in hidden layers.",
+      "searchQuery": "saturation sigmoid tanh slow learning deep network gradient",
+      "refs": [
+        "D2L v1.0 §5.1",
+        "UDL ch. 7"
+      ]
+    },
+    {
+      "id": "neural-dead-relu-leaky",
+      "unit": "activation-functions",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is a **dead ReLU**, and how does a **leaky ReLU** avoid it?",
+      "body": "A dead ReLU has $z<0$ for every input, so its output and gradient are always 0 and its weights never update; leaky ReLU uses a small slope $\\alpha$ for $z<0$ instead of 0.\n\n$\\mathrm{LeakyReLU}(z)=z$ for $z>0$ and $\\alpha z$ otherwise. PyTorch's `nn.LeakyReLU` defaults to $\\alpha=0.01$; the plot draws 0.1 so the slope is visible.\n\n```plot\ntitle: ReLU versus leaky ReLU (α = 0.1 for visibility)\nx: -4 to 4\ny: -1 to 4\nxlabel: z\nylabel: output\nf: relu(x) | ReLU\nf: max(x, 0.1*x) | leaky, α=0.1\n```\n\nWhy: a large learning-rate step can push a unit's bias so negative that no input ever turns it on. With slope $\\alpha$ some gradient always flows, so it can recover.\n\nWatch out: \"dead\" is about that unit's own pre-activation; one dead unit does not stop the rest of the layer.",
+      "searchQuery": "dead ReLU problem leaky ReLU negative slope",
+      "refs": [
+        "D2L v1.0 §5.1"
+      ]
+    },
+    {
+      "id": "neural-silu-nonmonotonic-misconception",
+      "unit": "activation-functions",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is it wrong to say that **SiLU (Swish)** $z\\sigma(z)$ is just a smooth ReLU, so it is never negative and always increasing?",
+      "body": "For negative inputs it dips below zero, with a minimum of about $-0.278$ near $z=-1.28$, so it is neither nonnegative nor monotonic.\n\nSiLU (also called Swish) is $\\mathrm{SiLU}(z)=z\\,\\sigma(z)$. It resembles ReLU for large $|z|$, but the plot shows the small negative dip before it rises. GELU does the same, with a minimum of about $-0.170$ near $z=-0.75$.\n\n```plot\ntitle: SiLU dips below zero\nx: -5 to 3\ny: -0.6 to 3\nxlabel: z\nylabel: output\nf: x*sigmoid(x) | SiLU\nf: relu(x) | ReLU\nmark: (-1.28, -0.278) | minimum\n```\n\nWhy it matters: for $z<-1.28$ the slope is negative, which no ReLU variant with $\\alpha\\ge0$ has.\n\nWatch out: claims about why such activations train better are empirical; do not state a proven cause.",
+      "searchQuery": "SiLU Swish not monotonic negative dip minimum",
+      "refs": [
+        "D2L v1.0 §5.1",
+        "UDL ch. 3"
+      ]
+    },
+    {
+      "id": "neural-relu6-int8-tradeoff",
+      "unit": "activation-functions",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "For an int8 microcontroller model, why can **ReLU6** $\\min(\\max(0,z),6)$ be a better hidden activation than plain ReLU?",
+      "body": "Its output is bounded to $[0,6]$, so the quantization range is known in advance and no outlier can stretch it.\n\nWith an unbounded ReLU the output range must be measured, and one large activation forces a big scale $S$, which coarsens every other value. With ReLU6 a uint8 tensor can use $S=6/255\\approx0.0235$ and $Z=0$ and spend all 256 levels on the useful range. It also folds into requantization as a simple clamp.\n\n```plot\ntitle: ReLU6 caps the output at 6\nx: -3 to 9\ny: -1 to 9\nxlabel: z\nylabel: output\nf: relu(x) | ReLU\nf: min(max(0,x),6) | ReLU6\n```\n\nThe other side: the cap clips legitimately large activations, which can cost accuracy if the network was not trained with it. Use it when the model is trained with ReLU6, or the clipped range is acceptable after checking accuracy.",
+      "searchQuery": "ReLU6 bounded activation int8 quantization range",
+      "refs": [
+        "Sandler et al. 2018, MobileNetV2, https://arxiv.org/abs/1801.04381"
+      ]
+    },
+    {
+      "id": "neural-gelu-silu-mcu-cost",
+      "unit": "activation-functions",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "On a Cortex-M-class MCU without a hardware exponential, which is the cheaper hidden activation, ReLU or GELU/SiLU, and how can the cost of GELU/SiLU be reduced?",
+      "body": "ReLU wins on cost: one compare per value; GELU and SiLU need an exponential or erf, so deployments use a lookup table or an approximation.\n\nAn int8 input has only 256 possible values, so a 256-entry table (256 bytes) holds the correctly rounded activation for every input. The alternative is a cheaper formula, whose error is shown below.\n\n| Approach | Cost per value | Max error vs exact GELU |\n|---|---|---|\n| Exact (erf) | slow in software | 0 |\n| $z\\,\\sigma(1.702z)$ | one sigmoid | about $0.020$ |\n| tanh form (below) | one tanh | about $0.0005$ |\n| 256-entry int8 table | one load | half an output step (rounding) |\n\nThe tanh form is $\\tfrac z2\\bigl(1+\\tanh(\\sqrt{2/\\pi}\\,(z+0.044715z^3))\\bigr)$.\n\nThe other side: GELU/SiLU often give a little better accuracy in transformers, and the table removes most of the cost. Prefer ReLU when the architecture allows it and the budget is tight; use a table when the model needs GELU or SiLU.",
+      "searchQuery": "GELU SiLU microcontroller lookup table approximation cost",
+      "refs": [
+        "Hendrycks & Gimpel 2016, arXiv 1606.08415"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "neural-tanh-vs-sigmoid-hidden",
+      "unit": "activation-functions",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "In a small network with sigmoid-shaped hidden units, which is the better hidden activation, tanh or sigmoid, and why?",
+      "body": "tanh: its output is zero-centered and its peak slope is 1 rather than 0.25, so gradients shrink less per layer.\n\nSigmoid outputs are always positive, so the next layer's inputs have a nonzero mean: all the incoming weights of one neuron then get gradients of the same sign, so a step can only raise them all or lower them all, which makes progress zigzag. Neither one stops saturation.\n\n| | Sigmoid | tanh |\n|---|---|---|\n| Range | $(0,1)$ | $(-1,1)$ |\n| Peak slope | $0.25$ | $1$ |\n| Centered at 0 | no | yes |\n| Best use | outputs read as probabilities | hidden units |\n\nThe other side: keep sigmoid on output units that must be read as probabilities. For deeper hidden stacks, ReLU-type activations have mostly replaced both.",
+      "searchQuery": "tanh versus sigmoid hidden layer zero-centered gradient",
+      "refs": [
+        "D2L v1.0 §5.1"
+      ]
+    },
+    {
+      "id": "neural-relu6-leaky-code",
+      "unit": "activation-functions",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nz = np.array([-6., -1., 0., 2., 8.])\nrelu6 = np.minimum(np.maximum(z, 0), 6)\nleaky = np.where(z > 0, z, 0.01 * z)\nprint(relu6)\nprint(leaky)\n```",
+      "body": "`[0. 0. 0. 2. 6.]` then `[-0.06 -0.01  0.    2.    8.  ]`\n\nReLU6 zeros the negatives and caps 8 at 6; leaky ReLU keeps 1% of each negative value and passes the positive ones unchanged.\n\n```plot\ntitle: Both functions through the test points (ReLU6 adds its cap at 6)\nx: -6 to 8\nxlabel: z\nline: (-6, 0) (-1, 0) (0, 0) (2, 2) (6, 6) (8, 6) | ReLU6\nline: (-6, -0.06) (-1, -0.01) (0, 0) (2, 2) (8, 8) | leaky ReLU\n```\n\nWatch out: `np.where(z > 0, z, 0.01 * z)` evaluates both branches for every element, then picks one; for slope $\\alpha$ it is a multiply, not just a compare.",
+      "searchQuery": "numpy relu6 leaky relu np.where np.minimum",
+      "refs": [
+        "https://pytorch.org/docs/stable/generated/torch.nn.LeakyReLU.html"
+      ]
+    },
+    {
+      "id": "neural-loss-function-definition",
+      "unit": "loss-functions",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **loss function** in neural-network training, and what must it be for gradient descent to use it?",
+      "body": "A loss function turns the network's prediction $\\hat{y}$ and the target $y$ into one number (lower is better); it must be differentiable in the network's outputs (at least almost everywhere) so gradients can flow back.\n\nTraining adjusts the parameters to minimize the average loss over a minibatch. The loss is the only place the labels enter the computation.\n\n```diagram\ntitle: Where the loss sits\nx[Input x] -> n[Network θ] -> p[Prediction ŷ] -> l[Loss L]\ny[Target y] -> l\n```\n\nKey idea: accuracy is a poor training loss because it is a step function of the parameters, with zero gradient almost everywhere; cross-entropy and squared error are smooth stand-ins.\n\nWatch out: the loss you optimize and the metric you report (accuracy, F1) are different things and can disagree.",
+      "searchQuery": "loss function neural network training differentiable",
+      "refs": [
+        "D2L v1.0 §4.1",
+        "UDL ch. 5"
+      ]
+    },
+    {
+      "id": "neural-negative-log-likelihood",
+      "unit": "loss-functions",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **negative log-likelihood** loss for a model that outputs a probability $p_\\theta(y\\mid x)$?",
+      "body": "$L(\\theta)=-\\sum_i \\ln p_\\theta(y_i\\mid x_i)$ (or its average): minimizing it is the same as maximizing the likelihood of the labels.\n\nEach example contributes $-\\ln$ of the probability the model gave to what actually happened. The bars show how that penalty grows as the model gets less sure of the right answer.\n\n```bars\ntitle: Per-example loss −ln p\np = 0.9: 0.105\np = 0.5: 0.693\np = 0.1: 2.303\np = 0.01: 4.605\nunit: nats\n```\n\nWhy: with independent examples the likelihood is a product, and the log turns it into a sum, which is easy to differentiate and does not underflow.\n\nWatch out: the loss in nats uses $\\ln$; dividing by $\\ln 2$ gives bits.",
+      "searchQuery": "negative log-likelihood loss definition maximum likelihood",
+      "refs": [
+        "UDL ch. 5",
+        "D2L v1.0 §4.1"
+      ]
+    },
+    {
+      "id": "neural-multilabel-definition",
+      "unit": "loss-functions",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **multi-label classification**, and how does its output layer and loss differ from multi-class?",
+      "body": "Each example can have several labels at once, so the output is one sigmoid per label trained with binary cross-entropy per label; multi-class uses one softmax and categorical cross-entropy.\n\nIn multi-class exactly one class is true, so the probabilities must sum to 1. In multi-label the labels are independent yes/no questions and the probabilities need not sum to 1.\n\n| Task | Output layer | Loss | Target |\n|---|---|---|---|\n| Binary | 1 sigmoid | binary CE | 0 or 1 |\n| Multi-class (K) | softmax over K | categorical CE | one-hot |\n| Multi-label (K) | K sigmoids | binary CE per label | K values in {0,1} |\n\nExample: a sound tagger hearing speech and music at once has target $(1,1,0)$; a softmax could not give both probabilities near 1.",
+      "searchQuery": "multi-label classification sigmoid binary cross entropy vs softmax",
+      "refs": [
+        "D2L v1.0 §4.1"
+      ]
+    },
+    {
+      "id": "neural-mse-gaussian-nll",
+      "unit": "loss-functions",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why is **mean squared error** the right loss when the output is modeled as Gaussian with fixed variance?",
+      "body": "Because the Gaussian negative log-likelihood is $\\dfrac{(y-\\hat y)^2}{2\\sigma^2}+\\text{const}$, a scaled squared error; with fixed $\\sigma$ the minimizer is the same.\n\nThe curves below are that term for $\\sigma=1$ and $\\sigma=2$. A bigger $\\sigma$ only flattens the bowl: the bottom stays at the same place, so it does not change the best parameters.\n\n```plot\ntitle: Gaussian NLL term vs error y − ŷ\nx: -4 to 4\ny: 0 to 8\nxlabel: error y − ŷ\nylabel: loss term\nf: x^2/2 | σ = 1\nf: x^2/8 | σ = 2\n```\n\nWhy: $-\\ln\\mathcal N(y;\\hat y,\\sigma^2)=\\frac{(y-\\hat y)^2}{2\\sigma^2}+\\ln\\sigma+\\tfrac12\\ln2\\pi$, and the last two terms do not depend on $\\hat y$.\n\nWatch out: the claim needs a Gaussian noise assumption and fixed variance. If the noise has heavy tails, squared error over-weights outliers.",
+      "searchQuery": "mean squared error Gaussian negative log-likelihood derivation",
+      "refs": [
+        "UDL ch. 5"
+      ]
+    },
+    {
+      "id": "neural-label-smoothing",
+      "unit": "loss-functions",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is **label smoothing** with parameter $\\varepsilon$ for $K$ classes, and what does it change in the target?",
+      "body": "It replaces the one-hot target with $(1-\\varepsilon)\\,\\text{onehot}+\\varepsilon/K$ for every class, so the true class gets $1-\\varepsilon+\\varepsilon/K$ and each other class gets $\\varepsilon/K$.\n\nFor $K=4$ and $\\varepsilon=0.1$ the target becomes the bars below. The model is no longer pushed toward infinite confidence: the loss is lowest when the true class's logit is $\\ln(0.925/0.025)\\approx3.6$ above each of the others.\n\n```bars\ntitle: Smoothed target, K = 4, ε = 0.1\ntrue class: 0.925\nclass 2: 0.025\nclass 3: 0.025\nclass 4: 0.025\nhighlight: true class\n```\n\nWhy: with a one-hot target, cross-entropy keeps shrinking as the logit gap grows, so logits can grow without bound.\n\nWatch out: smoothed models report lower confidence, which can help calibration but is not guaranteed to. PyTorch's `CrossEntropyLoss(label_smoothing=ε)` follows this uniform-mixture form.",
+      "searchQuery": "label smoothing cross entropy epsilon uniform target",
+      "refs": [
+        "Szegedy et al. 2016, arXiv 1512.00567",
+        "https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html"
+      ]
+    },
+    {
+      "id": "neural-binary-cross-entropy-formula",
+      "unit": "loss-functions",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Write the **binary cross-entropy** for target $y\\in\\{0,1\\}$ and prediction $p=\\sigma(z)$, and its gradient with respect to the logit $z$.",
+      "body": "$L=-\\bigl[y\\ln p+(1-y)\\ln(1-p)\\bigr]$ and $\\dfrac{\\partial L}{\\partial z}=p-y$.\n\nIt is the Bernoulli negative log-likelihood. Only one of the two terms is nonzero for a given example, so the loss is $-\\ln p$ when $y=1$ and $-\\ln(1-p)$ when $y=0$.\n\n```bars\ntitle: BCE for target y = 1 at different p\np = 0.99: 0.010\np = 0.9: 0.105\np = 0.5: 0.693\np = 0.1: 2.303\np = 0.01: 4.605\nhighlight: p = 0.5\n```\n\nWhy: with $\\sigma'=p(1-p)$, the chain rule gives $\\frac{\\partial L}{\\partial z}=\\bigl(-\\frac{y}{p}+\\frac{1-y}{1-p}\\bigr)p(1-p)=p-y$; the $p(1-p)$ cancels.\n\nTip: the gradient is just \"prediction minus target\", which is why a wrongly confident prediction gets a large push.",
+      "searchQuery": "binary cross entropy formula gradient p minus y",
+      "refs": [
+        "D2L v1.0 §4.1",
+        "UDL ch. 5"
+      ]
+    },
+    {
+      "id": "neural-softmax-cross-entropy-formula",
+      "unit": "loss-functions",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "For logits $\\mathbf{z}$ and true class $y$, write the **softmax cross-entropy** loss and its gradient with respect to $\\mathbf{z}$.",
+      "body": "$L=-z_y+\\ln\\sum_j e^{z_j}$ and $\\nabla_{\\mathbf z}L=\\mathrm{softmax}(\\mathbf z)-\\mathbf{e}_y$ (the one-hot vector).\n\nThis is categorical cross-entropy: $-\\ln$ of the probability given to the true class. For logits $(2,1,0.1)$ with the first class true, the numbers are below.\n\n```grid\ntitle: Softmax, one-hot target and gradient (logits 2, 1, 0.1)\nrows: softmax p | one-hot y | grad p − y\ncols: class 1 | class 2 | class 3\n0.659 0.242 0.099\n1 0 0\n-0.341 0.242 0.099\nhighlight: 3,1\n```\n\nHere $L=-\\ln0.659\\approx0.417$. The gradient is negative for the true class (push its logit up) and positive for the others.\n\nWatch out: the gradient entries sum to 0, because the probabilities and the one-hot both sum to 1.\n\nTip: **class weights** $w_c$ multiply each example's loss by the weight of its class, to stop a rare class being drowned out (a common choice is weights proportional to $1/\\text{frequency}$). In PyTorch `CrossEntropyLoss(weight=...)` with the default mean reduction divides by the sum of the batch's weights, not by $N$.",
+      "searchQuery": "softmax cross entropy loss formula gradient softmax minus one-hot",
+      "refs": [
+        "D2L v1.0 §4.1",
+        "UDL ch. 5"
+      ]
+    },
+    {
+      "id": "neural-bce-batch-problem",
+      "unit": "loss-functions",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A binary classifier outputs $p=0.9,\\ 0.2,\\ 0.6$ for three examples with labels $1,\\ 0,\\ 1$. What is the mean binary cross-entropy (in nats, to 3 decimals)?",
+      "body": "0.280\n\nEach example's loss is $-\\ln$ of the probability given to its true label, then average.\n\n```bars\ntitle: Per-example loss (nats)\nexample 1 (p=0.9, y=1): 0.105\nexample 2 (p=0.2, y=0): 0.223\nexample 3 (p=0.6, y=1): 0.511\n```\n\n- Example 1: $-\\ln0.9=0.1054$\n- Example 2: $y=0$, so $-\\ln(1-0.2)=-\\ln0.8=0.2231$\n- Example 3: $-\\ln0.6=0.5108$\n\nMean $=(0.1054+0.2231+0.5108)/3=0.2798\\approx0.280$.\n\nWatch out: for $y=0$ the relevant probability is $1-p$, not $p$.",
+      "searchQuery": "mean binary cross entropy batch hand calculation",
+      "refs": [
+        "D2L v1.0 §4.1"
+      ]
+    },
+    {
+      "id": "neural-stable-cross-entropy-code",
+      "unit": "loss-functions",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print, and why is it safe where `np.exp(z)` followed by division would not be?\n\n```python\nimport numpy as np\nz = np.array([1000., 0., -1000.])\ny = 1\nm = z.max()\nlse = m + np.log(np.exp(z - m).sum())\nprint(lse - z[y])\n```",
+      "body": "`1000.0`: the loss for true class 1, whose logit is 0 while class 0 has 1000.\n\n`lse` is $\\ln\\sum_j e^{z_j}$ computed with the log-sum-exp trick: subtracting the maximum $m$ first keeps every exponent $\\le0$, so nothing overflows.\n\n| Method | Exponentials computed | Result |\n|---|---|---|\n| Naive | `[inf, 1, 0]` | `inf` or `nan` |\n| Shifted by max | `np.exp(z - m)` = `[1, e^-1000, e^-2000]` | `1000.0` |\n\nHere $e^{-1000}$ underflows to 0, which is fine because the largest term is exactly 1.\n\nWhy: $\\ln\\sum e^{z_j}=m+\\ln\\sum e^{z_j-m}$ for any $m$, so the shift changes nothing mathematically.\n\nTip: deep learning frameworks fuse log-softmax and the loss for this reason; never compute softmax, then log, yourself.",
+      "searchQuery": "log-sum-exp trick stable cross entropy numpy overflow",
+      "refs": [
+        "UDL ch. 5",
+        "D2L v1.0 §4.1"
+      ]
+    },
+    {
+      "id": "neural-double-softmax-code",
+      "unit": "loss-functions",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What is wrong with this PyTorch loss computation, and what is the smallest loss it can ever reach for 3 classes?\n\n```python\nimport torch\nimport torch.nn as nn\nlogits = torch.randn(8, 3)\ny = torch.randint(0, 3, (8,))\nprobs = torch.softmax(logits, dim=1)\nloss = nn.CrossEntropyLoss()(probs, y)\n```",
+      "body": "`CrossEntropyLoss` expects raw logits and applies log-softmax itself, so softmax is applied twice; the loss can never go below $\\ln(1+2/e)\\approx0.551$.\n\nThe documented input is unnormalized scores of shape (N, C) with class indices (N,). Feeding probabilities makes every \"logit\" lie in $[0,1]$, so the second softmax can give the true class at most $e/(e+2)\\approx0.576$.\n\n```bars\ntitle: Smallest reachable loss with probabilities fed in\nK = 2: 0.313\nK = 3: 0.551\nK = 10: 1.461\nK = 100: 3.622\n```\n\nWhy: the best case is probabilities $(1,0,\\dots,0)$, so the loss is $-\\ln\\frac{e}{e+K-1}=\\ln\\bigl(1+\\frac{K-1}{e}\\bigr)$.\n\nWatch out: training still runs and the loss still falls, just with squashed gradients, so the bug is silent.",
+      "searchQuery": "CrossEntropyLoss expects logits not softmax double softmax bug",
+      "refs": [
+        "https://pytorch.org/docs/stable/generated/torch.nn.CrossEntropyLoss.html"
+      ]
+    },
+    {
+      "id": "neural-cross-entropy-vs-mse-classification",
+      "unit": "loss-functions",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "For a sigmoid-output classifier trained by gradient descent, which loss is the better choice, cross-entropy or squared error, and why?",
+      "body": "Cross-entropy: its gradient with respect to the logit, $p-y$, stays large when the model is confidently wrong, while squared error's gradient is multiplied by the vanishing slope $p(1-p)$.\n\nFor $y=1$, squared error $(p-1)^2$ has gradient $-2p(1-p)^2$ in $z$. At $z=-6$ (very confident, wrong) the cross-entropy gradient is $0.998$ in size and the squared-error gradient is only $0.005$.\n\n```plot\ntitle: Gradient size with respect to the logit z (y = 1)\nx: -8 to 4\ny: 0 to 1.1\nxlabel: logit z\nylabel: |∂L/∂z|\nf: 1-sigmoid(x) | cross-entropy\nf: 2*sigmoid(x)*(1-sigmoid(x))^2 | squared error\n```\n\nThe other side: for real-valued targets with Gaussian noise, squared error is correct, and it is the likelihood-based choice there. Use cross-entropy when the output is a probability of a class.",
+      "searchQuery": "cross entropy vs mean squared error classification sigmoid gradient",
+      "refs": [
+        "D2L v1.0 §4.1",
+        "UDL ch. 5"
+      ]
+    },
+    {
+      "id": "neural-computation-graph-definition",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **computation graph**?",
+      "body": "A directed graph whose nodes are operations (or values) and whose edges carry the results from one operation to the next, recording how the loss is computed from the inputs and parameters.\n\nThe graph below is the loss of one sigmoid neuron: $L=(\\sigma(wx+b)-y)^2$. Reading it left to right is the forward pass; backpropagation walks the same edges in reverse.\n\n```diagram\ntitle: L = (σ(wx + b) − y)²\nw[w] -> m[w·x]\nx[x] -> m\nm -> z[z = wx + b]\nb[b] -> z\nz -> p[p = σ(z)] -> l[L = (p − y)²]\ny[y] -> l\n```\n\nWhy: because each node knows only its own local derivative, the chain rule can be applied node by node, however large the graph is.\n\nKey idea: frameworks such as PyTorch build this graph while the forward code runs, which is what makes `loss.backward()` possible.",
+      "searchQuery": "computation graph neural network forward pass nodes edges",
+      "refs": [
+        "CS231n notes: Backpropagation, Intuitions",
+        "D2L v1.0 §5.3"
+      ]
+    },
+    {
+      "id": "neural-upstream-gradient-delta",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is the **upstream gradient** $\\delta$ at a node, and how does a node turn it into the gradient it passes on?",
+      "body": "$\\delta=\\partial L/\\partial(\\text{the node's output})$, the gradient arriving from later nodes; the node multiplies it by its local derivative to get $\\partial L/\\partial(\\text{its input})$.\n\nFor a node computing $p=\\sigma(z)$: the upstream gradient is $\\delta_p=\\partial L/\\partial p$, and the gradient passed to its input is $\\delta_z=\\delta_p\\cdot\\sigma'(z)$.\n\n```diagram\ntitle: One node in the backward pass\nup[upstream δₚ = ∂L/∂p] -> n[node: p = σ(z)]\nn -> down[passed on: δz = δₚ · σ′(z)]\n```\n\nWhy: this is the chain rule, $\\frac{\\partial L}{\\partial z}=\\frac{\\partial L}{\\partial p}\\frac{\\partial p}{\\partial z}$, split so each node needs only its own derivative.\n\nWatch out: for vectors, \"multiply by the local derivative\" means a vector–Jacobian product, which is what the dense-layer formulas in later cards are.",
+      "searchQuery": "upstream gradient delta backpropagation local derivative chain rule",
+      "refs": [
+        "CS231n notes: Backpropagation, Intuitions",
+        "UDL ch. 7"
+      ]
+    },
+    {
+      "id": "neural-forward-backward-saved-activations",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why does the backward pass need the forward pass's **saved activations** to be kept in memory?",
+      "body": "Because each backward step's local derivative depends on values computed going forward, such as $x$ for $\\partial L/\\partial W$ and $z$ for the activation slope.\n\nThe forward pass computes the loss; the backward pass visits the same nodes in reverse order. For a two-layer net, each backward step needs these saved values.\n\n| Backward step | Needs saved |\n|---|---|\n| $\\nabla W_2=\\delta_2\\mathbf{h}^\\top$ | hidden activations $\\mathbf{h}$ |\n| $\\delta_h=W_2^\\top\\delta_2$ | weights $W_2$ |\n| $\\delta_1=\\delta_h\\odot\\varphi'(\\mathbf{z}_1)$ | pre-activations $\\mathbf{z}_1$ |\n| $\\nabla W_1=\\delta_1\\mathbf{x}^\\top$ | the input $\\mathbf{x}$ |\n\nWhy it matters: training memory grows with depth and batch size because every layer's activations are stored until its backward step has run. Inference keeps only what the next layer needs.\n\nWatch out: an MCU that can run a model's inference may be far from able to train it for exactly this reason.",
+      "searchQuery": "backpropagation saved activations memory forward backward pass",
+      "refs": [
+        "mlsysbook.ai Vol. I §5.4.5",
+        "CS231n notes: Backpropagation, Intuitions"
+      ]
+    },
+    {
+      "id": "neural-backprop-vs-finite-differences",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why is **backpropagation** used to get gradients instead of nudging each parameter and re-running the network?",
+      "body": "Backprop gets the gradient for all parameters at a cost of a small multiple of one forward pass, while finite differences need extra forward passes for every parameter.\n\nA central difference per parameter takes two forward passes, so a network with $P$ parameters needs $2P$ of them. For the 101,770-parameter network from earlier, that is 203,540 passes against about one forward and one backward pass.\n\n| Method | Cost per gradient (forward-pass units) | $P=101{,}770$ |\n|---|---|---:|\n| Central difference | $2P$ | 203,540 |\n| Backpropagation | about 3 | about 3 |\n\nWhy: reverse-mode differentiation reuses the shared partial products along the graph, so one sweep from the loss gives every $\\partial L/\\partial\\theta$.\n\nTip: finite differences are still useful, but only as a test of a backward implementation, on a tiny network.",
+      "searchQuery": "backpropagation vs numerical gradient cost parameters reverse mode",
+      "refs": [
+        "UDL ch. 7",
+        "CS231n notes: Backpropagation, Intuitions"
+      ]
+    },
+    {
+      "id": "neural-gradient-checking-concept",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is **gradient checking**, and how do you judge whether an analytic gradient passes?",
+      "body": "Compare the analytic gradient with a central finite difference $\\dfrac{L(\\theta+\\epsilon)-L(\\theta-\\epsilon)}{2\\epsilon}$ using a relative error; in float64 a good gradient agrees to about $10^{-7}$ or better.\n\nUse $\\dfrac{|g_a-g_n|}{\\max(|g_a|,|g_n|)}$, not an absolute difference, so tiny and huge gradients are judged fairly. The step $\\epsilon$ cannot be too large (truncation error) or too small (rounding error).\n\n| Step $\\epsilon$ | Relative error (one entry, float64) |\n|---|---:|\n| $10^{-2}$ | $1.2\\times10^{-3}$ |\n| $10^{-4}$ | $1.2\\times10^{-7}$ |\n| $10^{-6}$ | $3.3\\times10^{-9}$ |\n| $10^{-8}$ | $1.7\\times10^{-7}$ |\n| $10^{-12}$ | $3.4\\times10^{-3}$ |\n\nThese come from one small illustrative network; the best $\\epsilon$ is near $10^{-6}$.\n\nWatch out: check in float64 on a tiny network and a few examples, with any random elements fixed. Float32 rounding hides real agreement.",
+      "searchQuery": "gradient checking central difference relative error epsilon",
+      "refs": [
+        "CS231n notes: Backpropagation, Intuitions",
+        "UDL ch. 7"
+      ]
+    },
+    {
+      "id": "neural-dense-gradient-derivation",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "proof-idea",
+      "difficulty": 5,
+      "title": "Derive $\\partial L/\\partial W$ for a dense layer $\\mathbf{z}=W\\mathbf{x}+\\mathbf{b}$, given the upstream gradient $\\delta=\\partial L/\\partial\\mathbf{z}$.",
+      "body": "$\\partial L/\\partial W_{ij}=\\delta_i x_j$, which is the outer product $\\delta\\mathbf{x}^\\top$: each weight's gradient is its output's gradient times its input.\n\nThe idea is that weight $W_{ij}$ affects the loss only through the single output $z_i$, and it does so linearly, with coefficient $x_j$.\n\n1. Write one output: $z_i=\\sum_j W_{ij}x_j+b_i$.\n2. Differentiate: $\\partial z_i/\\partial W_{ij}=x_j$, and $\\partial z_k/\\partial W_{ij}=0$ for $k\\neq i$.\n3. Chain rule: $\\partial L/\\partial W_{ij}=\\sum_k\\frac{\\partial L}{\\partial z_k}\\frac{\\partial z_k}{\\partial W_{ij}}=\\delta_i x_j$.\n4. Collect all $i,j$ into the matrix $\\delta\\mathbf{x}^\\top$ (shape $n_{out}\\times n_{in}$).\n\n```grid\ntitle: δxᵀ for δ = (1, −2), x = (3, 0.5, −1)\nrows: δ₁ = 1 | δ₂ = −2\ncols: x₁ | x₂ | x₃\n3 0.5 -1\n-6 -1 2\n```\n\nWatch out: for a batch, sum these outer products over the examples. If the loss is a batch mean, each example's $\\delta$ already carries the factor $1/N$; do not divide twice.",
+      "searchQuery": "dense layer weight gradient derivation outer product delta x transpose",
+      "refs": [
+        "CS231n notes: Backpropagation, Intuitions",
+        "D2L v1.0 §5.3"
+      ]
+    },
+    {
+      "id": "neural-dense-backward-formulas",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "For a dense layer $\\mathbf{z}=W\\mathbf{x}+\\mathbf{b}$ with upstream gradient $\\delta=\\partial L/\\partial\\mathbf{z}$, what are $\\partial L/\\partial W$, $\\partial L/\\partial\\mathbf{b}$ and $\\partial L/\\partial\\mathbf{x}$?",
+      "body": "$\\dfrac{\\partial L}{\\partial W}=\\delta\\mathbf{x}^\\top,\\quad\\dfrac{\\partial L}{\\partial\\mathbf{b}}=\\delta,\\quad\\dfrac{\\partial L}{\\partial\\mathbf{x}}=W^\\top\\delta$.\n\nThe first two update this layer's parameters; the third is passed to the previous layer as its upstream gradient. In the row-batch convention, with $Z=XW+\\mathbf{b}$ and $\\Delta=\\partial L/\\partial Z$, the same formulas read $X^\\top\\Delta$, $\\sum_{\\text{rows}}\\Delta$ and $\\Delta W^\\top$.\n\n```diagram\ntitle: Backward through one dense layer\nd[δ = ∂L/∂z] -> dw[∂L/∂W = δxᵀ]\nd -> db[∂L/∂b = δ]\nd -> dx[∂L/∂x = Wᵀδ]\n```\n\nWhy: the transpose in $W^\\top\\delta$ comes from $\\partial z_i/\\partial x_j=W_{ij}$: input $x_j$ collects the gradient of every output it feeds, weighted by $W_{ij}$.\n\nTip: check shapes: $\\delta\\mathbf{x}^\\top$ must equal $W$'s shape, and $W^\\top\\delta$ must equal $\\mathbf{x}$'s shape.",
+      "searchQuery": "dense layer backward gradients W transpose delta formulas",
+      "refs": [
+        "CS231n notes: Backpropagation, Intuitions",
+        "D2L v1.0 §5.3"
+      ]
+    },
+    {
+      "id": "neural-activation-backward-formula",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "For an elementwise activation $\\mathbf{a}=\\varphi(\\mathbf{z})$, how does the backward pass turn the upstream gradient $\\delta_a$ into $\\delta_z$?",
+      "body": "$\\delta_z=\\delta_a\\odot\\varphi'(\\mathbf{z})$, an elementwise product with the activation's slope.\n\nThere is no matrix here because each output depends on only its own input. The slope can often be computed from values already saved.\n\n| Activation | $\\varphi'$ | Needs saved |\n|---|---|---|\n| ReLU | $1$ if $z>0$, else $0$ | $\\mathbf{z}$ (sign) |\n| Sigmoid | $a(1-a)$ | output $\\mathbf{a}$ |\n| tanh | $1-a^2$ | output $\\mathbf{a}$ |\n\nExample: for ReLU the backward pass is a mask: gradients pass where $z>0$ and are zeroed elsewhere.\n\nWatch out: using $\\odot$ (elementwise) here and a matrix product in the dense layer is a frequent source of shape errors.",
+      "searchQuery": "activation backward elementwise product derivative ReLU sigmoid tanh",
+      "refs": [
+        "CS231n notes: Backpropagation, Intuitions"
+      ]
+    },
+    {
+      "id": "neural-backprop-hand-problem",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A network has input $\\mathbf{x}=(1,2)$, hidden layer $\\mathbf{h}=\\mathrm{ReLU}(W_1\\mathbf{x})$ with $W_1=\\begin{pmatrix}0.5&-1\\\\1&0.5\\end{pmatrix}$ and no bias, and output $\\hat y=W_2\\mathbf{h}+b_2$ with $W_2=(1,\\,-2)$, $b_2=0.5$. The loss is $L=\\tfrac12(\\hat y-y)^2$ with $y=1$. What is $\\partial L/\\partial W_1$?",
+      "body": "$\\dfrac{\\partial L}{\\partial W_1}=\\begin{pmatrix}0&0\\\\9&18\\end{pmatrix}$.\n\nRun forward, then backward.\n\n| Quantity | Value |\n|---|---|\n| $\\mathbf{z}_1=W_1\\mathbf{x}$ | $(-1.5,\\ 2)$ |\n| $\\mathbf{h}$ | $(0,\\ 2)$ |\n| $\\hat y$ | $-3.5$, so $L=10.125$ |\n| $\\delta_{\\hat y}=\\hat y-y$ | $-4.5$ |\n| $\\delta_h=W_2^\\top\\delta_{\\hat y}$ | $(-4.5,\\ 9)$ |\n| $\\delta_{z_1}=\\delta_h\\odot[z_1>0]$ | $(0,\\ 9)$ |\n\nThen $\\partial L/\\partial W_1=\\delta_{z_1}\\mathbf{x}^\\top=\\begin{pmatrix}0\\\\9\\end{pmatrix}(1,2)=\\begin{pmatrix}0&0\\\\9&18\\end{pmatrix}$.\n\nWhy: the first hidden unit is off ($z<0$), so its row of $W_1$ gets no gradient at all.\n\nCheck: the same pass gives $\\partial L/\\partial W_2=\\delta_{\\hat y}\\mathbf{h}^\\top=(0,\\,-9)$ and $\\partial L/\\partial b_2=-4.5$.",
+      "searchQuery": "hand backpropagation two layer network ReLU gradient W1",
+      "refs": [
+        "CS231n notes: Backpropagation, Intuitions",
+        "UDL ch. 7"
+      ],
+      "checkpoint": true
+    },
+    {
+      "id": "neural-backward-twice-forward-numbers",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "Roughly how many times the forward pass's FLOPs does the backward pass of dense layers cost, and what does that make a full training step?",
+      "body": "About 2x the forward FLOPs, so a training step costs about 3x a forward pass.\n\nFor a dense layer the forward pass is one matrix multiply, and the backward pass has two of the same size: $\\partial L/\\partial W$ and $\\partial L/\\partial\\mathbf{x}$. For a 784 to 128 layer with batch 32, each is $32\\cdot784\\cdot128=3{,}211{,}264$ MACs.\n\n```bars\ntitle: MACs per step, 784 to 128 layer, batch 32 (millions)\nforward: 3.21\nbackward, ∂L/∂W: 3.21\nbackward, ∂L/∂x: 3.21\nhighlight: forward\n```\n\nConditions: dense layers only, ignoring the cheap elementwise parts. The first layer needs no $\\partial L/\\partial\\mathbf{x}$ (nothing is below it), so the real ratio is slightly under 2.\n\nWhy it matters: it explains why training an on-device model costs about three times the compute of inference, plus the stored activations.",
+      "searchQuery": "backward pass costs twice forward FLOPs training step three times",
+      "refs": [
+        "mlsysbook.ai Vol. I §7.4.2",
+        "UDL ch. 7"
+      ]
+    },
+    {
+      "id": "neural-numpy-backward-code",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "This computes the gradients of a mean binary cross-entropy loss for a tanh hidden layer and a sigmoid output. What does it print, and which line is the backward step through the tanh?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nX = rng.normal(size=(5, 3))\ny = np.array([[1.], [0.], [1.], [1.], [0.]])\nW1 = rng.normal(size=(3, 4)); W2 = rng.normal(size=(4, 1))\nh = np.tanh(X @ W1)\np = 1 / (1 + np.exp(-(h @ W2)))\ndz2 = (p - y) / len(X)\ndW2 = h.T @ dz2\ndh = dz2 @ W2.T\ndW1 = X.T @ (dh * (1 - h ** 2))\nprint(dW1.shape, dW2.shape)\n```",
+      "body": "`(3, 4) (4, 1)`; the tanh backward step is `dh * (1 - h ** 2)` inside the `dW1` line.\n\n```diagram\ntitle: Backward order, matching the lines\ndz[dz2 = (p − y)/N] -> dw[dW2 = hᵀ dz2]\ndz -> dh[dh = dz2 W₂ᵀ]\ndh -> dz1[dh ⊙ (1 − h²)]\ndz1 -> dw1[dW1 = Xᵀ(…)]\n```\n\nWhy: for a sigmoid output with binary cross-entropy the logit gradient is $p-y$, divided by $N$ because the loss is a mean. The tanh slope is $1-h^2$, computed from the saved output `h`.\n\nWatch out: here `*` is elementwise and `@` is the matrix product. Swapping them gives a shape error or silently wrong numbers.",
+      "searchQuery": "numpy backward pass tanh sigmoid binary cross entropy gradients",
+      "refs": [
+        "D2L v1.0 §5.3"
+      ]
+    },
+    {
+      "id": "neural-gradient-check-code",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this gradient check print, and what would it print if `/ len(X)` were deleted from `grad`?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(1)\nX, y = rng.normal(size=(6, 3)), rng.normal(size=(6, 1))\nW = rng.normal(size=(3, 1))\nloss = lambda W: 0.5 * np.mean((X @ W - y) ** 2)\ngrad = X.T @ (X @ W - y) / len(X)\nnum = np.zeros_like(W)\nfor i in range(3):\n    e = np.zeros_like(W); e[i] = 1e-5\n    num[i] = (loss(W + e) - loss(W - e)) / 2e-5\nprint(np.abs(num - grad).max() < 1e-8)\n```",
+      "body": "`True`, and `False` without the division.\n\nThe loss is a mean over 6 examples, so its true gradient has the $1/N$ factor. Without it, the analytic gradient is 6 times too big and disagrees with the finite difference by a large margin.\n\n| Version | `grad` | Check |\n|---|---|---|\n| Correct | divided by 6 | passes |\n| Missing `/ len(X)` | 6 times too large | fails |\n\nKey idea: gradient checking catches exactly this kind of bug (a missing scale factor, a transpose, a wrong sign), which makes a loss decrease slowly or erratically without any error message.\n\nWatch out: this works in float64. In float32 the same step $10^{-5}$ gives a relative error around $10^{-3}$ or worse, from rounding alone.",
+      "searchQuery": "gradient check numpy central difference missing 1/N bug",
+      "refs": [
+        "CS231n notes: Backpropagation, Intuitions"
+      ]
+    },
+    {
+      "id": "neural-pytorch-grad-accumulation-code",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this PyTorch code print?\n\n```python\nimport torch\nw = torch.tensor(2.0, requires_grad=True)\nfor _ in range(2):\n    loss = (3 * w) ** 2\n    loss.backward()\nprint(w.grad)\n```",
+      "body": "`tensor(72.)`: each `backward()` adds $dL/dw=18w=36$ into `w.grad`, and nothing clears it between the two calls.\n\nPyTorch accumulates gradients into `.grad` instead of overwriting them. That is deliberate (it allows summing gradients over several small batches), but a training loop must clear them each step, with `optimizer.zero_grad()` or `w.grad = None`.\n\n| Call | Gradient from this call | `w.grad` afterwards |\n|---|---:|---:|\n| 1st `backward()` | 36 | 36 |\n| 2nd `backward()` | 36 | 72 |\n\nWatch out: forgetting to zero gradients does not raise an error. The update then uses the sum of this step's and all earlier steps' gradients, so training diverges or behaves strangely.",
+      "searchQuery": "pytorch backward accumulates gradients zero_grad grad accumulation",
+      "refs": [
+        "https://pytorch.org/docs/stable/generated/torch.Tensor.backward.html"
+      ]
+    },
+    {
+      "id": "neural-micrograd-mul-code",
+      "unit": "computation-graphs-and-backprop",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "This tiny scalar autograd node is in the style of micrograd. What does it print?\n\n```python\nclass V:\n    def __init__(s, d, kids=()):\n        s.d, s.g, s.back = d, 0.0, lambda: None\n    def __mul__(s, o):\n        out = V(s.d * o.d)\n        def back():\n            s.g += o.d * out.g\n            o.g += s.d * out.g\n        out.back = back\n        return out\na, b = V(3.0), V(-2.0)\nc = a * b\nc.g = 1.0\nc.back()\nprint(a.g, b.g)\n```",
+      "body": "`-2.0 3.0`: $\\partial c/\\partial a=b=-2$ and $\\partial c/\\partial b=a=3$.\n\n```diagram\ntitle: One multiplication node\na[a = 3] -> c[c = a · b]\nb[b = −2] -> c\n```\n\nEach node stores a `back` function holding its local rule. For a product, the gradient sent to one input is the **other** input's value times the gradient `out.g` arriving at the output.\n\nWhy: `+=` rather than `=` matters. A value used in several places must collect the gradients from every use.\n\nWatch out: setting `c.g = 1.0` seeds the backward pass, because $\\partial c/\\partial c=1$. Without it every gradient stays 0.",
+      "searchQuery": "micrograd scalar autograd multiplication backward gradient",
+      "refs": [
+        "https://github.com/karpathy/micrograd"
+      ]
+    },
+    {
+      "id": "neural-vanishing-gradients-definition",
+      "unit": "gradient-flow-and-initialization",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What are **vanishing gradients**?",
+      "body": "Gradients that shrink toward 0 as they are propagated back through many layers, so the early layers barely learn.\n\nThe backward pass multiplies one factor per layer (a weight matrix and an activation slope). If those factors are typically below 1, the product decays exponentially with depth.\n\n```plot\ntitle: Gradient scale after k layers if each layer scales it by a constant\nx: 0 to 20\ny: 0 to 1.1\nxlabel: layers k passed\nylabel: relative gradient size\nf: 0.8^x | factor 0.8\nf: 0.5^x | factor 0.5\nf: 1 | factor 1\n```\n\nExample: sigmoid slopes are at most $0.25$, so with weights near 1 the factor is about 0.25 per layer, and after 10 layers the gradient is about $10^{-6}$ of its starting size.\n\nWatch out: the symptom is early layers whose weights barely change while the last layers train, not an error message.",
+      "searchQuery": "vanishing gradients deep network product of factors",
+      "refs": [
+        "UDL ch. 7",
+        "D2L v1.0 §5.4"
+      ]
+    },
+    {
+      "id": "neural-exploding-gradients-definition",
+      "unit": "gradient-flow-and-initialization",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What are **exploding gradients**?",
+      "body": "Gradients that grow exponentially as they are propagated back through many layers, producing huge updates and often inf or nan.\n\nIt is the same product of per-layer factors as in vanishing gradients, but with typical factors above 1. A factor of just 1.5 per layer is enough over a deep stack.\n\n```bars\ntitle: Gradient growth with a factor of 1.5 per layer\n2 layers: 2.25\n4 layers: 5.06\n6 layers: 11.4\n8 layers: 25.6\n10 layers: 57.7\n12 layers: 130\n```\n\nWhy: weights that are too large, or an initialization scale that ignores width, push the factor above 1.\n\nWatch out: a sudden loss spike or nan during training is the usual sign. Lower the learning rate or fix the initialization scale first.",
+      "searchQuery": "exploding gradients large weights growth per layer",
+      "refs": [
+        "UDL ch. 7",
+        "D2L v1.0 §5.4"
+      ]
+    },
+    {
+      "id": "neural-symmetry-breaking-concept",
+      "unit": "gradient-flow-and-initialization",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why must the weights of a layer start with **different** values, and what is **symmetry breaking**?",
+      "body": "If all hidden units in a layer start with identical weights they get identical outputs and identical gradients, so they stay identical forever; random initialization breaks the symmetry.\n\nThe grid shows the gradient of $W_1$ in a tiny tanh network (3 hidden units, 2 inputs) with every weight set to 0.5: each hidden unit's column is the same, so every update moves them together and the layer acts like a single unit.\n\n```grid\ntitle: ∂L/∂W₁ with all weights equal (illustrative run)\nrows: from x₁ | from x₂\ncols: unit 1 | unit 2 | unit 3\n0.0864 0.0864 0.0864\n0.0288 0.0288 0.0288\n```\n\nWhy: identical weights give identical pre-activations, so each unit receives the same gradient, and the same update keeps them identical.\n\nWatch out: the special case of all zeros is worse: with ReLU or tanh hidden units the hidden outputs are 0, so the output layer's weights get no gradient at all.",
+      "searchQuery": "symmetry breaking random initialization identical hidden units",
+      "refs": [
+        "D2L v1.0 §5.4",
+        "UDL ch. 7"
+      ]
+    },
+    {
+      "id": "neural-variance-propagation-concept",
+      "unit": "gradient-flow-and-initialization",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "For a layer $z=\\sum_{j=1}^{n_{in}}w_jx_j$ with independent zero-mean weights, how does the variance of $z$ relate to the inputs, and what does that imply about weight scale?",
+      "body": "$\\mathrm{Var}(z)=n_{in}\\,\\mathrm{Var}(w)\\,\\mathbb{E}[x^2]$, so each layer multiplies the signal's second moment by $n_{in}\\mathrm{Var}(w)$ (for ReLU, by $n_{in}\\mathrm{Var}(w)/2$).\n\nTo keep activations from growing or shrinking, the weight variance must shrink with width: roughly $\\mathrm{Var}(w)\\propto1/n_{in}$. The table gives the per-layer factor on the second moment for a ReLU layer of width 256.\n\n| Weight std | $n_{in}\\mathrm{Var}(w)/2$ | After 10 layers |\n|---|---:|---|\n| $0.01$ | $0.013$ | $\\approx10^{-19}$ |\n| $1/\\sqrt{256}$ | $0.5$ | $\\approx10^{-3}$ |\n| $\\sqrt{2/256}$ | $1$ | stays about 1 |\n| $0.2$ | $5.1$ | $\\approx10^{7}$ |\n\nWhy: ReLU zeroes the negative half, so $\\mathbb{E}[\\mathrm{ReLU}(z)^2]=\\tfrac12\\mathrm{Var}(z)$ when $z$ is symmetric about 0, which is where the extra 2 comes from.\n\nWatch out: this assumes independent, zero-mean weights and inputs; it is an estimate for the first forward pass, not a guarantee after training.",
+      "searchQuery": "variance propagation layer n_in Var(w) initialization derivation ReLU",
+      "refs": [
+        "He et al. 2015, arXiv 1502.01852",
+        "D2L v1.0 §5.4"
+      ]
+    },
+    {
+      "id": "neural-xavier-he-formula",
+      "unit": "gradient-flow-and-initialization",
+      "kind": "formula",
+      "difficulty": 6,
+      "title": "State the **Xavier/Glorot** and **He (Kaiming)** initialization variances for a dense layer with fan-in $n_{in}$ and fan-out $n_{out}$, and when to use each.",
+      "body": "Xavier/Glorot: $\\mathrm{Var}(w)=\\dfrac{2}{n_{in}+n_{out}}$ (for roughly linear or tanh-like units); He: $\\mathrm{Var}(w)=\\dfrac{2}{n_{in}}$ (for ReLU-type units).\n\n**Fan-in** $n_{in}$ is the number of inputs a unit receives; **fan-out** $n_{out}$ is the number of units its output feeds. Xavier compromises between keeping forward activations and backward gradients steady; He keeps the forward signal steady and adds the factor 2 for ReLU's zeroed half.\n\n| Init | Normal: std | Uniform: bound $a$ |\n|---|---|---|\n| Xavier | $\\sqrt{2/(n_{in}+n_{out})}$ | $\\sqrt{6/(n_{in}+n_{out})}$ |\n| He | $\\sqrt{2/n_{in}}$ | $\\sqrt{6/n_{in}}$ |\n\nTip: a uniform distribution on $(-a,a)$ has variance $a^2/3$, which is how the 6 appears.\n\nWatch out: these are derived at initialization for independent zero-mean weights (Xavier also assumes units that are roughly linear near 0); they are starting points, not exact for deep trained networks.",
+      "searchQuery": "Xavier Glorot He Kaiming initialization variance fan-in fan-out",
+      "refs": [
+        "Glorot & Bengio 2010, AISTATS",
+        "He et al. 2015, arXiv 1502.01852"
+      ]
+    },
+    {
+      "id": "neural-init-scale-problem",
+      "unit": "gradient-flow-and-initialization",
+      "kind": "problem",
+      "difficulty": 6,
+      "title": "Eight stacked linear layers (no activation), each 400 inputs to 400 outputs, have weights drawn independently from $\\mathcal N(0,\\,0.1^2)$. The input values have standard deviation 1. Roughly what is the standard deviation of the output?",
+      "body": "About 256 (that is, $2^8$).\n\nEach layer multiplies the variance by $n_{in}\\mathrm{Var}(w)=400\\times0.01=4$, so the standard deviation doubles per layer: $2^8=256$.\n\n```bars\ntitle: Output std after k layers (theory: 2^k)\n1 layer: 2\n2 layers: 4\n4 layers: 16\n8 layers: 256\nhighlight: 8 layers\n```\n\nA NumPy run with width 400 gives about 252 after 8 layers, close to the prediction.\n\nWhy: the weight std 0.1 is far above the $1/\\sqrt{400}=0.05$ that keeps a linear layer's scale constant.\n\nCheck: with std 0.05 the factor is exactly 1 and the output would stay near 1.",
+      "searchQuery": "linear layers weight std variance growth width 400 eight layers",
+      "refs": [
+        "D2L v1.0 §5.4"
+      ]
+    },
+    {
+      "id": "neural-small-init-misconception",
+      "unit": "gradient-flow-and-initialization",
+      "kind": "misconception",
+      "difficulty": 6,
+      "title": "Why is it wrong to think that very **small** random initial weights are always the safe choice?",
+      "body": "Because with too small a scale the signal shrinks layer by layer until the output carries almost nothing from the input, and gradients shrink the same way.\n\nThe plot is a simulated 10-layer ReLU network of width 256 (an illustrative run). The vertical axis is $\\log_{10}$ of the activations' standard deviation. Weights with std 0.01 lose about one decade of signal per layer; std $\\sqrt{2/256}$ keeps it level; std 0.2 explodes.\n\n```plot\ntitle: log₁₀ of activation std by layer (illustrative run)\nx: 0 to 10\ny: -10 to 4\nxlabel: layer\nylabel: log₁₀ std\nline: (0, 0) (1, -1.03) (2, -1.97) (3, -2.9) (4, -3.85) (5, -4.8) (6, -5.68) (7, -6.58) (8, -7.53) (9, -8.5) (10, -9.52) | std 0.01\nline: (0, 0.0) (1, -0.08) (2, -0.08) (3, -0.06) (4, -0.07) (5, -0.07) (6, 0.0) (7, 0.04) (8, 0.04) (9, 0.02) (10, -0.05) | std √(2/256)\nline: (0, 0.0) (1, 0.27) (2, 0.63) (3, 1.0) (4, 1.35) (5, 1.71) (6, 2.13) (7, 2.53) (8, 2.88) (9, 3.21) (10, 3.49) | std 0.2\n```\n\nWhy: the size of the signal is multiplied by $\\sqrt{n_{in}\\mathrm{Var}(w)/2}$ per layer, so \"small\" does not mean \"stable\"; it means a factor below 1 compounded over depth.\n\nWatch out: the right scale depends on width, not on a fixed number like 0.01.",
+      "searchQuery": "small weight initialization shrinks signal deep network not safe",
+      "refs": [
+        "He et al. 2015, arXiv 1502.01852"
+      ]
+    },
+    {
+      "id": "neural-he-delving-rectifiers-landmark",
+      "unit": "gradient-flow-and-initialization",
+      "kind": "landmark",
+      "difficulty": 6,
+      "title": "What did He et al.'s 2015 paper \"Delving Deep into Rectifiers\" contribute about initialization, and what top-5 result did it report on ImageNet?",
+      "body": "It derived an initialization for rectifier networks (std $\\sqrt{2/n_{in}}$, now called He or Kaiming init) and introduced PReLU; the paper reported 4.94% top-5 test error on ImageNet 2012, against 5.1% reported for human raters.\n\nIt was posted on arXiv in February 2015 and appeared at ICCV 2015. The initialization accounts for ReLU zeroing half the signal, which the earlier Glorot rule ignored.\n\n| | Glorot & Bengio 2010 | He et al. 2015 |\n|---|---|---|\n| Variance | $2/(n_{in}+n_{out})$ | $2/n_{in}$ |\n| Assumes | roughly linear units | rectifier units |\n\nWhy it matters: it is the default recipe for ReLU-family networks, and PyTorch's `kaiming_normal_` is named after the first author.\n\nWatch out: the 4.94% figure is the paper's best reported result in its own setting (ImageNet 2012 test set, PReLU networks); do not quote it as a generic claim about the initialization itself.",
+      "searchQuery": "He Kaiming initialization Delving Deep into Rectifiers PReLU ImageNet",
+      "refs": [
+        "https://arxiv.org/abs/1502.01852"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "neural-xavier-vs-he-relu-code",
+      "unit": "gradient-flow-and-initialization",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "A 10-layer ReLU network of width 256 is initialized with Xavier-normal or He-normal weights. What does this print (root-mean-square activation after layer 10)?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nn = 256\nfor name, std in [(\"xavier\", (2 / (n + n)) ** 0.5), (\"he\", (2 / n) ** 0.5)]:\n    x = rng.normal(size=(512, n))\n    for _ in range(10):\n        x = np.maximum(x @ rng.normal(0, std, (n, n)), 0)\n    print(name, round(float(np.sqrt((x ** 2).mean())), 2))\n```",
+      "body": "`xavier 0.03`, `he 1.15`: Xavier shrinks the signal to about $2^{-5}$, while He keeps it near 1.\n\nWith $n_{in}=n_{out}=256$ Xavier gives $\\mathrm{Var}(w)=1/256$, so each ReLU layer scales the second moment by $\\tfrac12$; after 10 layers the rms is $2^{-5}\\approx0.03$. He's factor is exactly 1.\n\n```bars\ntitle: RMS activation after 10 ReLU layers (this run)\nXavier: 0.03\nHe: 1.15\nhighlight: He\n```\n\nWatch out: the He value 1.15 rather than 1.00 is random fluctuation of one product of random matrices; the theory predicts 1 only on average.",
+      "searchQuery": "Xavier versus He initialization ReLU activation rms numpy",
+      "refs": [
+        "He et al. 2015, arXiv 1502.01852"
+      ]
+    },
+    {
+      "id": "neural-kaiming-normal-code",
+      "unit": "gradient-flow-and-initialization",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "What shape does the weight have, and approximately what standard deviation (to 2 decimals) does this print?\n\n```python\nimport torch.nn as nn\nlayer = nn.Linear(512, 256)\nnn.init.kaiming_normal_(layer.weight, nonlinearity='relu')\nprint(layer.weight.shape, round(layer.weight.std().item(), 2))\n```",
+      "body": "`torch.Size([256, 512]) 0.06`: shape (out, in), std $\\sqrt{2/512}=0.0625$.\n\n`kaiming_normal_` draws from a normal with std $\\text{gain}/\\sqrt{\\text{fan}}$; for `nonlinearity='relu'` the gain is $\\sqrt2$, and the default `mode='fan_in'` takes the fan from the weight's second dimension, which is the input size for a Linear layer.\n\n| Quantity | Value |\n|---|---|\n| weight shape | (256, 512) |\n| fan_in | 512 |\n| gain for relu | $\\sqrt2$ |\n| expected std | $\\sqrt{2/512}=0.0625$ |\n\nWatch out: PyTorch's default initialization of `nn.Linear` is not He. It draws weights uniformly from $\\pm1/\\sqrt{\\text{fan\\_in}}$ (a std of $1/\\sqrt{3\\,\\text{fan\\_in}}$), so a ReLU network built from defaults is not variance-preserving.",
+      "searchQuery": "pytorch kaiming_normal_ fan_in nn.Linear weight std",
+      "refs": [
+        "https://pytorch.org/docs/stable/nn.init.html"
+      ]
+    },
+    {
+      "id": "neural-layer-gradient-norms-code",
+      "unit": "gradient-flow-and-initialization",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "This measures the weight-gradient size of each layer of an 8-layer sigmoid network (the output gradient is set to ones). It prints $\\lfloor\\log_{10}\\rfloor$ of the norms from the first layer to the last. What pattern appears, and what does it show?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nn, depth = 50, 8\nWs = [rng.normal(0, n ** -0.5, (n, n)) for _ in range(depth)]\nhs = [rng.normal(size=(64, n))]\nfor W in Ws:\n    hs.append(1 / (1 + np.exp(-(hs[-1] @ W))))\nd, norms = np.ones((64, n)), []\nfor k in range(depth - 1, -1, -1):\n    dz = d * hs[k + 1] * (1 - hs[k + 1])\n    norms.append(np.linalg.norm(hs[k].T @ dz))\n    d = dz @ Ws[k].T\nprint(np.floor(np.log10(norms[::-1])))\n```",
+      "body": "`[-3. -2. -1.  0.  0.  1.  1.  2.]`: the first layer's gradient is about five orders of magnitude smaller than the last layer's, which is vanishing gradients.\n\nEach step back multiplies by $W^\\top$ (std $1/\\sqrt{50}$, so roughly norm-preserving) and by the sigmoid slope, at most 0.25. The gradient therefore shrinks by roughly a factor of 5 per layer on the way down.\n\n```grid\ntitle: ⌊log₁₀ gradient norm⌋ by layer\nrows: log₁₀ norm\ncols: L1 | L2 | L3 | L4 | L5 | L6 | L7 | L8\n-3 -2 -1 0 0 1 1 2\n```\n\nTip: this kind of per-layer print (norm of each layer's gradient, or activation mean and std) is the quickest way to spot a vanishing or exploding stack before changing anything.\n\nWatch out: the numbers are from one seed and one setup; they show the trend, not a universal rate.",
+      "searchQuery": "per layer gradient norm sigmoid network vanishing gradient numpy",
+      "refs": [
+        "D2L v1.0 §5.4"
+      ]
+    },
+    {
+      "id": "neural-minibatch-training-loop",
+      "unit": "mlp-from-scratch-in-numpy",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What are the steps of a **minibatch training loop**, and what is an **epoch**?",
+      "body": "Each step takes a minibatch, runs forward, computes the loss, runs backward and updates the parameters; one epoch is one pass over the whole training set.\n\nPer epoch, shuffle the data, split it into minibatches, and repeat the five steps for each; then measure loss and accuracy on held-out data.\n\n```diagram\ntitle: One epoch\nsh[Shuffle training data] -> f[Forward on a minibatch] -> l[Loss]\nl -> b[Backward: gradients] -> u[Update: W ← W − η·grad]\nu -> ev[Evaluate on validation set] : after the last minibatch\n```\n\nWhy: the minibatch gradient is a cheap, noisy estimate of the full-data gradient, so many small updates beat one big one per pass.\n\nWatch out: an epoch contains $\\lceil N/\\text{batch size}\\rceil$ updates, not one. Compare \"epochs\" only at the same batch size and data size.",
+      "searchQuery": "minibatch training loop epoch forward loss backward update",
+      "refs": [
+        "D2L v1.0 §5.2",
+        "CS231n notes: minimal neural network case study"
+      ]
+    },
+    {
+      "id": "neural-shuffle-once-code",
+      "unit": "mlp-from-scratch-in-numpy",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print, and what is wrong with it as a training loop's data ordering?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nidx = rng.permutation(8)\nfor epoch in range(3):\n    batches = [idx[i:i + 4] for i in range(0, 8, 4)]\n    print(epoch, batches[0])\n```",
+      "body": "Three identical batches:\n\n`0 [2 4 3 6]`, `1 [2 4 3 6]`, `2 [2 4 3 6]`\n\nThe permutation is made once, outside the epoch loop, so every epoch sees the same groups of examples. Reshuffling at the start of every epoch is the usual practice, so minibatches differ from epoch to epoch.\n\n| Epoch | Batch 1 (this code) | Batch 1 (reshuffled) |\n|---|---|---|\n| 0 | same indices | one ordering |\n| 1 | same indices | different indices |\n| 2 | same indices | different indices |\n\nFix: move `idx = rng.permutation(8)` inside `for epoch ...`.\n\nWatch out: the bug is silent. Training still runs; the loss just behaves slightly worse than it should.",
+      "searchQuery": "shuffle every epoch minibatch numpy permutation bug",
+      "refs": [
+        "D2L v1.0 §5.2"
+      ]
+    },
+    {
+      "id": "neural-missing-mean-division-code",
+      "unit": "mlp-from-scratch-in-numpy",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "This trains a softmax classifier on a 64-example batch with learning rate 0.5 and a loss defined as a **mean**. The loss printed is about 6.0. What is the bug, and what is the correct loss after 50 steps (about 0.5)?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nX = rng.normal(size=(64, 5))\ny = (X[:, 0] + rng.normal(size=64) > 0).astype(int)\nY, W = np.eye(2)[y], np.zeros((5, 2))\nfor step in range(50):\n    Z = X @ W\n    P = np.exp(Z - Z.max(1, keepdims=True))\n    P /= P.sum(1, keepdims=True)\n    W -= 0.5 * X.T @ (P - Y)\nprint(-np.log(P[np.arange(64), y]).mean().round(1))\n```",
+      "body": "The gradient `X.T @ (P - Y)` is a sum over 64 examples, not the gradient of the mean loss; it needs `/ len(X)`. Without it the learning rate acts as 0.5 x 64 = 32.\n\n```plot\ntitle: Training loss with and without the division by N\nx: 0 to 50\nxlabel: step\nylabel: mean loss\nline: (0, 0.693) (1, 0.640) (2, 0.612) (3, 0.596) (5, 0.577) (10, 0.560) (20, 0.551) (30, 0.550) (40, 0.549) (49, 0.549) | with / N\nline: (0, 0.693) (1, 2.763) (2, 2.382) (3, 6.541) (4, 2.166) (5, 3.009) (10, 4.364) (20, 4.000) (30, 3.724) (40, 3.476) (49, 5.985) | missing / N\n```\n\nHere the correct loss settles near 0.55; the buggy run jumps to 6.5 by step 3 and keeps bouncing between roughly 2.6 and 6.2.\n\nWhy: the chain rule through a mean puts a $1/N$ in the first backward step, $\\partial L/\\partial Z=(P-Y)/N$.\n\nWatch out: this bug depends on batch size, so changing the batch size silently changes the effective learning rate.",
+      "searchQuery": "missing division by batch size gradient effective learning rate numpy",
+      "refs": [
+        "D2L v1.0 §5.3"
+      ]
+    },
+    {
+      "id": "neural-overfit-one-batch-code",
+      "unit": "mlp-from-scratch-in-numpy",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "A tiny network is trained on **one** batch of 16 random examples with random labels (10 classes) for 300 steps. What does this print, and what does it prove about the code?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nX = rng.normal(size=(16, 20)); y = rng.integers(0, 10, 16)\nW1 = rng.normal(0, 0.3, (20, 64)); W2 = rng.normal(0, 0.1, (64, 10))\nfor step in range(300):\n    h = np.tanh(X @ W1)\n    Z = h @ W2; P = np.exp(Z - Z.max(1, keepdims=True)); P /= P.sum(1, keepdims=True)\n    dZ = P.copy(); dZ[np.arange(16), y] -= 1; dZ /= 16\n    dh = dZ @ W2.T * (1 - h ** 2)\n    W2 -= 0.5 * h.T @ dZ; W1 -= 0.5 * X.T @ dh\nprint(round(-np.log(P[np.arange(16), y]).mean(), 2), (P.argmax(1) == y).mean())\n```",
+      "body": "`0.0 1.0`: loss near 0 and accuracy 1.0, so the code can learn at least one batch.\n\nThis is the **overfit-one-batch check**. Random labels have no pattern to generalize, so only memorization can drive the loss to zero, and that needs forward, backward and update to all be wired correctly.\n\n| Outcome on one batch | Likely meaning |\n|---|---|\n| Loss falls to about 0 | pipeline can learn |\n| Stalls near $\\ln10\\approx2.3$ | updates not applied, zero gradient, or tiny rate |\n| Rises or nan | learning rate too high, or a sign error |\n\nTip: do this before training on the real data, with the real model and loss, and with any regularization off.\n\nWatch out: passing this check does not show the gradients are exactly right (a small error can still memorize); use gradient checking for that.",
+      "searchQuery": "overfit one batch sanity check neural network numpy",
+      "refs": [
+        "CS231n notes: minimal neural network case study"
+      ]
+    },
+    {
+      "id": "neural-vectorized-forward-code",
+      "unit": "mlp-from-scratch-in-numpy",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print? The `loop` version computes each output with explicit sums.\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nX, W, b = rng.normal(size=(4, 3)), rng.normal(size=(3, 2)), rng.normal(size=2)\nloop = np.array([[sum(X[n, i] * W[i, j] for i in range(3)) + b[j]\n                  for j in range(2)] for n in range(4)])\nvec = X @ W + b\nprint(vec.shape, np.allclose(loop, vec))\n```",
+      "body": "`(4, 2) True`: a vectorized implementation gives the same numbers as the loops.\n\n`X @ W + b` is a **vectorized implementation**: one matrix multiply handles all 4 examples and both outputs, and broadcasting adds the length-2 bias to every row.\n\n| Version | Python-level operations | Result |\n|---|---|---|\n| Loops | $4\\times2\\times3$ multiply-adds, one by one | (4, 2) |\n| `X @ W + b` | 1 call into optimized code | (4, 2) |\n\nWhy: the multiply-add count is identical; what changes is that the loop overhead moves from Python into a compiled BLAS routine, which is typically orders of magnitude faster for realistic sizes.\n\nTip: write the slow loop first for a tiny case and use `np.allclose` to check the fast version against it.",
+      "searchQuery": "vectorized implementation numpy matrix multiply broadcasting bias",
+      "refs": [
+        "D2L v1.0 §5.2"
+      ]
+    },
+    {
+      "id": "neural-batch-averaged-accuracy-code",
+      "unit": "mlp-from-scratch-in-numpy",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "Validation accuracy is computed in batches of 4, 4 and 2 examples (`1` = correct). What does this print, and which number is the real accuracy?\n\n```python\nimport numpy as np\ncorrect = np.array([1, 1, 1, 1, 1, 0, 0, 1, 0, 0])\nbatches = [correct[:4], correct[4:8], correct[8:]]\nprint(np.mean([b.mean() for b in batches]), correct.mean())\n```",
+      "body": "`0.5 0.6`: the second number, 0.6, is the real accuracy (6 of 10 correct); averaging batch means gives 0.5.\n\n```bars\ntitle: Per-batch accuracy\nbatch 1 (4 examples): 1.0\nbatch 2 (4 examples): 0.5\nbatch 3 (2 examples): 0.0\n```\n\nThe last, smaller batch counts as much as a full one in the average of means. The right way is to add up correct counts (or batch loss times batch size) and divide by the total number of examples.\n\nWhy: a mean of means is the overall mean only if every batch has the same size.\n\nWatch out: the same slip applies to the validation loss when the last batch is smaller.",
+      "searchQuery": "validation accuracy batch average weighted by batch size numpy",
+      "refs": [
+        "D2L v1.0 §5.2"
+      ]
+    },
+    {
+      "id": "neural-steps-per-epoch-problem",
+      "unit": "mlp-from-scratch-in-numpy",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A training set has 50,000 examples and the batch size is 128, with the last partial batch kept. How many parameter updates happen in 20 epochs?",
+      "body": "7,820 updates.\n\nOne epoch needs $\\lceil 50{,}000/128\\rceil=391$ updates: 390 full batches use 49,920 examples, and a final batch of 80 uses the rest. Then $391\\times20=7{,}820$.\n\n| Quantity | Value |\n|---|---:|\n| Full batches per epoch | 390 |\n| Examples in the last batch | 80 |\n| Updates per epoch | 391 |\n| Updates in 20 epochs | 7,820 |\n\nWhy: the loop `range(0, N, bs)` yields $\\lceil N/bs\\rceil$ starting points, so a remainder gives one extra, smaller batch.\n\nWatch out: if a data loader drops the incomplete last batch, there are 390 updates per epoch and 7,800 in total.",
+      "searchQuery": "updates per epoch ceil dataset size batch size",
+      "refs": [
+        "D2L v1.0 §5.2"
+      ]
+    },
+    {
+      "id": "neural-initial-loss-problem",
+      "unit": "mlp-from-scratch-in-numpy",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A 10-class MLP with small random weights has just been built, before any training. About what mean cross-entropy loss (in nats) should the first batch show, and what does a very different value suggest?",
+      "body": "About $\\ln10\\approx2.30$; a value far above it (say 25) suggests a bug or too large an initial scale.\n\nWith small weights the logits are near 0, so softmax is nearly uniform and gives the true class probability $1/K$. The loss is $-\\ln(1/K)=\\ln K$.\n\n```bars\ntitle: Expected initial loss ln K (nats)\nK = 2: 0.693\nK = 10: 2.303\nK = 100: 4.605\nK = 1000: 6.908\nhighlight: K = 10\n```\n\nTip: compute $\\ln K$ and compare it with the first printed loss. It is a free sanity check for the loss, the labels and the initialization scale.\n\nWatch out: the check assumes near-zero logits. A badly scaled initialization can make the first loss much larger even if the code is right.",
+      "searchQuery": "expected initial loss ln K softmax cross entropy sanity check",
+      "refs": [
+        "CS231n notes: minimal neural network case study"
+      ]
+    },
+    {
+      "id": "neural-learning-curve-example",
+      "unit": "mlp-from-scratch-in-numpy",
+      "kind": "example",
+      "difficulty": 6,
+      "title": "On a learning curve, training loss keeps falling while validation loss turns upward. What is happening, and what should you do?",
+      "body": "The model is overfitting: it keeps fitting the training set after validation loss has stopped improving, so use the model from around the validation minimum (early stopping) or add regularization.\n\nThis is a real NumPy run (a 2-128-2 tanh network on a synthetic noisy two-class dataset with 30 training points, minibatch 10, learning rate 0.1, tested on 400 fresh points), not a general law.\n\n```plot\ntitle: Learning curve (loss per epoch)\nx: 0 to 1000\ny: 0 to 1\nxlabel: epoch\nylabel: loss\nline: (0, 0.73) (5, 0.36) (10, 0.36) (25, 0.35) (50, 0.34) (100, 0.31) (200, 0.24) (300, 0.17) (400, 0.14) (600, 0.10) (800, 0.08) (1000, 0.07) | training loss\nline: (0, 0.72) (5, 0.41) (10, 0.40) (25, 0.40) (50, 0.41) (100, 0.42) (200, 0.41) (300, 0.42) (400, 0.47) (600, 0.56) (800, 0.67) (1000, 0.77) | validation loss\n```\n\nValidation loss bottoms out near 0.4 early, then climbs to about 0.77 while training loss falls to 0.07.\n\nWhy: with few training points and 128 hidden units, the network has the capacity to memorize noise; only the validation curve reveals it.\n\nTip: track both curves every epoch, and save the parameters at the validation minimum.",
+      "searchQuery": "learning curve overfitting training validation loss diverge early stopping",
+      "refs": [
+        "D2L v1.0 §5.2"
+      ]
+    },
+    {
+      "id": "neural-loss-decreasing-misconception",
+      "unit": "mlp-from-scratch-in-numpy",
+      "kind": "misconception",
+      "difficulty": 6,
+      "title": "Why is it wrong to conclude that your backward pass is correct because the training loss is going down?",
+      "body": "A gradient with a wrong term often still points roughly downhill, so the loss falls anyway, just more slowly or to a worse value.\n\nThe plot compares two runs of the same small tanh network (a real NumPy run): correct gradients, and a bug that drops the tanh slope factor $(1-h^2)$ when passing the gradient back to the first layer.\n\n```plot\ntitle: Training loss: correct vs bugged backward pass\nx: 0 to 160\ny: 0 to 0.8\nxlabel: epoch\nylabel: training loss\nline: (0, 0.73) (5, 0.36) (10, 0.36) (20, 0.35) (40, 0.34) (80, 0.32) (120, 0.30) (160, 0.27) | correct\nline: (0, 0.73) (5, 0.36) (10, 0.36) (20, 0.36) (40, 0.35) (80, 0.33) (120, 0.33) (160, 0.32) | missing tanh slope\n```\n\nBoth curves fall. By epoch 160 the correct run has reached about 0.27, the bugged one about 0.32, a gap you would not notice without a reference.\n\nKey idea: test the backward pass directly with gradient checking, and the whole pipeline with the overfit-one-batch check.\n\nWatch out: a gradient that is wrong in size or direction can still leave the loss falling, so a falling loss rules out only the grossest errors.",
+      "searchQuery": "decreasing loss does not prove correct backprop gradient bug",
+      "refs": [
+        "CS231n notes: Backpropagation, Intuitions"
+      ]
+    },
+    {
+      "id": "neural-activation-memory-definition",
+      "unit": "parameters-flops-and-depth",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **activation memory** in inference, and how big is the peak for an MLP that frees each buffer once it is used?",
+      "body": "The RAM that holds the layers' intermediate outputs while the network runs; for an MLP the peak is the largest $n_{in}+n_{out}$ over layers (input and output buffer alive together), times bytes per value.\n\nWeights live in flash and are fixed. Activations are new values for every input, so they need RAM. The bars show the two live buffers at each layer of a 784-256-128-10 MLP.\n\n```bars\ntitle: Values held during each layer (n_in + n_out)\nlayer 1 (784→256): 1040\nlayer 2 (256→128): 384\nlayer 3 (128→10): 138\nhighlight: layer 1 (784→256)\n```\n\nThe peak is 1,040 values: 1,040 B at int8, or 4,160 B at fp32.\n\nWatch out: training keeps all layers' activations (for backprop), so training memory is far larger than this inference peak. It also assumes no extra scratch space and that the runtime reuses buffers.",
+      "searchQuery": "activation memory inference peak MLP buffers RAM",
+      "refs": [
+        "mlsysbook.ai Vol. I §5.3",
+        "UDL ch. 4"
+      ]
+    },
+    {
+      "id": "neural-params-macs-memory-budgets",
+      "unit": "parameters-flops-and-depth",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "A network's **parameter count**, **MACs** and **activation memory** are three different budgets. What does each one limit on a microcontroller?",
+      "body": "Parameters set flash (weight storage), MACs set latency and energy per inference, and activation memory sets the SRAM needed; a model can be fine on one and fail on another.\n\nFor a dense layer each weight is used once per input vector, so MACs equal the weight count and move together with flash. FLOPs are twice the MACs. Activation memory is set by the widest layers, not by the weight count. The 784-256-128-10 MLP gives:\n\n| Budget | Value | Limits |\n|---|---:|---|\n| Parameters | 235,146 | flash |\n| MACs (FLOPs = 2×) | 234,752 | time, energy |\n| Peak activations | 1,040 values | SRAM |\n\nWatch out: \"MACs equal weights\" is a property of dense layers. It stops being true when weights are reused across positions, which later layer types do.\n\nTip: check all three against the datasheet: flash, SRAM, and the cycles you can afford.",
+      "searchQuery": "parameter count MACs FLOPs activation memory flash SRAM budgets",
+      "refs": [
+        "mlsysbook.ai Vol. I §5.3",
+        "UDL ch. 4"
+      ]
+    },
+    {
+      "id": "neural-depth-efficiency-concept",
+      "unit": "parameters-flops-and-depth",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "What is **depth efficiency**: why can a deeper ReLU network represent some functions with far fewer units than a shallow one?",
+      "body": "Each layer can fold the previous layer's output, so the number of linear pieces can double with each added layer, while a single wide layer adds pieces only one per unit.\n\nThe tent function $T(x)=2\\,\\mathrm{ReLU}(x)-4\\,\\mathrm{ReLU}(x-\\tfrac12)$ on $[0,1]$ uses 2 ReLU units. Stacking it $k$ times gives a zigzag with $2^k$ linear pieces from only $2k$ units. A one-hidden-layer ReLU network with $m$ units on a scalar input has at most $m+1$ pieces.\n\n```plot\ntitle: T, T∘T and T∘T∘T on [0, 1]\nx: 0 to 1\ny: 0 to 1.1\nxlabel: x\nylabel: output\nline: (0, 0) (0.5, 1) (1, 0) | 1 layer, 2 pieces\nline: (0, 0) (0.25, 1) (0.5, 0) (0.75, 1) (1, 0) | 2 layers, 4 pieces\nline: (0, 0) (0.125, 1) (0.25, 0) (0.375, 1) (0.5, 0) (0.625, 1) (0.75, 0) (0.875, 1) (1, 0) | 3 layers, 8 pieces\n```\n\nWhy it matters: depth buys expressiveness cheaply in parameters, which is attractive under a flash budget.\n\nWatch out: this shows that some functions need depth; it does not say real tasks need it, nor that deep nets are easy to train.",
+      "searchQuery": "depth efficiency deep versus shallow ReLU tent map linear pieces",
+      "refs": [
+        "Telgarsky 2016, COLT",
+        "UDL ch. 4"
+      ]
+    },
+    {
+      "id": "neural-int8-vs-fp32-weight-storage-numbers",
+      "unit": "parameters-flops-and-depth",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "How much weight storage does the 784-256-128-10 MLP (235,146 parameters) need at fp32 and at int8?",
+      "body": "About 940.6 kB at fp32 (4 bytes each) and 235.1 kB at int8 (1 byte each), a 4x reduction.\n\nStorage is parameters times bytes per parameter: $235{,}146\\times4=940{,}584$ B and $235{,}146\\times1=235{,}146$ B, with kB = 1,000 bytes.\n\n```bars\ntitle: Parameter storage (kB)\nfp32: 940.6\nint8: 235.1\nhighlight: int8\n```\n\nConditions: this counts every parameter at the stated width. Real int8 models usually keep the biases in int32 (394 biases here add only about 1.2 kB) and add a scale and zero-point per tensor or channel.\n\nWhy it matters: 940 kB does not fit in the flash of many MCUs, while 235 kB (about 230 KiB) fits in several 256 KiB-class parts.",
+      "searchQuery": "fp32 vs int8 weight storage 235146 parameters 4x smaller",
+      "refs": [
+        "UDL ch. 4",
+        "mlsysbook.ai Vol. I §6.2"
+      ]
+    },
+    {
+      "id": "neural-weight-read-energy-numbers",
+      "unit": "parameters-flops-and-depth",
+      "kind": "numbers",
+      "difficulty": 6,
+      "title": "Using Horowitz's 45 nm figures (float multiply 3.7 pJ, float add 0.9 pJ, DRAM read about 640 pJ per 32-bit word), roughly how does the energy to read the weights compare with the arithmetic for one fp32 inference of the 784-256-128-10 MLP at batch 1?",
+      "body": "Reading weights from DRAM costs about 140x the arithmetic: about 150 µJ against about 1.08 µJ.\n\nAt batch size 1 every weight is used once, so each of the 234,752 MACs needs one 32-bit weight read.\n\n```bars\ntitle: Energy per inference (µJ), 45 nm, fp32\narithmetic: 1.08\nweight reads from DRAM: 150.2\nhighlight: weight reads from DRAM\n```\n\n- Arithmetic: $234{,}752\\times(3.7+0.9)\\,\\text{pJ}\\approx1.08\\,\\mu\\text{J}$\n- DRAM reads: $234{,}752\\times640\\,\\text{pJ}\\approx150\\,\\mu\\text{J}$\n\nConditions: Horowitz (ISSCC 2014, 45 nm), 32-bit operations, every weight fetched from DRAM once, no reuse, activations and biases ignored. Weights held in on-chip SRAM (about 5 to 10 pJ per read) change the ratio by a large factor.\n\nWhy it matters: at batch 1 an MLP is limited by memory, not arithmetic, which is why smaller weights (int8) save more energy than faster multipliers.",
+      "searchQuery": "Horowitz energy DRAM read vs multiply MLP inference batch 1",
+      "refs": [
+        "Horowitz, Computing's Energy Problem, ISSCC 2014",
+        "mlsysbook.ai Vol. I §5.3"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "neural-mlp-sizing-problem",
+      "unit": "parameters-flops-and-depth",
+      "kind": "problem",
+      "difficulty": 6,
+      "title": "An int8 MLP has layer sizes 400-100-100-10, with int8 weights and int32 biases. How many bytes of flash do its parameters need, and what is its peak activation memory in bytes (input and output buffers of a layer alive together)?",
+      "body": "51,840 bytes of parameters (about 50.6 KiB) and 500 bytes of peak activations.\n\n- Weights: $400\\cdot100+100\\cdot100+100\\cdot10=51{,}000$, at 1 byte each.\n- Biases: $100+100+10=210$, at 4 bytes each: 840 bytes.\n- Total parameters: $51{,}000+840=51{,}840$ B; $51{,}840/1024\\approx50.6$ KiB.\n- Peak activations: $\\max(400+100,\\ 100+100,\\ 100+10)=500$ values, 1 byte each.\n\n```bars\ntitle: Memory by kind (bytes)\nweights (flash): 51000\nbiases (flash): 840\npeak activations (RAM): 500\nhighlight: weights (flash)\n```\n\nSo it fits a part with 64 KiB of flash for the parameters, leaving about 13.4 KiB for code, and needs well under 1 KiB of RAM for activations.\n\nWatch out: this ignores the code, the scales and any scratch buffers the runtime needs.",
+      "searchQuery": "int8 MLP flash size biases int32 activation memory calculation",
+      "refs": [
+        "UDL ch. 4",
+        "mlsysbook.ai Vol. I §6.2"
+      ],
+      "checkpoint": true
+    },
+    {
+      "id": "neural-width-vs-depth-tradeoff",
+      "unit": "parameters-flops-and-depth",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "For a RAM-limited MCU with a similar parameter and MAC budget, which MLP is the better fit: one wide hidden layer (64-512-10) or several narrow ones (64-128-128-128-10)?",
+      "body": "The deeper, narrower one, because its peak activation memory is about 2.25x smaller (256 versus 576 values) for similar flash and MACs.\n\nParameters and MACs are close, so flash and compute barely change; the activation peak depends on the widest layer.\n\n| | 64-512-10 | 64-128-128-128-10 |\n|---|---:|---:|\n| Parameters | 38,410 | 42,634 |\n| MACs | 37,888 | 42,240 |\n| Peak activations (values) | 576 | 256 |\n| Weight layers | 2 | 4 |\n\nThe other side: the deep net runs four layers one after another, with per-layer call overhead that matters for small layers, and it is harder to train. Whether it is also as accurate depends on the task, so confirm on validation data.\n\nTip: choose by the binding constraint (SRAM here), then verify accuracy.",
+      "searchQuery": "width versus depth MLP microcontroller activation memory trade-off",
+      "refs": [
+        "UDL ch. 4",
+        "mlsysbook.ai Vol. I §5.3"
+      ]
+    },
+    {
+      "id": "neural-int8-vs-fp32-tradeoff",
+      "unit": "parameters-flops-and-depth",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "On a flash-limited Cortex-M part, should the MLP's weights be stored as int8 or fp32?",
+      "body": "int8, when the part has little flash: it is 4x smaller and, on cores with the DSP extension (such as Cortex-M4, M7 or M33), runs on integer SIMD multiply-accumulates (SMLAD), at the cost of a small, checkable accuracy loss.\n\nFor the 235,146-parameter MLP that is 235 kB instead of 941 kB. Quantization needs a scale and zero-point per tensor and some calibration data.\n\n| | fp32 | int8 |\n|---|---|---|\n| Weight storage | 4 B each | 1 B each |\n| Arithmetic | float (FPU or software) | integer MACs (SIMD with DSP extension) |\n| Accuracy | reference | usually close; measure it |\n| Extra work | none | scales, calibration |\n\nThe other side: if the device has an FPU, ample flash and no calibration data, fp32 is simpler and exactly matches training. Measure accuracy of the int8 model on held-out data before choosing.",
+      "searchQuery": "int8 vs fp32 weights microcontroller flash trade-off quantization",
+      "refs": [
+        "UDL ch. 4",
+        "mlsysbook.ai Vol. I §6.2"
+      ]
+    },
+    {
+      "id": "neural-which-layer-to-shrink-tradeoff",
+      "unit": "parameters-flops-and-depth",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "To halve the flash use of a 784-256-128-10 MLP, which hidden layer should you shrink first, and what do you gain?",
+      "body": "The first hidden layer: halving 256 to 128 cuts parameters from 235,146 to 118,282, about 50% off.\n\nThe first layer multiplies the whole 784-value input, so it holds most of the parameters: $784\\times256+256=200{,}960$ of the 235,146.\n\n```bars\ntitle: Parameters by layer (thousands), 784-256-128-10\nlayer 1 (784→256): 201.0\nlayer 2 (256→128): 32.9\nlayer 3 (128→10): 1.3\nhighlight: layer 1 (784→256)\n```\n\nShrinking the second layer instead saves little: halving 128 to 64 removes only about 17,000 parameters.\n\nThe other side: the first layer sees the raw input, so squeezing it too far costs accuracy. Reducing the input size (for example fewer or better features) saves flash in the same way. Verify accuracy after each cut.",
+      "searchQuery": "which layer to shrink first layer dominates parameters MLP flash",
+      "refs": [
+        "UDL ch. 4"
+      ]
+    },
+    {
+      "id": "neural-telgarsky-benefits-of-depth",
+      "unit": "parameters-flops-and-depth",
+      "kind": "landmark",
+      "difficulty": 6,
+      "title": "What did Telgarsky's \"Benefits of Depth in Neural Networks\" (COLT 2016) prove?",
+      "body": "For every integer $k$ there are networks with about $k^3$ layers and a constant number of nodes per layer that no network with $O(k)$ layers can approximate unless it has $\\Omega(2^k)$ nodes.\n\nIt holds for nodes such as ReLU, maximum and piecewise polynomials (\"semi-algebraic gates\"). It is a peer-reviewed theory result (COLT 2016), proven for specific hard functions, not a claim about every task.\n\n| $k$ | Deep: units ($2k$) | Zigzag pieces ($2^k$) | Shallow units needed (≥ $2^k-1$) |\n|---|---:|---:|---:|\n| 4 | 8 | 16 | 15 |\n| 8 | 16 | 256 | 255 |\n| 10 | 20 | 1,024 | 1,023 |\n\nThe table uses the tent-function stack from the depth-efficiency card, a simple relative of the paper's construction, not the paper's exact network.\n\nWhy it matters: it gives a rigorous reason that depth can save units, not just parameters on average, which motivates deep networks under tight budgets.",
+      "searchQuery": "Telgarsky benefits of depth neural networks COLT 2016 exponential",
+      "refs": [
+        "https://arxiv.org/abs/1602.04485"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "neural-latency-estimate-example",
+      "unit": "parameters-flops-and-depth",
+      "kind": "example",
+      "difficulty": 6,
+      "title": "Estimate the inference time of the 784-256-128-10 MLP on an 80 MHz Cortex-M4 if one MAC takes an assumed 2 cycles on average.",
+      "body": "About 5.9 ms: 234,752 MACs at 2 cycles is 469,504 cycles, and divided by 80 MHz that is 5.87 ms.\n\nThe 2 cycles per MAC is an assumption, covering loads and loop overhead; real kernels differ with the library and the data type. Because latency scales linearly with it, show a range.\n\n| Assumed cycles per MAC | Time at 80 MHz |\n|---|---:|\n| 1 | 2.93 ms |\n| 2 | 5.87 ms |\n| 4 | 11.74 ms |\n\nWhy: time $=\\text{MACs}\\times\\text{cycles per MAC}\\,/\\,f_{clk}$, which is the Iron Law with MACs as the instruction count.\n\nWatch out: this is an estimate, not a measurement. Activation functions, requantization and memory waits add to it, so measure on the board with a timer.",
+      "searchQuery": "estimate MLP inference latency MACs cycles per MAC Cortex-M4 80 MHz",
+      "refs": [
+        "UDL ch. 4"
+      ]
+    },
+    {
+      "id": "neural-count-params-macs-code",
+      "unit": "parameters-flops-and-depth",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print, and what does each of the three numbers measure?\n\n```python\nsizes = [784, 256, 128, 10]\npairs = list(zip(sizes, sizes[1:]))\nparams = sum(i * o + o for i, o in pairs)\nmacs = sum(i * o for i, o in pairs)\npeak = max(i + o for i, o in pairs)\nprint(params, macs, peak)\n```",
+      "body": "`235146 234752 1040`: the parameter count, the MACs per input, and the peak activation values.\n\n```diagram\ntitle: What each number sets\np[235,146 parameters] -> f[flash]\nm[234,752 MACs] -> t[time and energy]\na[1,040 activation values] -> r[SRAM]\n```\n\n`zip(sizes, sizes[1:])` pairs each layer's input size with its output size. Parameters add the bias $o$; MACs do not; the peak takes the largest $i+o$.\n\nTip: with every parameter and activation stored as int8 the bytes are 235,146 (flash) and 1,040 (RAM), and with fp32 they are four times as many.\n\nWatch out: this counts dense layers only, with buffers reused between layers. It is a lower bound for a real runtime.",
+      "searchQuery": "python count parameters MACs peak activation MLP layer sizes",
+      "refs": [
+        "UDL ch. 4"
+      ]
+    }
+  ]
+}

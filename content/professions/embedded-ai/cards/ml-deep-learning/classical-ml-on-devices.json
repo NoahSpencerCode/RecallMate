@@ -1,0 +1,661 @@
+{
+  "profession": "embedded-ai",
+  "module": "classical-ml-on-devices",
+  "tier": 4,
+  "cards": [
+    {
+      "id": "knn-definition",
+      "unit": "knn-and-distance-metrics",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **k-nearest neighbors (k-NN)** classifier?",
+      "body": "To label a query, find the k training examples closest to it and return the most common label among them.\n\nThere is no training step beyond storing the examples. The training set itself is the model, so k-NN is called **instance-based learning**: all the work happens when a query arrives.\n\n```diagram\ntitle: k-NN for one query\ndirection: right\nq[Query x] -> d[Distance to all N stored points] -> s[Keep the k smallest] -> v[Majority vote] -> l[Label]\n```\n\nExample: with k = 3, if the three closest stored points have labels idle, idle, running, the query is labeled idle.\n\nWatch out: use an odd k for two classes so the vote cannot tie. \"Closest\" depends on a distance metric and on how the features are scaled, which the next cards cover.",
+      "searchQuery": "k-nearest neighbors classifier definition majority vote",
+      "refs": [
+        "Géron (3rd ed.), ch. 1",
+        "Stanford CS231n notes: Image Classification (k-NN)"
+      ]
+    },
+    {
+      "id": "knn-distance-metric-definition",
+      "unit": "knn-and-distance-metrics",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **distance metric**, and which one does k-NN use by default?",
+      "body": "A rule d(x, z) that scores how far apart two feature vectors are (never negative, zero only when they are equal, symmetric, and obeying the triangle inequality d(x, z) ≤ d(x, y) + d(y, z)); k-NN usually uses Euclidean distance, $\\lVert x - z \\rVert_2$.\n\nThe metric defines what \"nearest\" means, so changing it can change the neighbors and the prediction.\n\n| Distance | Formula | Good for |\n|---|---|---|\n| Euclidean (L2) | $\\sqrt{\\sum_i (x_i - z_i)^2}$ | Features on comparable scales, the usual default |\n| Manhattan (L1) | $\\sum_i \\lvert x_i - z_i \\rvert$ | Less pull from one large difference; no multiplies needed |\n| Cosine distance | $1 - \\cos\\theta$ | Direction matters, length does not |\n\nWatch out: cosine distance is not a true metric, because it can break the triangle inequality. Vectors at 0°, 45° and 90° have distances 0.29, 0.29 and 1, and 0.29 + 0.29 < 1. k-NN still runs fine with it.",
+      "searchQuery": "distance metric Euclidean Manhattan cosine k-NN",
+      "refs": [
+        "Géron (3rd ed.), ch. 1",
+        "MML, ch. 3"
+      ]
+    },
+    {
+      "id": "knn-feature-scaling",
+      "unit": "knn-and-distance-metrics",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why must features be scaled before a distance-based method such as k-NN?",
+      "body": "Distance adds up squared differences in raw units, so a feature with a large numeric range swamps the others; **feature scaling** puts every feature on a comparable range first.\n\nThe usual recipe is **standardization**: subtract the feature's mean and divide by its standard deviation (the z-score from earlier), so each feature has mean 0 and standard deviation 1 on the training set.\n\nExample: the query is (25.0 °C, 101,300 Pa). Point A is (25.2 °C, 101,150 Pa), idle. Point B is (31.0 °C, 101,310 Pa), running. Pressure differences are in the hundreds, so raw distance ignores temperature. With illustrative spreads of 3 °C and 100 Pa, the order flips.\n\n| Point | Raw distance | Standardized distance |\n|---|---:|---:|\n| A (idle) | 150.0 | 1.50 |\n| B (running) | 11.7 | 2.00 |\n\nWatch out: the mean and standard deviation come from the training set only, and the same numbers must be applied to every query on the device.",
+      "searchQuery": "feature scaling standardization k-NN distance dominated large range",
+      "refs": [
+        "Géron (3rd ed.), ch. 2",
+        "Stanford CS231n notes: Image Classification (k-NN)"
+      ]
+    },
+    {
+      "id": "knn-curse-of-dimensionality",
+      "unit": "knn-and-distance-metrics",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is the **curse of dimensionality** for distance-based methods like k-NN?",
+      "body": "As the number of features grows, a fixed amount of data covers space ever more thinly, so the \"nearest\" neighbors are not actually near and distances stop telling points apart.\n\nTake data spread evenly inside a unit cube. A smaller cube that holds 1% of the points needs side length $0.01^{1/d}$ in $d$ dimensions: about 0.10 for d = 2, 0.63 for d = 10 and 0.95 for d = 100.\n\n```plot\ntitle: Side of a cube holding 1% of uniform data\nx: 1 to 100\ny: 0 to 1\nxlabel: number of features d\nylabel: cube side (fraction of each axis)\nf: 0.01^(1/x) | side length\nmark: (2, 0.1) | d = 2\nmark: (10, 0.631) | d = 10\nmark: (100, 0.955) | d = 100\n```\n\nAt d = 100 the \"local\" neighborhood spans 95% of every axis, so it is not local at all.\n\nWatch out: real sensor features often lie near a lower-dimensional shape, so the damage depends on the effective dimension, not the raw count. Fewer, well-chosen features still help k-NN.",
+      "searchQuery": "curse of dimensionality nearest neighbor distances high dimensions",
+      "refs": [
+        "Géron (3rd ed.), ch. 8",
+        "MML, ch. 8"
+      ]
+    },
+    {
+      "id": "knn-memory-and-cost-numbers",
+      "unit": "knn-and-distance-metrics",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "A k-NN classifier stores N = 2,000 training vectors with d = 16 float32 features. How many bytes of feature data must it keep, and how many MACs does one query need?",
+      "body": "128,000 B (128 kB) of feature data, and about N × d = 32,000 MACs per query, plus a pass to pick the k smallest of N distances.\n\nThe cost grows with the training set, not with the number of classes. A 10-class logistic regression on the same 16 features keeps only 16 × 10 weights and 10 biases and needs 160 MACs per query.\n\n| Model | Stored (float32) | MACs per query |\n|---|---:|---:|\n| k-NN, N = 2,000 | 128,000 B | 32,000 |\n| k-NN stored as int8 | 32,000 B | 32,000 |\n| Logistic regression, 10 classes | 680 B | 160 |\n\nWhy it hurts on an MCU: the stored set must sit in flash or SRAM, and every query touches all of it, so latency and energy per prediction grow linearly with N. Doubling the data doubles both.\n\nWatch out: each squared distance also needs d subtractions, so the true op count is somewhat higher than the MACs alone. Labels add 1 B each.",
+      "searchQuery": "k-NN memory cost per query N times d MCU",
+      "refs": [
+        "Géron (3rd ed.), ch. 1"
+      ],
+      "tags": [
+        "roofline"
+      ]
+    },
+    {
+      "id": "knn-choose-k-noisy-labels",
+      "unit": "knn-and-distance-metrics",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "Class labels overlap and are noisy. Should k-NN use k = 1 or a moderate odd k such as 9, and how do you pick it?",
+      "body": "A moderate odd k, chosen on a validation set: it averages out label noise, while k = 1 copies every noisy neighbor.\n\nSmall k gives a flexible, jagged boundary with low bias and high variance. Large k smooths the boundary but, at the extreme k = N, predicts the majority class everywhere.\n\n```plot\ntitle: Error vs k (illustrative synthetic run)\nx: 0 to 62\ny: 0 to 40\nxlabel: k\nylabel: error rate %\nline: (1, 0.0) (3, 12.5) (5, 16.5) (9, 19.0) (15, 18.5) (25, 17.5) (41, 20.5) (61, 20.0) | training error\nline: (1, 27.8) (3, 28.0) (5, 24.8) (9, 24.8) (15, 25.5) (25, 27.5) (41, 27.3) (61, 27.3) | validation error\n```\n\nIn this run (200 training points, 400 validation points, noisy labels) training error is 0% at k = 1 because each training point is its own nearest neighbor. Validation error is lowest at k = 5 and 9 and higher at both ends, though with 400 validation points a gap of one or two points is noise.\n\nWatch out: the training-error curve is misleading for k-NN, so choose k on held-out data, such as k-fold cross-validation. The other side: if classes are cleanly separated and data is dense, k = 1 is fine and cheapest.",
+      "searchQuery": "choose k in k-nearest neighbors validation noisy labels bias variance",
+      "refs": [
+        "Géron (3rd ed.), ch. 1"
+      ]
+    },
+    {
+      "id": "knn-cosine-vs-euclidean",
+      "unit": "knn-and-distance-metrics",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "Spectrum-shape vectors from a microphone differ in overall loudness but not in shape. For k-NN, is Euclidean or cosine distance the better choice?",
+      "body": "Cosine distance (or L2-normalizing every vector and then using Euclidean): it ignores length, so a loud and a quiet copy of the same shape are neighbors.\n\n| Pair | Euclidean | Cosine distance |\n|---|---:|---:|\n| a = (1, 2) vs c = (2, 1) | 1.41 | 0.200 |\n| a = (1, 2) vs b = (10, 20) | 20.12 | 0.000 |\n\nVector b is the same shape as a, only 10 times louder. Euclidean calls it far away, and calls the reversed shape c much closer, which is the wrong ranking when shape is what matters.\n\nWhy they connect: for unit-length vectors, $\\lVert x - z \\rVert^2 = 2 - 2\\cos\\theta$, so after normalizing, both give the same neighbor order.\n\nThe other side: when absolute size carries the signal (loudness itself marks a fault), cosine throws it away, and Euclidean on properly scaled features is the better choice.",
+      "searchQuery": "cosine distance versus Euclidean distance k-NN magnitude shape",
+      "refs": [
+        "MML, ch. 3"
+      ]
+    },
+    {
+      "id": "knn-numpy-predict-code",
+      "unit": "knn-and-distance-metrics",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this k-NN prediction (k = 3) print on its second line?\n\n```python\nimport numpy as np\nX = np.array([[0, 0], [1, 0], [0, 1], [4, 4], [5, 4], [4, 5.5]])\ny = np.array([0, 0, 0, 1, 1, 1])\nq = np.array([2.4, 2.0])\nd = np.sqrt(((X - q) ** 2).sum(axis=1))\nidx = np.argsort(d)[:3]\nprint(np.round(d, 2))\nprint(idx, np.bincount(y[idx]).argmax())\n```",
+      "body": "[1 3 2] 0\n\nThe first line printed is the distances: `[3.12 2.44 2.6  2.56 3.28 3.85]`. The three smallest are 2.44, 2.56 and 2.6, at indices 1, 3 and 2, with labels 0, 1 and 0.\n\n```bars\ntitle: Distance from query to each stored point\np0: 3.12\np1: 2.44\np2: 2.60\np3: 2.56\np4: 3.28\np5: 3.85\nhighlight: p1\n```\n\n`np.argsort(d)[:3]` returns the indices of the three smallest distances, and `np.bincount(y[idx]).argmax()` counts the labels among them and returns the most common one: label 0 wins two votes to one.\n\nWatch out: the single nearest point (index 1) agrees with the vote here, but point 3, with label 1, is almost as close. If the vote ties, `argmax` returns the lowest label.",
+      "searchQuery": "numpy k-nearest neighbors argsort bincount majority vote",
+      "refs": [
+        "Géron (3rd ed.), ch. 3"
+      ]
+    },
+    {
+      "id": "knn-standardize-code",
+      "unit": "knn-and-distance-metrics",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "Rows are (temperature °C, pressure Pa); label 0 is idle, 1 is running. What does this print: the 1-NN label on raw features, then on standardized features?\n\n```python\nimport numpy as np\nX = np.array([[25.2, 101150], [24.0, 101180], [24.6, 101120],\n              [31.0, 101310], [30.0, 101330], [32.0, 101290]])\ny = np.array([0, 0, 0, 1, 1, 1])      # 0 = idle, 1 = running\nq = np.array([25.0, 101300])\ndef nearest(A, p): return np.argmin(np.sqrt(((A - p) ** 2).sum(axis=1)))\nmu, sd = X.mean(axis=0), X.std(axis=0)\nprint(y[nearest(X, q)], y[nearest((X - mu) / sd, (q - mu) / sd)])\n```",
+      "body": "1 0\n\nOn raw features the nearest point is row 3, a running example 11.7 away, because pressure differences of tens to hundreds of pascals dwarf temperature differences of a degree. After standardizing, temperature counts as much as pressure, and the nearest point becomes row 1, an idle example.\n\n```diagram\ntitle: Scale the query with the training statistics\ntr[Training features] -> st[Compute mean and std per feature] -> z[Standardized training set]\nq[Query] -> zq[Standardize query]\nst -> zq : same mean and std\nz -> nn[Nearest neighbor]\nzq -> nn\n```\n\nWatch out: `mu` and `sd` come from `X` only. Never recompute them from the query, and on a device store them next to the training data so inference scales its input the same way. Mismatched scaling is a classic training–serving skew bug.",
+      "searchQuery": "standardize features before k-NN numpy mean std train statistics",
+      "refs": [
+        "Géron (3rd ed.), ch. 2"
+      ]
+    },
+    {
+      "id": "trees-decision-tree-definition",
+      "unit": "decision-trees-and-boosting",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **decision tree** classifier, and what does a leaf predict?",
+      "body": "A set of nested if/else tests, each comparing one feature with a threshold; a leaf predicts the majority class of the training examples that reached it.\n\nTo classify, start at the root, follow the yes or no branch of each test, and stop at a leaf. The path is a chain of readable rules.\n\n```diagram\ntitle: An illustrative vibration classifier\nroot[RMS ≤ 0.40 g ?] -> a[Peak frequency ≤ 120 Hz ?] : yes\nroot -> f2[Leaf: fault] : no\na -> n[Leaf: normal] : yes\na -> f1[Leaf: fault] : no\n```\n\nExample: a reading with RMS 0.30 g and peak frequency 150 Hz goes yes, then no, and ends at the fault leaf. Only two features were ever looked at.\n\nWhy it matters: each prediction needs only a few comparisons and no multiplies, which suits an MCU. Because tests compare one feature at a time, the decision boundary is made of axis-aligned steps.",
+      "searchQuery": "decision tree classifier definition leaf majority class",
+      "refs": [
+        "Géron (3rd ed.), ch. 6"
+      ]
+    },
+    {
+      "id": "trees-gini-impurity",
+      "unit": "decision-trees-and-boosting",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is the **Gini impurity** of a tree node whose fraction of class k is $p_k$?",
+      "body": "$G = 1 - \\sum_k p_k^2$: it is 0 for a pure node and largest when the classes are evenly mixed.\n\nFor two classes with fractions p and 1 − p it equals 2p(1 − p), peaking at 0.5 when p = 0.5. For K equal classes the maximum is 1 − 1/K.\n\n```plot\ntitle: Impurity of a two-class node\nx: 0.01 to 0.99\ny: 0 to 1.05\nxlabel: fraction of class 1 in the node, p\nylabel: impurity\nf: 2*x*(1-x) | Gini\nf: -x*log2(x)-(1-x)*log2(1-x) | entropy (bits)\n```\n\nBoth curves are zero at a pure node and peak at an even mix. Entropy, from the information theory units, is a similar but slightly more curved measure.\n\nExample: a node with 40 examples of class A and 10 of class B has p = 0.8 and 0.2, so $G = 1 - 0.64 - 0.04 = 0.32$.\n\nWatch out: it is a measure of mixing, not of error. A node with G = 0.32 is still labeled with its majority class.",
+      "searchQuery": "Gini impurity decision tree formula 1 minus sum p squared",
+      "refs": [
+        "Géron (3rd ed.), ch. 6"
+      ]
+    },
+    {
+      "id": "trees-information-gain-greedy-split",
+      "unit": "decision-trees-and-boosting",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "How does a decision tree choose each split, and what is **information gain**?",
+      "body": "At each node it tries every feature and threshold and keeps the split with the largest drop in impurity; with entropy as the impurity, that drop is the **information gain**.\n\nInformation gain is the parent's entropy minus the size-weighted average of the two children's entropies. The same recipe works with Gini impurity in place of entropy.\n\n```diagram\ntitle: Growing a tree, greedy and top-down\nn[Samples at this node] -> c[Try every feature and threshold]\nc -> w[Weighted child impurity of each]\nw -> b[Keep the lowest, split in two]\nb -> r[Repeat on each child until done]\n```\n\nThe search is greedy: it never revisits a split, so the tree is not guaranteed to be the best one. Entropy and Gini usually pick the same or nearly the same splits.\n\nWatch out: a tree that grows until every leaf is pure will fit the noise in the training set perfectly. A limit on depth or leaf size is what controls overfitting.",
+      "searchQuery": "decision tree information gain greedy split entropy impurity decrease",
+      "refs": [
+        "Géron (3rd ed.), ch. 6",
+        "MML, ch. 6"
+      ]
+    },
+    {
+      "id": "trees-worked-gini-split",
+      "unit": "decision-trees-and-boosting",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "Ten readings of one feature $x$ (RMS in g): normal (0) at $x$ = 0.1, 0.2, 0.3, 0.5, 0.6 and 0.8, fault (1) at 0.7, 0.9, 1.1 and 1.3. Which threshold gives the lowest weighted Gini impurity, and what is it?",
+      "body": "$x \\le 0.65$, with weighted Gini 0.16, down from 0.48 at the root.\n\nThe root holds 6 normal and 4 fault readings, so $G = 1 - 0.36 - 0.16 = 0.48$. Candidate thresholds sit midway between neighboring values; each is scored by the size-weighted Gini of its two sides.\n\n| Threshold | Left / right size | Gini left / right | Weighted |\n|---|---:|---:|---:|\n| $x \\le 0.25$ | 2 / 8 | 0.000 / 0.500 | 0.400 |\n| $x \\le 0.4$ | 3 / 7 | 0.000 / 0.490 | 0.343 |\n| $x \\le 0.55$ | 4 / 6 | 0.000 / 0.444 | 0.267 |\n| $x \\le 0.65$ | 5 / 5 | 0.000 / 0.320 | 0.160 |\n| $x \\le 0.75$ | 6 / 4 | 0.278 / 0.375 | 0.317 |\n| $x \\le 0.85$ | 7 / 3 | 0.245 / 0.000 | 0.171 |\n\nAt 0.65 the left side is pure (five normal readings) and the right side holds one normal reading among four faults, so $G = 0.32$ and the weighted value is $0.5 \\times 0 + 0.5 \\times 0.32 = 0.16$.\n\nWatch out: the tree picks the lowest weighted value, not the purest single side. The threshold 0.85 also gives a pure side but leaves the other side more mixed, so it scores worse (0.171).",
+      "searchQuery": "decision tree split threshold weighted Gini worked example",
+      "refs": [
+        "Géron (3rd ed.), ch. 6"
+      ]
+    },
+    {
+      "id": "trees-gini-gain-code",
+      "unit": "decision-trees-and-boosting",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A node splits 40 examples into children with class counts [28, 2] and [2, 8]. What does this print (parent impurity, weighted child impurity, decrease)?\n\n```python\nimport numpy as np\ndef gini(counts):\n    p = np.array(counts) / sum(counts)\n    return 1 - (p ** 2).sum()\nleft, right = [28, 2], [2, 8]\nparent = [l + r for l, r in zip(left, right)]\nn_l, n_r = sum(left), sum(right)\nw = (n_l * gini(left) + n_r * gini(right)) / (n_l + n_r)\nprint(round(gini(parent), 3), round(w, 3), round(gini(parent) - w, 3))\n```",
+      "body": "0.375 0.173 0.202\n\nThe parent has counts [30, 10], so $G = 1 - 0.75^2 - 0.25^2 = 0.375$. The left child (30 examples) has G = 0.124 and the right child (10 examples) has G = 0.32, so the weighted average is $0.75 \\times 0.124 + 0.25 \\times 0.32 = 0.173$. The decrease is 0.202.\n\n```bars\ntitle: Gini impurity of each node\nparent: 0.375\nleft child: 0.124\nright child: 0.32\nweighted children: 0.173\nhighlight: weighted children\n```\n\nKey idea: the weights are the children's shares of the examples (30/40 and 10/40), so a large, nearly pure child counts for more than a small messy one.\n\nWatch out: the parent counts are the sum of the two children's counts, not a separate input. Averaging the two child impurities without weights would give 0.222 and overstate the split's worth.",
+      "searchQuery": "weighted Gini impurity split decrease python numpy",
+      "refs": [
+        "Géron (3rd ed.), ch. 6"
+      ]
+    },
+    {
+      "id": "trees-max-depth-tradeoff",
+      "unit": "decision-trees-and-boosting",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "Grow a tree until every leaf is pure, or cap its **max depth** (the number of tests on the longest path)? Which, and how do you choose the cap?",
+      "body": "Cap the depth and choose the cap on a validation set: the deepest tree memorizes noise, and on an MCU it also costs the most flash and the most comparisons.\n\n```plot\ntitle: Accuracy vs max depth (illustrative synthetic run)\nx: 0 to 10.5\ny: 60 to 102\nxlabel: max depth\nylabel: accuracy %\nline: (1, 74.3) (2, 75.7) (3, 80.0) (4, 85.7) (5, 89.0) (6, 91.3) (8, 97.3) (10, 99.0) | training\nline: (1, 70.7) (2, 75.2) (3, 74.3) (4, 76.8) (5, 79.3) (6, 77.7) (8, 71.7) (10, 71.3) | validation\n```\n\nIn this run the data are two features with 12% of the labels flipped (300 training and 600 validation examples). Training accuracy climbs toward 99% as the tree gets deeper, while validation accuracy peaks at depth 5 (79.3%) and falls to about 71% at depth 10. The depth-5 tree has 51 nodes and the depth-10 tree 143.\n\nThe other side: a cap that is too low underfits. Depth 1 here (a single test) reaches only about 71%.\n\nWatch out: with 600 validation examples the standard error is about 1.7 points, so pick the smallest depth that is near the best, not the single highest point.",
+      "searchQuery": "decision tree max depth overfitting validation accuracy",
+      "refs": [
+        "Géron (3rd ed.), ch. 6"
+      ]
+    },
+    {
+      "id": "trees-size-numbers",
+      "unit": "decision-trees-and-boosting",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "A full binary decision tree has depth 6. At most how many nodes does it have, how many bytes at 8 B per node, and how many comparisons does one prediction need?",
+      "body": "At most 127 nodes (63 tests plus 64 leaves), about 1,016 B, and at most 6 comparisons per prediction.\n\nA full binary tree of depth D has $2^D$ leaves and $2^D - 1$ tests, so $2^{D+1} - 1$ nodes in all. A prediction follows one root-to-leaf path, so it makes at most D comparisons, however large the tree is.\n\n| Depth | Nodes (max) | Bytes at 8 B/node | Comparisons (max) |\n|---:|---:|---:|---:|\n| 3 | 15 | 120 | 3 |\n| 6 | 127 | 1,016 | 6 |\n| 7 | 255 | 2,040 | 7 |\n\nExample node layout: feature index (1 B), left child (1 B), right child (1 B), class (1 B) and a float32 threshold (4 B), which is 8 B. One-byte child indices work up to 256 nodes.\n\nWatch out: these are upper bounds for a full tree. A trained tree stops when a node is pure, so it is usually much smaller. Memory grows with the node count, while time grows only with the depth.",
+      "searchQuery": "decision tree number of nodes depth full binary tree 2^(d+1)-1",
+      "refs": [
+        "Géron (3rd ed.), ch. 6"
+      ],
+      "tags": [
+        "roofline"
+      ]
+    },
+    {
+      "id": "trees-c-inference-code",
+      "unit": "decision-trees-and-boosting",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "This tree is stored as an array. What does the program print? (C11, 32-bit float.)\n\n```c\n#include <stdio.h>\n#include <stdint.h>\ntypedef struct { uint8_t feat, left, right, cls; float thr; } Node;\nstatic const Node t[] = {   /* feat 255 marks a leaf */\n  {0, 1, 2, 0, 0.40f}, {255, 0, 0, 0, 0},\n  {1, 3, 4, 0, 120.0f}, {255, 0, 0, 1, 0}, {255, 0, 0, 2, 0}};\nstatic int predict(const float *x) {\n  uint8_t n = 0;\n  while (t[n].feat != 255) n = (x[t[n].feat] <= t[n].thr) ? t[n].left : t[n].right;\n  return t[n].cls;\n}\nint main(void) {\n  float a[2] = {0.3f, 200}, b[2] = {0.9f, 100}, c[2] = {0.9f, 120};\n  printf(\"%d %d %d\\n\", predict(a), predict(b), predict(c));\n}\n```",
+      "body": "0 1 1\n\nInput a has x[0] = 0.3 ≤ 0.40, so it goes left to node 1, a leaf of class 0. Input b has x[0] = 0.9, so it goes right to node 2, then 100 ≤ 120 sends it to node 3, class 1. Input c has x[1] exactly 120, and `<=` sends ties left, so it also ends at class 1.\n\n```diagram\ntitle: The tree in the array\nn0[Node 0: x0 ≤ 0.40 ?] -> n1[Node 1: class 0] : yes\nn0 -> n2[Node 2: x1 ≤ 120 ?] : no\nn2 -> n3[Node 3: class 1] : yes\nn2 -> n4[Node 4: class 2] : no\n```\n\nKey idea: the whole model is a constant array in flash plus a short loop, with no multiplies and no dynamic memory. The loop runs at most as many times as the tree is deep.\n\nWatch out: the test must match training. If the training library sends values equal to the threshold left, the firmware must too, or exactly-on-threshold inputs flip class.",
+      "searchQuery": "decision tree inference C array of structs embedded",
+      "refs": [
+        "Géron (3rd ed.), ch. 6"
+      ]
+    },
+    {
+      "id": "trees-bagging-vs-boosting",
+      "unit": "decision-trees-and-boosting",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How do bagging and random forests differ from gradient boosting as ways to build an **ensemble** of trees?",
+      "body": "Bagging and random forests train deep trees independently on resampled data and average them to cut variance; gradient boosting adds shallow trees one at a time, each fitting what the ensemble so far still gets wrong, to cut bias.\n\nAn **ensemble** is a set of models whose outputs are combined. **Bagging** trains each tree on a bootstrap sample (drawn with replacement, same size as the data). A **random forest** also lets each split consider only a random subset of the features.\n\nIn **gradient boosting**, each new tree fits the negative gradient of the loss at the current predictions, which for squared error is just the residual error. Its output is added in after scaling by a small learning rate.\n\n| | Random forest | Gradient boosting |\n|---|---|---|\n| Trees built | Independently, any order | One after another |\n| Each tree | Deep, high variance | Shallow, weak |\n| Training data | Bootstrap sample | All data, aimed at remaining error |\n| Combined by | Averaging votes | Adding scaled outputs |\n| Mainly reduces | Variance | Bias |\n\nWatch out: boosting can overfit if you add too many trees, while adding trees to a forest does not by itself cause overfitting.",
+      "searchQuery": "bagging random forest versus gradient boosting residuals variance bias",
+      "refs": [
+        "Géron (3rd ed.), ch. 6",
+        "Géron (3rd ed.), ch. 7"
+      ]
+    },
+    {
+      "id": "trees-forest-vs-single-tree",
+      "unit": "decision-trees-and-boosting",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "Under a tight flash budget (a few kB) and a hard deadline, do you ship a random forest of many trees or one depth-limited tree?",
+      "body": "One depth-limited tree: a forest costs memory and time in proportion to the number of trees, so it only wins when the budget has room and the accuracy gain is worth that factor.\n\nA forest of T trees stores T times the nodes and makes up to T times as many comparisons, plus an average over their outputs. With depth-6 trees at 8 B per node, a worst case is:\n\n```bars\ntitle: Worst-case flash for T full depth-6 trees\n1 tree: 1.02\n10 trees: 10.16\n50 trees: 50.8\n100 trees: 101.6\nunit: kB\nhighlight: 1 tree\n```\n\nOne tree makes up to 6 comparisons per prediction, and 100 trees make up to 600. Accuracy usually improves with a forest because averaging lowers variance, but how much depends on the data, so measure it.\n\nThe other side: if the flash has a few hundred kB to spare and a prediction may take a millisecond, the forest's extra accuracy is cheap, and an average of many trees is also more stable on inputs near a threshold.\n\nTip: a forest of a few small trees (say 5 trees of depth 4) is a middle path, and its cost is easy to compute from the node count.",
+      "searchQuery": "random forest versus single decision tree memory latency embedded",
+      "refs": [
+        "Géron (3rd ed.), ch. 6",
+        "Géron (3rd ed.), ch. 7"
+      ]
+    },
+    {
+      "id": "trees-xgboost-landmark",
+      "unit": "decision-trees-and-boosting",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "Who introduced **XGBoost** in 2016, in what venue, and what did the paper contribute?",
+      "body": "Tianqi Chen and Carlos Guestrin, \"XGBoost: A Scalable Tree Boosting System\", KDD 2016: a fast, regularized implementation of gradient tree boosting with algorithms for sparse data and approximate split finding.\n\nThe paper is peer reviewed (the 22nd ACM SIGKDD conference, 2016; the arXiv version is 1603.02754). Gradient boosting itself is older: Friedman described it in 2001.\n\n| Contribution | What it does |\n|---|---|\n| Sparsity-aware splits | Missing values follow a learned default direction |\n| Weighted quantile sketch | Proposes approximate split points on large data |\n| Cache-aware design | Sorted data blocks make training fast |\n| Regularized objective | Penalizes leaf count and leaf value size |\n\nWhy it matters here: XGBoost is a training tool. The result is a list of trees, each a set of feature indices, thresholds and leaf values, which you can export to a constant array like the earlier C example.\n\nWatch out: the paper's speed claims are about training on large servers, not about inference on an MCU. Check the model's node count and depth against your flash and latency budget.",
+      "searchQuery": "XGBoost scalable tree boosting system Chen Guestrin KDD 2016",
+      "refs": [
+        "Chen & Guestrin, XGBoost (KDD 2016)",
+        "https://arxiv.org/abs/1603.02754"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "trees-boosted-vs-small-nn-tabular",
+      "unit": "decision-trees-and-boosting",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "You have a few thousand rows of 20 hand-crafted sensor features (tabular data). Which model family is the better first try for accuracy, and what do you give up on the device?",
+      "body": "Boosted trees: on medium-sized tabular data they tend to match or beat a neural network with less tuning, but the model can be larger than a tiny network.\n\nGrinsztajn, Oyallon and Varoquaux (NeurIPS 2022, Datasets and Benchmarks track) found tree-based models still ahead of deep networks on typical tabular datasets of around 10,000 samples. That is one benchmark with a limited set of models, so treat it as a prior, not a law.\n\nThe small network here is a multilayer perceptron (MLP) written 20-32-1: the 20 inputs feed 32 units, each a weighted sum plus a bias passed through a simple nonlinear function, and those feed 1 output unit. That is 20 × 32 + 32 = 672 weights and 33 biases.\n\nIllustrative sizes for 20 features and 2 classes (100 boosting rounds is 100 trees; with more classes boosting builds one tree per class per round):\n\n| | 100 boosted trees, depth 3 | MLP 20-32-1, int8 |\n|---|---:|---:|\n| Stored | up to 1,500 nodes, 12,000 B | 705 parameters, 705 B |\n| Work per prediction | up to 300 comparisons | 672 MACs |\n| Needs multiplies | no | yes |\n\nThe trees are about 17 times larger here, though they need no multiplies and no scale factors. (Many int8 runtimes keep biases as int32, which adds about 100 B to the network and leaves the picture unchanged.) On your data the numbers differ, so measure both.\n\nThe other side: when the input is a raw waveform or image rather than a few summary features, or the dataset is huge, a neural network is usually the stronger choice.",
+      "searchQuery": "boosted trees versus neural network tabular data small dataset Grinsztajn",
+      "refs": [
+        "https://arxiv.org/abs/2207.08815",
+        "Géron (3rd ed.), ch. 7"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "svm-max-margin-definition",
+      "unit": "support-vector-machines",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What does a linear **support vector machine (SVM)** find, and how wide is its **margin**?",
+      "body": "The separating hyperplane $w \\cdot x + b = 0$ with the widest empty band (the margin) between the two classes; the margin is $2 / \\lVert w \\rVert$ when the scale of $w$ and $b$ is set so the closest points satisfy $y_i (w \\cdot x_i + b) = 1$.\n\nWith labels $y_i \\in \\{-1, +1\\}$, the hard-margin problem is to minimize $\\tfrac{1}{2}\\lVert w \\rVert^2$ subject to $y_i (w \\cdot x_i + b) \\ge 1$ for every training point. A small $\\lVert w \\rVert$ means a wide margin.\n\n```plot\ntitle: Margin of a linear SVM (illustrative; axes chosen so w = (1, 0))\nx: -3.5 to 3.5\ny: -1.5 to 2.5\nxlabel: x₁\nylabel: x₂\npoints: (-2.5, 1.2) (-1.8, -0.6) (-1, 0.5) (-1.6, 2) | class −1\npoints: (1, 0.5) (2.2, -1) (1.7, 1.8) (3, 0.4) | class +1\nvline: 0 | boundary\nvline: -1 | margin\nvline: 1 | margin\n```\n\nHere $w = (1, 0)$ and $b = 0$, so the margin lines sit at $x_1 = \\pm 1$ and the margin is $2 / 1 = 2$. The two points on the margin lines, $(-1, 0.5)$ and $(1, 0.5)$, alone fix the boundary.\n\nWatch out: this needs data a straight line can separate. Real data usually needs the soft margin on a later card.",
+      "searchQuery": "support vector machine maximum margin hyperplane 2/||w||",
+      "refs": [
+        "Géron (3rd ed.), ch. 5",
+        "MML, ch. 12"
+      ]
+    },
+    {
+      "id": "svm-support-vectors",
+      "unit": "support-vector-machines",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What are the **support vectors** of a trained SVM?",
+      "body": "The training points that lie on the margin, inside it, or on the wrong side: the only points that determine the boundary.\n\nTraining an SVM can be rewritten as an equivalent problem (the dual problem) that gives each training point $i$ a weight $\\alpha_i$ between 0 and C, its **dual coefficient**; the boundary is built only from points with $\\alpha_i > 0$, and those are the support vectors. A later card shows the formula.\n\nEvery other point lies outside the margin and has a dual coefficient of zero. Delete any of them and retrain, and the same boundary comes back.\n\n| Where the point lies | Dual coefficient $\\alpha_i$ | Support vector? |\n|---|---|---|\n| Correct side, outside the margin | 0 | No |\n| Exactly on the margin | between 0 and C | Yes |\n| Inside the margin or misclassified | equal to C | Yes |\n\nThe stored model is just the support vectors, their coefficients and a bias. The model's size therefore depends on how many support vectors training finds, not on the number of training points.\n\nWatch out: the support vector count is not fixed by the problem. Noisy or overlapping classes, or a loose fit, can turn a large share of the training set into support vectors.",
+      "searchQuery": "support vectors SVM definition margin dual coefficient zero",
+      "refs": [
+        "Géron (3rd ed.), ch. 5",
+        "MML, ch. 12"
+      ]
+    },
+    {
+      "id": "svm-hinge-loss",
+      "unit": "support-vector-machines",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "Write the **hinge loss** of one example with label $y \\in \\{-1, +1\\}$ and score $f(x) = w \\cdot x + b$.",
+      "body": "$\\max(0,\\; 1 - y\\,f(x))$: zero once the example is on the correct side with room to spare, and growing linearly as it falls short.\n\nThe product $m = y\\,f(x)$ is the signed margin: positive when the example is classified correctly, at least 1 when it is also outside the margin band.\n\n```plot\ntitle: Loss vs signed margin m = y·f(x)\nx: -3 to 3\ny: 0 to 4\nxlabel: signed margin m\nylabel: loss\nf: max(0, 1 - x) | hinge\nf: ln(1 + exp(-x)) | log loss\nvline: 1 | margin edge\n```\n\nThe plot compares it with logistic regression's log loss written in the same signed margin, $\\ln(1 + e^{-m})$.\n\nExample: for y = +1 and f(x) = 0.4 the loss is 0.6, because the example is correct but inside the margin. For f(x) = −0.5 it is 1.5.\n\nWhy it matters: unlike the log loss, which never reaches zero, hinge loss ignores every example beyond the margin. Those examples are exactly the non-support vectors.\n\nWatch out: the hinge has a corner at m = 1, so it has no single slope there. Gradient-based training takes any slope between the two sides at the corner, and many SVM solvers avoid the issue by solving the equivalent dual problem instead.",
+      "searchQuery": "hinge loss formula max(0, 1 - y f(x)) SVM",
+      "refs": [
+        "Géron (3rd ed.), ch. 5",
+        "MML, ch. 12"
+      ]
+    },
+    {
+      "id": "svm-soft-margin-c",
+      "unit": "support-vector-machines",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "In a soft-margin SVM, what does the parameter **C** control?",
+      "body": "How heavily margin violations are penalized: a large C fits the training points tightly with a narrow margin, and a small C accepts violations for a wider margin.\n\nThe soft-margin objective is $\\tfrac{1}{2}\\lVert w \\rVert^2 + C \\sum_i \\max(0,\\, 1 - y_i f(x_i))$, so C trades the width of the margin against the total hinge loss.\n\n| | Small C | Large C |\n|---|---|---|\n| Margin | Wide | Narrow |\n| Violations allowed | Many | Few |\n| Fit to training data | Loose, smoother | Tight, may chase noise |\n| Typical risk | Underfitting | Overfitting |\n\nKey idea: C works like an inverse regularization strength. In scikit-learn the regularization is inversely proportional to C, so small C means strong regularization and large C means weak regularization, the reverse of a regularization strength λ.\n\nTip: search C on a logarithmic grid (for example 0.01, 0.1, 1, 10, 100) with cross-validation, and scale the features first, because the margin is measured in feature units.",
+      "searchQuery": "SVM soft margin parameter C large small margin regularization",
+      "refs": [
+        "Géron (3rd ed.), ch. 5",
+        "MML, ch. 12"
+      ]
+    },
+    {
+      "id": "svm-kernel-trick-rbf",
+      "unit": "support-vector-machines",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is the **kernel trick**, and what is the **RBF kernel**?",
+      "body": "The kernel trick replaces every dot product $x \\cdot z$ in the SVM with a kernel $k(x, z)$ that equals a dot product in a richer feature space, without ever building that space; the RBF kernel is $k(x, z) = \\exp(-\\gamma \\lVert x - z \\rVert^2)$ with $\\gamma > 0$.\n\nThe SVM touches the data only through dot products, so a curved boundary in the original space becomes a straight one in the feature space. The RBF kernel is 1 for identical points and falls toward 0 as they move apart, at a rate set by $\\gamma$. It corresponds to an infinite-dimensional feature space.\n\n```plot\ntitle: Lifting 1-D data with φ(x) = (x, x²) makes it separable (illustrative)\nx: -2.6 to 2.6\ny: 0 to 5\nxlabel: x\nylabel: x²\npoints: (-0.6, 0.36) (-0.2, 0.04) (0.3, 0.09) (0.7, 0.49) | class 0\npoints: (-2.2, 4.84) (-1.7, 2.89) (1.6, 2.56) (2.1, 4.41) | class 1\nhline: 1.5 | boundary in feature space\n```\n\nNo threshold on x alone separates class 0 (inside) from class 1 (both sides), but after adding x² a horizontal line does. The kernel gives the same effect without forming the extra coordinate.\n\nWatch out: a large $\\gamma$ makes each point's influence very local, which can overfit. A small $\\gamma$ makes the boundary nearly linear.",
+      "searchQuery": "SVM kernel trick RBF kernel gamma exp(-gamma ||x-z||^2)",
+      "refs": [
+        "Géron (3rd ed.), ch. 5",
+        "MML, ch. 12"
+      ]
+    },
+    {
+      "id": "svm-kernel-decision-function",
+      "unit": "support-vector-machines",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the form of a trained kernel SVM's decision function (binary, soft margin).",
+      "body": "For labels $y_i \\in \\{-1, +1\\}$, a valid kernel $k$ and soft-margin parameter $C$, the decision function is $f(x) = \\sum_i \\alpha_i y_i\\, k(x_i, x) + b$ with $0 \\le \\alpha_i \\le C$, where only the support vectors have $\\alpha_i > 0$; predict the sign of $f(x)$.\n\nThis comes from the dual of the soft-margin problem, where the optimal weight vector is a combination of the training points, $w = \\sum_i \\alpha_i y_i\\,\\phi(x_i)$, and the kernel replaces the dot product $\\phi(x_i) \\cdot \\phi(x)$.\n\n```diagram\ntitle: Inference for one query\nx[Query x] -> k[Kernel k(xᵢ, x) with each support vector]\nk -> s[Weighted sum of αᵢ yᵢ k(xᵢ, x)]\ns -> b[Add bias b]\nb -> sg[Sign gives the class]\n```\n\nWhy it matters: prediction costs one kernel evaluation per support vector, so inference time and model size grow with the number of support vectors, not with the dimension of the feature space. Libraries often store the products $\\alpha_i y_i$ as a single list of dual coefficients.\n\nWatch out: the formula needs $k$ to be a valid (positive semidefinite) kernel and is for the binary case. A multiclass SVM combines several binary ones.",
+      "searchQuery": "kernel SVM decision function sum alpha y k(x_i,x) + b support vectors",
+      "refs": [
+        "Géron (3rd ed.), ch. 5",
+        "MML, ch. 12"
+      ]
+    },
+    {
+      "id": "svm-linear-vs-rbf-mcu",
+      "unit": "support-vector-machines",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "For an MCU classifier, should you choose a linear SVM or an RBF-kernel SVM?",
+      "body": "Linear SVM when the classes are close to linearly separable in your features, or when memory and latency are tight; RBF when the boundary is clearly curved and the model ends up with few support vectors.\n\nA linear SVM stores one weight vector and a bias and classifies with a single dot product. An RBF SVM keeps every support vector and computes a kernel value, with an exponential, for each.\n\n| | Linear SVM | RBF SVM |\n|---|---|---|\n| Model stores | $w$ and $b$ | Support vectors, coefficients, $b$ |\n| Per-query work | One dot product | One distance and one exp per support vector |\n| Boundary | Flat | Curved |\n| Settings to tune | C | C and $\\gamma$ |\n| Cost grows with | Number of features | Number of support vectors |\n\nThe other side: if a linear model underfits, the RBF kernel's accuracy gain can be worth the flash. Tip: first try a linear SVM on scaled features, then add the RBF kernel only if it gains enough to pay for the support vectors.\n\nWatch out: an exponential is slow on a core without a floating-point unit. Check the exp cost before committing.",
+      "searchQuery": "linear SVM versus RBF kernel SVM microcontroller memory latency",
+      "refs": [
+        "Géron (3rd ed.), ch. 5",
+        "MML, ch. 12"
+      ]
+    },
+    {
+      "id": "svm-rbf-decision-code",
+      "unit": "support-vector-machines",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "These are the trained values of a tiny 1-D RBF SVM. What does the program print?\n\n```python\nimport numpy as np\nsv = np.array([-1.0, 0.0, 1.0])      # support vectors (1-D inputs)\ncoef = np.array([-1.0, 2.0, -1.0])   # alpha_i * y_i for each\nb, gamma = -0.2, 1.0\ndef f(x):\n    return (coef * np.exp(-gamma * (x - sv) ** 2)).sum() + b\nprint(round(f(0.0), 3), round(f(2.0), 3))\nprint(np.sign(f(0.0)), np.sign(f(2.0)))\n```",
+      "body": "1.064 -0.531 then 1.0 -1.0\n\nAt x = 0 the middle support vector's term is $2 e^0 = 2$, and the other two give $-e^{-1} \\approx -0.368$ each, so $f(0) = 2 - 0.736 - 0.2 = 1.064$. At x = 2 the nearest support vector (at 1) contributes only $-e^{-1} = -0.368$ and the middle one $2e^{-4} = 0.037$, so $f(2) = -0.531$.\n\n```plot\ntitle: The decision function f(x)\nx: -3 to 3\ny: -1 to 1.5\nxlabel: x\nylabel: f(x)\nf: -exp(-(x+1)^2) + 2*exp(-x^2) - exp(-(x-1)^2) - 0.2 | f(x)\nhline: 0 | decision boundary\nmark: (0, 1.064) | f(0)\nmark: (2, -0.531) | f(2)\n```\n\nThe sign gives the class: positive near the middle support vector, negative elsewhere. Far from every support vector each kernel term vanishes and f tends to the bias b.\n\nWatch out: the coefficients are already $\\alpha_i y_i$. Multiplying by the labels again would flip signs.",
+      "searchQuery": "RBF SVM decision function numpy support vectors dual coefficients",
+      "refs": [
+        "Géron (3rd ed.), ch. 5",
+        "MML, ch. 12"
+      ]
+    },
+    {
+      "id": "svm-rbf-cost-numbers",
+      "unit": "support-vector-machines",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "A binary RBF-kernel SVM has 150 support vectors and 12 float32 features. How many bytes does the model need, and how many MACs and exponentials does one prediction take?",
+      "body": "About 7,804 B (7,200 B for the support vectors, 600 B for the coefficients, 4 B for the bias), and about 1,950 MACs plus 150 exponentials per prediction.\n\nEach support vector needs a squared distance to the query: 12 subtractions and 12 MACs, so 150 × 12 = 1,800 MACs. Then each needs one exponential and one MAC to add $\\alpha_i y_i k(x_i, x)$ into the sum, another 150 MACs (plus a multiply by $\\gamma$ before each exponential).\n\n```bars\ntitle: Model bytes, binary RBF SVM, 150 support vectors\nsupport vectors: 7200\ndual coefficients: 600\nbias: 4\nunit:  B\nhighlight: support vectors\n```\n\nFor comparison, a linear SVM on the same 12 features stores 13 floats (52 B) and needs 12 MACs. The RBF model is about 150 times larger and needs about 160 times the MACs, plus the exponentials, which is why the support vector count matters on a device.\n\nWatch out: a multiclass SVM adds more. scikit-learn's SVC trains one binary classifier per pair of classes, though the support vectors are stored once and shared.",
+      "searchQuery": "RBF SVM memory and compute cost number of support vectors float32",
+      "refs": [
+        "Géron (3rd ed.), ch. 5",
+        "MML, ch. 12"
+      ],
+      "tags": [
+        "roofline"
+      ]
+    },
+    {
+      "id": "kmeans-definition",
+      "unit": "kmeans-and-pca",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **k-means** clustering, and what quantity does it try to minimize?",
+      "body": "It splits unlabeled points into k clusters by alternating two steps, assigning each point to its nearest **centroid** and moving each centroid to the mean of its points, which lowers the **inertia**: the sum of squared distances from every point to its assigned centroid.\n\nA centroid is the mean of the points in a cluster. Inertia is $\\sum_i \\lVert x_i - \\mu_{c(i)} \\rVert^2$, where $c(i)$ is the cluster of point $i$ and $\\mu$ its centroid. Both steps can only keep inertia the same or lower, so the loop stops after finitely many rounds, when no assignment changes.\n\n```diagram\ntitle: One run of k-means (Lloyd's algorithm)\ni[Pick k starting centroids] -> a[Assign points to nearest centroid]\na -> u[Move centroids to cluster means]\nu -> s[Repeat until assignments stop changing]\n```\n\nWatch out: it is unsupervised, so the clusters have no names, and k must be chosen by you. The result is a local minimum of the inertia, not always the best possible.",
+      "searchQuery": "k-means clustering definition centroid inertia Lloyd algorithm",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 11"
+      ]
+    },
+    {
+      "id": "kmeans-one-iteration-code",
+      "unit": "kmeans-and-pca",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "One k-means iteration on six points with two starting centroids. What does this print (assignments, updated centroids, inertia)?\n\n```python\nimport numpy as np\nX = np.array([[0, 0], [0, 2], [1, 1], [8, 8], [9, 7], [10, 9]], float)\nC = np.array([[0, 0], [10, 10]], float)\nd = ((X[:, None, :] - C[None, :, :]) ** 2).sum(axis=2)\na = d.argmin(axis=1)\nC2 = np.array([X[a == j].mean(axis=0) for j in range(2)])\nprint(a, C2.round(2).tolist(), d.min(axis=1).sum())\n```",
+      "body": "[0 0 0 1 1 1] [[0.33, 1.0], [9.0, 8.0]] 25.0\n\nThe first three points are nearest (0, 0) and the last three nearest (10, 10), so the assignments are 0, 0, 0, 1, 1, 1. The new centroids are the means of each group: (1/3, 1) and (9, 8).\n\n```plot\ntitle: One iteration (points, old and new centroids)\nx: -1 to 11\ny: -1 to 11\npoints: (0, 0) (0, 2) (1, 1) | cluster 0\npoints: (8, 8) (9, 7) (10, 9) | cluster 1\npoints: (0, 0) (10, 10) | old centroids\npoints: (0.33, 1) (9, 8) | new centroids\n```\n\nThe printed 25.0 is the inertia measured against the old centroids: 0 + 4 + 2 + 8 + 10 + 1. After the update it drops to 6.67, which is what the next iteration would report.\n\nWatch out: `d.min(axis=1).sum()` is evaluated before the centroids move. The inertia of the new centroids needs a second distance computation.",
+      "searchQuery": "k-means one iteration numpy assign centroids update inertia",
+      "refs": [
+        "Géron (3rd ed.), ch. 9"
+      ]
+    },
+    {
+      "id": "kmeans-local-minimum-restarts",
+      "unit": "kmeans-and-pca",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why is k-means usually run from several random starts, and what does **k-means++** change?",
+      "body": "Different starting centroids can end in different local minima of the inertia, so you run several starts and keep the lowest inertia; k-means++ picks well-spread starting centroids to make bad starts less likely.\n\nIn k-means++ the first centroid is a random data point, and each next one is chosen with probability proportional to its squared distance from the nearest centroid already chosen (Arthur and Vassilvitskii, 2007).\n\n```bars\ntitle: Final inertia, same 120 points in three blobs\nspread-out start: 99.1\ncrowded start: 755.6\nhighlight: spread-out start\n```\n\nIn this synthetic run, starting two centroids inside the first blob and one between the other two ends with the first blob split in two and the other two blobs merged, an inertia about 7.6 times higher. Both runs converged; neither is a bug.\n\nWatch out: k-means also assumes roughly round clusters of similar spread, and it uses Euclidean distance, so the features must be scaled first, as for k-NN.",
+      "searchQuery": "k-means local minimum random restarts k-means++ initialization",
+      "refs": [
+        "Géron (3rd ed.), ch. 9"
+      ]
+    },
+    {
+      "id": "kmeans-choose-k-inertia-silhouette",
+      "unit": "kmeans-and-pca",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "How do you choose k for k-means with inertia and the **silhouette score**?",
+      "body": "Plot inertia against k and look for the elbow where it stops dropping fast, and prefer the k with the highest silhouette score, which rates how well each point fits its own cluster against the nearest other one.\n\nThe best achievable inertia never rises as k grows (at k = N it is 0), so picking the k with the lowest inertia is useless. The silhouette of one point is $s = (b - a) / \\max(a, b)$, where $a$ is its mean distance to the other points in its own cluster and $b$ is its mean distance to the points of the nearest other cluster. The silhouette score is the mean of $s$ over all points, between −1 and 1.\n\n| k | Inertia | Silhouette score |\n|---:|---:|---:|\n| 2 | 865.5 | 0.46 |\n| 3 | 489.2 | 0.53 |\n| 4 | 153.9 | 0.67 |\n| 5 | 128.5 | 0.60 |\n| 6 | 110.8 | 0.54 |\n| 7 | 100.9 | 0.44 |\n\nThis is an illustrative run on 120 synthetic points in four blobs. Inertia drops steeply until k = 4 and slowly afterward; the silhouette score peaks at k = 4.\n\nWatch out: both are guides, not proof. On data without clear clusters the elbow is vague, and the right k can depend on what the application needs, such as how many machine states you want to tell apart.",
+      "searchQuery": "choose k k-means elbow inertia silhouette score",
+      "refs": [
+        "Géron (3rd ed.), ch. 9"
+      ]
+    },
+    {
+      "id": "pca-definition",
+      "unit": "kmeans-and-pca",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **principal component analysis (PCA)**, and what do its components maximize?",
+      "body": "A linear **dimensionality reduction**: it finds orthogonal unit directions, the principal components, along which mean-centered data has the largest variance in order, and keeps the coordinates along the first m of them.\n\nThe first component is the direction of greatest variance, the second the greatest among directions perpendicular to the first, and so on. Projecting onto the first m components replaces d features by m new ones, each a weighted sum of the originals.\n\n```plot\ntitle: Eight illustrative points and their first principal axis\nx: 0 to 9\ny: 0 to 8\nxlabel: feature 1\nylabel: feature 2\npoints: (1.0, 2.2) (2.0, 1.1) (3.0, 3.4) (4.0, 2.5) (5.0, 4.9) (6.0, 4.0) (7.0, 6.4) (8.0, 5.6) | samples\nf: 3.7625 + 0.7096*(x - 4.50) | first component\n```\n\nThe line passes through the mean of the data (4.5, 3.76) along the direction (0.82, 0.58). It captures about 94% of the total variance; the remaining 6% lies across it.\n\nWatch out: PCA maximizes variance, not class separation. A direction with small variance can still be the one that separates your classes. Features must be centered, and usually scaled.",
+      "searchQuery": "principal component analysis definition maximum variance directions dimensionality reduction",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 10"
+      ]
+    },
+    {
+      "id": "pca-explained-variance-ratio",
+      "unit": "kmeans-and-pca",
+      "kind": "formula",
+      "difficulty": 6,
+      "title": "Write the **explained variance ratio** of principal component $j$ in terms of the covariance matrix's eigenvalues $\\lambda_1 \\ge \\dots \\ge \\lambda_d$, and in terms of the singular values $\\sigma_j$ of the centered data matrix.",
+      "body": "$\\dfrac{\\lambda_j}{\\sum_i \\lambda_i} = \\dfrac{\\sigma_j^2}{\\sum_i \\sigma_i^2}$, because $\\lambda_j = \\sigma_j^2 / (n - 1)$ for $n$ samples.\n\nEach eigenvalue of the covariance matrix is the variance of the data along its principal component, and the eigenvalues add up to the trace (the sum of the diagonal entries, which are the features' variances), so they add up to the total variance. The ratio is the share of the total variance that component carries.\n\nIllustrative eigenvalues 5.0, 2.5, 1.5, 0.6 and 0.4 (total 10), with the share each carries:\n\n```bars\ntitle: Explained variance ratio per component\nPC1: 50\nPC2: 25\nPC3: 15\nPC4: 6\nPC5: 4\nunit: %\nhighlight: PC1\n```\n\nKeep the smallest m whose cumulative ratio passes a target. Here the running totals are 50%, 75%, 90%, 96% and 100%, so a 90% target keeps 3 components.\n\nTip: the 90% (or 95%) target is a starting point. The right m is the smallest one at which your classifier's validation accuracy stops falling.",
+      "searchQuery": "PCA explained variance ratio eigenvalue over sum of eigenvalues singular values",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 10"
+      ]
+    },
+    {
+      "id": "pca-covariance-problem",
+      "unit": "kmeans-and-pca",
+      "kind": "problem",
+      "difficulty": 6,
+      "title": "Mean-centered data with two features has sample covariance matrix $\\begin{pmatrix} 5 & 2 \\\\ 2 & 2 \\end{pmatrix}$. Find the first principal component (a unit vector) and its explained variance ratio.",
+      "body": "The unit vector $(2, 1)/\\sqrt{5}$ (up to sign), with explained variance ratio $6/7 \\approx 0.857$.\n\nSolve the eigenvalue problem for the covariance matrix.\n\n1. The characteristic polynomial is $(5 - \\lambda)(2 - \\lambda) - 4 = \\lambda^2 - 7\\lambda + 6 = (\\lambda - 6)(\\lambda - 1)$, so $\\lambda_1 = 6$ and $\\lambda_2 = 1$.\n2. For $\\lambda = 6$: $(5 - 6)x + 2y = 0$ gives $x = 2y$, so the direction is $(2, 1)$, normalized to $(2, 1)/\\sqrt{5}$.\n3. The variance along it is $\\lambda_1 = 6$, and the total variance is the trace (the sum of the diagonal, the two features' variances), $5 + 2 = 7$, so the ratio is $6/7$.\n\n```grid\ntitle: Covariance matrix\ncols: feature 1 | feature 2\nrows: feature 1 | feature 2\n5 2\n2 2\nhighlight: 1,1\n```\n\nCheck: the eigenvalues add to the trace (6 + 1 = 7) and multiply to the determinant ($6 \\times 1 = 6 = 10 - 4$). The second component is $(-1, 2)/\\sqrt{5}$, perpendicular to the first.\n\nWatch out: the eigenvector with the larger eigenvalue is the first component. The sign of an eigenvector is arbitrary, so $(-2, -1)/\\sqrt{5}$ is equally correct.",
+      "searchQuery": "PCA covariance matrix eigenvalues first principal component worked example",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 10"
+      ]
+    },
+    {
+      "id": "pca-svd-code",
+      "unit": "kmeans-and-pca",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "PCA from the SVD of centered data. What does this print?\n\n```python\nimport numpy as np\nX = np.array([[2, 4, 1], [4, 7, 2], [6, 9, 1],\n              [8, 13, 2], [10, 15, 1], [12, 19, 2]], float)\nXc = X - X.mean(axis=0)\nU, S, Vt = np.linalg.svd(Xc, full_matrices=False)\nratio = S ** 2 / (S ** 2).sum()\nprint(np.round(ratio, 3).tolist())\nprint(Vt.shape, (Xc @ Vt[:1].T).shape)\n```",
+      "body": "[0.992, 0.007, 0.0] then (3, 3) (6, 1)\n\nThe squared singular values are proportional to the variances along the components, so `S ** 2 / (S ** 2).sum()` is the explained variance ratio. The first component carries about 99.2% of the variance; the printed 0.0 for the third is about 0.05%, rounded away. The rows of `Vt` are the components, with shape (3, 3) here, and `Xc @ Vt[:1].T` projects the 6 samples onto the first one, giving a (6, 1) array.\n\n```bars\ntitle: Explained variance ratio\nPC1: 99.23\nPC2: 0.72\nPC3: 0.05\nunit: %\nhighlight: PC1\n```\n\nWatch out: without the line that subtracts the mean, the first singular direction mostly points at the data's average, not at its spread. Mean centering is part of PCA.\n\nTip: on the device, store the mean and the m rows of `Vt` you keep, and compute `(x - mean) @ Vt[:m].T` for each new reading.",
+      "searchQuery": "PCA via SVD numpy explained variance ratio projection centered data",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 10"
+      ]
+    },
+    {
+      "id": "pca-input-shrink-tradeoff",
+      "unit": "kmeans-and-pca",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "checkpoint": true,
+      "title": "Should you put a PCA projection from 60 sensor features to 8 in front of the classifier on the device?",
+      "body": "Only when the classifier's cost shrinks by more than the projection itself costs: worth it in front of a model that scales with its input, not in front of one already smaller than the projection.\n\nThe projection needs $d \\times m$ = 480 MACs and stores 480 floats for the component matrix plus 60 for the mean, which is 2,160 B in float32.\n\n| Model after the projection | Without PCA (60 inputs) | With PCA (8 inputs) |\n|---|---|---|\n| k-NN, N = 2,000 stored examples | 480,000 B, 120,000 MACs | 66,160 B, 16,480 MACs |\n| Linear classifier, 3 classes | 732 B, 180 MACs | 108 B + 2,160 B = 2,268 B, 24 + 480 = 504 MACs |\n\nFor k-NN, the projection cuts memory about 7 times and work about 7 times. For the small linear model the projection is bigger than the model it feeds, so it only loses.\n\nWatch out: this assumes the first 8 components keep enough of the signal, and PCA keeps variance, not class information. Always compare validation accuracy with and without it. The other side: simply dropping unhelpful raw features needs no matrix at all.",
+      "searchQuery": "PCA reduce input features embedded classifier cost projection matrix MACs",
+      "refs": [
+        "Géron (3rd ed.), ch. 9"
+      ]
+    },
+    {
+      "id": "kmeans-codebook-definition",
+      "unit": "kmeans-and-pca",
+      "kind": "definition",
+      "difficulty": 6,
+      "title": "What is a **codebook** when k-means is used to compress a set of vectors or numbers?",
+      "body": "The table of the k centroids; each item is replaced by the index of its nearest centroid, and is recovered approximately by looking that index up.\n\nCluster the values with k-means, store the k centroids once, and store for every item only a $\\lceil \\log_2 k \\rceil$-bit index. This is a lossy compression: the error of each item is its distance to its centroid.\n\n```diagram\ntitle: Compressing weights with a codebook\nw[1,000 float32 weights] -> km[k-means with k = 16]\nkm -> cb[Codebook: 16 centroids]\nkm -> ix[Indices: 4 bits per weight]\ncb -> out[Look up index to rebuild a weight]\nix -> out\n```\n\nExample: 1,000 float32 weights are 4,000 B. With a 16-entry codebook they take 1,000 × 4 bits = 500 B of indices plus 16 × 4 B = 64 B of centroids, 564 B in all, about 7 times smaller.\n\nWhy it matters: the same idea, sharing a few values among many weights, is how weight sharing compresses neural networks later in this path.\n\nWatch out: the codebook itself counts, so for a few values it can cost more than the indices save.",
+      "searchQuery": "k-means codebook vector quantization compress weights centroids index",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 11"
+      ]
+    },
+    {
+      "id": "kmeans-codebook-weights-code",
+      "unit": "kmeans-and-pca",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "1-D k-means (k = 3) used to build a codebook for eight weights. What does this print (indices, codebook, largest error)?\n\n```python\nimport numpy as np\nw = np.array([-0.52, -0.48, -0.05, 0.02, 0.07, 0.45, 0.50, 0.55])\nc = np.array([-1.0, 0.0, 1.0])\nfor _ in range(5):\n    idx = np.abs(w[:, None] - c[None, :]).argmin(axis=1)\n    c = np.array([w[idx == j].mean() if (idx == j).any() else c[j]\n                  for j in range(3)])\nprint(idx.tolist())\nprint(np.round(c, 3).tolist())\nprint(round(float(np.abs(w - c[idx]).max()), 3))\n```",
+      "body": "[0, 0, 1, 1, 1, 2, 2, 2], [-0.5, 0.013, 0.5], 0.063\n\nThe weights fall into three groups: the two near −0.5, the three near 0, and the three near +0.5. The centroids are the group means, and each weight is stored as an index 0, 1 or 2. The worst reconstruction error is 0.063.\n\n| Weight | Index | Stored as |\n|---:|---:|---:|\n| −0.52 | 0 | -0.5 |\n| 0.02 | 1 | 0.013 |\n| 0.55 | 2 | 0.5 |\n\nEach index needs 2 bits (3 centroids), so the 8 weights take 16 bits plus the three float32 centroids (96 bits). For so few weights the codebook is bigger than the indices, and the saving only appears at scale.\n\nWatch out: `idx` printed is from the last assignment step, made before the final centroid update. Here it is stable, so it matches the final centroids.",
+      "searchQuery": "k-means codebook weights quantization numpy centroids indices error",
+      "refs": [
+        "Géron (3rd ed.), ch. 9"
+      ]
+    },
+    {
+      "id": "anomaly-detection-definition",
+      "unit": "classical-anomaly-detection",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **anomaly detection**, and how does **novelty detection** frame it?",
+      "body": "Anomaly detection flags inputs that do not look like normal behavior; in the novelty framing you learn what normal looks like from data that is (almost) all normal, then flag anything unlike it.\n\nIt fits devices where faults are rare, vary in kind and cannot all be collected in advance: a ready-made classifier needs labeled examples of every fault, while a model of \"normal\" needs none.\n\n```plot\ntitle: Learned density of normal readings (illustrative)\nx: -4 to 4\ny: 0 to 0.5\nxlabel: feature value\nylabel: density of normal data\nf: exp(-x^2/2)/sqrt(2*pi) | normal\nvline: -2.33 | flag below\nvline: 2.33 | flag above\n```\n\nInputs in the thin tails, here beyond ±2.33 (about 2% of a standard normal's mass), are unlikely under the normal model and get flagged.\n\nWatch out: \"unlike normal\" is not \"faulty\". A new but harmless operating condition looks unusual too, so a detector's flags need follow-up, and its training data must cover every normal mode.",
+      "searchQuery": "anomaly detection novelty detection learn normal data definition",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 11",
+        "Edge Impulse docs: K-means and GMM anomaly-detection blocks"
+      ]
+    },
+    {
+      "id": "anomaly-gmm-definition",
+      "unit": "classical-anomaly-detection",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **Gaussian mixture model (GMM)**, and how does it give an anomaly score?",
+      "body": "A density $p(x) = \\sum_k \\pi_k\\,\\mathcal{N}(x \\mid \\mu_k, \\Sigma_k)$ made of K Gaussian components with weights $\\pi_k \\ge 0$ that sum to 1; a point's anomaly score is its negative log-likelihood $-\\log p(x)$, high when the point is unlikely.\n\nEach component is a multivariate Gaussian with its own mean and covariance matrix, so a GMM can describe several normal modes and clusters of different shape. It is fitted to normal data with an iterative algorithm, expectation–maximization (EM), which alternates soft assignments of points to components with updates of each component's weight, mean and covariance, much like k-means with soft assignments.\n\nThe plot shows $p(x) = 0.6\\,\\mathcal{N}(x \\mid -2, 0.7^2) + 0.4\\,\\mathcal{N}(x \\mid 2, 1)$:\n\n```plot\ntitle: A two-component mixture in 1-D (illustrative)\nx: -6 to 6\ny: 0 to 0.5\nxlabel: feature value\nylabel: density p(x)\nf: 0.6*exp(-(x+2)^2/(2*0.49))/(0.7*sqrt(2*pi)) + 0.4*exp(-(x-2)^2/2)/sqrt(2*pi) | mixture\nmark: (0, 0.027) | between the modes\n```\n\nThe density is high near each mode and low at x = 0 and beyond them, so those points get a large score. At x = 0, $p \\approx 0.027$, so $-\\ln p \\approx 3.6$, compared with about 1.1 at the larger mode (x = −2).\n\nWatch out: a \"high score\" can mean either high likelihood or high anomaly depending on the library. scikit-learn's `score_samples` returns log-likelihood, where higher means more normal.",
+      "searchQuery": "Gaussian mixture model anomaly score negative log-likelihood",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 11",
+        "Edge Impulse docs: K-means and GMM anomaly-detection blocks"
+      ]
+    },
+    {
+      "id": "anomaly-kmeans-distance-score",
+      "unit": "classical-anomaly-detection",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How does a k-means model turn into an anomaly detector, and what is the **anomaly score**?",
+      "body": "Fit k-means to normal data, then score each new input by its distance to the nearest centroid (optionally beyond the cluster's size); a larger score means more anomalous, and an input is flagged when it exceeds a threshold.\n\nThe **anomaly score** is one number per input where a larger value means \"less like the training data\" (conventions differ between tools, so check the sign). For k-means it is the distance to the closest centroid.\n\n```plot\ntitle: Distance to the nearest of two centroids at −3 and +3 (1-D)\nx: -7 to 7\ny: 0 to 5\nxlabel: input value\nylabel: anomaly score\nf: min(abs(x+3), abs(x-3)) | score\nhline: 1.5 | threshold\n```\n\nInputs near either mode score low, the point halfway between them (x = 0) scores 3, and inputs far outside score higher still. Edge Impulse's K-means block works this way: it stores each cluster's center and size, and reports a value below 0 for inputs inside a cluster and a positive one for anomalies.\n\nWatch out: the score depends on feature scaling, as for any distance. Training also contains no anomalies, so there is no accuracy to report; the threshold must be checked on separate test data.",
+      "searchQuery": "k-means anomaly detection distance to nearest centroid score threshold",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 11",
+        "Edge Impulse docs: K-means and GMM anomaly-detection blocks"
+      ]
+    },
+    {
+      "id": "anomaly-kmeans-walkthrough-example",
+      "unit": "classical-anomaly-detection",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "A fan runs in a slow mode and a fast mode. Standardized (RMS, dominant frequency) windows from both modes are clustered with k = 2: centroids (−1, −1) and (1, 1), each of radius 0.8. A window scores its distance to the nearest centroid minus 0.8, and the threshold is 0. Which test windows are flagged?",
+      "body": "Window C, at (0, 0), and window D, at (3, 3).\n\n| Window and features | Nearest centroid, distance | Score | Result |\n|---|---|---:|---|\n| A $(-0.8, -1.3)$ | 1, at 0.36 | -0.44 | normal |\n| B $(1.2, 0.6)$ | 2, at 0.45 | -0.35 | normal |\n| C $(0.0, 0.0)$ | 1, at 1.41 | +0.61 | anomaly |\n| D $(3.0, 3.0)$ | 2, at 2.83 | +2.03 | anomaly |\n\nWindows A and B land inside a mode, so their scores are negative. Window D is far from both modes. Window C is the instructive one: its features sit between the two modes, at a distance of 1.41 from both centroids, beyond the radius.\n\nKey idea: a single average-based rule would call C normal, because it is the midpoint of the two normal modes. Clusters let the detector keep several separate normal behaviors and flag the gap between them.\n\nWatch out: this is an illustration of the idea. The radius of 0.8 and the scoring rule are chosen for the example, not copied from a tool; check how your tool defines a cluster's size and its score.",
+      "searchQuery": "k-means anomaly detection example two clusters distance beyond cluster radius",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 11",
+        "Edge Impulse docs: K-means and GMM anomaly-detection blocks"
+      ]
+    },
+    {
+      "id": "anomaly-isolation-forest",
+      "unit": "classical-anomaly-detection",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "How does an **isolation forest** score anomalies?",
+      "body": "It builds many trees from random splits (a random feature, a random split value), and anomalies, being few and different, are cut off in fewer splits, so a short average path length means a high anomaly score.\n\nNo distance or density is computed. Each tree is grown on a small random sample of the data, and a point's score comes from its average depth across the trees: shallow means isolated, deep means it sits in a crowd (Liu, Ting and Zhou, 2008).\n\n```bars\ntitle: Average splits needed to isolate a point (illustrative simulation)\noutlier at 8: 1.4\nmost extreme normal: 3.5\nmedian normal: 6.4\ndeepest normal: 7.3\nhighlight: outlier at 8\n```\n\nThe simulation uses 20 standard normal values plus one at 8, with 2,000 random isolation attempts per point. The outlier needs about 1.4 random cuts, where a typical point needs about 6.\n\nWatch out: scikit-learn's `IsolationForest.score_samples` returns the opposite of the paper's anomaly score, so lower values mean more abnormal, and `predict` returns −1 for outliers.",
+      "searchQuery": "isolation forest anomaly detection random splits short path length",
+      "refs": [
+        "Liu, Ting & Zhou, Isolation Forest (ICDM 2008)",
+        "https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.IsolationForest.html"
+      ]
+    },
+    {
+      "id": "anomaly-kmeans-vs-gmm-tradeoff",
+      "unit": "classical-anomaly-detection",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "For on-device anomaly scoring with 16 features and 4 normal modes, should you use a k-means distance score or a full-covariance GMM?",
+      "body": "K-means when memory and compute are tight and each mode is roughly round; a GMM when the modes are stretched or differ a lot in spread.\n\nK-means treats every direction equally, so its clusters are round. A GMM gives each mode its own covariance, so it can model an elongated mode, and its likelihood already accounts for each mode's spread. That costs more to store and compute.\n\n| | K-means, k = 4 | GMM, 4 full covariances |\n|---|---:|---:|\n| Stored numbers (d = 16) | 64 | 612 |\n| Bytes in float32 | 256 | 2,448 |\n| Work per window | about 64 MACs | about 4 × 16² = 1,024 MACs, plus exponentials |\n| Shape of a normal mode | Round | Any ellipse |\n\nPer component a full GMM stores a mean (16), a covariance matrix (16 × 17 / 2 = 136 numbers) and a weight (1), which is 153 numbers, so 612 for four. A diagonal covariance would cut that to 33 each.\n\nThe other side: if the modes really are round, the extra memory buys nothing. Edge Impulse documents both blocks and describes K-means clusters as always round, which is why it points to the GMM block for data where that fails.",
+      "searchQuery": "k-means versus Gaussian mixture anomaly detection memory elliptical clusters",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 11",
+        "Edge Impulse docs: K-means and GMM anomaly-detection blocks"
+      ]
+    },
+    {
+      "id": "anomaly-percentile-threshold-code",
+      "unit": "classical-anomaly-detection",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "The threshold is the 90th percentile of the scores of normal validation windows. What does this print?\n\n```python\nimport numpy as np\nC = np.array([[0.0, 0.0], [4.0, 4.0]])          # k-means centroids\ndef score(X):\n    return np.sqrt(((X[:, None] - C[None]) ** 2).sum(2)).min(axis=1)\nval = np.array([[.1, .2], [.3, -.2], [3.8, 4.1], [4.2, 3.9], [.5, .4],\n                [-.3, .1], [4., 4.5], [3.6, 3.7], [.2, -.4], [4.4, 4.2]])\nthr = np.percentile(score(val), 90)\ntest = np.array([[.2, .1], [2., 2.], [4.1, 4.], [6., 0.]])\nprint(round(float(thr), 3), (score(test) > thr).tolist())\n```",
+      "body": "0.514 [False, True, False, True]\n\nThe ten normal scores run from 0.224 to 0.640, and the 90th percentile (linear interpolation) is 0.514. The test windows score 0.224, 2.828, 0.100, 4.472, so only the 2nd and 4th pass the threshold.\n\n```bars\ntitle: Anomaly scores of the four test windows\ntest 1: 0.224\ntest 2: 2.828\ntest 3: 0.100\ntest 4: 4.472\nthreshold: 0.514\nhighlight: threshold\n```\n\nKey idea: the threshold comes from normal data only, so by construction about 10% of normal windows lie above it. A higher percentile means fewer false alarms and more missed faults.\n\nWatch out: ten validation windows is far too few for a percentile above 90. Use hundreds or thousands, from the real device and operating conditions.",
+      "searchQuery": "anomaly threshold percentile of normal validation scores numpy percentile",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 11",
+        "Edge Impulse docs: K-means and GMM anomaly-detection blocks"
+      ]
+    },
+    {
+      "id": "anomaly-false-alarm-rate-numbers",
+      "unit": "classical-anomaly-detection",
+      "kind": "numbers",
+      "difficulty": 6,
+      "title": "A detector scores one window per second, and its threshold is the 99th percentile of normal validation scores. About how many false alarms per hour does it raise on normal operation?",
+      "body": "About 36 per hour: 1% of 3,600 windows.\n\nSetting the threshold at a percentile fixes the false-alarm rate per window at the matching tail share, here 1%. Raising it to the 99.9th or 99.99th percentile cuts the rate tenfold each step.\n\n```bars\ntitle: Expected false alarms per hour at 1 window/s\n99th percentile: 36\n99.9th percentile: 3.6\n99.99th percentile: 0.36\nunit: /h\nhighlight: 99th percentile\n```\n\nWhy it matters: a radio wake-up, a log upload or a human check on every alarm makes 36 per hour unacceptable, while a 99.99th percentile threshold needs far more validation data to estimate well, since only 1 in 10,000 windows lies beyond it.\n\nWatch out: this assumes the deployed normal behavior matches the validation data and that windows are independent. Overlapping windows are correlated, so alarms arrive in bursts, and a new normal condition can raise the rate far above these figures.",
+      "searchQuery": "anomaly detection threshold percentile false alarms per hour",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 11",
+        "Edge Impulse docs: K-means and GMM anomaly-detection blocks"
+      ]
+    },
+    {
+      "id": "anomaly-threshold-vs-auc-tradeoff",
+      "unit": "classical-anomaly-detection",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "checkpoint": true,
+      "title": "You have a lot of normal data and only a handful of labeled faults. Do you tune the alarm threshold on those faults, or set it from the normal scores? What is ROC AUC then for?",
+      "body": "Set the threshold from a high percentile of normal validation scores, and use ROC AUC on the labeled faults only to compare scoring methods.\n\nA handful of faults is too few and too unrepresentative to place a threshold: tuned to them, it would be tuned to those exact faults, and tomorrow's fault will differ. Normal data is plentiful, so its tail can be measured and the false-alarm rate controlled directly.\n\nROC AUC does not need a threshold. It is the probability that a random fault scores higher than a random normal window, so it compares scorers (for example k-means against GMM) on the same labeled test set.\n\n```plot\ntitle: ROC curves of two scorers (illustrative Gaussian scores)\nx: 0 to 1\ny: 0 to 1\nxlabel: false-positive rate\nylabel: true-positive rate\nline: (0.000, 0.000) (0.000, 0.006) (0.000, 0.037) (0.000, 0.139) (0.002, 0.354) (0.015, 0.631) (0.072, 0.851) (0.227, 0.960) (0.483, 0.993) (0.748, 0.999) (0.915, 1.000) (0.981, 1.000) (0.997, 1.000) (1.000, 1.000) (1.000, 1.000) | scorer A, AUC 0.96\nline: (0.000, 0.000) (0.000, 0.000) (0.000, 0.001) (0.000, 0.009) (0.002, 0.047) (0.015, 0.167) (0.072, 0.398) (0.227, 0.674) (0.483, 0.877) (0.748, 0.969) (0.915, 0.995) (0.981, 0.999) (0.997, 1.000) (1.000, 1.000) (1.000, 1.000) | scorer B, AUC 0.80\nline: (0, 0) (1, 1) | chance, AUC 0.50\n```\n\nHere normal scores are standard normal and fault scores are shifted by 2.5 (A) or 1.2 (B), which gives AUC = Φ(shift / √2), where Φ is the standard normal CDF: Φ(1.77) ≈ 0.96 and Φ(0.85) ≈ 0.80. Curve A bows further toward the top-left corner, so at any false-positive rate it catches more faults.\n\nWatch out: with only a few faults the AUC itself is noisy, so quote it with a caution. The other side: once you have many varied labeled faults, tuning the threshold on them is reasonable.",
+      "searchQuery": "anomaly detection ROC AUC compare scorers threshold normal percentile few labeled faults",
+      "refs": [
+        "Géron (3rd ed.), ch. 9",
+        "MML, ch. 11",
+        "Edge Impulse docs: K-means and GMM anomaly-detection blocks"
+      ]
+    }
+  ]
+}

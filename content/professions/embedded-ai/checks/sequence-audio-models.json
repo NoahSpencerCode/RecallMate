@@ -1,0 +1,113 @@
+{
+  "module": "sequence-audio-models",
+  "checker": "claude (independent checker)",
+  "verdicts": [
+    {
+      "id": "seq-rnn-definition",
+      "verdict": "fixed",
+      "note": "Said the output and next state are both computed from x_t and h_{t-1}; output is read from h_t. Replaced a Watch out that named no trap."
+    },
+    {
+      "id": "seq-bptt-definition",
+      "verdict": "fixed",
+      "note": "Text called the chain 'horizontal' but the diagram draws top to bottom."
+    },
+    {
+      "id": "seq-gru-gates",
+      "verdict": "fixed",
+      "note": "Libraries (PyTorch, Keras) agree on z_t weighting the old state; it is papers that differ. Noted simplified biases and Keras reset_after."
+    },
+    {
+      "id": "seq-gru-vs-lstm-mcu",
+      "verdict": "fixed",
+      "note": "Claimed neither cell helps per-step latency; the GRU has 3/4 of the MACs per step. Cited Chung et al. 2014 for the no-clear-winner claim."
+    },
+    {
+      "id": "seq-truncated-bptt-tradeoff",
+      "verdict": "fixed",
+      "note": "Compute over a whole sequence does not grow with k; memory per update does. Reworded the answer."
+    },
+    {
+      "id": "seq-lstm-1997-landmark",
+      "verdict": "fixed",
+      "note": "Added the DOI for Gers, Schmidhuber and Cummins (2000), which the timeline cites."
+    },
+    {
+      "id": "seq-lstm-param-count-code",
+      "verdict": "fixed",
+      "note": "Tip suggested summing numel() after converting (e.g. to TFLite), where that call is not available; reworded to porting between frameworks."
+    },
+    {
+      "id": "seq-tcn-vs-lstm-streaming",
+      "verdict": "fixed",
+      "note": "Called a 4-layer TCN vs LSTM table 'single-layer'; the compute/buffer ranking holds only at these sizes."
+    },
+    {
+      "id": "seq-dilation-vs-wide-kernel",
+      "verdict": "fixed",
+      "note": "Claimed the stack costs more activations to keep; for streaming both keep exactly 1,920 past values."
+    },
+    {
+      "id": "seq-tc-resnet-landmark",
+      "verdict": "fixed",
+      "note": "Added setting (v1 dataset, TFLite on one little Pixel 1 core, Res15 accuracy from its original paper); removed a speculative MCU-ranking claim."
+    },
+    {
+      "id": "seq-ds-cnn-definition",
+      "verdict": "fixed",
+      "note": "Said DS-CNN keeps accuracy 'close to' a CNN; Hello Edge Table 5 has it 2.7 to 2.8 points better. M/L also differ in strides and block count."
+    },
+    {
+      "id": "seq-kws-pipeline",
+      "verdict": "fixed",
+      "note": "Added that the MLPerf Tiny reference uses a 30 ms window (kws_util.py), which also gives 49 frames."
+    },
+    {
+      "id": "seq-unknown-silence-classes",
+      "verdict": "fixed",
+      "note": "'Equal weight at test time' overstated; the test set has roughly equal class shares."
+    },
+    {
+      "id": "seq-hello-edge-landmark",
+      "verdict": "fixed",
+      "note": "Memory column is 8-bit weights plus activations; added the CNN figures that support 'best' and the 10 inferences/s ops assumption."
+    },
+    {
+      "id": "seq-speech-commands-landmark",
+      "verdict": "fixed",
+      "note": "Said v2 adds four command words to 'the original ten'; v1 already had 30 words (10 commands, 10 digits, 10 auxiliary). Table 1 also lists 'visual' (35 words)."
+    },
+    {
+      "id": "seq-mlperf-kws-reference-numbers",
+      "verdict": "fixed",
+      "note": "38.6K parameters is not the model's count: the paper's figure equals Hello Edge's 38.6 KB memory, and the reference Keras ds_cnn has about 24.9K parameters. Removed it from the answer line and explained in a Watch out."
+    },
+    {
+      "id": "seq-dscnn-vs-cnn-tradeoff",
+      "verdict": "fixed",
+      "note": "Said Hello Edge accepts an accuracy gap for DS-CNN; it found DS-CNN more accurate than CNN."
+    },
+    {
+      "id": "seq-time-budget-per-stride",
+      "verdict": "fixed",
+      "note": "Watch out about a model running once per second was confused; the limit is the worst stride. Removed an unsupported power claim."
+    },
+    {
+      "id": "seq-clip-accuracy-misconception",
+      "verdict": "fixed",
+      "note": "Test clips are pre-cut, not hand-picked."
+    },
+    {
+      "id": "seq-smoothing-suppression-code",
+      "verdict": "fixed",
+      "note": "A negative slice start does not wrap around; here it yields an empty slice."
+    }
+  ],
+  "summary": {
+    "reviewed": 40,
+    "ok": 20,
+    "fixed": 20,
+    "dropped": 0,
+    "added": 0
+  }
+}

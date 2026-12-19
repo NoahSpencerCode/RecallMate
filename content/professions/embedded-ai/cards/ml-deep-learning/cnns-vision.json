@@ -1,0 +1,1443 @@
+{
+  "profession": "embedded-ai",
+  "module": "cnns-vision",
+  "tier": 4,
+  "cards": [
+    {
+      "id": "cnns-convolution-layer-definition",
+      "unit": "convolution-layers",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **convolution layer** in a CNN, and what does it output?",
+      "body": "A layer that slides small learned kernels over its input, taking at each position the dot product of the kernel with the patch under it (plus a bias); the grid of results for one kernel is a **feature map**.\n\nTwo ideas make it cheap: each output looks only at a small neighborhood (locality), and the same kernel values are reused at every position (**weight sharing**). Here a 3×3 kernel that responds to a dark-to-bright step slides over a 5×5 image whose last three columns are bright (values are illustrative, 0 dark and 9 bright).\n\n```grid\ntitle: Input image (5×5)\n0 0 9 9 9\n0 0 9 9 9\n0 0 9 9 9\n0 0 9 9 9\n0 0 9 9 9\n```\n\n```grid\ntitle: Kernel (3×3)\n-1 0 1\n-1 0 1\n-1 0 1\n```\n\n```grid\ntitle: Feature map (3×3)\n27 27 0\n27 27 0\n27 27 0\nhighlight: 1,1 2,1 3,1\n```\n\nWatch out: deep learning libraries do not flip the kernel, so a \"convolution layer\" computes cross-correlation. Since the kernel is learned, the flip would make no difference to what the network can represent.",
+      "searchQuery": "convolution layer feature map kernel dot product",
+      "refs": [
+        "D2L v1.0 §7.1-7.3",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ],
+      "tags": [
+        "cnn-basics"
+      ]
+    },
+    {
+      "id": "cnns-stride-definition",
+      "unit": "convolution-layers",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "In a convolution layer, what is the **stride**?",
+      "body": "The number of positions the kernel moves between two consecutive outputs, along each spatial direction.\n\nWith stride 1 the kernel visits every position. With stride 2 it skips every other one, so the output is about half as tall and half as wide, and the layer does about a quarter of the work.\n\n```grid\ntitle: Starts of a 3-wide kernel on a 7-wide row (1 = start): 5 outputs at stride 1, 3 at stride 2\nrows: stride 1 | stride 2\ncols: 0 | 1 | 2 | 3 | 4 | 5 | 6\n1 1 1 1 1 0 0\n1 0 1 0 1 0 0\n```\n\nWhy: strided convolution is how a CNN shrinks the spatial size while the channel count grows, without a separate pooling layer.\n\nWatch out: if the kernel does not tile the input exactly, the last columns are dropped (the output size uses a floor), so some border pixels may never be seen.",
+      "searchQuery": "convolution stride definition output size",
+      "refs": [
+        "D2L v1.0 §7.1-7.3",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ]
+    },
+    {
+      "id": "cnns-padding-definition",
+      "unit": "convolution-layers",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "In a convolution layer, what is **padding** and why add it?",
+      "body": "Extra border rows and columns, usually filled with zeros, added around the input before the kernel slides, so that edge pixels are covered as often as middle ones and the output does not shrink.\n\nWith stride 1 and an odd kernel size K, padding $P = (K-1)/2$ on each side keeps the height and width unchanged (\"same\" padding). With no padding (\"valid\"), each layer loses $K-1$ rows and columns.\n\n| Kernel K | Padding P to keep size (stride 1) | Size lost with P = 0 |\n|---|---:|---:|\n| 1 | 0 | 0 |\n| 3 | 1 | 2 |\n| 5 | 2 | 4 |\n| 7 | 3 | 6 |\n\nWhy: without padding, a 32×32 image shrinks to 30×30 after one 3×3 layer, 28×28 after two, and so on, so a deep stack would run out of pixels.\n\nWatch out: padding with zeros adds a fake border that the network can learn to detect.",
+      "searchQuery": "convolution padding same valid zero padding",
+      "refs": [
+        "D2L v1.0 §7.1-7.3",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ]
+    },
+    {
+      "id": "cnns-input-output-channels",
+      "unit": "convolution-layers",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "A conv layer maps $C_{in}$ input channels to $C_{out}$ output channels. What does one output channel's kernel look like, and how many kernels are there?",
+      "body": "Each output channel has its own K×K×$C_{in}$ kernel, so there are $C_{out}$ kernels, and every kernel looks through all input channels at once.\n\nTo get one output value, multiply the kernel with the K×K patch across all $C_{in}$ input channels, add the $K \\cdot K \\cdot C_{in}$ products, then add one bias. Repeating this at every position gives one feature map, and $C_{out}$ kernels give $C_{out}$ feature maps stacked as the output channels.\n\n```diagram\ntitle: One output channel at one position\na[Input patch: K × K × C_in] -> m[Multiply with kernel K × K × C_in]\nm -> s[Sum all products and add 1 bias] -> o[One number in one feature map]\n```\n\nExample: for an RGB image ($C_{in} = 3$) and 16 output channels, the weight tensor has shape $16 \\times 3 \\times 3 \\times 3$ with 3×3 kernels.\n\nWatch out: a \"3×3 convolution\" does not mean only 9 weights per output channel; the channel depth multiplies it.",
+      "searchQuery": "convolution input output channels kernel shape",
+      "refs": [
+        "D2L v1.0 §7.1-7.3",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ]
+    },
+    {
+      "id": "cnns-receptive-field-concept",
+      "unit": "convolution-layers",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is the **receptive field** of a unit in a CNN, and why does it grow with depth?",
+      "body": "The region of the input image that can influence that unit's value; it grows because each layer looks at a neighborhood of the previous layer's units, which themselves each looked at a neighborhood.\n\nA unit in the first 3×3 layer sees 3×3 pixels. A unit in the second 3×3 layer sees 3×3 first-layer units, which together cover 5×5 pixels.\n\n```diagram\ndirection: right\ntitle: Receptive field of stacked 3×3 layers (stride 1)\na[Input pixel] -> b[Layer 1: 3×3] -> c[Layer 2: 5×5] -> d[Layer 3: 7×7]\n```\n\nWhy it matters: early units can only detect tiny patterns such as edges, while deep units, whose receptive field is large, can respond to whole objects or parts.\n\nWatch out: the effective influence inside a receptive field is not uniform; central pixels count more than edge ones.",
+      "searchQuery": "receptive field cnn grows with depth",
+      "refs": [
+        "D2L v1.0 §7.1-7.3",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ]
+    },
+    {
+      "id": "cnns-output-size-formula",
+      "unit": "convolution-layers",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "For input height $H$, kernel size $K$, padding $P$ (each side) and stride $S$, what is the output height of a convolution?",
+      "body": "$$\\left\\lfloor \\dfrac{H + 2P - K}{S} \\right\\rfloor + 1$$\n\nThe padded input has $H + 2P$ rows; the kernel's first position uses the first K rows, and each later position moves S rows further. The number of positions is the count of complete steps that fit, plus one for the start. Width works the same way with $W$.\n\n```plot\ntitle: Output size for H = 32, K = 3, P = 1 as stride grows\nx: 1 to 8\ny: 0 to 34\nxlabel: stride S\nylabel: output size\nline: (1, 32) (2, 16) (3, 11) (4, 8) (5, 7) (6, 6) (7, 5) (8, 4) | output size\n```\n\nExample: H = 32, K = 3, P = 1, S = 2 gives $\\lfloor 31/2 \\rfloor + 1 = 16$.\n\nWatch out: the floor is what drops leftover border pixels; for S = 3, $\\lfloor 31/3 \\rfloor + 1 = 11$ even though 31/3 is not an integer.",
+      "searchQuery": "convolution output size formula floor H+2P-K over S",
+      "refs": [
+        "D2L v1.0 §7.1-7.3",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ]
+    },
+    {
+      "id": "cnns-receptive-field-formula",
+      "unit": "convolution-layers",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "$L$ stacked stride-1 convolution layers, each with a $K \\times K$ kernel ($K$ odd). What is the side of the receptive field of a unit in the last layer?",
+      "body": "$$1 + L\\,(K-1)$$\n\nEach added layer widens the field by $K-1$ pixels (K−1 over 2 on each side), starting from a single pixel. With K = 3 this is $2L + 1$: 3, 5, 7, 9, ...\n\n```plot\ntitle: Receptive field side vs number of layers (stride 1)\nx: 0 to 8\ny: 0 to 20\nxlabel: layers L\nylabel: receptive field side (pixels)\nline: (0, 1) (1, 3) (2, 5) (3, 7) (4, 9) (5, 11) (6, 13) (7, 15) (8, 17) | K = 3\nline: (0, 1) (1, 5) (2, 9) (3, 13) (4, 17) | K = 5\n```\n\nWatch out: this holds only for stride 1. A stride of 2 in an early layer makes every later layer's step count double, so the field grows faster.\n\nTip: to see a 224-pixel-wide image with 3×3 layers at stride 1 you would need over a hundred of them, which is why real networks downsample.",
+      "searchQuery": "receptive field stacked 3x3 layers formula",
+      "refs": [
+        "D2L v1.0 §7.1-7.3",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ]
+    },
+    {
+      "id": "cnns-dense-vs-conv-parameters",
+      "unit": "convolution-layers",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A 32×32×3 image goes into a layer with 32×32×16 outputs (same height and width). How many weights (ignoring biases) does a dense layer need, compared with a 3×3 convolution with padding 1?",
+      "body": "Dense: 50,331,648 weights. Convolution: 432 weights, about 116,000 times fewer.\n\nDense layer: every one of the $32 \\cdot 32 \\cdot 3 = 3{,}072$ inputs connects to each of the $32 \\cdot 32 \\cdot 16 = 16{,}384$ outputs, so $3072 \\times 16384 = 50{,}331{,}648$. Convolution: $3 \\cdot 3 \\cdot 3 \\cdot 16 = 432$.\n\n| Layer | Weights | Inputs seen per output |\n|---|---:|---:|\n| Dense | 50,331,648 | 3,072 |\n| 3×3 conv | 432 | 27 |\n\nKey idea: the saving comes from locality (each output sees 27 inputs, not 3,072) and weight sharing (the same 432 weights serve all 1,024 positions).\n\nWatch out: the convolution still performs about 442,000 multiplications per image, since each of the 16,384 outputs needs 27; only the stored weights are shared, not the computation.",
+      "searchQuery": "dense vs convolution parameter count image 32x32",
+      "refs": [
+        "D2L v1.0 §7.1-7.3",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ]
+    },
+    {
+      "id": "cnns-trace-feature-map-sizes",
+      "unit": "convolution-layers",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A 3×32×32 input (channels × height × width) passes through conv A (16 channels, K=3, P=1, S=1), then conv B (32 channels, K=3, P=1, S=2), then conv C (64 channels, K=3, P=0, S=1). What is the final shape?",
+      "body": "64 × 14 × 14.\n\nApply $\\lfloor (H + 2P - K)/S \\rfloor + 1$ layer by layer, and take the channel count from the number of kernels.\n\n| Layer | Computation | Output shape |\n|---|---|---|\n| Input | | 3 × 32 × 32 |\n| Conv A | (32 + 2 − 3)/1 + 1 = 32 | 16 × 32 × 32 |\n| Conv B | ⌊31/2⌋ + 1 = 16 | 32 × 16 × 16 |\n| Conv C | (16 − 3)/1 + 1 = 14 | 64 × 14 × 14 |\n\nWatch out: the stride-2 layer halves the size only when the arithmetic works out; and with P = 0 the layer shrinks the map by 2.",
+      "searchQuery": "trace feature map shape conv stride padding",
+      "refs": [
+        "D2L v1.0 §7.1-7.3",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ]
+    },
+    {
+      "id": "cnns-conv2d-shapes-code",
+      "unit": "convolution-layers",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this PyTorch code print?\n\n```python\nimport torch\nfrom torch import nn\nconv = nn.Conv2d(3, 16, kernel_size=3, stride=2, padding=1)\nx = torch.zeros(8, 3, 32, 32)\nprint(conv(x).shape, conv.weight.shape)\n```",
+      "body": "`torch.Size([8, 16, 16, 16]) torch.Size([16, 3, 3, 3])`\n\nThe input is NCHW: 8 images, 3 channels, 32×32. Height and width become $\\lfloor (32 + 2 - 3)/2 \\rfloor + 1 = 16$, and there are 16 output channels. The weight tensor is laid out as (out_channels, in_channels, K, K).\n\n```diagram\ndirection: right\ntitle: Shapes through the layer\nx[Input 8×3×32×32] -> c[Conv2d 3→16, K=3, S=2, P=1] -> y[Output 8×16×16×16]\n```\n\nWhy: the batch size N is never part of the layer; the layer has $16 \\cdot 3 \\cdot 3 \\cdot 3 + 16 = 448$ parameters whatever the batch.\n\nTip: when a shape surprises you, print `conv.weight.shape` first; it tells you in and out channels at a glance.",
+      "searchQuery": "nn.Conv2d output shape weight shape",
+      "refs": [
+        "PyTorch docs: torch.nn.Conv2d"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "cnns-nhwc-into-conv2d-code",
+      "unit": "convolution-layers",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "This code fails. Why, and what is the one-line fix?\n\n```python\nimport torch\nfrom torch import nn\nconv = nn.Conv2d(3, 8, 3)\nx = torch.zeros(4, 32, 32, 3)   # NHWC, as many image libraries return\ny = conv(x)\n```",
+      "body": "`nn.Conv2d` expects NCHW, so it reads 32 as the channel count and raises an error about the channel mismatch; fix it with `x.permute(0, 3, 1, 2)`.\n\nThe layer was built for 3 input channels, but in an NHWC tensor the second dimension is the height, 32. Permuting moves the channel axis to position 1.\n\n```diagram\ndirection: right\ntitle: Reordering the axes\na[NHWC: 4, 32, 32, 3] -> b[permute 0, 3, 1, 2] -> c[NCHW: 4, 3, 32, 32]\n```\n\nWatch out: `reshape` or `view` to the target shape would run without an error and silently scramble pixels and channels; only `permute` reorders axes correctly.\n\nTip: `permute` returns a non-contiguous view. Layers accept it, but call `.contiguous()` before `.view()`.",
+      "searchQuery": "pytorch conv2d NHWC NCHW permute error",
+      "refs": [
+        "PyTorch docs: torch.nn.Conv2d"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "cnns-conv-vs-dense-tradeoff",
+      "unit": "convolution-layers",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "For classifying 96×96 camera images on a small device, a convolutional layer or a dense layer first? And when would the dense layer be the better choice?",
+      "body": "A convolution layer: it exploits locality and shared weights, so it needs far fewer parameters and finds a pattern wherever it appears; a dense layer wins only when the input has no useful spatial neighborhood.\n\nConvolution assumes that nearby values are related and that a pattern means the same thing at every position. That fits images and other grids. For a vector of unrelated sensor readings (temperature, battery level, a feature vector), neighbors in the vector have no special link, so a dense layer is the right tool.\n\n| | Convolution layer | Dense layer |\n|---|---|---|\n| Parameters | $K^2 C_{in} C_{out}$, independent of image size | inputs × outputs, grows with image size |\n| Built-in assumption | local, same pattern everywhere | none |\n| Fits | images, spectrograms, audio frames | feature vectors, final classifier |\n\nWatch out: a CNN is not free; it still does many MACs, since the shared kernel is applied at every position.",
+      "searchQuery": "convolution vs fully connected layer images when to use",
+      "refs": [
+        "D2L v1.0 §7.1-7.3",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ]
+    },
+    {
+      "id": "cnns-conv-parameter-count-formula",
+      "unit": "conv-parameters-and-macs",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "How many parameters does a standard convolution layer have, with kernel $K \\times K$, $C_{in}$ input channels and $C_{out}$ output channels?",
+      "body": "$$K \\cdot K \\cdot C_{in} \\cdot C_{out} + C_{out}$$\n\nThe weights number $K^2 C_{in}$ per output channel, times $C_{out}$ channels; the $+C_{out}$ is one bias per output channel (omit it if the layer has `bias=False`). The count does not depend on the image's height or width.\n\n```diagram\ntitle: Weight tensor of Conv2d\nw[Weights: C_out × C_in × K × K] -> n[K·K·C_in·C_out numbers]\nb[Bias: C_out] -> t[+ C_out numbers]\n```\n\nExample: a 3×3 layer from 16 to 32 channels has $9 \\cdot 16 \\cdot 32 = 4{,}608$ weights plus 32 biases = 4,640 parameters.\n\nWatch out: with BatchNorm after it, the conv bias is redundant, because the normalization subtracts the mean anyway; that is why many CNNs use `bias=False` there.",
+      "searchQuery": "convolution layer parameter count formula kernel size channels",
+      "refs": [
+        "Stanford CS231n notes: Convolutional Neural Networks",
+        "mlsysbook.ai Vol. I, §6.3.3-6.3.4"
+      ],
+      "tags": [
+        "conv-cost"
+      ]
+    },
+    {
+      "id": "cnns-conv-macs-formula",
+      "unit": "conv-parameters-and-macs",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "How many multiply-accumulates (MACs) does a standard convolution layer do for one input image, with kernel $K \\times K$, $C_{in}$ and $C_{out}$ channels and an output of $H_{out} \\times W_{out}$?",
+      "body": "$$K \\cdot K \\cdot C_{in} \\cdot C_{out} \\cdot H_{out} \\cdot W_{out}$$\n\nEvery one of the $C_{out} \\cdot H_{out} \\cdot W_{out}$ output values needs $K \\cdot K \\cdot C_{in}$ multiply-accumulates. So MACs equal the weight count times the number of output positions: each weight is used once per position.\n\n```diagram\ndirection: right\ntitle: Where the factors come from\na[K·K·C_in MACs per output value] -> b[× H_out·W_out positions] -> c[× C_out kernels]\n```\n\nWatch out: the formula uses the output size, not the input size. A stride-2 layer does about a quarter of the MACs that a stride-1 layer with the same kernel would on the same input.\n\nTip: biases and the activation function add only about $C_{out} H_{out} W_{out}$ extra operations, tiny next to the MACs, so profilers usually leave them out.",
+      "searchQuery": "convolution MACs formula output size multiply accumulate",
+      "refs": [
+        "Stanford CS231n notes: Convolutional Neural Networks",
+        "mlsysbook.ai Vol. I, §6.3.3-6.3.4"
+      ],
+      "tags": [
+        "conv-cost"
+      ]
+    },
+    {
+      "id": "cnns-activation-size-definition",
+      "unit": "conv-parameters-and-macs",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is the **activation size** of a layer, and how do you compute it for a feature map?",
+      "body": "The memory needed to hold the layer's output: channels × height × width values, times the bytes per value.\n\nFor a 32×48×48 output (C×H×W) that is $32 \\cdot 48 \\cdot 48 = 73{,}728$ values: 72 KiB in int8, 288 KiB in float32.\n\n```bars\ntitle: One 32×48×48 feature map by number format\nint8: 72\nfp16: 144\nfp32: 288\nunit: KiB\nhighlight: int8\n```\n\nWhy it matters: on a microcontroller the weights can stay in flash and be read from there, but activations are written and read in SRAM during inference, so their size sets the SRAM needed on a microcontroller.\n\nWatch out: during one layer both its input and its output must exist at the same time, so the peak is usually larger than any single feature map.",
+      "searchQuery": "activation size feature map memory bytes channels height width",
+      "refs": [
+        "Stanford CS231n notes: Convolutional Neural Networks",
+        "mlsysbook.ai Vol. I, §6.3.3-6.3.4"
+      ],
+      "tags": [
+        "conv-cost"
+      ]
+    },
+    {
+      "id": "cnns-activations-early-weights-late",
+      "unit": "conv-parameters-and-macs",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "In a typical CNN, which layers dominate the activation memory and which dominate the weights?",
+      "body": "Early layers (high resolution, few channels) dominate activations; late layers (low resolution, many channels) dominate weights.\n\nGoing deeper, the height and width shrink while the channel count grows. The output holds $C \\cdot H \\cdot W$ values, which falls when resolution drops faster than channels rise, while the weights $9 C_{in} C_{out}$ grow with the channels squared. Here is an illustrative net on a 3×64×64 input: four stride-2 3×3 convolutions that each halve the size, the first going to 16 channels and each later one doubling them:\n\n| Layer | Output C × H × W | Activations | Weights |\n|---|---|---:|---:|\n| Conv1 | 16 × 32 × 32 | 16,384 | 432 |\n| Conv2 | 32 × 16 × 16 | 8,192 | 4,608 |\n| Conv3 | 64 × 8 × 8 | 4,096 | 18,432 |\n| Conv4 | 128 × 4 × 4 | 2,048 | 73,728 |\n\nKey idea: on a microcontroller the first layers decide how much SRAM you need, and the last ones decide how much flash.",
+      "searchQuery": "CNN early layers activations dominate late layers weights",
+      "refs": [
+        "Stanford CS231n notes: Convolutional Neural Networks",
+        "mlsysbook.ai Vol. I, §6.3.3-6.3.4"
+      ],
+      "tags": [
+        "conv-cost",
+        "sram-budget"
+      ]
+    },
+    {
+      "id": "cnns-flops-twice-macs",
+      "unit": "conv-parameters-and-macs",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "A paper says a CNN costs \"3.8 billion FLOPs\". Why must you check whether it means MACs, and how are the two related?",
+      "body": "FLOPs = 2 × MACs, because each multiply-accumulate is one multiply plus one add; yet many CNN papers say \"FLOPs\" and count MACs, so the same network can be quoted at two different numbers.\n\nThe ResNet paper's \"FLOPs\" are multiply-adds, which is why its ResNet-50 figure is quoted as 3.8 billion even though a profiler counting each multiply and each add separately would report about 7.6 billion.\n\n```bars\ntitle: Same ResNet-50 workload, two ways of counting (billions)\nMACs (multiply-adds): 3.8\nFLOPs (2 per MAC): 7.6\nunit: G\nhighlight: MACs (multiply-adds)\n```\n\nWatch out: when you compare models, compare the same unit. Hardware vendors' peak \"TOPS\" figures usually count 2 operations per MAC.\n\nTip: in this course one MAC counts as 2 FLOPs, and \"MACs\" always means multiply-adds.",
+      "searchQuery": "FLOPs vs MACs convolution 2 times multiply accumulate",
+      "refs": [
+        "He et al., Deep Residual Learning (CVPR 2016), Table 1",
+        "mlsysbook.ai Vol. I, §6.3"
+      ],
+      "tags": [
+        "conv-cost"
+      ]
+    },
+    {
+      "id": "cnns-numbers-64-to-64-conv",
+      "unit": "conv-parameters-and-macs",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "A 3×3 convolution maps 64 channels to 64 on a 56×56 feature map (stride 1, padding 1, no bias). How many weights and how many MACs per image?",
+      "body": "36,864 weights and about 115.6 million MACs (115,605,504).\n\nWeights: $3 \\cdot 3 \\cdot 64 \\cdot 64 = 36{,}864$. Output positions: $56 \\cdot 56 = 3{,}136$. MACs: $36{,}864 \\times 3{,}136 = 115{,}605{,}504$, which is 231.2 million FLOPs. This is the size of a conv layer in the early part of ResNet-50-class networks.\n\n```diagram\ndirection: right\ntitle: Each weight is reused at every output position\nw[36,864 weights (3·3·64·64)] -> p[× 3,136 positions (56×56)] -> m[115,605,504 MACs]\n```\n\nKey idea: the MACs are about 3,136 times the weights, which is the number of positions each weight is reused at. A layer can be small in flash yet heavy in compute.\n\nConditions: batch size 1, stride 1 with same padding (output 56×56), biases excluded.",
+      "searchQuery": "3x3 conv 64 channels 56x56 MACs 115 million",
+      "refs": [
+        "Stanford CS231n notes: Convolutional Neural Networks",
+        "mlsysbook.ai Vol. I, §6.3.3-6.3.4"
+      ],
+      "tags": [
+        "conv-cost"
+      ]
+    },
+    {
+      "id": "cnns-problem-5x5-params-macs",
+      "unit": "conv-parameters-and-macs",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A 5×5 convolution (stride 1, padding 2, with bias) maps a 96×96 RGB image to 32 channels. How many parameters and how many MACs?",
+      "body": "2,432 parameters and 22,118,400 MACs.\n\nPadding 2 with K = 5 keeps the output 96×96, so $H_{out} W_{out} = 9{,}216$. Parameters: $5 \\cdot 5 \\cdot 3 \\cdot 32 + 32 = 2{,}400 + 32 = 2{,}432$. MACs: $2{,}400 \\times 9{,}216 = 22{,}118{,}400$, about 22.1 million (44.2 million FLOPs).\n\n| Quantity | Calculation | Result |\n|---|---|---:|\n| Weights | 5·5·3·32 | 2,400 |\n| Biases | 32 | 32 |\n| Output positions | 96·96 | 9,216 |\n| MACs | 2,400 × 9,216 | 22,118,400 |\n\nWatch out: do not multiply the bias in; biases add only 32 × 9,216 ≈ 295,000 additions, which profilers normally skip.",
+      "searchQuery": "conv 5x5 96x96 parameters MACs worked example",
+      "refs": [
+        "Stanford CS231n notes: Convolutional Neural Networks",
+        "mlsysbook.ai Vol. I, §6.3.3-6.3.4"
+      ],
+      "tags": [
+        "conv-cost"
+      ]
+    },
+    {
+      "id": "cnns-problem-peak-activation-int8",
+      "unit": "conv-parameters-and-macs",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "In int8, the layer from the previous card turns a 96×96×3 input into a 96×96×32 output. How much SRAM do the input and output buffers need together, and does it fit in 256 KiB?",
+      "body": "322,560 bytes = 315 KiB, so it does not fit in 256 KiB.\n\nInput: $96 \\cdot 96 \\cdot 3 = 27{,}648$ B (27 KiB). Output: $96 \\cdot 96 \\cdot 32 = 294{,}912$ B (288 KiB). Both buffers are alive while the layer runs, so the total is 322,560 B = 315 KiB, over the 256 KiB limit before counting any other buffer.\n\n```bars\ntitle: SRAM during this layer (int8)\nInput buffer: 27\nOutput buffer: 288\nBoth together: 315\nLimit on this MCU: 256\nunit: KiB\nhighlight: Both together\n```\n\nWhy: this is why MCU models often start with a stride-2 convolution or a smaller input such as 48×48: the stride cuts the output buffer by 4×, and the smaller input cuts both buffers by 4×.\n\nWatch out: this ignores weights (in flash) and the working scratch buffers a real kernel needs, which add more.",
+      "searchQuery": "peak activation memory int8 MCU SRAM convolution input output buffer",
+      "refs": [
+        "Stanford CS231n notes: Convolutional Neural Networks",
+        "mlsysbook.ai Vol. I, §6.3.3-6.3.4"
+      ],
+      "tags": [
+        "conv-cost",
+        "sram-budget"
+      ]
+    },
+    {
+      "id": "cnns-problem-double-channels-halve-size",
+      "unit": "conv-parameters-and-macs",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A stage has a 3×3 conv from $C$ to $C$ channels on an $H \\times W$ map. The next stage halves $H$ and $W$ and doubles the channels, giving a 3×3 conv from $2C$ to $2C$. Compare parameters, MACs and output activations between the stages.",
+      "body": "Parameters grow 4×, MACs stay the same, and output activations halve.\n\nStage one: weights $9C^2$, MACs $9C^2 HW$, output $C H W$. Stage two: weights $9(2C)^2 = 36C^2$ (4×), MACs $36C^2 \\cdot (H/2)(W/2) = 9C^2 HW$ (same), output $2C \\cdot (H/2)(W/2) = CHW/2$ (half).\n\n| Quantity | Stage one | Stage two | Ratio |\n|---|---|---|---:|\n| Weights | $9C^2$ | $36C^2$ | 4× |\n| MACs | $9C^2HW$ | $9C^2HW$ | 1× |\n| Output activations | $CHW$ | $CHW/2$ | 0.5× |\n\nKey idea: this rule of thumb (halve the size, double the channels) keeps compute roughly constant per stage, so the cost is spread evenly through the network while the capacity grows with depth.",
+      "searchQuery": "double channels halve resolution MACs same parameters 4x",
+      "refs": [
+        "Stanford CS231n notes: Convolutional Neural Networks",
+        "mlsysbook.ai Vol. I, §6.3.3-6.3.4"
+      ],
+      "tags": [
+        "conv-cost"
+      ]
+    },
+    {
+      "id": "cnns-count-parameters-code",
+      "unit": "conv-parameters-and-macs",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print? (PyTorch; the input to the model is 3×8×8.)\n\n```python\nimport torch\nfrom torch import nn\nmodel = nn.Sequential(\n    nn.Conv2d(3, 8, 3, padding=1), nn.BatchNorm2d(8), nn.ReLU(),\n    nn.Conv2d(8, 16, 3, padding=1), nn.Flatten(), nn.Linear(16 * 8 * 8, 10))\nprint(sum(p.numel() for p in model.parameters()))\n```",
+      "body": "`11658`\n\n`parameters()` returns weights and biases, but not buffers such as BatchNorm's running mean and variance. Layer by layer:\n\n| Layer | Calculation | Parameters |\n|---|---|---:|\n| Conv2d 3→8 | 3·3·3·8 + 8 | 224 |\n| BatchNorm2d(8) | scale 8 + shift 8 | 16 |\n| Conv2d 8→16 | 8·3·3·16 + 16 | 1,168 |\n| Linear 1024→10 | 1,024·10 + 10 | 10,250 |\n| Total | | 11,658 |\n\nWatch out: the dense layer at the end holds 88% of the parameters, even in this tiny model, because it sees every position of the 16×8×8 map; the two convolutions together hold just 1,392.",
+      "searchQuery": "pytorch count parameters numel sum model parameters",
+      "refs": [
+        "PyTorch docs: torch.nn.Module.parameters"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "cnns-mac-counter-hook-code",
+      "unit": "conv-parameters-and-macs",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "A forward hook counts the MACs of each `Conv2d` for one image. Fill in the blank so it matches the formula $K^2 C_{in} C_{out} H_{out} W_{out}$ (groups = 1).\n\n```python\nimport torch\nfrom torch import nn\nmacs = 0\ndef hook(module, inputs, output):\n    global macs\n    macs += ____\nnet = nn.Conv2d(3, 8, 3, padding=1)\nnet.register_forward_hook(hook)\nnet(torch.zeros(1, 3, 16, 16))\nprint(macs)\n```",
+      "body": "`module.weight.numel() * output.shape[2] * output.shape[3]`, which makes the program print 55296.\n\nThe weight tensor has $C_{out} \\cdot C_{in} \\cdot K \\cdot K$ entries, and each weight is used once per output position, so you multiply by $H_{out} W_{out}$. Here: $8 \\cdot 3 \\cdot 9 = 216$ weights, times $16 \\cdot 16 = 256$ positions, equals 55,296.\n\n```diagram\ndirection: right\ntitle: What the hook sees\na[module: weight 8×3×3×3] -> c[multiply by H_out × W_out of output]\no[output: 1×8×16×16] -> c\nc -> r[55,296 MACs]\n```\n\nWatch out: do not use `output.numel()` alone (that omits $K^2 C_{in}$), and do not use the input's height and width: for a strided layer they overcount.\n\nTip: for a grouped convolution `module.weight` already has $C_{in}$/groups in its second dimension, so the same line stays correct.",
+      "searchQuery": "pytorch forward hook count MACs Conv2d weight numel output shape",
+      "refs": [
+        "PyTorch docs: register_forward_hook"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "cnns-mac-counter-bug-code",
+      "unit": "conv-parameters-and-macs",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "This MAC counter reports 4× too many MACs for a stride-2 layer. Why?\n\n```python\ndef hook(module, inputs, output):\n    global macs\n    h, w = inputs[0].shape[2], inputs[0].shape[3]\n    macs += module.weight.numel() * h * w\n```",
+      "body": "It multiplies by the input's height and width, but a convolution does its work once per output position; with stride 2 the output has a quarter as many positions.\n\nFor a 3×3 layer, 8→16 channels, input 32×32, stride 2, padding 1: the output is 16×16. The correct count is $1{,}152 \\times 256 = 294{,}912$; the buggy hook gives $1{,}152 \\times 1{,}024 = 1{,}179{,}648$, four times too many.\n\n| | Positions used | MACs |\n|---|---:|---:|\n| Correct (output 16×16) | 256 | 294,912 |\n| Buggy (input 32×32) | 1,024 | 1,179,648 |\n\nFix: read `output.shape[2]` and `output.shape[3]`. With stride 1 and same padding the two agree, which is why the bug survives simple tests.",
+      "searchQuery": "MAC counter bug stride input size instead of output size",
+      "refs": [
+        "PyTorch docs: register_forward_hook"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "cnns-trade-off-early-downsample",
+      "unit": "conv-parameters-and-macs",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "On an MCU with 256 KiB of SRAM, should a CNN downsample aggressively in the first layers, or keep full resolution for a few layers?",
+      "body": "Downsample early (a stride-2 first convolution or a smaller input); keep full resolution only if accuracy on small objects demands it and the SRAM budget allows.\n\nEarly feature maps are the largest buffers, and the MACs per layer scale with the number of output positions. Halving the resolution in both directions cuts those buffers and the MACs of the layer 4×, at the price of losing fine detail that later layers can never recover.\n\n| Choice | SRAM and MACs | Accuracy risk |\n|---|---|---|\n| Stride 2 in the first layer | about 4× lower for the early layers | loses small details |\n| Full resolution for several layers | the early layers set the SRAM peak | keeps small details |\n\nWatch out: the loss in accuracy depends on the task: person detection at 96×96 tolerates it; reading fine print or finding tiny defects may not. Measure accuracy at each input size instead of assuming.",
+      "searchQuery": "CNN downsample early memory trade-off MCU resolution",
+      "refs": [
+        "Stanford CS231n notes: Convolutional Neural Networks",
+        "mlsysbook.ai Vol. I, §6.3.3-6.3.4"
+      ],
+      "tags": [
+        "conv-cost",
+        "sram-budget"
+      ]
+    },
+    {
+      "id": "cnns-max-pooling-definition",
+      "unit": "pooling-and-classic-cnns",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What does a 2×2 **max pooling** layer with stride 2 do to a feature map?",
+      "body": "It splits each channel into non-overlapping 2×2 blocks and keeps only the largest value of each, halving height and width and leaving the channel count unchanged.\n\n```grid\ntitle: Input channel (4×4, illustrative)\n1 3 2 0\n4 2 1 1\n0 1 5 2\n2 6 1 3\nhighlight: 2,1 1,3 4,2 3,3\n```\n\n```grid\ntitle: After 2×2 max pooling (stride 2)\n4 2\n6 5\n```\n\nThe layer has no parameters. Each output keeps the strongest response in its block, so a feature that moves by one pixel inside a block changes nothing: a little tolerance to shifts.\n\nWatch out: the layer throws away 75% of the values and their exact positions, so it can hurt when precise location matters.\n\nTip: `nn.MaxPool2d(2)` uses stride equal to the kernel size by default.",
+      "searchQuery": "max pooling 2x2 stride 2 definition feature map",
+      "refs": [
+        "D2L v1.0 §7.5-7.6, §8.1-8.4",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ],
+      "tags": [
+        "pooling"
+      ]
+    },
+    {
+      "id": "cnns-avg-vs-max-pooling",
+      "unit": "pooling-and-classic-cnns",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How does **average pooling** differ from max pooling, and what does each keep from a block of activations?",
+      "body": "Average pooling outputs the mean of each block (a smoothed summary of everything in it); max pooling outputs the largest value (whether the feature appeared anywhere in it).\n\nOn the same 4×4 channel as the previous card, average pooling gives:\n\n```grid\ntitle: After 2×2 average pooling (stride 2)\n2.5 1.0\n2.25 2.75\n```\n\n| | Max pooling | Average pooling |\n|---|---|---|\n| Keeps | strongest response | overall level |\n| Good for | \"was the pattern present?\" detections | smooth summaries, the final global pooling |\n| Parameters | none | none |\n\nExample: the top-left block holds 1, 3, 4, 2; max pooling says 4, average pooling says 2.5.\n\nWhy: a block with one strong spike and a block with several mild values can have the same average but very different maxima.",
+      "searchQuery": "average pooling vs max pooling difference",
+      "refs": [
+        "D2L v1.0 §7.5-7.6, §8.1-8.4",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ],
+      "tags": [
+        "pooling"
+      ]
+    },
+    {
+      "id": "cnns-global-average-pooling-definition",
+      "unit": "pooling-and-classic-cnns",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **global average pooling** (GAP), and what shape does it turn a $C \\times H \\times W$ feature map into?",
+      "body": "It averages each channel over all its positions, turning $C \\times H \\times W$ into a vector of $C$ numbers (one per channel).\n\n```diagram\ndirection: right\ntitle: Global average pooling before a classifier\nf[Feature map 512×7×7] -> g[GAP: average each channel] -> v[Vector of 512] -> d[Linear 512 → 1000]\n```\n\nEach channel is typically a detector for one pattern, so its average says \"how much of this pattern is in the image\", independent of where it is. That is a good input for a classifier.\n\nKey idea: GAP has no parameters and works for any input height and width, as long as the feature map is at least 1×1.\n\nWatch out: GAP discards position completely. It suits classification, but a task that needs locations (detection, segmentation) keeps the spatial grid.",
+      "searchQuery": "global average pooling GAP definition CNN classifier",
+      "refs": [
+        "D2L v1.0 §7.5-7.6, §8.1-8.4",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ],
+      "tags": [
+        "pooling"
+      ]
+    },
+    {
+      "id": "cnns-gap-replaces-dense-head",
+      "unit": "pooling-and-classic-cnns",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why did networks after VGG replace the big dense layers on top of the last feature map with global average pooling plus one small linear layer?",
+      "body": "The flattening dense layers held most of the parameters (in VGG-16, about 124 million of 138 million); GAP plus one linear layer needs a tiny fraction of that and overfits less.\n\nVGG-16 flattens a 512×7×7 map (25,088 values) into a dense layer of 4,096 units: $25{,}088 \\times 4{,}096 = 102{,}760{,}448$ weights in that one layer. GAP gives 512 values; a linear layer to 1,000 classes needs $512 \\times 1{,}000 = 512{,}000$ weights.\n\n| Head on a 512×7×7 map | Weights (approx.) |\n|---|---:|\n| Flatten, dense 4,096, dense 4,096, dense 1,000 | 123.6 million |\n| GAP, then dense 1,000 | 0.5 million |\n\nWhy it matters for edge devices: flash is limited, and a head of that size does not fit in any microcontroller.\n\nWatch out: removing the dense head does not change the convolutions' cost at all; it saves parameters (memory), not MACs.",
+      "searchQuery": "global average pooling replaces fully connected layers parameters VGG",
+      "refs": [
+        "D2L v1.0 §7.5-7.6, §8.1-8.4",
+        "Stanford CS231n notes: Convolutional Neural Networks",
+        "Lin et al., Network in Network (2013)"
+      ],
+      "tags": [
+        "pooling"
+      ]
+    },
+    {
+      "id": "cnns-landmark-alexnet",
+      "unit": "pooling-and-classic-cnns",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "What did **AlexNet** (2012) show, and what changed after it?",
+      "body": "Krizhevsky, Sutskever and Hinton's deep CNN, trained on GPUs, won the 2012 ImageNet challenge with a top-5 error of 15.3%, against 26.2% for the runner-up, and started the deep-learning era in vision.\n\n**ImageNet** is a dataset of over a million labeled photos in 1,000 classes; the yearly ILSVRC challenge ranks classifiers by top-5 error (the right label is not among the 5 best guesses).\n\n| ILSVRC 2012 | Top-5 error |\n|---|---:|\n| Runner-up (non-deep-learning) | 26.2% |\n| AlexNet | 15.3% |\n\nAlexNet had 5 convolution and 3 dense layers, about 60 million parameters, ReLU activations, dropout in the dense layers, and data augmentation, and was trained on two GPUs because of their memory.\n\nWhy it matters: it showed that depth, data and GPU compute together beat hand-built features; every later network in this module descends from it.\n\nWatch out: 15.3% is the competition entry, an ensemble of seven CNNs; the paper reports a single CNN at 18.2% top-5 error on the ILSVRC-2012 validation set.",
+      "searchQuery": "AlexNet 2012 ImageNet top-5 error 15.3 landmark",
+      "refs": [
+        "Krizhevsky, Sutskever, Hinton, ImageNet Classification with Deep CNNs (NeurIPS 2012)",
+        "https://papers.nips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html",
+        "D2L v1.0 §8.1"
+      ]
+    },
+    {
+      "id": "cnns-landmark-vgg",
+      "unit": "pooling-and-classic-cnns",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "What was the key design idea of **VGG** (Simonyan and Zisserman, 2014)?",
+      "body": "Build a very deep network (16 to 19 weight layers) from nothing but 3×3 convolutions and 2×2 max pooling, growing the channels from 64 to 512 as the maps shrink.\n\nThe uniform recipe replaced the earlier mix of 11×11, 5×5 and 3×3 kernels. A block is two or three 3×3 convolutions followed by a pooling layer.\n\n```diagram\ntitle: VGG-16 as five stages\ns1[2 × conv 3×3, 64 ch] -> s2[2 × conv 3×3, 128 ch] -> s3[3 × conv 3×3, 256 ch]\ns3 -> s4[3 × conv 3×3, 512 ch] -> s5[3 × conv 3×3, 512 ch] -> h[3 dense layers]\n```\n\nEach stage ends with 2×2 max pooling. VGG-16 has 13 convolutions and 3 dense layers, and about 138 million parameters.\n\nWhy it matters: the simple repeated block is easy to reason about, and the paper made depth, not kernel size, the main lever.\n\nWatch out: VGG is accurate but expensive; its roughly 15 billion MACs per image make it a poor fit for edge devices.",
+      "searchQuery": "VGG 3x3 convolutions very deep network Simonyan Zisserman 2014",
+      "refs": [
+        "Simonyan and Zisserman, Very Deep Convolutional Networks (2014)",
+        "https://arxiv.org/abs/1409.1556",
+        "D2L v1.0 §8.2"
+      ]
+    },
+    {
+      "id": "cnns-landmark-googlenet",
+      "unit": "pooling-and-classic-cnns",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "What is the **Inception** idea of **GoogLeNet** (Szegedy et al., 2014)?",
+      "body": "Run several kernel sizes (1×1, 3×3, 5×5) and a pooling branch in parallel on the same input, concatenate their outputs, and use 1×1 convolutions to shrink the channel count before the expensive kernels.\n\nGoogLeNet, a 22-layer network built from these Inception modules, won the ILSVRC 2014 classification task while using about 12 times fewer parameters than AlexNet.\n\n```diagram\ntitle: Inception module with channel reduction\ni[Input] -> a[1×1 conv]\ni -> b[1×1 reduce] -> b2[3×3 conv]\ni -> c[1×1 reduce] -> c2[5×5 conv]\ni -> p[3×3 max pool] -> p2[1×1 conv]\na -> o[Concatenate]\nb2 -> o\nc2 -> o\np2 -> o\n```\n\nWhy: the 1×1 reduction makes the 3×3 and 5×5 convolutions see fewer input channels, so their cost drops sharply.\n\nKey idea: the module offers several receptive-field sizes side by side, and the next layer learns which branches' features to use. The 1×1 reduction trick came back in ResNet's bottleneck blocks.",
+      "searchQuery": "GoogLeNet Inception module 1x1 convolution parallel branches",
+      "refs": [
+        "Szegedy et al., Going Deeper with Convolutions (2014)",
+        "https://arxiv.org/abs/1409.4842",
+        "D2L v1.0 §8.4"
+      ]
+    },
+    {
+      "id": "cnns-3x3-stack-vs-large-kernel",
+      "unit": "pooling-and-classic-cnns",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "To get a 7×7 receptive field with $C$ channels in and out, a single 7×7 convolution or three stacked 3×3 convolutions? State the cost of each.",
+      "body": "Three stacked 3×3 convolutions: $27C^2$ weights against $49C^2$ for one 7×7, with two extra nonlinearities in between.\n\nThree 3×3 layers at stride 1 see $1 + 3 \\cdot 2 = 7$ pixels, the same as one 7×7. With C = 64 that is 110,592 weights against 200,704, 45% fewer (the MACs shrink by the same ratio at the same resolution).\n\n```plot\ntitle: Weights of a layer with a 7×7 receptive field\nx: 0 to 128\ny: 0 to 820000\nxlabel: channels C (in and out)\nylabel: weights\nf: 49*x^2 | one 7×7 conv\nf: 27*x^2 | three 3×3 convs\n```\n\nThe other side: three layers write and read two extra full-size intermediate feature maps (more memory traffic, and more saved activations during training), and they run one after the other, adding per-layer overhead on some hardware.\n\nKey idea: stacking 3×3 wins on weights and MACs, which is why VGG and most later CNNs use it. In layer-by-layer inference the peak SRAM is about the same either way (one input and one output buffer of the same size), so the cost of stacking is time overhead, not peak memory.",
+      "searchQuery": "stacked 3x3 convolutions vs 7x7 kernel parameters receptive field",
+      "refs": [
+        "D2L v1.0 §7.5-7.6, §8.1-8.4",
+        "Stanford CS231n notes: Convolutional Neural Networks"
+      ]
+    },
+    {
+      "id": "cnns-numbers-vgg16-parameters",
+      "unit": "pooling-and-classic-cnns",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "In VGG-16 (224×224 input, 1,000 classes), roughly what share of the 138 million parameters sits in the three dense layers?",
+      "body": "About 90% (123.6 million of 138.4 million); the 13 convolution layers hold only 14.7 million.\n\nCounts: first dense layer $25{,}088 \\times 4{,}096 + 4{,}096 = 102{,}764{,}544$; second $16{,}781{,}312$; third $4{,}097{,}000$. The convolutions hold the rest, 14,714,688.\n\n```bars\ntitle: VGG-16 parameters (millions)\n13 convolution layers: 14.7\nDense layer 1: 102.8\nDense layer 2: 16.8\nDense layer 3: 4.1\nhighlight: Dense layer 1\n```\n\nThe compute story is the opposite: the convolutions do almost all of the roughly 15 billion MACs per image, because each weight is reused at many positions, while a dense weight is used once.\n\nConditions: standard VGG-16 with batch norm absent, 224×224 RGB input.",
+      "searchQuery": "VGG-16 138 million parameters dense layers share",
+      "refs": [
+        "Simonyan and Zisserman, arXiv 1409.1556",
+        "torchvision vgg16 model parameter count"
+      ]
+    },
+    {
+      "id": "cnns-pooling-shapes-code",
+      "unit": "pooling-and-classic-cnns",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print?\n\n```python\nimport torch\nfrom torch import nn\nx = torch.zeros(2, 64, 7, 7)\nprint(nn.MaxPool2d(2)(x).shape)\nprint(nn.AdaptiveAvgPool2d(1)(x).shape)\n```",
+      "body": "`torch.Size([2, 64, 3, 3])` then `torch.Size([2, 64, 1, 1])`\n\n`MaxPool2d(2)` has stride 2 and no padding, so the output size is $\\lfloor (7 - 2)/2 \\rfloor + 1 = 3$: the last row and column of the 7×7 map are dropped. `AdaptiveAvgPool2d(1)` averages each channel down to 1×1 whatever the input size, which is global average pooling.\n\n```diagram\ndirection: right\ntitle: Shapes\nx[2×64×7×7] -> m[MaxPool2d 2] -> a[2×64×3×3]\nx -> g[AdaptiveAvgPool2d 1] -> b[2×64×1×1]\n```\n\nTip: `nn.Flatten()` after the adaptive pool gives a (2, 64) tensor ready for `nn.Linear(64, num_classes)`.\n\nWatch out: an odd size silently loses a row and column; set `ceil_mode=True` or pad if the border matters.",
+      "searchQuery": "pytorch MaxPool2d AdaptiveAvgPool2d output shape",
+      "refs": [
+        "PyTorch docs: torch.nn.MaxPool2d, AdaptiveAvgPool2d"
+      ],
+      "tags": [
+        "pytorch"
+      ]
+    },
+    {
+      "id": "cnns-example-lenet-trace",
+      "unit": "pooling-and-classic-cnns",
+      "kind": "example",
+      "difficulty": 5,
+      "title": "Trace the shapes through the modern LeNet-5 for a 1×32×32 input: two 5×5 convolutions (6 then 16 channels, no padding), each followed by 2×2 pooling, then dense layers 120, 84, 10. How many parameters in total?",
+      "body": "61,706 parameters; the feature map shrinks 32 → 28 → 14 → 10 → 5, and the last map holds 16 × 5 × 5 = 400 values.\n\nLeNet-5 (LeCun et al., 1998) read handwritten digits. This count is for the common modern version in which each convolution looks at all input channels; the 1998 original connected channels sparsely, so its count was about 60,000.\n\n| Layer | Output | Parameters |\n|---|---|---:|\n| Conv 5×5, 1→6 | 6 × 28 × 28 | 156 |\n| Pool 2×2 | 6 × 14 × 14 | 0 |\n| Conv 5×5, 6→16 | 16 × 10 × 10 | 2,416 |\n| Pool 2×2 | 16 × 5 × 5 | 0 |\n| Dense 400→120, 120→84, 84→10 | 10 | 48,120 + 10,164 + 850 |\n\nKey idea: the pattern (convolution, pooling, repeat, then dense) is the template every network in this module reshapes.",
+      "searchQuery": "LeNet-5 architecture shapes parameters 61706",
+      "refs": [
+        "LeCun et al., Gradient-based learning applied to document recognition (1998)",
+        "D2L v1.0 §7.6"
+      ]
+    },
+    {
+      "id": "cnns-residual-block-definition",
+      "unit": "resnets-and-skip-connections",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **residual block**, and what does its output equal?",
+      "body": "A block whose output is $y = F(x) + x$: a few layers compute a correction $F(x)$, and a skip (shortcut) connection adds the block's input $x$ back to it.\n\nThe skip connection carries $x$ unchanged, which is called an **identity mapping**. The layers only have to learn the residual, how the output should differ from the input; if no change is needed, they can learn $F(x) \\approx 0$.\n\n```diagram\ntitle: Basic residual block\nx[Input x] -> c1[Conv 3×3 + BN + ReLU] -> c2[Conv 3×3 + BN] -> add[Add]\nx -> add : identity\nadd -> r[ReLU] -> y[Output y]\n```\n\nKey idea: the add needs both tensors to have the same shape, and it costs no parameters and almost no compute (one addition per value).\n\nWatch out: in the original ResNet the final ReLU comes after the addition.",
+      "searchQuery": "residual block y = F(x) + x skip connection identity",
+      "refs": [
+        "D2L v1.0 §8.6",
+        "He et al., Deep Residual Learning (CVPR 2016)",
+        "https://arxiv.org/abs/1512.03385"
+      ],
+      "tags": [
+        "skip-connections"
+      ]
+    },
+    {
+      "id": "cnns-degradation-problem",
+      "unit": "resnets-and-skip-connections",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is the **degradation problem** that He et al. (2015) observed in very deep plain networks?",
+      "body": "Adding layers to a plain network (no skip connections) made it worse even on the training set: a 34-layer plain net had higher training error than an 18-layer one, so the cause is not overfitting.\n\nA deeper net could in theory copy the shallower one and make its extra layers identity mappings, so it should never be worse; in practice the optimizer could not find that solution. The paper's validation results on ImageNet (top-1 error with 10-crop testing, as in the paper):\n\n| Layers | Plain net | ResNet |\n|---|---:|---:|\n| 18 | 27.94% | 27.88% |\n| 34 | 28.54% | 25.03% |\n\nWhy it matters: the plain 34-layer net is worse than the plain 18-layer one, while the ResNet gets better with depth. Skip connections made depth usable.\n\nWatch out: degradation is an optimization difficulty, not a lack of capacity and not overfitting.",
+      "searchQuery": "degradation problem deeper plain network higher training error",
+      "refs": [
+        "D2L v1.0 §8.6",
+        "He et al., Deep Residual Learning (CVPR 2016)",
+        "https://arxiv.org/abs/1512.03385"
+      ],
+      "tags": [
+        "skip-connections"
+      ]
+    },
+    {
+      "id": "cnns-misconception-batchnorm-solves-degradation",
+      "unit": "resnets-and-skip-connections",
+      "kind": "misconception",
+      "difficulty": 6,
+      "title": "Why is it false that batch normalization alone fixes the degradation problem?",
+      "body": "The plain networks in the ResNet paper already used batch normalization and still degraded; the cure was the identity shortcut.\n\nHe et al. checked that the plain nets' forward signals had non-zero variance and the gradient norms looked healthy, so the trouble was not simply vanishing signals, which is what normalization addresses. Reaching a good solution through many stacked nonlinear layers was just harder to optimize.\n\n```diagram\ntitle: What was tested\np[Plain 34 + BatchNorm] -> r1[Training error stays above plain 18]\nq[ResNet 34 + BatchNorm] -> r2[Training error below ResNet 18]\n```\n\nWhy it matters: BatchNorm and skip connections do different jobs; modern networks use both. BatchNorm eases the scale of signals, skips give the optimizer a direct path.\n\nWatch out: this does not say normalization is useless; remove it from a ResNet and training typically becomes harder.",
+      "searchQuery": "batch normalization does not fix degradation problem ResNet plain",
+      "refs": [
+        "D2L v1.0 §8.6",
+        "He et al., Deep Residual Learning (CVPR 2016)",
+        "https://arxiv.org/abs/1512.03385"
+      ],
+      "tags": [
+        "skip-connections"
+      ]
+    },
+    {
+      "id": "cnns-identity-path-gradient",
+      "unit": "resnets-and-skip-connections",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "Why does the identity path of a residual block help gradients flow through a deep network?",
+      "body": "Because $y = x + F(x)$ gives $\\partial y/\\partial x = I + \\partial F/\\partial x$: the backward pass always has a direct term of exactly 1, so gradients reach early layers even when the layers' own Jacobians are small.\n\nFor a stack of plain layers the gradient is a product of Jacobians; if each factor is below 1 the product vanishes exponentially. In a residual stack each factor is $I + J_i$, whose expansion includes a pure identity term that no product of small $J_i$ can shrink.\n\n```plot\ntitle: Toy scalar chain: each layer's local gradient J = 0.5 (illustrative)\nx: 0 to 12\ny: 0 to 1.2\nxlabel: layers L\nylabel: gradient factor\nf: 0.5^x | plain: product of J\nhline: 1 | identity path of a residual stack\n```\n\nWatch out: this is a toy argument; the sum of the other terms can also grow, so ResNets still need sensible initialization and normalization.",
+      "searchQuery": "residual connection gradient flow identity path derivative 1 + dF/dx",
+      "refs": [
+        "D2L v1.0 §8.6",
+        "He et al., Deep Residual Learning (CVPR 2016)"
+      ],
+      "tags": [
+        "skip-connections"
+      ]
+    },
+    {
+      "id": "cnns-projection-shortcut",
+      "unit": "resnets-and-skip-connections",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "When the block's output shape differs from its input (stride 2 or more channels), the identity cannot be added. What is the **projection shortcut**?",
+      "body": "A 1×1 convolution on the shortcut (with the same stride as the block), which changes x to the shape of F(x) so the two can be added.\n\nAt the start of a stage a ResNet typically halves the height and width and doubles the channels, e.g. 64×56×56 becomes 128×28×28. The shortcut must do the same.\n\n```diagram\ntitle: Block that changes shape (64×56×56 → 128×28×28)\nx[Input 64×56×56] -> f[F: conv stride 2 → 128×28×28] -> add[Add]\nx -> p[1×1 conv, stride 2, 64→128] -> add\n```\n\nThe projection costs $64 \\cdot 128 = 8{,}192$ weights (plus BN), small next to the 3×3 convolutions beside it.\n\nWatch out: the original paper also tested padding the extra channels with zeros (a parameter-free shortcut); projection on only the shape-changing shortcuts is the common choice.",
+      "searchQuery": "projection shortcut 1x1 convolution ResNet stride 2 channels",
+      "refs": [
+        "D2L v1.0 §8.6",
+        "He et al., Deep Residual Learning (CVPR 2016)",
+        "https://arxiv.org/abs/1512.03385"
+      ],
+      "tags": [
+        "skip-connections"
+      ]
+    },
+    {
+      "id": "cnns-bottleneck-block-definition",
+      "unit": "resnets-and-skip-connections",
+      "kind": "definition",
+      "difficulty": 6,
+      "title": "What is a **bottleneck block** in a ResNet, and what is its layer pattern?",
+      "body": "A residual block of three convolutions: a 1×1 that reduces the channels, a 3×3 on the reduced channels, and a 1×1 that expands them back, with a shortcut around all three.\n\nFor 256 channels coming in, the pattern is 256→64 (1×1), 64→64 (3×3), 64→256 (1×1). The expensive 3×3 sees only 64 channels.\n\n| Block on 256 channels | Weights |\n|---|---:|\n| Two 3×3 convs, 256→256 | 1,179,648 |\n| Bottleneck 256→64→64→256 | 69,632 |\n\nWhy: the 1×1 layers are cheap, and the 3×3 layer, whose cost grows with the square of its channels, runs at a quarter of the width. ResNet-50 and deeper use bottlenecks; ResNet-18 and 34 use the basic two-3×3 block.\n\nWatch out: the bottleneck needs a wider activation tensor on the skip path (256 channels) than inside the block (64).",
+      "searchQuery": "ResNet bottleneck block 1x1 3x3 1x1 parameters",
+      "refs": [
+        "D2L v1.0 §8.6",
+        "He et al., Deep Residual Learning (CVPR 2016)",
+        "https://arxiv.org/abs/1512.03385"
+      ],
+      "tags": [
+        "skip-connections"
+      ]
+    },
+    {
+      "id": "cnns-landmark-resnet",
+      "unit": "resnets-and-skip-connections",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "What did **ResNet** (He, Zhang, Ren and Sun, 2015) achieve and how?",
+      "body": "It trained networks up to 152 layers deep by adding identity skip connections, won ILSVRC 2015 classification, and reached 3.57% top-5 error on the ImageNet test set with an ensemble.\n\nThe paper introduced residual learning, so that layers learn a correction to their input, and showed that depth finally paid off: 152 layers, 8× deeper than VGG, with lower complexity.\n\n```bars\ntitle: ILSVRC winners, top-5 error (test, best entries)\nAlexNet 2012: 15.3\nGoogLeNet 2014: 6.7\nResNet 2015: 3.57\nunit: %\nhighlight: ResNet 2015\n```\n\nWhy it matters: almost every later vision network (MobileNetV2, EfficientNet, YOLO backbones) uses residual connections.\n\nWatch out: the 3.57% is a six-model ensemble result; single ResNet-152 models are higher.",
+      "searchQuery": "ResNet 2015 152 layers ILSVRC 3.57 top-5 error",
+      "refs": [
+        "He, Zhang, Ren, Sun, Deep Residual Learning for Image Recognition (CVPR 2016)",
+        "https://arxiv.org/abs/1512.03385"
+      ]
+    },
+    {
+      "id": "cnns-numbers-resnet50-cost",
+      "unit": "resnets-and-skip-connections",
+      "kind": "numbers",
+      "difficulty": 6,
+      "title": "What is the cost of ResNet-50 per 224×224 image, in multiply-adds, and how does it compare with ResNet-18 and ResNet-152?",
+      "body": "About 3.8 billion multiply-adds per image (He et al., 2016), with 25.6 million parameters.\n\nThe paper's Table 1 lists 1.8 billion for ResNet-18, 3.6 billion for ResNet-34, 3.8 billion for ResNet-50, 7.6 billion for ResNet-101 and 11.3 billion for ResNet-152.\n\n```bars\ntitle: Multiply-adds per 224×224 image\nResNet-18: 1.8\nResNet-34: 3.6\nResNet-50: 3.8\nResNet-101: 7.6\nResNet-152: 11.3\nunit: G\nhighlight: ResNet-50\n```\n\nKey idea: the paper calls these \"FLOPs\" but counts multiply-adds, so in this course's terms ResNet-50 is 3.8 billion MACs, about 7.6 billion FLOPs. ResNet-50 costs barely more than ResNet-34 because its bottlenecks are cheap.\n\nConditions: 224×224 RGB input, 1,000 classes, batch 1; the parameter count is torchvision's 25,557,032.",
+      "searchQuery": "ResNet-50 3.8 billion multiply-adds 25.6 million parameters",
+      "refs": [
+        "D2L v1.0 §8.6",
+        "He et al., Deep Residual Learning (CVPR 2016)",
+        "https://arxiv.org/abs/1512.03385"
+      ],
+      "tags": [
+        "skip-connections",
+        "numbers"
+      ]
+    },
+    {
+      "id": "cnns-residual-block-parameters-code",
+      "unit": "resnets-and-skip-connections",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "How many parameters does `Block(16)` have, and what shape comes out for an input of shape (1, 16, 8, 8)?\n\n```python\nimport torch\nfrom torch import nn\nclass Block(nn.Module):\n    def __init__(self, c):\n        super().__init__()\n        self.c1 = nn.Conv2d(c, c, 3, padding=1, bias=False)\n        self.b1 = nn.BatchNorm2d(c)\n        self.c2 = nn.Conv2d(c, c, 3, padding=1, bias=False)\n        self.b2 = nn.BatchNorm2d(c)\n    def forward(self, x):\n        h = torch.relu(self.b1(self.c1(x)))\n        return torch.relu(self.b2(self.c2(h)) + x)\n```",
+      "body": "4,672 parameters, and the output shape is (1, 16, 8, 8), the same as the input.\n\nEach conv has $16 \\cdot 16 \\cdot 9 = 2{,}304$ weights and no bias. Each BatchNorm has a scale and a shift per channel: 32. Total: $2 \\cdot 2{,}304 + 2 \\cdot 32 = 4{,}672$. The running mean and variance are buffers, not parameters.\n\n| Part | Parameters |\n|---|---:|\n| 2 convolutions | 4,608 |\n| 2 BatchNorms | 64 |\n| Skip connection | 0 |\n| Total | 4,672 |\n\nWatch out: the `+ x` only works because the block keeps the shape (same channels, stride 1). Change either and you need a projection.",
+      "searchQuery": "pytorch residual block parameters BatchNorm conv bias False",
+      "refs": [
+        "PyTorch docs: torch.nn.BatchNorm2d"
+      ],
+      "tags": [
+        "pytorch",
+        "skip-connections"
+      ]
+    },
+    {
+      "id": "cnns-projection-shortcut-bug-code",
+      "unit": "resnets-and-skip-connections",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "This line raises an error. Why, and how do you fix it?\n\n```python\nimport torch\nfrom torch import nn\nconv = nn.Conv2d(16, 32, 3, stride=2, padding=1)\nx = torch.zeros(1, 16, 8, 8)\ny = conv(x) + x\n```",
+      "body": "`conv(x)` has shape (1, 32, 4, 4) and `x` has shape (1, 16, 8, 8), so they cannot be added; give the shortcut a 1×1 convolution with the same stride: `y = conv(x) + nn.Conv2d(16, 32, 1, stride=2)(x)`.\n\nThe block changed the channels (16→32) and halved the size ($\\lfloor (8 + 2 - 3)/2 \\rfloor + 1 = 4$). The 1×1 convolution with stride 2 maps $x$ to $32 \\times 4 \\times 4$ too, so the add works.\n\n```diagram\ndirection: right\ntitle: Matching shapes\nx[x: 16×8×8] -> a[conv 3×3 s2: 32×4×4] -> add[Add]\nx -> b[conv 1×1 s2: 32×4×4] -> add\n```\n\nTip: in a real network, create the shortcut layer once in `__init__`, not inside `forward`; otherwise its weights are re-initialized at each call and never trained.",
+      "searchQuery": "pytorch residual shape mismatch projection shortcut 1x1 conv stride",
+      "refs": [
+        "PyTorch docs: torch.nn.Conv2d"
+      ],
+      "tags": [
+        "pytorch",
+        "skip-connections"
+      ]
+    },
+    {
+      "id": "cnns-skip-connection-memory-trade-off",
+      "unit": "resnets-and-skip-connections",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "On an MCU with a tight SRAM budget, what does a skip connection cost, and when is it worth keeping?",
+      "body": "It keeps one extra tensor alive: the block's input must stay in SRAM until the add, so the peak rises from 2 buffers to 3 for a block whose tensors are the same size; keep it when the accuracy gain outweighs that extra buffer.\n\nTake a block with a 16×32×32 int8 tensor (16 KiB). A plain chain needs the input and output of each layer: 32 KiB. During the block's second convolution a residual block holds the input $x$ (for the add), the first convolution's output and the second's output: 48 KiB.\n\n```bars\ntitle: Peak SRAM during the block's second conv (int8, illustrative sizes)\nPlain chain: 32\nResidual block: 48\nunit: KiB\nhighlight: Residual block\n```\n\nMitigations: fuse the add into the last convolution's output, and choose cheap shortcuts, or drop skips in the largest early blocks.\n\nOther side: without skips, deep nets are harder to train and usually less accurate, so a shallower plain net may fit but lose accuracy.",
+      "searchQuery": "skip connection memory MCU SRAM live tensor residual add",
+      "refs": [
+        "D2L v1.0 §8.6",
+        "He et al., Deep Residual Learning (CVPR 2016)",
+        "mlsysbook.ai Vol. I, §6.3"
+      ],
+      "tags": [
+        "skip-connections",
+        "sram-budget"
+      ]
+    },
+    {
+      "id": "cnns-trade-off-resnet18-vs-resnet50",
+      "unit": "resnets-and-skip-connections",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "For image classification on an edge device with a tight latency budget, should you start from ResNet-18 or ResNet-50?",
+      "body": "ResNet-18 if the budget is tight: it costs about 1.8 billion MACs against 3.8 billion; choose ResNet-50 only when the extra accuracy matters more than twice the compute and memory.\n\nReference accuracy for ImageNet with 224×224 single-center-crop evaluation, using the torchvision weights (IMAGENET1K_V1):\n\n| Model | MACs (He et al.) | Parameters | Top-1 accuracy |\n|---|---:|---:|---:|\n| ResNet-18 | 1.8 G | 11.7 M | 69.8% |\n| ResNet-50 | 3.8 G | 25.6 M | 76.1% |\n\nBoth are too large for a typical microcontroller; they suit Jetson-class or phone-class hardware. For an MCU the next unit's efficient blocks are the starting point.\n\nWatch out: a 6-point accuracy gain on ImageNet may become much smaller on your own task, especially with few classes, so measure on your own data before paying for the larger model.",
+      "searchQuery": "ResNet-18 vs ResNet-50 accuracy MACs edge device trade-off",
+      "refs": [
+        "D2L v1.0 §8.6",
+        "He et al., Deep Residual Learning (CVPR 2016)",
+        "torchvision models documentation: resnet"
+      ],
+      "tags": [
+        "skip-connections"
+      ],
+      "asOf": "2026-06-01"
+    },
+    {
+      "id": "cnns-depthwise-convolution-definition",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **depthwise convolution**, and how many weights does it have for $C$ channels and a $K \\times K$ kernel?",
+      "body": "A convolution that applies one K×K filter to each input channel separately and never mixes channels: $C$ channels in, $C$ channels out, with $K \\cdot K \\cdot C$ weights.\n\nA standard convolution has $K^2 C_{in} C_{out}$ weights because each kernel reads every input channel. The depthwise version drops the sum across channels: channel $c$ of the output depends only on channel $c$ of the input.\n\n```diagram\ntitle: Depthwise convolution (C = 3)\na1[Channel 1] -> f1[3×3 filter 1] -> o1[Output channel 1]\na2[Channel 2] -> f2[3×3 filter 2] -> o2[Output channel 2]\na3[Channel 3] -> f3[3×3 filter 3] -> o3[Output channel 3]\n```\n\nExample: 64 channels with 3×3 filters have $9 \\cdot 64 = 576$ weights, against 36,864 for a standard 64→64 layer.\n\nWatch out: it filters each channel spatially but combines no channels, so it cannot build new features from several channels on its own. In PyTorch it is `Conv2d(C, C, K, groups=C)`.",
+      "searchQuery": "depthwise convolution definition one filter per channel",
+      "refs": [
+        "Howard et al., MobileNets (arXiv 1704.04861, 2017), §3",
+        "mlsysbook.ai Vol. I, §6.3.5",
+        "D2L v1.0 §8.8",
+        "https://arxiv.org/abs/1704.04861"
+      ],
+      "tags": [
+        "efficient-blocks"
+      ]
+    },
+    {
+      "id": "cnns-pointwise-convolution-definition",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **pointwise (1×1) convolution**, and what does it compute?",
+      "body": "A convolution with a 1×1 kernel: at every position it takes a weighted sum across all $C_{in}$ channels to give each of $C_{out}$ output channels, with $C_{in} C_{out}$ weights and no spatial mixing.\n\nIt is a dense layer applied independently at every pixel. It can change the channel count and recombine channels, but it never looks at neighboring pixels.\n\n```diagram\ndirection: right\ntitle: What a 1×1 convolution does at one pixel\nv[Vector of C_in channel values] -> m[Multiply by C_in × C_out matrix] -> w[Vector of C_out values]\n```\n\nExample: 64→128 channels needs $64 \\cdot 128 = 8{,}192$ weights.\n\nWhy it matters: a 1×1 convolution is exactly a matrix multiplication of the (pixels × $C_{in}$) feature matrix with a $C_{in} \\times C_{out}$ weight matrix, so it needs no im2col lowering and runs as plain GEMM.",
+      "searchQuery": "pointwise 1x1 convolution definition channel mixing",
+      "refs": [
+        "Howard et al., MobileNets (arXiv 1704.04861, 2017), §3",
+        "mlsysbook.ai Vol. I, §6.3.5",
+        "D2L v1.0 §8.8",
+        "https://arxiv.org/abs/1704.04861"
+      ],
+      "tags": [
+        "efficient-blocks"
+      ]
+    },
+    {
+      "id": "cnns-depthwise-separable-definition",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **depthwise-separable convolution**?",
+      "body": "A depthwise K×K convolution (spatial filtering, per channel) followed by a pointwise 1×1 convolution (mixing the channels), used in place of one standard K×K convolution.\n\nThe standard convolution does both jobs at once. The separable version factorizes them: first look at space, then mix channels. MobileNetV1 puts BatchNorm and ReLU after each of the two convolutions.\n\n```diagram\ntitle: Standard vs separable\ns1[Standard: K×K, C_in → C_out]\nd1[Depthwise K×K, C_in] -> p1[Pointwise 1×1, C_in → C_out]\n```\n\n| For 3×3, 64→128 | Weights |\n|---|---:|\n| Standard | 73,728 |\n| Depthwise 3×3 | 576 |\n| Pointwise 1×1 | 8,192 |\n| Separable total | 8,768 |\n\nWatch out: it is not mathematically identical to a standard convolution; it is a restricted version (a low-rank factorization of the kernel), so accuracy for the same width can drop a little.",
+      "searchQuery": "depthwise separable convolution definition depthwise then pointwise",
+      "refs": [
+        "Howard et al., MobileNets (arXiv 1704.04861, 2017), §3",
+        "mlsysbook.ai Vol. I, §6.3.5",
+        "D2L v1.0 §8.8",
+        "https://arxiv.org/abs/1704.04861"
+      ],
+      "tags": [
+        "efficient-blocks"
+      ]
+    },
+    {
+      "id": "cnns-separable-cost-ratio-formula",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "formula",
+      "difficulty": 6,
+      "title": "What fraction of a standard convolution's MACs does a depthwise-separable one need, with $N$ output channels and a $K \\times K$ kernel (same input channels $M$, same output size)?",
+      "body": "$$\\frac{1}{N} + \\frac{1}{K^2}$$\n\nPer output position the standard layer needs $K^2 M N$ MACs. The depthwise step needs $K^2 M$ and the pointwise step $M N$. Dividing, $(K^2 M + M N)/(K^2 M N) = 1/N + 1/K^2$.\n\n```plot\ntitle: Separable cost as a fraction of standard (K = 3)\nx: 8 to 512\ny: 0 to 0.3\nxlabel: output channels N\nylabel: fraction of MACs\nf: 1/x + 1/9 | 1/N + 1/K²\nhline: 0.111 | limit 1/9\n```\n\nFor K = 3 and N = 128 the fraction is 0.119, 8.4× fewer MACs; as N grows the limit is $1/9$, a 9× reduction. With 5×5 kernels the limit is 25×.\n\nWatch out: this counts MACs, not time. The saving in measured latency is usually smaller.",
+      "searchQuery": "depthwise separable convolution cost ratio 1/N + 1/K^2",
+      "refs": [
+        "Howard et al., MobileNets (arXiv 1704.04861, 2017), §3",
+        "mlsysbook.ai Vol. I, §6.3.5",
+        "D2L v1.0 §8.8",
+        "https://arxiv.org/abs/1704.04861"
+      ],
+      "tags": [
+        "efficient-blocks"
+      ]
+    },
+    {
+      "id": "cnns-grouped-convolution-formula",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "formula",
+      "difficulty": 6,
+      "title": "A grouped convolution splits the $C_{in}$ input and $C_{out}$ output channels into $g$ groups, each convolved separately. How many weights does it have for a $K \\times K$ kernel?",
+      "body": "$$K \\cdot K \\cdot \\frac{C_{in}}{g} \\cdot C_{out}$$\n\nEach output channel sees only its group's $C_{in}/g$ input channels, so the count is the standard layer's divided by $g$ (both $C_{in}$ and $C_{out}$ must be divisible by $g$). The MACs shrink by the same factor. In PyTorch the weight shape is $(C_{out}, C_{in}/g, K, K)$.\n\n```bars\ntitle: Weights of a 3×3 layer, 64→64, by groups g\ng = 1 (standard): 36864\ng = 2: 18432\ng = 4: 9216\ng = 8: 4608\ng = 64 (depthwise): 576\nhighlight: g = 64 (depthwise)\n```\n\nCheck: with $g = C_{in} = C_{out} = C$ the formula gives $K^2 C$, the depthwise count.\n\nWatch out: channels in different groups never meet, so a grouped layer is normally followed by something that mixes groups, such as a 1×1 convolution.",
+      "searchQuery": "grouped convolution parameter count groups formula",
+      "refs": [
+        "Howard et al., MobileNets (arXiv 1704.04861, 2017), §3",
+        "mlsysbook.ai Vol. I, §6.3.5",
+        "D2L v1.0 §8.8"
+      ],
+      "tags": [
+        "efficient-blocks"
+      ]
+    },
+    {
+      "id": "cnns-grouped-conv-middle-ground",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "Why is grouped convolution called the middle ground between a standard and a depthwise convolution?",
+      "body": "The number of groups $g$ is a dial: $g = 1$ is a standard convolution (every output sees every input channel), $g = C$ is depthwise (each output sees one channel), and in between each output sees $C/g$ channels.\n\nMore groups mean fewer weights and MACs, but each output mixes fewer channels, so the layer can represent less per layer.\n\n```diagram\ntitle: 4 channels with g = 2\na[Channels 1-2] -> g1[Group 1 conv] -> o1[Outputs 1-2]\nb[Channels 3-4] -> g2[Group 2 conv] -> o2[Outputs 3-4]\n```\n\n| Groups | Channels each output sees | Name |\n|---|---|---|\n| 1 | all $C_{in}$ | standard |\n| a divisor of $C$ between 1 and $C$ | $C_{in}/g$ | grouped |\n| $C$ | 1 | depthwise |\n\nWhy it matters: AlexNet already used two groups, to split its network across two GPUs; today grouping is used to trade accuracy against cost.",
+      "searchQuery": "grouped convolution between standard and depthwise groups",
+      "refs": [
+        "Howard et al., MobileNets (arXiv 1704.04861, 2017), §3",
+        "mlsysbook.ai Vol. I, §6.3.5",
+        "D2L v1.0 §8.8"
+      ],
+      "tags": [
+        "efficient-blocks"
+      ]
+    },
+    {
+      "id": "cnns-problem-separable-macs",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "problem",
+      "difficulty": 6,
+      "title": "A 3×3 convolution maps 64 to 128 channels on a 56×56 output (stride 1, same padding). Compute the MACs of the standard layer and of its depthwise-separable replacement, and the saving.",
+      "body": "Standard: 231,211,008 MACs. Separable: 27,496,448 MACs. The saving is 8.4×.\n\nStandard: $9 \\cdot 64 \\cdot 128 \\cdot 3{,}136 = 231{,}211{,}008$. Depthwise: $9 \\cdot 64 \\cdot 3{,}136 = 1{,}806{,}336$. Pointwise: $64 \\cdot 128 \\cdot 3{,}136 = 25{,}690{,}112$. The sum is $27{,}496{,}448$, which is 0.119 of the standard cost and equals $1/128 + 1/9$.\n\n```bars\ntitle: MACs for the same input and output shape (millions)\nStandard 3×3: 231.2\nSeparable total: 27.5\nDepthwise part: 1.8\nPointwise part: 25.7\nunit: M\nhighlight: Separable total\n```\n\nKey idea: almost all the remaining cost is in the 1×1 part, because $1/N$ is small only when $N$ is large; the next card shows why this matters for the whole network.",
+      "searchQuery": "depthwise separable MACs worked example 64 to 128 channels 56x56",
+      "checkpoint": true,
+      "refs": [
+        "Howard et al., MobileNets (arXiv 1704.04861, 2017), §3",
+        "mlsysbook.ai Vol. I, §6.3.5",
+        "D2L v1.0 §8.8"
+      ],
+      "tags": [
+        "efficient-blocks"
+      ]
+    },
+    {
+      "id": "cnns-mobilenet-1x1-dominates",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "In MobileNetV1, roughly 95% of the multiply-adds are in 1×1 convolutions. Why, and what does that mean for optimizing it?",
+      "body": "The depthwise 3×3 steps are cheap (only $K^2 C$ per position), so almost all the cost left is the pointwise layers; speeding up MobileNet therefore means speeding up 1×1 convolution, which is a plain matrix multiplication.\n\nResource use by layer type in MobileNetV1 (Howard et al., Table 2):\n\n| Layer type | Mult-adds | Parameters |\n|---|---:|---:|\n| Conv 1×1 | 94.86% | 74.59% |\n| Conv DW 3×3 | 3.06% | 1.06% |\n| Conv 3×3 (first layer) | 1.19% | 0.02% |\n| Fully connected | 0.18% | 24.33% |\n\nWhy it matters: a 1×1 convolution needs no im2col, so a well-tuned GEMM kernel (as in CMSIS-NN) carries nearly all the work. Tuning the 3×3 depthwise kernel gains little in MACs; its low data reuse can matter for time, though.\n\nWatch out: the 94.86% is a share of MACs. On hardware the depthwise layers take a bigger share of the time than 3% suggests.",
+      "searchQuery": "MobileNetV1 95 percent compute 1x1 convolutions",
+      "refs": [
+        "Howard et al., MobileNets (arXiv 1704.04861, 2017), §3",
+        "mlsysbook.ai Vol. I, §6.3.5",
+        "D2L v1.0 §8.8",
+        "https://arxiv.org/abs/1704.04861"
+      ],
+      "tags": [
+        "efficient-blocks"
+      ]
+    },
+    {
+      "id": "cnns-landmark-mobilenetv1",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "landmark",
+      "difficulty": 6,
+      "title": "What did **MobileNetV1** (Howard et al., 2017) show, and what is its **width multiplier**?",
+      "body": "It built an ImageNet classifier almost entirely from depthwise-separable convolutions, 70.6% top-1 accuracy with 569 million multiply-adds and 4.2 million parameters, and added a width multiplier $\\alpha$ that thins every layer's channels to scale the model down.\n\nWith $\\alpha$ the channels become $\\alpha M$ and $\\alpha N$, so MACs and parameters fall roughly as $\\alpha^2$. The paper's results at 224×224 input:\n\n```plot\ntitle: MobileNetV1 width multiplier at 224×224 (Howard et al., Table 6)\nx: 0 to 600\ny: 40 to 75\nxlabel: million multiply-adds\nylabel: ImageNet top-1 accuracy (%)\npoints: (569, 70.6) (325, 68.4) (149, 63.7) (41, 50.6) | α = 1, 0.75, 0.5, 0.25\n```\n\nFor scale: VGG-16 reaches 71.5% with 15,300 million multiply-adds and 138 million parameters, about 27× the MACs for 0.9 points more.\n\nWatch out: the accuracy loss grows steeply as $\\alpha$ gets small: halving the width (α = 0.5) cuts MACs about 4× for a 7-point loss, and α = 0.25 loses 20 points.",
+      "searchQuery": "MobileNetV1 width multiplier ImageNet 70.6 569 million",
+      "refs": [
+        "Howard et al., MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications (2017)",
+        "https://arxiv.org/abs/1704.04861"
+      ]
+    },
+    {
+      "id": "cnns-trade-off-separable-hardware",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "Depthwise-separable convolutions cut MACs by 8-9×. Does that make a MobileNet-style network 8-9× faster than a standard-convolution network on an MCU or phone CPU?",
+      "body": "No: the MAC saving does not become the same speed-up, because the depthwise step does little work per byte moved and often runs far below the hardware's peak MACs per second.\n\nA standard convolution reuses each loaded input value for $C_{out}$ output channels, so it keeps the multiplier busy. A depthwise convolution uses each loaded value for only $K^2$ multiplications, so it is limited by memory traffic and by how well the kernel is vectorized.\n\n| | Standard conv | Separable (dw + pw) |\n|---|---|---|\n| MACs | high | 8-9× fewer (3×3) |\n| Data reuse | high | low in the depthwise part |\n| Typical speed-up | baseline | well under the MAC ratio |\n\nDecision: choose separable blocks when MACs, energy and flash are the limits (they usually are on MCUs), but measure latency on the target; if a library has a very fast standard convolution, the gap can narrow.\n\nWatch out: depthwise layers can also make int8 quantization harder when one scale is used for the whole weight tensor, because their weight ranges differ a lot between channels; per-channel weight scales largely remove this problem.",
+      "searchQuery": "depthwise separable convolution real speedup memory bound trade-off",
+      "refs": [
+        "Howard et al., MobileNets (arXiv 1704.04861, 2017), §3",
+        "mlsysbook.ai Vol. I, §6.3.5",
+        "D2L v1.0 §8.8"
+      ],
+      "tags": [
+        "efficient-blocks",
+        "roofline"
+      ]
+    },
+    {
+      "id": "cnns-trade-off-width-vs-resolution",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "A MobileNet is too big for your device. Shrink the width multiplier $\\alpha$ or the input resolution (a resolution multiplier $\\rho$ < 1 applied to the image size)? Say what each saves.",
+      "body": "Pick by the limit that binds: shrink the width to save flash, since it cuts the weights by about $\\alpha^2$; shrink the resolution to save SRAM and MACs, since it cuts activations and MACs by $\\rho^2$ but leaves the weight count unchanged.\n\nBoth reduce MACs by a square factor (each multiplies the per-layer cost by $\\alpha^2$ or $\\rho^2$). The difference is in what else moves.\n\n| Shrink | Weights (flash) | MACs | Activations (SRAM) |\n|---|---|---|---|\n| Width α | about α² | about α² | about α |\n| Resolution ρ | unchanged | about ρ² | about ρ² |\n\nExample: ρ = 0.5 (112×112 instead of 224×224) cuts every feature map to a quarter, but the model file is the same size.\n\nWatch out: the best choice depends on the task. Small objects need resolution; hard classes need width. Try both and plot accuracy against MACs.",
+      "searchQuery": "MobileNet width multiplier vs resolution multiplier trade-off",
+      "refs": [
+        "Howard et al., MobileNets (arXiv 1704.04861, 2017), §3",
+        "mlsysbook.ai Vol. I, §6.3.5",
+        "D2L v1.0 §8.8",
+        "https://arxiv.org/abs/1704.04861"
+      ],
+      "tags": [
+        "efficient-blocks",
+        "sram-budget"
+      ]
+    },
+    {
+      "id": "cnns-separable-conv-code",
+      "unit": "depthwise-separable-convolutions",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "What does this print? (PyTorch)\n\n```python\nimport torch\nfrom torch import nn\ndw = nn.Conv2d(32, 32, 3, padding=1, groups=32, bias=False)\npw = nn.Conv2d(32, 64, 1, bias=False)\nn = sum(p.numel() for p in list(dw.parameters()) + list(pw.parameters()))\nprint(dw.weight.shape, pw.weight.shape, n)\n```",
+      "body": "`torch.Size([32, 1, 3, 3]) torch.Size([64, 32, 1, 1]) 2336`\n\nWith `groups=32` each of the 32 filters sees only 1 input channel, so the weight shape is $(32, 1, 3, 3)$: 288 weights. The pointwise weights are $(64, 32, 1, 1)$: 2,048. Total 2,336.\n\n| Layer | Weight shape | Count |\n|---|---|---:|\n| Depthwise | (32, 1, 3, 3) | 288 |\n| Pointwise | (64, 32, 1, 1) | 2,048 |\n| Standard 3×3, 32→64 | (64, 32, 3, 3) | 18,432 |\n\nThe separable pair has 12.7% of the standard layer's weights.\n\nWatch out: `groups` must divide both `in_channels` and `out_channels`; `Conv2d(32, 64, 3, groups=32)` is a valid depthwise layer with a channel multiplier of 2, but `groups=5` would raise an error.",
+      "searchQuery": "pytorch depthwise conv groups weight shape separable",
+      "refs": [
+        "PyTorch docs: torch.nn.Conv2d (groups)"
+      ],
+      "tags": [
+        "pytorch",
+        "efficient-blocks"
+      ]
+    },
+    {
+      "id": "cnns-transfer-learning-definition",
+      "unit": "transfer-learning",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **transfer learning**, and what is a **pretrained backbone**?",
+      "body": "Transfer learning reuses what a network learned on a large source task (such as ImageNet classification) for a new task; the pretrained backbone is the reused part, the convolutional layers that turn an image into features.\n\nYou cut off the original classifier, keep the backbone and attach a new, small head sized for your classes.\n\n```diagram\ntitle: Reusing a backbone\ni[Image] -> b[Pretrained backbone: copied weights] -> h[New head: random weights] -> o[Your classes]\n```\n\nWhy it works: early layers learn general patterns (edges, colors, textures) and later layers learn more specific ones, so the general layers help on almost any image task.\n\nWhy it matters on small devices: you rarely have a million labeled images for your own sensor, but a few hundred per class is enough to train a head or fine-tune.\n\nWatch out: you inherit the backbone's size, so a pretrained model that does not fit your memory budget does not help.",
+      "searchQuery": "transfer learning pretrained backbone definition new head",
+      "refs": [
+        "D2L v1.0 §14.2",
+        "Stanford CS231n notes: Transfer Learning",
+        "Edge Impulse docs: transfer learning (images)"
+      ],
+      "tags": [
+        "transfer-learning"
+      ]
+    },
+    {
+      "id": "cnns-feature-extraction-freezing",
+      "unit": "transfer-learning",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is **feature extraction** with a pretrained backbone, and what does **freezing layers** mean?",
+      "body": "Feature extraction trains only the new head on top of the backbone's outputs; freezing means the backbone's weights get no gradient updates, so they stay as pretrained.\n\nIn PyTorch you set `requires_grad = False` on the backbone's parameters and give the optimizer only the head's parameters. Because the backbone never changes, you can compute its features once per image and reuse them each epoch.\n\n```diagram\ntitle: Feature extraction\ni[Image] -> b[Backbone: frozen] -> f[Features] -> h[Head: trained] -> o[Prediction]\n```\n\nExample: a MobileNetV2 backbone (about 2.2 million parameters without its classifier) with a new 5-class linear head trains 6,405 weights, about 0.3% of the model.\n\nWatch out: a frozen BatchNorm layer still updates its running mean and variance in `train()` mode. To really freeze the backbone, keep it in `eval()` mode while you train the head.",
+      "searchQuery": "feature extraction frozen backbone requires_grad False train head",
+      "refs": [
+        "D2L v1.0 §14.2",
+        "Stanford CS231n notes: Transfer Learning",
+        "Edge Impulse docs: transfer learning (images)"
+      ],
+      "tags": [
+        "transfer-learning"
+      ]
+    },
+    {
+      "id": "cnns-fine-tuning-definition",
+      "unit": "transfer-learning",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **fine-tuning** a pretrained network, and how should its learning rate differ from training the head?",
+      "body": "Fine-tuning continues training some or all of the pretrained backbone weights on the new data, with a smaller learning rate for the backbone than for the freshly initialized head.\n\nThe pretrained weights are already good, so large steps would wipe out what they know. A common recipe is about 10× smaller for the backbone than for the head (D2L §14.2's fine-tuning example gives the new output layer 10× the backbone's rate; the CS231n notes say only \"smaller\").\n\n| Parameter group | Starts from | Typical learning rate |\n|---|---|---|\n| New head | random | 1× (for example 1e-3) |\n| Backbone (unfrozen) | pretrained | about 0.1× (for example 1e-4) |\n\nWhy: with random head weights the first gradients are large and noisy; letting them flow into the backbone can damage it. Many people first train the head alone for a few epochs, then unfreeze.\n\nWatch out: the best ratio depends on optimizer and data, so treat 10× as a starting point, not a law.",
+      "searchQuery": "fine-tuning pretrained network lower learning rate backbone",
+      "refs": [
+        "D2L v1.0 §14.2",
+        "Stanford CS231n notes: Transfer Learning",
+        "Edge Impulse docs: transfer learning (images)"
+      ],
+      "tags": [
+        "transfer-learning"
+      ]
+    },
+    {
+      "id": "cnns-transfer-head-code",
+      "unit": "transfer-learning",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "How many parameters are trainable after this code runs? (torchvision's `mobilenet_v2` classifier is `Sequential(Dropout, Linear(1280, 1000))`, and `last_channel` is 1280.)\n\n```python\nfrom torch import nn\nfrom torchvision import models\nm = models.mobilenet_v2(weights=\"DEFAULT\")\nfor p in m.parameters():\n    p.requires_grad = False\nm.classifier[1] = nn.Linear(m.last_channel, 5)\nprint(sum(p.numel() for p in m.parameters() if p.requires_grad))\n```",
+      "body": "`6405`\n\nThe loop froze every pretrained parameter, but the new `Linear(1280, 5)` was created afterward, and new parameters have `requires_grad=True` by default. Its weights number $1280 \\cdot 5 = 6{,}400$, plus 5 biases.\n\n| Part | Parameters | Trainable |\n|---|---:|---|\n| MobileNetV2 feature layers | 2,223,872 | no |\n| New head, 1280×5 + 5 | 6,405 | yes |\n\nThe old 1,000-class head (1,281,000 parameters) was replaced, so it no longer counts. The feature-layer count is torchvision's 3,504,872 total minus that old head.\n\nTip: pretrained torchvision models expect ImageNet-normalized input: subtract the mean (0.485, 0.456, 0.406) and divide by the standard deviation (0.229, 0.224, 0.225) per RGB channel, with pixels first scaled to 0 to 1.",
+      "searchQuery": "pytorch freeze backbone replace classifier requires_grad count trainable",
+      "refs": [
+        "torchvision docs: models, mobilenet_v2"
+      ],
+      "tags": [
+        "pytorch",
+        "transfer-learning"
+      ]
+    },
+    {
+      "id": "cnns-optimizer-before-head-code",
+      "unit": "transfer-learning",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "The loss never improves. Why, and what is the fix?\n\n```python\nimport torch\nfrom torch import nn\nfrom torchvision import models\nm = models.mobilenet_v2(weights=\"DEFAULT\")\nfor p in m.parameters():\n    p.requires_grad = False\nopt = torch.optim.SGD(m.parameters(), lr=0.01)\nm.classifier[1] = nn.Linear(m.last_channel, 5)\n# ... training loop using opt ...\n```",
+      "body": "The optimizer was built before the new head existed, so it only holds the old frozen parameters and never updates the head; create the optimizer after swapping the head, from the trainable parameters.\n\nAn optimizer keeps references to the parameter tensors it was given. `m.classifier[1] = ...` replaces the module with a new one whose tensors the optimizer has never seen, so `opt.step()` skips them, and the old frozen ones have no gradient.\n\n```diagram\ndirection: right\ntitle: Order matters\na[Freeze backbone] -> b[Replace head] -> c[Build optimizer] -> d[Train]\n```\n\nFix: move the `opt = ...` line after the head swap and pass `filter(lambda p: p.requires_grad, m.parameters())`.\n\nWatch out: a loss that stays flat while no error appears is a classic sign of parameters missing from the optimizer. Check `len(opt.param_groups[0]['params'])` against what you expect.",
+      "searchQuery": "pytorch optimizer created before replacing head parameters not updated",
+      "refs": [
+        "PyTorch docs: torch.optim.Optimizer"
+      ],
+      "tags": [
+        "pytorch",
+        "transfer-learning"
+      ]
+    },
+    {
+      "id": "cnns-trade-off-extract-vs-finetune",
+      "unit": "transfer-learning",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "With a pretrained image backbone, when should you only train a new head and when should you fine-tune many layers?",
+      "body": "Train only the head when your data are few and similar to the pretraining data; fine-tune more layers as the data grow or differ from it.\n\nFine-tuning has many more free parameters, so with a small dataset it overfits; a frozen backbone is a strong regularizer. With more data, or images unlike ImageNet, the generic features are not enough and adapting the layers helps. CS231n's guidance:\n\n| Your data | Similar to pretraining | Different from pretraining |\n|---|---|---|\n| Small | train a linear head on the features | harder: try features from earlier layers |\n| Large | fine-tune the top layers or all | fine-tune the whole network |\n\nOther side: fine-tuning costs more compute and memory in training (gradients and optimizer state for every unfrozen layer) and needs more care with learning rates.\n\nTip: measure on a held-out set: a frozen-backbone baseline takes minutes and tells you whether fine-tuning is worth it.",
+      "searchQuery": "feature extraction vs fine-tuning small dataset similar CS231n",
+      "refs": [
+        "D2L v1.0 §14.2",
+        "Stanford CS231n notes: Transfer Learning",
+        "Edge Impulse docs: transfer learning (images)"
+      ],
+      "tags": [
+        "transfer-learning"
+      ]
+    },
+    {
+      "id": "cnns-domain-shift-concept",
+      "unit": "transfer-learning",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "What is **domain shift**, and why can it break transfer learning?",
+      "body": "Domain shift is a change in the distribution of the inputs between the data a model was trained on and the data it sees later; a backbone pretrained on web photos can give poor features for images that look different, such as thermal, X-ray or tiny low-resolution frames.\n\nThe features learned on ImageNet capture patterns common in photos. If the new images have different statistics (a different sensor, lighting, viewpoint or scale), those features can be less useful and more of the backbone must be adapted.\n\n| Target images | Shift from ImageNet photos | Expect |\n|---|---|---|\n| Phone photos of animals | small | head only often enough |\n| Grayscale 96×96 camera frames | medium (resolution, color) | fine-tune top layers |\n| Thermal or medical images | large | fine-tune broadly, or train from scratch |\n\nWatch out: the same shift happens between your lab data and the deployed sensor. Check that training images come from the camera and preprocessing the device will use.",
+      "searchQuery": "domain shift transfer learning ImageNet different image types",
+      "refs": [
+        "D2L v1.0 §14.2",
+        "Stanford CS231n notes: Transfer Learning",
+        "Edge Impulse docs: transfer learning (images)"
+      ],
+      "tags": [
+        "transfer-learning"
+      ]
+    },
+    {
+      "id": "cnns-trade-off-pretrained-vs-scratch-mcu",
+      "unit": "transfer-learning",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "You have 300 labeled images per class for a microcontroller vision task. Start from a small pretrained backbone, or design and train your own tiny CNN from scratch?",
+      "body": "Start from a small pretrained backbone, provided one fits the device's memory and the images are broadly like natural photos; train from scratch only if no pretrained model fits or the images are very unlike photos.\n\nA pretrained backbone brings features learned from over a million images, so a few hundred labeled images per class are enough to reach good accuracy. A from-scratch network of the same small size must learn everything from your few images and tends to overfit.\n\n| | Pretrained small backbone | Tiny CNN from scratch |\n|---|---|---|\n| Data needed (rough guide) | hundreds per class | thousands per class |\n| Flash and SRAM | set by the backbone | you design it to fit |\n| Risk | backbone too big, domain shift | overfitting, lower accuracy |\n\nOther side: backbones were designed for 224×224 inputs, and at 96×96 or smaller their accuracy and the available pretrained weights are limited. Check which input size the pretrained weights support.",
+      "searchQuery": "pretrained backbone vs train from scratch small dataset microcontroller",
+      "refs": [
+        "D2L v1.0 §14.2",
+        "Stanford CS231n notes: Transfer Learning",
+        "Edge Impulse docs: transfer learning (images)"
+      ],
+      "tags": [
+        "transfer-learning",
+        "tinyml"
+      ]
+    },
+    {
+      "id": "cnns-transfer-learning-curve-example",
+      "unit": "transfer-learning",
+      "kind": "example",
+      "difficulty": 6,
+      "title": "Sketch how test accuracy typically depends on the number of labeled images per class for a from-scratch CNN and a transfer-learned one.",
+      "body": "The transfer-learned model reaches a high accuracy with far fewer images, and the gap narrows as the dataset grows.\n\nBelow is an illustrative sketch, not measured data, of a typical shape when the new task resembles the pretraining data.\n\n```plot\ntitle: Illustrative learning curves (made-up numbers)\nx: 0 to 500\ny: 0 to 100\nxlabel: labeled images per class\nylabel: test accuracy (%)\nline: (10, 55) (25, 68) (50, 78) (100, 85) (200, 89) (500, 92) | head on pretrained backbone\nline: (10, 25) (25, 35) (50, 48) (100, 62) (200, 75) (500, 86) | from scratch\n```\n\nWhy: with 10 images per class the from-scratch network has little to learn from, while the transfer-learned head only has to separate already-informative features.\n\nWatch out: how large the gap is, and where the curves meet, depends on how similar your images are to the pretraining data. With strong domain shift the curves can come together much earlier.",
+      "searchQuery": "transfer learning accuracy vs dataset size learning curve illustration",
+      "refs": [
+        "D2L v1.0 §14.2",
+        "Stanford CS231n notes: Transfer Learning",
+        "Edge Impulse docs: transfer learning (images)"
+      ],
+      "tags": [
+        "transfer-learning"
+      ]
+    },
+    {
+      "id": "cnns-bounding-box-definition",
+      "unit": "object-detection-and-yolo",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **bounding box** in object detection, and what are its two common encodings?",
+      "body": "The smallest axis-aligned rectangle around an object, written either as two corners $(x_1, y_1, x_2, y_2)$ or as a center and size $(c_x, c_y, w, h)$.\n\nA detector outputs one box per detection, with a class and a confidence score. Conversion: $c_x = (x_1 + x_2)/2$, $c_y = (y_1 + y_2)/2$, $w = x_2 - x_1$, $h = y_2 - y_1$.\n\n| Encoding | Values for the same box |\n|---|---|\n| Corners $(x_1, y_1, x_2, y_2)$ | 10, 20, 50, 60 |\n| Center and size $(c_x, c_y, w, h)$ | 30, 40, 40, 40 |\n| Normalized corners (image 100×100) | 0.1, 0.2, 0.5, 0.6 |\n\nWatch out: libraries differ. Mixing corner and center formats, or pixel and normalized coordinates, is a very common source of detection bugs; the boxes still draw, but in the wrong place.",
+      "searchQuery": "bounding box object detection corners center width height",
+      "refs": [
+        "D2L v1.0 §14.3-14.8",
+        "Redmon et al., You Only Look Once (CVPR 2016)"
+      ],
+      "tags": [
+        "detection"
+      ]
+    },
+    {
+      "id": "cnns-iou-formula",
+      "unit": "object-detection-and-yolo",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "What is **intersection over union (IoU)** of two boxes $A$ and $B$?",
+      "body": "$$\\mathrm{IoU}(A, B) = \\frac{\\text{area}(A \\cap B)}{\\text{area}(A \\cup B)} = \\frac{\\text{area}(A \\cap B)}{\\text{area}(A) + \\text{area}(B) - \\text{area}(A \\cap B)}$$\n\nIoU is 1 for identical boxes and 0 for disjoint ones. The intersection of two axis-aligned boxes is itself a box, with width $\\max(0,\\ \\min(x_2, x_2') - \\max(x_1, x_1'))$ and the matching height.\n\n```grid\ntitle: Two boxes on a grid (A = 1, B = 2, overlap = 3), illustrative\n1 1 1 0\n1 3 3 2\n0 2 2 2\n```\n\nIn the grid above, A covers 6 cells (the 1's and 3's), B covers 6 cells (the 2's and 3's) and they share 2 (the 3's), so IoU is $2/(6 + 6 - 2) = 0.2$.\n\nWhy it matters: IoU measures how well a predicted box matches the true one, decides which anchors match which objects in training, drives NMS, and defines a correct detection in mAP.\n\nWatch out: IoU is the area ratio, not the ratio of widths or of heights.",
+      "searchQuery": "intersection over union IoU formula bounding box overlap",
+      "refs": [
+        "D2L v1.0 §14.3-14.8",
+        "Redmon et al., You Only Look Once (CVPR 2016)"
+      ],
+      "tags": [
+        "detection"
+      ]
+    },
+    {
+      "id": "cnns-anchor-boxes-definition",
+      "unit": "object-detection-and-yolo",
+      "kind": "definition",
+      "difficulty": 6,
+      "title": "What are **anchor boxes** in a detector?",
+      "body": "A fixed set of preset boxes of different sizes and aspect ratios, placed at every position of a feature map; the network predicts, for each anchor, class scores and small offsets that adjust the anchor to the object.\n\nPredicting an adjustment to a sensible starting shape is easier than predicting a box from nothing. During training each ground-truth box is matched to anchors with high IoU, and those anchors learn to predict it.\n\n| Illustrative setup | Value |\n|---|---|\n| Feature map | 10 × 10 positions |\n| Anchor shapes per position | 3 (1:1, 2:1, 1:2) |\n| Total anchor boxes | 300 |\n\nWhy: SSD, YOLOv2 and YOLOv3 use anchors; the first YOLO predicted boxes directly in each grid cell without them, and many recent detectors are anchor-free again.\n\nWatch out: most anchors match no object. The detector must learn to score nearly all of them as background, and later steps such as NMS remove duplicates.",
+      "searchQuery": "anchor boxes object detection preset boxes aspect ratios",
+      "refs": [
+        "D2L v1.0 §14.3-14.8",
+        "Redmon et al., You Only Look Once (CVPR 2016)"
+      ],
+      "tags": [
+        "detection"
+      ]
+    },
+    {
+      "id": "cnns-nms-definition",
+      "unit": "object-detection-and-yolo",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What does **non-maximum suppression (NMS)** do, and what steps does it follow?",
+      "body": "It removes duplicate detections of the same object: take the highest-scoring box, discard every remaining box (of the same class) whose IoU with it exceeds a threshold, and repeat with the next highest.\n\nDetectors output many overlapping boxes around one object, so the raw output must be pruned before it is shown.\n\n```diagram\ntitle: Non-maximum suppression for one class\na[Sort boxes by score] -> b[Keep best box] -> c[Drop boxes with IoU above threshold] -> d[Repeat on the boxes left]\n```\n\nNMS runs after the network, with no learned parameters, and is done separately for each class.\n\nWatch out: it is a greedy rule: if two real objects overlap strongly, the lower-scoring one can be suppressed as a duplicate.",
+      "searchQuery": "non-maximum suppression NMS definition steps object detection",
+      "refs": [
+        "D2L v1.0 §14.3-14.8",
+        "Redmon et al., You Only Look Once (CVPR 2016)"
+      ],
+      "tags": [
+        "detection"
+      ]
+    },
+    {
+      "id": "cnns-problem-iou-by-hand",
+      "unit": "object-detection-and-yolo",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Box A has corners $(10, 20, 50, 60)$ and box B has corners $(30, 30, 70, 80)$, as $(x_1, y_1, x_2, y_2)$ in pixels. Compute their IoU.",
+      "body": "0.2 (600 overlapping pixels out of a union of 3,000).\n\nAreas: A is $40 \\times 40 = 1{,}600$ and B is $40 \\times 50 = 2{,}000$. The overlap is $x$ from 30 to 50 (width 20) and $y$ from 30 to 60 (height 30): 600. The union is $1{,}600 + 2{,}000 - 600 = 3{,}000$.\n\n| Quantity | Calculation | Value |\n|---|---|---:|\n| Area A | 40 × 40 | 1,600 |\n| Area B | 40 × 50 | 2,000 |\n| Intersection | 20 × 30 | 600 |\n| Union | 1,600 + 2,000 − 600 | 3,000 |\n| IoU | 600 / 3,000 | 0.2 |\n\nWatch out: do not add the areas to get the union; that counts the overlap twice. With a typical 0.5 threshold, these boxes would not count as the same object.",
+      "searchQuery": "compute IoU two boxes worked example overlap union",
+      "refs": [
+        "D2L v1.0 §14.3-14.8",
+        "Redmon et al., You Only Look Once (CVPR 2016)"
+      ],
+      "tags": [
+        "detection"
+      ]
+    },
+    {
+      "id": "cnns-problem-nms-trace",
+      "unit": "object-detection-and-yolo",
+      "kind": "problem",
+      "difficulty": 6,
+      "title": "Four boxes of one class have scores A 0.9, B 0.8, C 0.7, D 0.6 and pairwise IoUs A–B 0.72, A–C 0.05, A–D 0.10, B–C 0.08, B–D 0.12, C–D 0.60. With an NMS threshold of 0.5, which boxes survive?",
+      "body": "A and C survive; B and D are suppressed.\n\nTake A (0.9): B overlaps it with IoU 0.72 > 0.5, so B is dropped; C (0.05) and D (0.10) stay. Next highest is C (0.7): D overlaps C with 0.60 > 0.5, so D is dropped. The survivors are A and C.\n\n```grid\ntitle: Pairwise IoU (illustrative)\ncols: A | B | C | D\nrows: A | B | C | D\n1.00 0.72 0.05 0.10\n0.72 1.00 0.08 0.12\n0.05 0.08 1.00 0.60\n0.10 0.12 0.60 1.00\nhighlight: 1,2 3,4\n```\n\nWatch out: B is compared only with kept boxes, never with D. A suppressed box cannot suppress others. Had D's overlap with C been 0.4, D would survive as a second detection.",
+      "searchQuery": "NMS worked example IoU threshold 0.5 which boxes survive",
+      "refs": [
+        "D2L v1.0 §14.3-14.8",
+        "Redmon et al., You Only Look Once (CVPR 2016)"
+      ],
+      "tags": [
+        "detection"
+      ]
+    },
+    {
+      "id": "cnns-one-stage-vs-two-stage",
+      "unit": "object-detection-and-yolo",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How do **two-stage** and **one-stage** object detectors differ?",
+      "body": "A two-stage detector first proposes candidate regions and then classifies and refines each one (the R-CNN family: R-CNN, Fast R-CNN, Faster R-CNN); a one-stage detector predicts boxes and classes directly from the feature map in a single pass (SSD, YOLO).\n\n```diagram\ntitle: Two-stage vs one-stage\ni1[Image] -> p[Stage 1: propose regions] -> c[Stage 2: classify and refine each] -> o1[Boxes]\ni2[Image] -> n[One network pass: boxes and classes] -> o2[Boxes]\n```\n\n| | Two-stage | One-stage |\n|---|---|---|\n| Work per image | grows with number of proposals | fixed |\n| Speed | slower | faster |\n| Accuracy (typical) | higher, esp. small objects | close, improving |\n\nWhy it matters: skipping the proposal step removes the per-region work and makes real-time detection possible.\n\nWatch out: \"faster\" is relative; on a microcontroller even a one-stage detector needs a very small backbone and input.",
+      "searchQuery": "one-stage vs two-stage object detectors R-CNN YOLO SSD",
+      "refs": [
+        "D2L v1.0 §14.3-14.8",
+        "Redmon et al., You Only Look Once (CVPR 2016)",
+        "Girshick et al., Rich feature hierarchies (R-CNN, 2014)"
+      ],
+      "tags": [
+        "detection"
+      ]
+    },
+    {
+      "id": "cnns-map-concept",
+      "unit": "object-detection-and-yolo",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "What is **mean average precision (mAP)** for object detection?",
+      "body": "The mean over classes of each class's average precision (AP), the area under its precision-recall curve, where a detection counts as correct only if its IoU with a matching true box is at least a threshold.\n\nFor one class, rank all detections by confidence. Sweep the confidence threshold down: recall rises as more true objects are found, and precision changes with the false positives. The area under that curve is AP, and the average over classes is mAP.\n\n```plot\ntitle: Precision-recall curve of one class (illustrative numbers)\nx: 0 to 1\ny: 0 to 1.05\nxlabel: recall\nylabel: precision\nline: (0, 1) (0.2, 0.95) (0.4, 0.9) (0.6, 0.8) (0.8, 0.6) (1, 0.3) | detector\n```\n\nPASCAL VOC uses an IoU threshold of 0.5. COCO reports AP averaged over thresholds from 0.50 to 0.95 in steps of 0.05, which rewards tight boxes.\n\nWatch out: two papers' mAP values are comparable only with the same dataset, IoU rule and image size.",
+      "searchQuery": "mean average precision mAP object detection precision recall curve",
+      "refs": [
+        "D2L v1.0 §14.3-14.8",
+        "Redmon et al., You Only Look Once (CVPR 2016)",
+        "COCO detection evaluation documentation"
+      ],
+      "tags": [
+        "detection"
+      ]
+    },
+    {
+      "id": "cnns-landmark-yolo",
+      "unit": "object-detection-and-yolo",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "How does **YOLO** (Redmon et al., 2016) detect objects, and what does its output look like?",
+      "body": "It treats detection as one regression problem: a single network looks at the whole image once and predicts, for each cell of an $S \\times S$ grid, $B$ boxes with confidences plus class probabilities, an $S \\times S \\times (5B + C)$ output.\n\nOn PASCAL VOC the paper used $S = 7$, $B = 2$, $C = 20$ classes, so the output is $7 \\times 7 \\times 30 = 1{,}470$ numbers. Each box has $(x, y, w, h)$ and a confidence. A cell is responsible for an object whose center falls in it.\n\n```bars\ntitle: YOLO vs Faster R-CNN on PASCAL VOC 2007 (Redmon et al., 2016)\nYOLO fps: 45\nFast YOLO fps: 155\nFaster R-CNN VGG-16 fps: 7\nunit: fps\nhighlight: YOLO fps\n```\n\nThe mAP values were 63.4% for YOLO, 52.7% for Fast YOLO and 73.2% for Faster R-CNN with VGG-16: faster but less accurate.\n\nWatch out: each cell predicts one set of class probabilities, so YOLO struggles with several small objects in one cell, such as a flock of birds. The frame rates are for a desktop GPU (the paper names a Titan X), not an edge device.",
+      "searchQuery": "YOLO 2016 you only look once 7x7 grid output 1470 45 fps",
+      "refs": [
+        "Redmon, Divvala, Girshick, Farhadi, You Only Look Once (CVPR 2016)",
+        "https://arxiv.org/abs/1506.02640"
+      ]
+    },
+    {
+      "id": "cnns-trade-off-one-stage-edge",
+      "unit": "object-detection-and-yolo",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "For real-time detection on an edge device with a small compute budget, one-stage or two-stage?",
+      "body": "One-stage, as a rule: its cost per image is fixed and low, so it meets a frame-rate budget; choose a two-stage detector only if accuracy on small or crowded objects matters more than speed.\n\nA one-stage detector runs the backbone and a light head once. A two-stage detector adds a proposal step and a per-region head, so its time varies with the scene and its memory use is larger.\n\n| Condition | Pick |\n|---|---|\n| Fixed frame rate, small SoC or MCU | one-stage with a small backbone |\n| Accuracy on small objects, plenty of compute | two-stage |\n| Hard real-time guarantee | one-stage (constant work per frame) |\n\nOther side: in the YOLO paper, the one-stage model gave up about 10 mAP points against Faster R-CNN (63.4% against 73.2%) for 6× the frame rate (45 against 7 fps).\n\nTip: measure on the target. In a one-stage detector the backbone usually does most of the MACs, so a MobileNet-style backbone is often the biggest lever on cost.",
+      "searchQuery": "one-stage vs two-stage detector edge device real-time trade-off",
+      "refs": [
+        "D2L v1.0 §14.3-14.8",
+        "Redmon et al., You Only Look Once (CVPR 2016)"
+      ],
+      "tags": [
+        "detection"
+      ]
+    },
+    {
+      "id": "cnns-trade-off-nms-threshold",
+      "unit": "object-detection-and-yolo",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "Should the NMS IoU threshold be low (about 0.3) or high (about 0.7)? Say what each risks.",
+      "body": "Neither is best everywhere: a low threshold removes duplicates aggressively but may delete real neighbors; a high one keeps real neighbors but may leave duplicates; pick it from your scene.\n\nDuplicate boxes on one object overlap strongly (IoU often above 0.7). Two different objects that overlap, such as people in a crowd, can have IoU 0.4 to 0.5.\n\n| Threshold | Duplicates | Merged neighbors |\n|---|---|---|\n| Low (0.3) | removed | crowded objects suppressed |\n| High (0.7) | some stay | crowded objects kept |\n\nDecision: for sparse scenes (one box per object, objects far apart), use a lower threshold; for crowds, use a higher one and accept some duplicates.\n\nTip: choose it on validation data by looking at mAP and the false-positive count at your operating point; on a device NMS also costs time that grows with the number of candidate boxes.",
+      "searchQuery": "NMS IoU threshold trade-off crowded scenes duplicates",
+      "refs": [
+        "D2L v1.0 §14.3-14.8",
+        "Redmon et al., You Only Look Once (CVPR 2016)"
+      ],
+      "tags": [
+        "detection"
+      ]
+    },
+    {
+      "id": "cnns-iou-function-code",
+      "unit": "object-detection-and-yolo",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print, and why is the `max(0, ...)` needed?\n\n```python\ndef iou(a, b):\n    ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))\n    iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))\n    inter = ix * iy\n    union = (a[2]-a[0])*(a[3]-a[1]) + (b[2]-b[0])*(b[3]-b[1]) - inter\n    return inter / union\nprint(iou((0, 0, 4, 4), (2, 2, 6, 6)), iou((0, 0, 2, 2), (3, 3, 5, 5)))\n```",
+      "body": "`0.14285714285714285 0.0`; the `max(0, ...)` clips a negative overlap, which happens for disjoint boxes, to zero.\n\nFirst pair: overlap is a 2×2 square (4), union $16 + 16 - 4 = 28$, so IoU = 4/28. Second pair: the boxes do not touch, so $\\min(2, 5) - \\max(0, 3) = -1$. Without the clip, both overlaps would be $-1$ and the product $+1$, a fake intersection.\n\n| Pair | Overlap sides (ix, iy) | IoU |\n|---|---|---:|\n| (0,0,4,4) and (2,2,6,6) | 2, 2 (area 4) | 0.143 |\n| (0,0,2,2) and (3,3,5,5) | 0, 0 (area 0) | 0 |\n\nWatch out: two negative overlaps multiply to a positive number. Clip each side before the product.",
+      "searchQuery": "python IoU function bounding boxes max 0 clip disjoint",
+      "refs": [
+        "D2L v1.0 §14.3"
+      ],
+      "tags": [
+        "detection",
+        "code"
+      ]
+    },
+    {
+      "id": "cnns-lab-shortcut-code",
+      "unit": "cnn-training-lab",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "Fill in the blank so the block also works when the channels or the stride change.\n\n```python\nclass Res(nn.Module):\n    def __init__(self, cin, cout, s):\n        super().__init__()\n        self.f = nn.Sequential(\n            nn.Conv2d(cin, cout, 3, s, 1, bias=False), nn.BatchNorm2d(cout), nn.ReLU(),\n            nn.Conv2d(cout, cout, 3, 1, 1, bias=False), nn.BatchNorm2d(cout))\n        self.sc = nn.Identity() if (cin == cout and s == 1) else ____\n    def forward(self, x):\n        return torch.relu(self.f(x) + self.sc(x))\n```",
+      "body": "`nn.Sequential(nn.Conv2d(cin, cout, 1, s, bias=False), nn.BatchNorm2d(cout))`, a 1×1 projection with the same stride as the block.\n\nWhen the main path changes the shape, the shortcut must change it the same way. The 1×1 convolution maps `cin` to `cout` channels, and stride `s` matches the main path's downsampling, so the add sees equal shapes.\n\n| Block | Main path shape | Shortcut |\n|---|---|---|\n| Res(16, 16, 1) | 16×32×32 → 16×32×32 | identity |\n| Res(16, 32, 2) | 16×32×32 → 32×16×16 | 1×1 conv, stride 2 |\n| Res(32, 64, 2) | 32×16×16 → 64×8×8 | 1×1 conv, stride 2 |\n\nTip: a three-block network built from `Res(16,16,1)`, `Res(16,32,2)`, `Res(32,64,2)` is the ResNet-8 layout used in the lab: one stem convolution, three residual blocks and a classifier.",
+      "searchQuery": "pytorch ResNet block projection shortcut 1x1 conv stride CIFAR-10",
+      "refs": [
+        "PyTorch tutorials: Learn the Basics",
+        "D2L v1.0 §8.6"
+      ],
+      "tags": [
+        "cifar-lab",
+        "pytorch"
+      ]
+    },
+    {
+      "id": "cnns-lab-augmentation-code",
+      "unit": "cnn-training-lab",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "Which of these transforms must not be used for the test loader, and which should be shared by both loaders?\n\n```python\nfrom torchvision import transforms as T\n# MEAN and STD: per-channel statistics of the training images\ntrain_tf = T.Compose([T.RandomCrop(32, padding=4),\n                      T.RandomHorizontalFlip(),\n                      T.ToTensor(),\n                      T.Normalize(MEAN, STD)])\ntest_tf = T.Compose([...])  # fill in\n```",
+      "body": "`RandomCrop` and `RandomHorizontalFlip` are for training only; `ToTensor` and `Normalize(MEAN, STD)` go in both, so `test_tf = T.Compose([T.ToTensor(), T.Normalize(MEAN, STD)])`.\n\nAugmentation creates new variants of the training images so the network does not memorize them. At test time you want one deterministic, unmodified image per example, or the accuracy would be noisy and wrong. The normalization changes the number range, so the test input must be normalized exactly as the training input was.\n\n```diagram\ntitle: Training and test pipelines\na[Image 32×32] -> b[Random crop with 4 padding] -> c[Random flip] -> d[ToTensor] -> e[Normalize]\nf[Test image 32×32] -> g[ToTensor] -> h[Normalize]\n```\n\nWatch out: compute MEAN and STD from the training images only; the test set must not influence any preprocessing.",
+      "searchQuery": "CIFAR-10 data augmentation random crop flip training only normalize test",
+      "refs": [
+        "D2L v1.0 §14.13",
+        "Banbury et al., MLPerf Tiny Benchmark (2021), §4.2",
+        "PyTorch tutorials: Learn the Basics"
+      ],
+      "tags": [
+        "cifar-lab",
+        "pytorch"
+      ]
+    },
+    {
+      "id": "cnns-lab-cosine-schedule-code",
+      "unit": "cnn-training-lab",
+      "kind": "code",
+      "difficulty": 6,
+      "title": "With these settings, what learning rate does the epoch with index 15 use (epochs are counted from 0)?\n\n```python\nepochs = 30\nopt = torch.optim.SGD(model.parameters(), lr=0.1, momentum=0.9,\n                      weight_decay=5e-4)\nsched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs)\nfor epoch in range(epochs):\n    train_one_epoch(model, opt)   # opt.step() on every batch\n    sched.step()                  # once per epoch\n```",
+      "body": "0.05, half of the starting rate.\n\n`CosineAnnealingLR` sets $\\eta_t = \\eta_{min} + (\\eta_0 - \\eta_{min})(1 + \\cos(\\pi t / T_{max}))/2$, where $t$ counts the `sched.step()` calls so far. Epoch 15 runs after 15 calls, so $t = 15$: $\\cos(\\pi/2) = 0$ and with $\\eta_{min} = 0$ the rate is $0.1 \\cdot 1/2 = 0.05$.\n\n```plot\ntitle: Cosine schedule, η₀ = 0.1, 30 epochs\nx: 0 to 30\ny: 0 to 0.11\nxlabel: epoch index t\nylabel: learning rate\nf: 0.05*(1 + cos(pi*x/30)) | η(t)\nmark: (15, 0.05) | epoch 15\n```\n\nWatch out: the rate falls slowly at the start and the end and fastest in the middle. The last epoch (index 29) uses about 0.00027, not 0.\n\nTip: call `sched.step()` after the optimizer has stepped, not before; PyTorch warns if the order is reversed.",
+      "searchQuery": "pytorch CosineAnnealingLR T_max learning rate per epoch value",
+      "refs": [
+        "PyTorch docs: torch.optim.lr_scheduler.CosineAnnealingLR"
+      ],
+      "tags": [
+        "cifar-lab",
+        "pytorch"
+      ]
+    },
+    {
+      "id": "cnns-lab-eval-mode-code",
+      "unit": "cnn-training-lab",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "The test accuracy of this evaluation, run right after the training loop, is unreliable and also changes the model. Why, and what is the fix?\n\n```python\ndef evaluate(model, loader):\n    correct = 0\n    with torch.no_grad():\n        for x, y in loader:\n            correct += (model(x).argmax(1) == y).sum().item()\n    return correct / len(loader.dataset)\n```",
+      "body": "The model is still in `train()` mode: BatchNorm uses the current batch's statistics and updates its running mean and variance from the test data; call `model.eval()` first and `model.train()` again afterward.\n\n`torch.no_grad()` only turns off gradient tracking. It does not change the layers' behavior. In train mode BatchNorm normalizes with the statistics of each test batch, so the result depends on batch composition, and the running statistics that deployment relies on get contaminated by test images.\n\n| Mode | BatchNorm uses | Running stats |\n|---|---|---|\n| `train()` | the batch's mean and variance | updated |\n| `eval()` | stored running mean and variance | fixed |\n\nFix: `model.eval()` at the top of `evaluate`, `model.train()` before the next epoch.\n\nWatch out: this is also what the exported model does on the device: it uses fixed statistics (often folded into the convolutions), so a train-mode accuracy does not describe it.",
+      "searchQuery": "pytorch model.eval BatchNorm evaluation no_grad accuracy bug",
+      "refs": [
+        "PyTorch docs: torch.nn.Module.eval"
+      ],
+      "tags": [
+        "cifar-lab",
+        "pytorch"
+      ]
+    },
+    {
+      "id": "cnns-lab-training-recipe-concept",
+      "unit": "cnn-training-lab",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is a **training recipe** for a small CNN on CIFAR-10, and why should you record it with the results?",
+      "body": "The full set of choices that produce a trained model, beyond the architecture: data augmentation, optimizer, learning-rate schedule, weight decay, batch size and number of epochs; a result without them cannot be reproduced or fairly compared.\n\nTwo networks with the same layers can differ by several accuracy points because of the recipe alone. An example recipe for the lab:\n\n| Part | Choice |\n|---|---|\n| Data | CIFAR-10: 50,000 train, 10,000 test, 10 classes |\n| Augmentation | random crop (padding 4), horizontal flip |\n| Optimizer | SGD with momentum 0.9, weight decay 5e-4 |\n| Schedule | cosine annealing from 0.1 to 0 |\n| Length | 30 epochs (short; longer usually helps) |\n\nWhy it matters: when you shrink the network to fit an MCU, keep the recipe fixed so that the accuracy change comes from the architecture and not from the training.\n\nWatch out: choose hyperparameters on a validation split cut from the training set, and touch the test set once at the end.",
+      "searchQuery": "training recipe CIFAR-10 augmentation optimizer schedule weight decay",
+      "refs": [
+        "D2L v1.0 §14.13",
+        "Banbury et al., MLPerf Tiny Benchmark (2021), §4.2",
+        "PyTorch tutorials: Learn the Basics"
+      ],
+      "tags": [
+        "cifar-lab"
+      ]
+    },
+    {
+      "id": "cnns-lab-numbers-mlperf-tiny-target",
+      "unit": "cnn-training-lab",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "What accuracy target does the MLPerf Tiny image-classification benchmark set, on what dataset, and what size is its reference model?",
+      "body": "85% top-1 on CIFAR-10 test images; the reference model is a small ResNet whose TFLite file is about 96 KB.\n\nCIFAR-10 has 60,000 32×32 color images in 10 classes: 50,000 for training and 10,000 for testing. The benchmark paper reports the reference model at 86.5% on a 200-image subset of the test set.\n\n```bars\ntitle: MLPerf Tiny image classification\nQuality target: 85\nReference (200 images): 86.5\nunit: %\nhighlight: Quality target\n```\n\nWatch out: on 200 test images, one standard error of an accuracy near 86% is about $\\sqrt{0.86 \\cdot 0.14 / 200} \\approx 2.4$ points, so 86.5% is statistically close to the target; the full 10,000-image test set gives a far tighter estimate (about 0.35 points).\n\nThe benchmark publishes its reference training code and models; the lab here is your own PyTorch version, so expect small differences from the reference.",
+      "searchQuery": "MLPerf Tiny image classification CIFAR-10 85 percent target ResNet 96 KB",
+      "refs": [
+        "Banbury et al., MLPerf Tiny Benchmark (2021)",
+        "https://arxiv.org/abs/2106.07597"
+      ],
+      "tags": [
+        "cifar-lab"
+      ],
+      "asOf": "2026-06-01"
+    },
+    {
+      "id": "cnns-lab-problem-resnet8-count",
+      "unit": "cnn-training-lab",
+      "kind": "problem",
+      "difficulty": 6,
+      "title": "A ResNet-8-style CIFAR-10 net has a stem 3×3 conv (3→16), blocks Res(16,16,1), Res(16,32,2), Res(32,64,2) (as in the lab), global average pooling, and a Linear(64, 10). No conv biases; every conv is followed by BatchNorm. Padding is 1. How many parameters and MACs per image?",
+      "body": "78,042 parameters and about 12.5 million MACs (12,501,632).\n\nWeights: stem 432; block 1 has two 16→16 convs (2 × 2,304); block 2 has 16→32, 32→32 and a 1×1 shortcut (4,608 + 9,216 + 512); block 3 has 32→64, 64→64 and a shortcut (18,432 + 36,864 + 2,048); the linear layer has 650. That is 77,370. BatchNorm adds 2 per channel over all 9 normalized layers: 672. Total 78,042.\n\n| Stage | Output | Weights | MACs |\n|---|---|---:|---:|\n| Stem | 16×32×32 | 432 | 442,368 |\n| Res(16,16,1) | 16×32×32 | 4,608 | 4,718,592 |\n| Res(16,32,2) | 32×16×16 | 14,336 | 3,670,016 |\n| Res(32,64,2) | 64×8×8 | 57,344 | 3,670,016 |\n| GAP + Linear | 10 | 650 | 640 |\n\nKey idea: the stem and first block hold only about 6% of the weights but 41% of the MACs, since they work at the highest resolution.\n\nConditions: batch 1; BatchNorm and the global average pooling add no MACs in this count.",
+      "searchQuery": "ResNet-8 CIFAR-10 parameters MACs count 78042 12.5 million",
+      "checkpoint": true,
+      "refs": [
+        "D2L v1.0 §14.13",
+        "Banbury et al., MLPerf Tiny Benchmark (2021), §4.2",
+        "PyTorch tutorials: Learn the Basics"
+      ],
+      "tags": [
+        "cifar-lab"
+      ]
+    },
+    {
+      "id": "cnns-lab-trade-off-width-vs-depth",
+      "unit": "cnn-training-lab",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "Your ResNet-8-style network needs about half the MACs to fit a latency budget. Scale the width or remove blocks?",
+      "body": "Scale the width first: MACs fall roughly as the square of the width multiplier, in small steps; remove blocks only if SRAM or latency per layer still binds, because each removal is a coarse step in both accuracy and cost.\n\nWith width multiplier $\\alpha$ the channel counts (16, 32, 64) become $\\alpha$ times as large. For the net of the previous card the exact MACs are:\n\n| Width α | Parameters | MACs |\n|---|---:|---:|\n| 0.25 | 5,214 | 0.86 M |\n| 0.5 | 19,954 | 3.24 M |\n| 0.75 | 44,230 | 7.12 M |\n| 1.0 | 78,042 | 12.50 M |\n\nHalving the MACs needs α of about 0.7 (since 0.7² ≈ 0.5).\n\nOther side: removing a whole residual block cuts the sequential depth, which can lower latency and the number of live buffers, but it changes the architecture, and the effect on accuracy is not smooth.\n\nTip: decide with data: train both variants with the same recipe and compare on an accuracy-versus-MACs plot.",
+      "searchQuery": "scale width vs depth ResNet MACs budget CIFAR-10 width multiplier",
+      "refs": [
+        "D2L v1.0 §14.13",
+        "Banbury et al., MLPerf Tiny Benchmark (2021), §4.2",
+        "PyTorch tutorials: Learn the Basics"
+      ],
+      "tags": [
+        "cifar-lab"
+      ]
+    },
+    {
+      "id": "cnns-lab-accuracy-vs-macs-example",
+      "unit": "cnn-training-lab",
+      "kind": "example",
+      "difficulty": 6,
+      "title": "Describe the **accuracy vs MACs curve** you get by training the lab network at width multipliers 0.25, 0.5, 0.75 and 1.0, and how to use it.",
+      "body": "Plot test accuracy against MACs (log scale if the range is wide): accuracy climbs steeply at low MACs and flattens near the top, and the knee tells you where extra MACs stop paying off.\n\nThe MACs are exact (from the previous card); the accuracies below are illustrative of a typical shape, not measured results.\n\n```plot\ntitle: Accuracy vs MACs (MACs exact, accuracy illustrative)\nx: 0 to 14\ny: 60 to 95\nxlabel: million MACs per image\nylabel: test accuracy (%)\nline: (0.86, 70) (3.24, 82) (7.12, 86) (12.5, 87.5) | width sweep\nhline: 85 | MLPerf Tiny target\n```\n\nReading it: in this made-up example the 0.75-width point (7.1 M MACs) already clears the 85% target, so the 1.0 model spends 76% more MACs for 1.5 points.\n\nHow to use it: pick the smallest model above your target with some margin, then confirm on the full test set and on the device.\n\nWatch out: each point should be an average over a few seeds, since differences of a point or less can be seed noise.",
+      "searchQuery": "accuracy vs MACs curve width sweep CIFAR-10 knee",
+      "refs": [
+        "D2L v1.0 §14.13",
+        "Banbury et al., MLPerf Tiny Benchmark (2021), §4.2",
+        "PyTorch tutorials: Learn the Basics"
+      ],
+      "tags": [
+        "cifar-lab"
+      ]
+    }
+  ]
+}

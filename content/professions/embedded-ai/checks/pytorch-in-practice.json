@@ -1,0 +1,29 @@
+{
+  "module": "pytorch-in-practice",
+  "checker": "claude (independent checker)",
+  "verdicts": [
+    { "id": "pytorch-softmax-before-crossentropy", "verdict": "fixed", "note": "Wrong number: the gradient norm on the logits with the double softmax is 0.051 (NumPy analytic and finite-difference), not 0.019." },
+    { "id": "pytorch-code-zero-grad-misplaced", "verdict": "fixed", "note": "Out-of-date default: since PyTorch 2.0 zero_grad sets .grad to None and optimizers skip those parameters, so momentum or Adam does not 'still move the weights'. Rewrote the diagram label and the Watch out (only weight decay with set_to_none=False changes the weights)." },
+    { "id": "pytorch-seed-not-full-reproducibility", "verdict": "fixed", "note": "Out-of-date row: DataLoader workers seed NumPy (and random, torch) from a base seed drawn from torch's generator (PR #56488, worker.py _generate_state), so manual_seed does cover worker augmentation." },
+    { "id": "keras-code-sequential-params", "verdict": "fixed", "note": "Wrong size: in a full-int8 .tflite the biases are int32, so 288 weights + 33 biases take 420 B, not 321 B." },
+    { "id": "pytorch-onnx-export-dynamo-definition", "verdict": "fixed", "note": "Legacy signature is export(model, args, f): the file path is the third positional argument, not the second. dynamo=True default since 2.9 and dynamic_axes being for dynamo=False were confirmed in the 2.16 docs." },
+    { "id": "pytorch-export-not-bit-exact", "verdict": "fixed", "note": "Difference is 4.6e-5, not 4.5e-5. Named the generator (default_rng(1), standard normal) so the numbers can be reproduced." },
+    { "id": "pytorch-code-onnx-export-verify", "verdict": "fixed", "note": "The snippet was incomplete: added the numpy, onnxruntime, torch and nn imports." },
+    { "id": "pytorch-code-nonscalar-backward", "verdict": "fixed", "note": "A vector-Jacobian product with ones gives the column sums, not the row sums. The grid title also wrongly called the true 2×2 Jacobian 'illustrative'." },
+    { "id": "pytorch-code-view-after-transpose", "verdict": "fixed", "note": "Weak visual: the one-row grid didn't show the contrast. It now shows memory order against y's reading order." },
+    { "id": "pytorch-device-mismatch-concept", "verdict": "fixed", "note": "Missing condition: a 0-dim CPU tensor can be combined with GPU tensors. Added a Watch out." },
+    { "id": "pytorch-parameters-vs-buffers", "verdict": "fixed", "note": "Overgeneral: buffers registered with persistent=False are not saved in the state_dict." },
+    { "id": "pytorch-torch-export-definition", "verdict": "fixed", "note": "Export does not run the model on the real example data (it traces with them). Reworded so it says export records what the current mode does." },
+    { "id": "pytorch-eager-vs-graph-capture", "verdict": "fixed", "note": "Used 'arena' before it is taught; replaced it with 'a fixed offset in one preallocated block of memory'." },
+    { "id": "pytorch-code-export-data-dependent-branch", "verdict": "fixed", "note": "Branching on a shape is only baked in for static shapes; with dynamic dims it adds guards. Added 'static'." },
+    { "id": "pytorch-code-best-checkpoint-init", "verdict": "fixed", "note": "'A loss is never below 0' is not true of every loss; narrowed it to cross-entropy or MSE." },
+    { "id": "pytorch-to-not-in-place", "verdict": "fixed", "note": "Garbled sentence ('Forgetting nothing on the model...') rewritten." }
+  ],
+  "summary": {
+    "reviewed": 70,
+    "ok": 54,
+    "fixed": 16,
+    "dropped": 0,
+    "added": 0
+  }
+}

@@ -1,0 +1,1450 @@
+{
+  "profession": "embedded-ai",
+  "module": "ml-fundamentals",
+  "tier": 4,
+  "cards": [
+    {
+      "id": "ml-supervised-learning",
+      "unit": "learning-from-data-and-splits",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **supervised learning**, and what are the **features** and the **label** of one training example?",
+      "body": "Learning a function from features $x$ to a label $y$ using examples that come with the correct label.\n\nThe **features** are the measured inputs that describe one example (a vector $x$). The **label** is the answer we want the model to predict for it (a number for regression, a class for classification).\n\nExample: Each row below is one example from a motion sensor. The first two columns are features, the last is the label. The numbers are illustrative.\n\n| RMS (g) | dominant frequency (Hz) | label |\n|---:|---:|---|\n| 0.02 | 0.1 | still |\n| 0.35 | 1.9 | walking |\n| 0.80 | 2.8 | running |\n\nWhy it matters: Every card in this module is supervised learning: the labels let us measure how wrong a prediction is, and that error drives training.",
+      "searchQuery": "supervised learning features labels definition",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 1–2",
+        "UDL, ch. 1 and 8",
+        "D2L v1.0, §1.3"
+      ],
+      "tags": [
+        "ml-basics",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-unsupervised-learning",
+      "unit": "learning-from-data-and-splits",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **unsupervised learning**?",
+      "body": "Learning structure from data that has no labels, such as groups (clusters), main directions of variation or the density of the data.\n\nWith no correct answer to compare against, the model is judged by how well it describes the data, not by agreement with a label.\n\nExample: Sensor readings from a machine fall into two groups without anyone naming them. The points below are illustrative: a clustering method would find the two blobs, and a person could then decide what each means.\n\n```plot\ntitle: Unlabeled data with two natural groups (illustrative)\nx: 0 to 10\ny: 0 to 10\nxlabel: feature 1\nylabel: feature 2\npoints: (1.5, 2) (2, 3) (2.5, 1.8) (1.8, 2.6) (3, 2.4) | group A\npoints: (7, 7.5) (7.8, 8.2) (8.5, 7) (7.4, 6.6) (8.2, 8.6) | group B\n```\n\nWatch out: The colors are drawn here only so you can see the groups. The model itself never receives them.",
+      "searchQuery": "unsupervised learning unlabeled data clustering definition",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 1–2",
+        "UDL, ch. 1 and 8",
+        "D2L v1.0, §1.3"
+      ],
+      "tags": [
+        "ml-basics",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-self-supervised-learning",
+      "unit": "learning-from-data-and-splits",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **self-supervised learning**?",
+      "body": "Learning from unlabeled data by building the labels from the data itself, typically by hiding part of an input and training the model to predict the hidden part.\n\nNo person annotates anything, yet training still has a target to compare with, so the same loss-and-gradient machinery as in supervised learning applies.\n\n```diagram\ntitle: Self-supervised training step\nx[Unlabeled audio clip] -> hide[Hide one piece] -> net[Model] -> guess[Guess of the piece] -> cmp[Compare: loss]\nx -> piece[The hidden piece]\npiece -> cmp : target\n```\n\nExample: Predicting a masked word in a sentence or the next audio frame. The hidden piece plays the role of the label.\n\nKey idea: The training targets are free, so the amount of data is limited only by what you can collect. The learned model is then often refined later on a small labeled set.",
+      "searchQuery": "self-supervised learning masked prediction definition",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 1–2",
+        "UDL, ch. 1 and 8",
+        "D2L v1.0, §1.3"
+      ],
+      "tags": [
+        "ml-basics",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-hyperparameter",
+      "unit": "learning-from-data-and-splits",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is a **hyperparameter**, and how does it differ from a model's parameters?",
+      "body": "A hyperparameter is a setting you choose that training does not learn (learning rate, polynomial degree, number of passes over the data); parameters are the values training fits, such as the weights $w$ and bias $b$.\n\nParameters change at every training step. Hyperparameters stay fixed during one training run and are compared across runs.\n\n| | parameters | hyperparameters |\n|---|---|---|\n| examples | weights $w$, bias $b$ | learning rate $\\eta$, minibatch size, degree of polynomial |\n| set by | the training algorithm | you (or a search) |\n| chosen using | the training set | the validation set |\n\nWatch out: Choosing hyperparameters with the training set does not work: training loss rewards whatever setting fits the training data best, such as the most flexible model.",
+      "searchQuery": "hyperparameter versus parameter machine learning",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 1–2",
+        "UDL, ch. 1 and 8",
+        "D2L v1.0, §1.3"
+      ],
+      "tags": [
+        "ml-basics",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-train-val-test-roles",
+      "unit": "learning-from-data-and-splits",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "In a training/validation/test split, what is each of the three sets used for?",
+      "body": "Training set: fit the parameters. Validation set: choose hyperparameters and compare models. Test set: report the final performance once.\n\nEach job needs data the earlier jobs have not touched. The model has seen the training set, and your choices have adapted to the validation set, so only the test set is an honest estimate of performance on new data.\n\n```diagram\ntitle: One labeled dataset, three jobs\nall[All labeled data] -> tr[Training set: fit weights]\nall -> va[Validation set: pick hyperparameters]\nall -> te[Test set: report once at the end]\n```\n\nTip: Typical shares are around 70/15/15 or 80/10/10. With millions of examples, a few thousand are enough for validation and test. With very few examples, use cross-validation instead.",
+      "searchQuery": "training validation test split purpose",
+      "checkpoint": true,
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 1–2",
+        "UDL, ch. 1 and 8",
+        "D2L v1.0, §1.3"
+      ],
+      "tags": [
+        "ml-basics",
+        "splits"
+      ]
+    },
+    {
+      "id": "ml-data-leakage",
+      "unit": "learning-from-data-and-splits",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is **data leakage** in a train/test setup?",
+      "body": "Information from the evaluation data, or information that would not be available at prediction time in deployment, gets into training, so the test score looks better than real-world performance.\n\nThe model is not smarter; it has effectively seen the answers. Leakage is the usual reason a result is too good to be true.\n\n| Leak | How it happens |\n|---|---|\n| Near-duplicates | The same clip, or a shifted copy, is in both sets |\n| Same source | One speaker or recording session appears in train and test |\n| Preprocessing | Mean and std taken over all data before splitting |\n| The future | Training on later time steps than the ones tested |\n\nWatch out: Scaling features is a classic trap. Compute the statistics on the training set only, then apply them to validation and test.",
+      "searchQuery": "data leakage machine learning train test",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 1–2",
+        "UDL, ch. 1 and 8",
+        "D2L v1.0, §1.3"
+      ],
+      "tags": [
+        "ml-basics",
+        "splits"
+      ]
+    },
+    {
+      "id": "ml-test-set-reuse",
+      "unit": "learning-from-data-and-splits",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is it **wrong** to keep adjusting a model until its test-set score looks good?",
+      "body": "Each look at the test set lets it steer your choices, so the final test score becomes optimistic; tuning belongs on the validation set.\n\nTest scores are noisy. If you try many models and keep the best test score, you partly pick the luckiest noise.\n\nExample: A useless model whose true accuracy is exactly 50% is scored on a test set of 100 examples. If the $m$ models' hits are independent, the expected best score among them is shown below, computed from the binomial distribution.\n\n```bars\ntitle: Expected best test accuracy of m coin-flip models\nm = 1: 50.0\nm = 5: 55.8\nm = 20: 59.3\nm = 100: 62.5\nunit: %\nhighlight: m = 20\n```\n\nTip: If you have used the test set to make decisions, you need fresh data for an honest number.",
+      "searchQuery": "test set reuse overfitting hyperparameter tuning optimistic",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 1–2",
+        "UDL, ch. 1 and 8",
+        "D2L v1.0, §1.3"
+      ],
+      "tags": [
+        "ml-basics",
+        "splits"
+      ]
+    },
+    {
+      "id": "ml-speaker-split-example",
+      "unit": "learning-from-data-and-splits",
+      "kind": "example",
+      "difficulty": 4,
+      "title": "A wake-word dataset has 20 speakers with 50 clips each (1,000 clips). Why does shuffling clips and holding out 20% give a misleading test set, and what split avoids it?",
+      "body": "Every test clip comes from a speaker the model trained on; split by speaker (for example 16 speakers for training, 4 for testing) instead.\n\nWith a random clip split, about 200 test clips are spread over all 20 speakers, so the model can lean on voice quirks it already heard. In deployment the voices are new.\n\n| Split | Train | Test | Test measures |\n|---|---|---|---|\n| random clips | 800 clips, 20 speakers | 200 clips, 20 speakers | known voices (optimistic) |\n| by speaker | 800 clips, 16 speakers | 200 clips, 4 speakers | new voices (honest) |\n\nKey idea: Split along the unit that must be new at deployment: speaker, device, recording session or day. Keep all clips of one such group on the same side.",
+      "searchQuery": "group split speaker leakage wake word test set",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 1–2",
+        "UDL, ch. 1 and 8",
+        "D2L v1.0, §1.3"
+      ],
+      "tags": [
+        "ml-basics",
+        "splits",
+        "leakage"
+      ]
+    },
+    {
+      "id": "ml-kfold-vs-holdout",
+      "unit": "learning-from-data-and-splits",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "When is **k-fold cross-validation** better than one fixed validation split?",
+      "body": "When data are scarce: split the training data into $k$ folds, train $k$ times with a different fold held out each time, and average the $k$ scores.\n\nEvery example is used for validation exactly once and for training $k-1$ times, so the score is steadier than from one small split.\n\n| | single split | 5-fold |\n|---|---|---|\n| training runs | 1 | 5 |\n| data used for validation | 20% once | all of it, 20% at a time |\n| score noise on small data | high | lower |\n\nWatch out: The cost is $k$ times the training time. With plenty of data or a model that takes hours to train, one split is the better choice. Keep a separate test set either way.",
+      "searchQuery": "k-fold cross-validation vs holdout small data",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 1–2",
+        "UDL, ch. 1 and 8",
+        "D2L v1.0, §1.3"
+      ],
+      "tags": [
+        "ml-basics",
+        "splits"
+      ]
+    },
+    {
+      "id": "ml-numpy-three-way-split",
+      "unit": "learning-from-data-and-splits",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nidx = rng.permutation(1000)\ntrain, val, test = np.split(idx, [700, 850])\nprint(len(train), len(val), len(test), len(set(train) & set(test)))\n```",
+      "body": "`700 150 150 0`\n\n`np.split(idx, [700, 850])` cuts at those positions: indices 0–699, 700–849 and 850–999. The permutation is a shuffle without repeats, so no example can be in two parts and the overlap is 0.\n\n```bars\ntitle: Sizes of the three parts\ntrain: 700\nval: 150\ntest: 150\nhighlight: train\n```\n\nWatch out: Shuffling first is only safe when examples are independent. For sensor streams or speakers, shuffle whole groups instead of single rows.",
+      "searchQuery": "numpy split indices train validation test",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 1–2",
+        "UDL, ch. 1 and 8",
+        "D2L v1.0, §1.3"
+      ],
+      "tags": [
+        "ml-basics",
+        "splits"
+      ]
+    },
+    {
+      "id": "ml-numpy-kfold-indices",
+      "unit": "learning-from-data-and-splits",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "This loop builds 4 folds over 8 examples. What does it print for `f = 2`?\n\n```python\nimport numpy as np\nn, k = 8, 4\nidx = np.arange(n)\nfor f in range(k):\n    val = idx[f::k]\n    train = np.setdiff1d(idx, val)\n    print(f, val, len(train))\n```",
+      "body": "`2 [2 6] 6`\n\n`idx[f::k]` takes every fourth index starting at `f`, so fold 2 is indices 2 and 6. The other 6 examples are the training part.\n\n```grid\ntitle: Validation membership (1 = held out)\nrows: fold 0 | fold 1 | fold 2 | fold 3\ncols: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7\n1 0 0 0 1 0 0 0\n0 1 0 0 0 1 0 0\n0 0 1 0 0 0 1 0\n0 0 0 1 0 0 0 1\nhighlight: 3,3 3,7\n```\n\nEach column has exactly one 1: every example is validated once. Interleaved folds like these are fine for independent examples; grouped or time-ordered data needs folds built from whole groups.",
+      "searchQuery": "k-fold indices numpy folds loop",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 1–2",
+        "UDL, ch. 1 and 8",
+        "D2L v1.0, §1.3"
+      ],
+      "tags": [
+        "ml-basics",
+        "splits"
+      ]
+    },
+    {
+      "id": "ml-linear-regression-model",
+      "unit": "linear-regression",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **linear regression**? Write its prediction for a feature matrix $X$ ($n$ examples, $d$ features), weights $w$ and bias $b$.",
+      "body": "$\\hat y = Xw + b$: each prediction is a weighted sum of one example's features plus a constant.\n\nFor example $i$ this reads $\\hat y_i = \\sum_{j=1}^{d} w_j x_{ij} + b$. Here $X$ is $n \\times d$, $w$ has $d$ entries, and $\\hat y$ has $n$ entries (the bias $b$ is added to every one).\n\nThe plot shows the one-feature case: a straight line through the data. The points and the line are illustrative.\n\n```plot\ntitle: One feature, one weight, one bias (illustrative)\nx: 0 to 5\ny: 0 to 5\nxlabel: feature x\nylabel: target y\nf: 0.8*x + 0.5 | ŷ = 0.8x + 0.5\npoints: (0.5, 1.1) (1.2, 1.2) (2, 2.4) (3, 2.7) (4, 3.9) (4.6, 4.4) | examples\n```\n\nKey idea: The weight $w$ is the slope (change in $\\hat y$ per unit of the feature) and $b$ is the value predicted when every feature is 0.",
+      "searchQuery": "linear regression definition prediction Xw + b",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-polynomial-features",
+      "unit": "linear-regression",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What are **polynomial features**, and why can a linear model fit a curve once they are added?",
+      "body": "New feature columns built from powers of the input ($x, x^2, \\dots, x^p$); the model stays linear in its weights, so it can fit a curve in $x$.\n\nLinear regression is linear in $w$, not in $x$. With features $(x, x^2)$ the prediction $\\hat y = w_1 x + w_2 x^2 + b$ is a parabola, yet the normal equations and gradient descent work unchanged.\n\nExample: Five illustrative points. A straight line cannot follow the dip, but the least-squares fit with a squared feature, $\\hat y = 0.5x^2 - 1.4x + 1.1$, passes close to every point.\n\n```plot\ntitle: Line vs line with an x² feature (illustrative data)\nx: 0 to 4\ny: -0.5 to 4\nxlabel: x\nylabel: y\nf: 0.6*x + 0.1 | features x\nf: 0.5*x^2 - 1.4*x + 1.1 | features x, x²\npoints: (0, 1.0) (1, 0.4) (2, 0.3) (3, 1.2) (4, 3.6) | data\n```\n\nWatch out: A high degree makes the curve flexible enough to chase noise. Later cards on generalization cover this.",
+      "searchQuery": "polynomial features linear regression curve fitting",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-mse-formula",
+      "unit": "linear-regression",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Write the **mean squared error** loss of linear regression for predictions $\\hat y_i$ and targets $y_i$ over $n$ examples.",
+      "body": "$L = \\dfrac{1}{n}\\sum_{i=1}^{n} (\\hat y_i - y_i)^2$\n\nEach term is the squared residual $\\hat y_i - y_i$. Squaring makes every error positive, so over- and underestimates cannot cancel, and it punishes big misses more than small ones.\n\nExample: Targets $(3, 5, 2)$ and predictions $(2.5, 5.5, 4)$.\n\n| $i$ | $\\hat y_i - y_i$ | squared |\n|---:|---:|---:|\n| 1 | $-0.5$ | 0.25 |\n| 2 | $0.5$ | 0.25 |\n| 3 | $2$ | 4 |\n\nThe mean of the squares is $4.5/3 = 1.5$.\n\nWatch out: Some texts put a factor $\\tfrac12$ in front to cancel the 2 in the derivative. That only rescales the loss and its gradient, not where its minimum is.",
+      "searchQuery": "mean squared error formula linear regression loss",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "loss"
+      ]
+    },
+    {
+      "id": "ml-mse-gradient",
+      "unit": "linear-regression",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is the gradient of the mean squared error with respect to $w$ and $b$ for $\\hat y = Xw + b$?",
+      "body": "$\\nabla_w L = \\dfrac{2}{n} X^\\top(\\hat y - y)$ and $\\dfrac{\\partial L}{\\partial b} = \\dfrac{2}{n}\\sum_i (\\hat y_i - y_i)$.\n\nWhy: By the chain rule, $\\partial L/\\partial w_j = \\frac{2}{n}\\sum_i (\\hat y_i - y_i)\\,x_{ij}$: each residual is weighted by that example's $j$-th feature. Stacking all $j$ gives $X^\\top$ times the residual vector.\n\nThe shapes check out, which is a quick way to catch mistakes:\n\n| object | shape |\n|---|---|\n| $X$ | $n \\times d$ |\n| $X^\\top$ | $d \\times n$ |\n| residual $\\hat y - y$ | $n$ |\n| $X^\\top(\\hat y - y)$ | $d$, same as $w$ |\n\nKey idea: A weight moves against the correlation between its feature and the residuals. If large feature values go with positive residuals, the weight is too big and the update lowers it.",
+      "searchQuery": "gradient of mean squared error X transpose residual",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "loss",
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "ml-mse-gaussian-mle",
+      "unit": "linear-regression",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why is mean squared error the natural loss for regression when the noise is Gaussian?",
+      "body": "If $y = w^\\top x + b + \\varepsilon$ with $\\varepsilon \\sim \\mathcal N(0, \\sigma^2)$ independent across examples, then minimizing the negative log-likelihood is the same as minimizing the sum of squared residuals.\n\nWhy: The negative log-likelihood is $\\frac{n}{2}\\ln(2\\pi\\sigma^2) + \\frac{1}{2\\sigma^2}\\sum_i (y_i - \\hat y_i)^2$. The first term does not depend on $w$ or $b$, and $\\sigma^2$ only rescales the second, so the minimizer is the least-squares fit.\n\nThe plot compares squared and absolute error: squared error grows faster for large residuals, which is what a Gaussian assumes (large errors are very unlikely).\n\n```plot\ntitle: Cost of a residual r\nx: -3 to 3\ny: 0 to 9\nxlabel: residual r\nylabel: cost\nf: x^2 | squared error\nf: abs(x) | absolute error\n```\n\nWatch out: This is a statement about the noise model. Data with heavy-tailed outliers break it, and a single outlier can drag a least-squares fit far off.",
+      "searchQuery": "mean squared error maximum likelihood Gaussian noise",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "loss"
+      ]
+    },
+    {
+      "id": "ml-normal-equations",
+      "unit": "linear-regression",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "State the **normal equations** and the **closed-form solution** for the weights of linear regression.",
+      "body": "$X^\\top X\\, w = X^\\top y$, so $w = (X^\\top X)^{-1} X^\\top y$ when $X^\\top X$ is invertible.\n\nHere the bias is handled by adding a column of ones to $X$ (its weight is $b$). The solution is called closed-form because it is a fixed formula, not an iterative search.\n\nWhy: Setting the gradient $\\frac{2}{n}X^\\top(Xw - y)$ to zero gives $X^\\top X w = X^\\top y$.\n\n```diagram\ntitle: From the loss to the weights\nloss[Mean squared error] -> grad[Set gradient to zero] -> eq[Normal equations: XᵀX w = Xᵀy] -> sol[Solve for w]\n```\n\nWatch out: $X^\\top X$ is singular when columns of $X$ are linearly dependent (for example, two copies of the same feature), and then there is no unique solution. In code, solve the system rather than computing an inverse.",
+      "searchQuery": "normal equations closed-form solution linear regression",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "closed-form"
+      ]
+    },
+    {
+      "id": "ml-normal-vs-gradient-descent",
+      "unit": "linear-regression",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "For linear regression, when are the normal equations preferable to gradient descent, and when is gradient descent preferable?",
+      "body": "Normal equations when the number of features $d$ is small (up to a few thousand) and the data fit in memory; gradient descent when $d$ or $n$ is huge or the data stream in.\n\nForming $X^\\top X$ costs about $n d^2$ operations and solving costs about $d^3$, but it gives the exact answer in one shot with no learning rate. One gradient step costs about $n d$, and minibatches need only a few rows at a time.\n\n| | normal equations | gradient descent |\n|---|---|---|\n| cost | $\\approx n d^2 + d^3$ | $\\approx n d$ per step, many steps |\n| tuning | none | learning rate, steps |\n| memory | $d \\times d$ matrix | one minibatch |\n| fails when | $X^\\top X$ singular or badly conditioned | learning rate too large |\n\nWhy: The condition number of $X^\\top X$ is the square of that of $X$, so forming it loses accuracy. Library solvers use QR or SVD on $X$ itself.\n\nTip: Gradient descent is also the method that carries over to models with no closed form, such as neural networks.",
+      "searchQuery": "normal equations versus gradient descent linear regression cost",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "closed-form",
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "ml-fit-line-by-normal-equations",
+      "unit": "linear-regression",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Fit $\\hat y = wx + b$ by least squares to the points $(0, 1)$, $(1, 3)$, $(2, 2)$ using the normal equations. What are $w$ and $b$, and what is the mean squared error of the fit?",
+      "body": "$w = 0.5$, $b = 1.5$, with mean squared error $0.5$.\n\nOutline:\n1. Add a column of ones: the rows of $X$ are $(1, 0), (1, 1), (1, 2)$ and $y = (1, 3, 2)$.\n2. $X^\\top X = \\begin{pmatrix} 3 & 3 \\\\ 3 & 5 \\end{pmatrix}$ and $X^\\top y = (6, 7)^\\top$.\n3. Solve $\\begin{pmatrix} 3 & 3 \\\\ 3 & 5 \\end{pmatrix}\\binom{b}{w} = \\binom{6}{7}$. The determinant is $15 - 9 = 6$, so $b = (5\\cdot 6 - 3\\cdot 7)/6 = 1.5$ and $w = (-3\\cdot 6 + 3\\cdot 7)/6 = 0.5$.\n4. Predictions $(1.5, 2, 2.5)$, residuals $(0.5, -1, 0.5)$, MSE $= (0.25 + 1 + 0.25)/3 = 0.5$.\n\n```grid\ntitle: XᵀX (first row and column belong to the bias)\nrows: bias | weight\ncols: bias | weight\n3 3\n3 5\n```\n\nCheck: At the optimum $X^\\top(\\hat y - y) = 0$: the residuals sum to $0.5 - 1 + 0.5 = 0$ and $\\sum_i x_i r_i = 0 - 1 + 1 = 0$.",
+      "searchQuery": "fit line least squares normal equations worked example",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "closed-form"
+      ]
+    },
+    {
+      "id": "ml-numpy-normal-equations-code",
+      "unit": "linear-regression",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print (up to floating-point rounding), and why use `solve` instead of an explicit inverse?\n\n```python\nimport numpy as np\nx = np.array([1., 2., 3., 4.])\ny = np.array([3., 5., 7., 9.])\nX = np.column_stack([np.ones(4), x])\nw = np.linalg.solve(X.T @ X, X.T @ y)\nprint(w)\n```",
+      "body": "`[1. 2.]`: bias 1 and slope 2, because the data lie exactly on $y = 2x + 1$.\n\n`np.column_stack` puts the ones column first, so `w[0]` is the bias and `w[1]` the weight. `solve` factorizes $X^\\top X$ and solves the system directly. That is faster and less sensitive to rounding than computing `inv(X.T @ X) @ X.T @ y`.\n\n| step | shape |\n|---|---|\n| `X` | (4, 2) |\n| `X.T @ X` | (2, 2) |\n| `X.T @ y` | (2,) |\n| `w` | (2,) |\n\nWatch out: If two columns of `X` were identical, `X.T @ X` would be singular and `solve` would raise `LinAlgError` or return garbage. `np.linalg.lstsq(X, y)` handles that case.",
+      "searchQuery": "numpy linalg solve normal equations least squares",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "numpy"
+      ]
+    },
+    {
+      "id": "ml-numpy-gradient-descent-bug",
+      "unit": "linear-regression",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "This gradient descent loop fits $y = wx + b$ to $x = (0, 1, 2)$, $y = (1, 3, 2)$, but the loss grows. What is the bug?\n\n```python\nimport numpy as np\nx = np.array([0., 1., 2.]); y = np.array([1., 3., 2.])\nX = np.column_stack([np.ones(3), x])\nw = np.zeros(2)\nfor step in range(6):\n    r = X @ w - y\n    print(step, (r ** 2).mean())\n    w = w + 0.1 * (2 / 3) * X.T @ r\n```",
+      "body": "The update adds the gradient; it must subtract it: `w = w - 0.1 * (2 / 3) * X.T @ r`.\n\nThe gradient points uphill, so `w + lr * grad` climbs the loss. Starting at 4.667, the buggy loop prints 9.34, 19.5, 41.7, 90.1, 195.6 (it roughly doubles each step), while the fixed loop descends.\n\n```plot\ntitle: Mean squared error per step (learning rate 0.1)\nx: 0 to 5\ny: 0 to 12\nxlabel: step\nylabel: loss\nline: (0, 4.667) (1, 1.785) (2, 0.982) (3, 0.749) (4, 0.673) (5, 0.640) | w - lr·grad\nline: (0, 4.667) (1, 9.341) | w + lr·grad (keeps growing)\nhline: 0.5 | best possible\n```\n\nTip: A loss that rises from the very first steps means either a flipped sign or a learning rate that is too big, since a too-large step can also make the loss grow every step. Cut the learning rate by 10×: a too-big step then descends, but a sign bug still climbs.",
+      "searchQuery": "gradient descent sign bug loss increases numpy",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "ml-numpy-polynomial-features-code",
+      "unit": "linear-regression",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print, and why is the model still called linear regression?\n\n```python\nimport numpy as np\nx = np.array([0., 1., 2., 3.])\nX = np.vander(x, 3, increasing=True)\nw = np.array([1., -2., 1.])\nprint(X @ w)\n```",
+      "body": "`[1. 0. 1. 4.]`\n\n`np.vander(x, 3, increasing=True)` builds the columns $x^0, x^1, x^2$ (ones, $x$, $x^2$). The product $Xw$ is $1 - 2x + x^2 = (x-1)^2$, a parabola, yet it is a plain matrix-vector product: linear in $w$.\n\n```grid\ntitle: Feature matrix X (columns 1, x, x²)\nrows: x = 0 | x = 1 | x = 2 | x = 3\ncols: 1 | x | x²\n1 0 0\n1 1 1\n1 2 4\n1 3 9\n```\n\nKey idea: \"Linear\" refers to how the weights enter. To fit a curve, change the columns of $X$ and keep everything else, including the normal equations.",
+      "searchQuery": "numpy vander polynomial features matrix linear model",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "numpy"
+      ]
+    },
+    {
+      "id": "ml-sklearn-linear-regression",
+      "unit": "linear-regression",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What are `m.coef_`, `m.intercept_` and the prediction (up to rounding), and why is there no column of ones in `X`?\n\n```python\nfrom sklearn.linear_model import LinearRegression\nX = [[0.], [1.], [2.]]\ny = [1., 3., 2.]\nm = LinearRegression().fit(X, y)\nprint(m.coef_, m.intercept_)\nprint(m.predict([[3.]]))\n```",
+      "body": "`coef_` is `[0.5]`, `intercept_` is `1.5`, and the prediction is `[3.]` (up to rounding).\n\n`LinearRegression` has `fit_intercept=True` by default, so it fits the bias itself and reports it separately as `intercept_`. `coef_` has shape `(n_features,)` for a one-dimensional `y`. These are the same numbers as in the hand-worked normal-equation problem, so the check is easy: $1.5 + 0.5\\cdot 3 = 3$.\n\n| attribute | value here | shape |\n|---|---|---|\n| `coef_` | `[0.5]` | (1,) |\n| `intercept_` | `1.5` | scalar |\n| `predict([[3.]])` | `[3.]` | (1,) |\n\nWatch out: `predict` takes a 2-D array: one row per example. Passing `[3.]` raises an error about expected 2D input.",
+      "searchQuery": "scikit-learn LinearRegression coef_ intercept_ predict",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §3.1–3.5",
+        "MML, ch. 9"
+      ],
+      "tags": [
+        "linear-models",
+        "scikit-learn"
+      ]
+    },
+    {
+      "id": "ml-logistic-regression-def",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **logistic regression**, and what does its output mean?",
+      "body": "A binary classifier that outputs $\\hat p = \\sigma(w^\\top x + b)$ with $\\sigma(z) = \\dfrac{1}{1 + e^{-z}}$, read as the estimated probability that the label is 1.\n\nThe linear score $z = w^\\top x + b$ can be any real number; the sigmoid squeezes it into $(0, 1)$. Predict class 1 when $\\hat p \\ge 0.5$, which happens exactly when $z \\ge 0$.\n\n```plot\ntitle: The sigmoid σ(z)\nx: -6 to 6\ny: 0 to 1\nxlabel: score z\nylabel: p̂ = σ(z)\nf: sigmoid(x) | σ(z)\nhline: 0.5 | p̂ = 0.5\nvline: 0 | z = 0\n```\n\nWatch out: Despite the name, logistic regression is a classifier. The \"regression\" part is the linear score, and the model is trained with the log loss rather than squared error.",
+      "searchQuery": "logistic regression definition sigmoid probability classifier",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-softmax-regression-def",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What is **softmax regression** for $K$ classes, and what is its **categorical cross-entropy** loss for an example of class $y$?",
+      "body": "Compute $K$ logits $z = Wx + b$, turn them into probabilities $p_k = e^{z_k} / \\sum_j e^{z_j}$, and minimize the loss $-\\ln p_y$ (the categorical cross-entropy).\n\nHere $W$ is $K \\times d$. The softmax makes all $p_k$ positive and sum to 1. With a one-hot label the cross-entropy $-\\sum_k y_k \\ln p_k$ reduces to minus the log of the probability given to the true class.\n\nExample: Logits $(2.0, 1.0, 0.1)$ give these probabilities. If class 1 (the first) is correct, the loss is $-\\ln 0.659 \\approx 0.417$.\n\n```bars\ntitle: Softmax of logits (2.0, 1.0, 0.1)\nclass 1: 0.659\nclass 2: 0.242\nclass 3: 0.099\nhighlight: class 1\n```\n\nKey idea: With $K = 2$ this reduces to logistic regression, with the single score $z_1 - z_2$ playing the role of $z$.",
+      "searchQuery": "softmax regression categorical cross-entropy definition",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-logit-log-odds",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is the **logit** of a probability $p$, and what does a logistic regression model say about it?",
+      "body": "The logit is the log-odds $z = \\ln\\dfrac{p}{1-p}$, and logistic regression models it as linear: $\\ln\\dfrac{p}{1-p} = w^\\top x + b$.\n\nThe sigmoid is the inverse of the logit, so solving the line for $p$ gives $p = \\sigma(z)$. A weight $w_j$ therefore adds $w_j$ to the log-odds per unit of feature $j$, which multiplies the odds by $e^{w_j}$.\n\n| $p$ | odds $p/(1-p)$ | logit |\n|---:|---:|---:|\n| 0.10 | 0.11 | $-2.20$ |\n| 0.25 | 0.33 | $-1.10$ |\n| 0.50 | 1 | 0 |\n| 0.75 | 3 | 1.10 |\n| 0.90 | 9 | 2.20 |\n\nWatch out: In deep learning code, \"logits\" often means the raw scores before any sigmoid or softmax, even for a softmax layer. Same idea: unnormalized scores.",
+      "searchQuery": "logit log-odds logistic regression linear",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-decision-boundary-hyperplane",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "Why is the **decision boundary** of logistic regression a hyperplane?",
+      "body": "The boundary is where $\\hat p = 0.5$, which is $w^\\top x + b = 0$: a linear equation in $x$, so a line in 2-D and a hyperplane in general.\n\nWhy: $\\sigma(z) = 0.5$ only at $z = 0$, and $z$ is linear in $x$. The sigmoid bends the probabilities, but it does not bend the boundary.\n\nThe vector $w$ is perpendicular to the boundary and points toward the class-1 side; $b$ shifts the boundary. Below, $w = (1, 1)$ and $b = -4$, so the boundary is $x_1 + x_2 = 4$. The points are illustrative.\n\n```plot\ntitle: Boundary x₁ + x₂ − 4 = 0\nx: 0 to 5\ny: 0 to 5\nxlabel: x₁\nylabel: x₂\nf: 4 - x | decision boundary\npoints: (0.5, 1) (1, 2) (2, 0.8) (0.8, 0.5) | class 0\npoints: (3.5, 3) (4, 2.2) (2.8, 3.5) (4.2, 3.8) | class 1\n```\n\nWatch out: A linear boundary cannot separate classes that are not linearly separable, for example one class inside a ring of the other. Adding features such as $x_1^2$ bends the boundary in the original space.",
+      "searchQuery": "logistic regression decision boundary hyperplane linear",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-binary-cross-entropy",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "formula",
+      "difficulty": 4,
+      "title": "Write the **binary cross-entropy** (log loss) of one example with label $y \\in \\{0, 1\\}$ and predicted probability $\\hat p$.",
+      "body": "$\\ell = -\\big[\\,y \\ln \\hat p + (1 - y)\\ln(1 - \\hat p)\\,\\big]$; the training loss is its mean over examples.\n\nOnly one term survives: $-\\ln \\hat p$ when $y = 1$ and $-\\ln(1 - \\hat p)$ when $y = 0$. It is the negative log-likelihood of a Bernoulli label, so minimizing it is maximum likelihood.\n\nThe loss is small for confident correct predictions and grows without bound for confident wrong ones.\n\n```plot\ntitle: Loss as a function of p̂\nx: 0.02 to 0.98\ny: 0 to 4\nxlabel: predicted probability p̂\nylabel: loss\nf: -ln(x) | y = 1\nf: -ln(1 - x) | y = 0\n```\n\nWatch out: The result is in nats because of the natural logarithm. With $\\log_2$ it is in bits, a constant factor of $\\ln 2$ that changes nothing about where the minimum is.",
+      "searchQuery": "binary cross-entropy log loss formula",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "loss"
+      ]
+    },
+    {
+      "id": "ml-logistic-gradient",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "What is the gradient of the binary cross-entropy with respect to the score $z$ and the weights $w$ for one example with $\\hat p = \\sigma(z)$?",
+      "body": "$\\dfrac{\\partial \\ell}{\\partial z} = \\hat p - y$, so $\\nabla_w \\ell = (\\hat p - y)\\,x$ and $\\dfrac{\\partial \\ell}{\\partial b} = \\hat p - y$.\n\nWhy: The chain rule gives $\\frac{\\partial \\ell}{\\partial \\hat p}\\cdot \\sigma'(z)$. For $y = 1$ that is $-\\frac{1}{\\hat p}\\cdot \\hat p(1 - \\hat p) = \\hat p - 1$, and the $\\sigma'$ factor cancels the $1/\\hat p$ exactly. Averaged over a batch: $\\nabla_w L = \\frac{1}{n} X^\\top(\\hat p - y)$.\n\nThe error $\\hat p - y$ plays the same role as the residual in linear regression.\n\n| $y$ | $\\hat p$ | $\\hat p - y$ | meaning |\n|---:|---:|---:|---|\n| 1 | 0.9 | $-0.1$ | nearly right, small push |\n| 1 | 0.1 | $-0.9$ | badly wrong, big push |\n| 0 | 0.9 | 0.9 | badly wrong, big push |\n\nKey idea: The bigger the mistake, the bigger the gradient, with no extra saturation factor.",
+      "searchQuery": "logistic regression gradient p minus y cross-entropy",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "loss",
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "ml-mse-on-sigmoid-misconception",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is the claim “squared error is just as good as log loss for training a logistic regression” false?",
+      "body": "With a sigmoid output, squared error's gradient carries an extra factor $\\hat p(1-\\hat p)$ that vanishes for confidently wrong predictions, so learning stalls exactly when it is needed; log loss does not have that problem.\n\nFor $y = 1$, the gradient with respect to $z$ has magnitude $1 - \\sigma(z)$ for log loss but $2\\sigma(z)\\,(1 - \\sigma(z))^2$ for the loss $(\\sigma(z) - 1)^2$.\n\n```plot\ntitle: |∂loss/∂z| when the true label is 1\nx: -8 to 4\ny: 0 to 1.1\nxlabel: score z\nylabel: gradient magnitude\nf: 1 - sigmoid(x) | log loss\nf: 2*sigmoid(x)*(1 - sigmoid(x))^2 | squared error\n```\n\nAt $z = -6$ (confidently wrong) log loss still has a gradient of about 0.998, squared error only about 0.005. Squared error on a sigmoid is also non-convex in $w$.\n\nTip: If a classifier is stuck at confidently wrong outputs with a tiny gradient, check the loss before the learning rate.",
+      "searchQuery": "squared error sigmoid vanishing gradient log loss logistic regression",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "loss"
+      ]
+    },
+    {
+      "id": "ml-softmax-cross-entropy-problem",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A 3-class softmax regression outputs logits $z = (2, 1, 0)$ and the true class is the first. Compute the probabilities, the categorical cross-entropy (in nats), and the gradient of the loss with respect to $z$.",
+      "body": "Loss $= -\\ln 0.665 \\approx 0.408$ nats, and $\\partial \\ell / \\partial z = p - y = (-0.335,\\ 0.245,\\ 0.090)$.\n\nOutline:\n1. $e^2 = 7.389$, $e^1 = 2.718$, $e^0 = 1$; the sum is $11.107$.\n2. $p = (0.665,\\ 0.245,\\ 0.090)$.\n3. The true class has $p = 0.665$, so the loss is $-\\ln 0.665 \\approx 0.408$.\n4. For softmax with cross-entropy the gradient with respect to the logits is $p - y$ with $y = (1, 0, 0)$, the same form as in binary logistic regression.\n\n| class (logit) | $p_k$ | $y_k$ | gradient $p_k - y_k$ |\n|---|---:|---:|---:|\n| 1 ($z = 2$) | 0.665 | 1 | $-0.335$ |\n| 2 ($z = 1$) | 0.245 | 0 | 0.245 |\n| 3 ($z = 0$) | 0.090 | 0 | 0.090 |\n\nCheck: The gradient entries sum to 0 (probabilities sum to 1, labels sum to 1), so the logits are pushed up for the true class and down for the others by the same total amount.",
+      "searchQuery": "softmax cross-entropy worked example logits gradient",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "loss"
+      ]
+    },
+    {
+      "id": "ml-logistic-one-step-problem",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Logistic regression starts with $w = (0, 0)$ and $b = 0$. One training example has $x = (1, 2)$ and $y = 1$. After one gradient descent step with learning rate $0.5$, what are $w$ and $b$, and what is the new $\\hat p$?",
+      "body": "$w = (0.25,\\ 0.5)$, $b = 0.25$, and $\\hat p = \\sigma(1.5) \\approx 0.818$ (up from 0.5).\n\nOutline:\n1. $z = 0$, so $\\hat p = 0.5$ and the error is $\\hat p - y = -0.5$.\n2. $\\nabla_w = (\\hat p - y)\\,x = (-0.5, -1.0)$ and $\\partial/\\partial b = -0.5$.\n3. Update: $w = 0 - 0.5\\cdot(-0.5, -1.0) = (0.25, 0.5)$ and $b = 0 - 0.5\\cdot(-0.5) = 0.25$.\n4. New score $z = 0.25\\cdot 1 + 0.5\\cdot 2 + 0.25 = 1.5$, so $\\hat p = \\sigma(1.5) = 0.818$.\n\n| | parameters | $z$ | $\\hat p$ |\n|---|---|---:|---:|\n| before | $w = (0, 0)$, $b = 0$ | 0 | 0.500 |\n| after | $w = (0.25, 0.5)$, $b = 0.25$ | 1.5 | 0.818 |\n\nKey idea: The feature with the larger value ($x_2 = 2$) gets the larger weight change.",
+      "searchQuery": "logistic regression one gradient step worked example",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "gradient-descent"
+      ]
+    },
+    {
+      "id": "ml-softmax-vs-one-vs-rest",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "For a $K$-class problem with exactly one correct class per example, when should you use softmax regression rather than **one-vs-rest**?",
+      "body": "Use softmax regression: it trains all classes jointly and returns probabilities that sum to 1. One-vs-rest trains $K$ independent binary classifiers (class $k$ against all others) and picks the highest score.\n\nOne-vs-rest is the simple choice when you only have binary classifiers available, and independent sigmoid outputs are the right choice when an example can have several labels at once.\n\n| | softmax regression | one-vs-rest |\n|---|---|---|\n| training | one joint model | $K$ separate binary models |\n| outputs | $p_k$ sum to 1 | $K$ scores, not normalized |\n| multi-label examples | not suited | each score can be high |\n| each binary task sees | all classes | one class vs the rest (often imbalanced) |\n\nWatch out: With one-vs-rest, the $K$ scores come from separate models and are not on one common scale, so the winner can be arbitrary where the classifiers disagree.",
+      "searchQuery": "softmax regression vs one-vs-rest multiclass classification",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "classification"
+      ]
+    },
+    {
+      "id": "ml-numpy-logistic-training-code",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print? Then: what happens to `w` if you run 400 steps instead of 200?\n\n```python\nimport numpy as np\nx = np.array([-2., -1., 1., 2.]); y = np.array([0., 0., 1., 1.])\nw, b = 0.0, 0.0\nfor _ in range(200):\n    p = 1 / (1 + np.exp(-(w * x + b)))\n    w -= 0.5 * ((p - y) * x).mean()\n    b -= 0.5 * (p - y).mean()\nprint((p >= 0.5).astype(int), round(w, 1))\n```",
+      "body": "`[0 0 1 1] 4.0`; at 400 steps `w` is about 4.7: it keeps growing slowly.\n\nThe data are perfectly separable, so a larger $w$ always makes the predictions more confident and lowers the loss. There is no finite minimum: the loss approaches 0 only as $w \\to \\infty$.\n\n```plot\ntitle: Weight w over training (computed from this loop)\nx: 0 to 400\ny: 0 to 5\nxlabel: step\nylabel: w\nline: (0, 0) (10, 1.557) (25, 2.22) (50, 2.777) (100, 3.376) (200, 4.007) (400, 4.661) | w\n```\n\nBy symmetry the bias stays at 0 here. The printed `p` belongs to the last step before the final weight update, which does not matter for the predictions.\n\nWatch out: On separable data, an unpenalized logistic regression can have huge weights. That is one reason libraries add a penalty on the weights by default, a topic of a later unit.",
+      "searchQuery": "logistic regression numpy training loop separable data weights grow",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "numpy"
+      ]
+    },
+    {
+      "id": "ml-sklearn-logistic-proba",
+      "unit": "logistic-and-softmax-regression",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "What does this print (up to rounding)?\n\n```python\nfrom sklearn.linear_model import LogisticRegression\nX = [[0.], [1.], [2.], [3.], [4.], [5.]]\ny = [0, 0, 1, 1, 2, 2]\nclf = LogisticRegression().fit(X, y)\nP = clf.predict_proba([[0.5], [2.5]])\nprint(P.shape, P.sum(axis=1), clf.coef_.shape, clf.classes_)\n```",
+      "body": "`(2, 3) [1. 1.] (3, 1) [0 1 2]`\n\n`predict_proba` returns one row per example and one column per class, in the order of `classes_`, and each row sums to 1. `coef_` has one row of weights per class, shape `(n_classes, n_features)` = `(3, 1)`.\n\n| array | shape | here |\n|---|---|---|\n| `P` | (n_samples, n_classes) | (2, 3) |\n| `P.sum(axis=1)` | (n_samples,) | `[1. 1.]` |\n| `coef_` | (n_classes, n_features) | (3, 1) |\n\nWatch out: For two classes `coef_` has shape `(1, n_features)`, one weight vector for the positive class. Also, `predict` returns the class with the highest probability, which is not a threshold you can move; to change the threshold, use `predict_proba` yourself.",
+      "searchQuery": "scikit-learn LogisticRegression predict_proba shape classes_",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4",
+        "D2L v1.0, §4.1–4.5",
+        "UDL, ch. 5"
+      ],
+      "tags": [
+        "linear-models",
+        "classification",
+        "scikit-learn"
+      ]
+    },
+    {
+      "id": "ml-generalization-def",
+      "unit": "generalization-and-bias-variance",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What does it mean for a model to **generalize**, and what is the **generalization gap**?",
+      "body": "A model generalizes when it performs well on new data from the same source as its training data; the generalization gap is its error on held-out data minus its training error.\n\nLow training error alone is easy: a model can just memorize. What we care about is the error on examples it has never seen, which the validation and test sets estimate.\n\n```bars\ntitle: Error rate of one classifier (illustrative)\ntraining: 1\nvalidation: 9\ngap: 8\nunit: %\nhighlight: gap\n```\n\nKey idea: Learning is only useful if the rule found on the training examples still works on new ones. The gap measures how much of the training performance did not carry over.",
+      "searchQuery": "generalization gap training error test error definition",
+      "refs": [
+        "UDL, ch. 8",
+        "D2L v1.0, §3.6 and §5.5",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "generalization",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-underfit-overfit-def",
+      "unit": "generalization-and-bias-variance",
+      "kind": "definition",
+      "difficulty": 4,
+      "title": "What are **underfitting** and **overfitting**, and how do the training and validation errors show each one?",
+      "body": "Underfitting: the model is too simple, so both training and validation errors are high. Overfitting: the model fits noise in the training set, so training error is low but validation error is much higher.\n\n| | training error | validation error | typical cause |\n|---|---|---|---|\n| underfitting | high | high, close to training | too little capacity, weak features |\n| good fit | low | slightly higher | |\n| overfitting | very low | much higher | too much capacity for the data, too little data |\n\nThe three rows are illustrative patterns, not fixed thresholds.\n\nExample: In a later card, a degree-9 polynomial fitted to 10 noisy points reaches a training error of 0.000 but a validation error of 1.509, while a straight line scores about 0.29 on both.\n\nWatch out: Overfitting is relative to the amount of data. The same model can overfit 50 examples and fit 50,000 well.",
+      "searchQuery": "underfitting overfitting definition training validation error",
+      "refs": [
+        "UDL, ch. 8",
+        "D2L v1.0, §3.6 and §5.5",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "generalization",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-model-capacity",
+      "unit": "generalization-and-bias-variance",
+      "kind": "concept",
+      "difficulty": 4,
+      "title": "What is **model capacity**, and how do training and validation error typically change as it grows?",
+      "body": "Capacity is the range of functions a model family can fit (more parameters or a higher polynomial degree means more capacity); training error keeps falling as it grows, while validation error falls and then rises.\n\nFor nested families (degree 9 contains degree 3) and an exact fit such as least squares, the best fit in the larger family is at least as good on the training set, so training error never goes up. The validation error has no such guarantee: past a point the extra flexibility fits noise.\n\n```plot\ntitle: Mean squared error vs polynomial degree (simulation, 15 points, noise σ = 0.25)\nx: 0 to 9\ny: 0 to 0.7\nxlabel: degree (capacity)\nylabel: MSE\nline: (0, 0.534) (1, 0.297) (2, 0.292) (3, 0.051) (4, 0.047) (5, 0.036) (6, 0.032) (7, 0.028) (8, 0.025) (9, 0.020) | training\nline: (0, 0.566) (1, 0.278) (2, 0.282) (3, 0.084) (4, 0.088) (5, 0.084) (6, 0.088) (7, 0.092) (8, 0.098) (9, 0.106) | validation\nhline: 0.0625 | noise level\n```\n\nThe numbers are averages over 100 random noise draws of $y = \\sin 2\\pi x + \\varepsilon$ (a seeded NumPy simulation). The validation error is lowest around degree 3 and never drops below the noise level.",
+      "searchQuery": "model capacity training validation error polynomial degree",
+      "refs": [
+        "UDL, ch. 8",
+        "D2L v1.0, §3.6 and §5.5",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "generalization",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-learning-curve",
+      "unit": "generalization-and-bias-variance",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is a **learning curve**, and how does it separate a model that is too simple from one that has too much capacity for its data?",
+      "body": "A learning curve plots training and validation error against the number of training examples; high error that stays close together signals underfitting, a large gap that closes with more data signals overfitting.\n\nAs examples are added, validation error falls and the two curves approach each other. For a flexible model, training error rises at the same time, because it can no longer memorize every point. For the straight line, both curves are nearly flat.\n\n```plot\ntitle: Learning curves, MSE vs training set size (simulation, noise σ = 0.25)\nx: 0 to 200\ny: 0 to 0.35\nxlabel: training examples\nylabel: MSE\nline: (12, 0.302) (20, 0.287) (50, 0.270) (100, 0.266) (200, 0.261) | line, training\nline: (12, 0.289) (20, 0.273) (50, 0.264) (100, 0.263) (200, 0.261) | line, validation\nline: (12, 0.009) (20, 0.031) (50, 0.051) (100, 0.056) (200, 0.061) | degree 9, training\nline: (12, 0.149) (20, 0.093) (50, 0.073) (100, 0.069) (200, 0.065) | degree 9, validation\n```\n\nThe straight line plateaus near 0.26, far above the noise level of 0.0625: more data will not help. The degree-9 curves start far apart and meet near the noise level, so more data does help.\n\nTip: Plot the curves before collecting more data. If both are high and flat, add capacity or better features instead.",
+      "searchQuery": "learning curve training set size underfitting overfitting diagnosis",
+      "refs": [
+        "UDL, ch. 8",
+        "D2L v1.0, §3.6 and §5.5",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "generalization",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-bias-variance-decomposition",
+      "unit": "generalization-and-bias-variance",
+      "kind": "theorem",
+      "difficulty": 5,
+      "title": "State the **bias–variance decomposition** of the expected squared error, with its assumptions.",
+      "body": "For $y = f(x) + \\varepsilon$ with $\\mathbb E[\\varepsilon] = 0$, $\\mathrm{Var}(\\varepsilon) = \\sigma^2$, noise independent of the training set, and squared loss: $\\mathbb E\\big[(y - \\hat f(x))^2\\big] = \\underbrace{(\\mathbb E[\\hat f(x)] - f(x))^2}_{\\text{bias}^2} + \\underbrace{\\mathrm{Var}[\\hat f(x)]}_{\\text{variance}} + \\underbrace{\\sigma^2}_{\\text{irreducible noise}}$.\n\nThe expectation is over training sets (which make $\\hat f$ random) and over the noise in $y$, at a fixed input $x$. **Irreducible noise** $\\sigma^2$ is the part no model can remove.\n\nWhy: Add and subtract $\\mathbb E[\\hat f(x)]$ and $f(x)$ inside the square; the cross terms vanish because the noise has mean 0 and is independent of $\\hat f$, and because $\\hat f - \\mathbb E\\hat f$ has mean 0.\n\nValues from the polynomial simulation (15 points, $\\sigma^2 = 0.0625$), averaged over $x$:\n\n| degree | bias² | variance | sum with noise |\n|---:|---:|---:|---:|\n| 1 | 0.213 | 0.008 | 0.283 |\n| 3 | 0.006 | 0.015 | 0.083 |\n| 9 | 0.000 | 0.044 | 0.106 |\n\nWatch out: This exact additive form is for squared loss. Other losses, such as 0–1 error, have no clean split.",
+      "searchQuery": "bias variance decomposition expected squared error irreducible noise",
+      "refs": [
+        "UDL, ch. 8",
+        "D2L v1.0, §3.6 and §5.5",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "generalization",
+        "bias-variance"
+      ]
+    },
+    {
+      "id": "ml-gap-is-not-overfitting",
+      "unit": "generalization-and-bias-variance",
+      "kind": "misconception",
+      "difficulty": 4,
+      "title": "Why is “the validation error is higher than the training error, so the model is overfitting” a **misconception**?",
+      "body": "Some gap is normal; overfitting means validation error gets worse (or stays far above) as training fits the training set better.\n\nThe model was fitted to the training set, so it usually does a little better there. What marks overfitting is the trend: training error keeps dropping while validation error turns upward. The plot tracks both over epochs (one epoch is one full pass over the training set).\n\n```plot\ntitle: Loss per training epoch (illustrative run)\nx: 0 to 10\ny: 0 to 1.2\nxlabel: epoch\nylabel: loss\nline: (0, 1.0) (1, 0.6) (2, 0.4) (3, 0.3) (4, 0.24) (5, 0.2) (6, 0.17) (7, 0.14) (8, 0.12) (9, 0.1) (10, 0.09) | training\nline: (0, 1.05) (1, 0.7) (2, 0.52) (3, 0.45) (4, 0.42) (5, 0.41) (6, 0.42) (7, 0.45) (8, 0.5) (9, 0.56) (10, 0.62) | validation\nvline: 5 | best validation\n```\n\nBoth losses have a gap from the start, which is harmless. The harm begins after epoch 5, where validation loss rises while training loss keeps falling.\n\nTip: Judge by the validation curve and by what you can still fix, not by the size of the gap alone.",
+      "searchQuery": "validation error higher than training error overfitting misconception",
+      "refs": [
+        "UDL, ch. 8",
+        "D2L v1.0, §3.6 and §5.5",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "generalization",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-choose-size-by-validation",
+      "unit": "generalization-and-bias-variance",
+      "kind": "trade-off",
+      "difficulty": 4,
+      "title": "When choosing a model size, why pick the one with the lowest **validation** error rather than the lowest training loss?",
+      "body": "Training loss rewards size: a bigger model in a nested family always fits the training set at least as well, so it would always win; validation error shows what happens on new data.\n\nPick the size with the lowest validation error, then report the test error once. If two sizes tie, take the smaller one: fewer weights to store and multiply on a device.\n\n```bars\ntitle: Validation MSE by polynomial degree (simulation, 15 points)\ndegree 1: 0.278\ndegree 2: 0.282\ndegree 3: 0.084\ndegree 4: 0.088\ndegree 9: 0.106\nhighlight: degree 3\n```\n\nTraining error in the same runs fell from 0.297 (degree 1) to 0.051 (degree 3) and 0.020 (degree 9), so it would have chosen degree 9.\n\nWatch out: With a tiny validation set the winner is partly luck. Cross-validation or a larger validation set makes the choice steadier.",
+      "searchQuery": "choose model size validation error not training loss",
+      "refs": [
+        "UDL, ch. 8",
+        "D2L v1.0, §3.6 and §5.5",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "generalization",
+        "model-selection"
+      ]
+    },
+    {
+      "id": "ml-bias-vs-variance-remedy",
+      "unit": "generalization-and-bias-variance",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "Training error is high and close to validation error. Should you collect more data or increase model capacity?",
+      "body": "Increase capacity (or improve the features): that pattern is high bias, and more data will not fix a model that cannot represent the pattern.\n\nIf instead training error is low but validation error is far higher (high variance), more data, a simpler model or a penalty on the weights helps, and more capacity makes it worse.\n\n| symptom | diagnosis | helps | does not help |\n|---|---|---|---|\n| both errors high, small gap | high bias | more capacity, better features | more data |\n| training low, validation high | high variance | more data, simpler model, penalty | more capacity |\n| both low | good | stop | |\n\nExample: The straight line in the learning-curve card is stuck near 0.26 whatever the data size; degree 3 reaches about 0.08.\n\nWatch out: The remedies are guidelines. First compare the error with the noise level: no model gets below $\\sigma^2$.",
+      "searchQuery": "high bias high variance diagnosis more data or bigger model",
+      "refs": [
+        "UDL, ch. 8",
+        "D2L v1.0, §3.6 and §5.5",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "generalization",
+        "bias-variance"
+      ]
+    },
+    {
+      "id": "ml-double-descent-landmark",
+      "unit": "generalization-and-bias-variance",
+      "kind": "landmark",
+      "difficulty": 5,
+      "title": "What did Belkin, Hsu, Ma and Mandal (PNAS, 2019) show about test error as model capacity grows past the point where the model fits the training data exactly?",
+      "body": "Test error can fall a second time: it follows the classical U-shape up to the interpolation threshold, peaks there, then decreases again as capacity keeps growing (**double descent**).\n\nThey showed this pattern for several model families, including neural networks and random forests, and argued it reconciles the textbook trade-off with modern practice of very large models that fit the training data exactly. The paper is peer-reviewed (PNAS, 2019).\n\nThe curve below is a schematic with made-up numbers that show the shape; it is not their measured data.\n\n```plot\ntitle: Double descent (schematic, illustrative numbers)\nx: 1 to 11\ny: 0 to 1.4\nxlabel: model capacity\nylabel: error\nline: (1, 0.8) (2, 0.5) (3, 0.35) (4, 0.3) (5, 0.4) (6, 0.9) (7, 1.2) (8, 0.7) (9, 0.45) (10, 0.35) (11, 0.3) | test error\nline: (1, 0.75) (2, 0.4) (3, 0.2) (4, 0.1) (5, 0.04) (6, 0.01) (7, 0.0) (8, 0.0) (9, 0.0) (10, 0.0) (11, 0.0) | training error\nvline: 7 | interpolation threshold\n```\n\nWatch out: Classical selection by validation error still applies; the lesson is that \"bigger fits noise, so smaller is always safer\" is not a law.",
+      "searchQuery": "double descent Belkin 2019 interpolation threshold test error",
+      "refs": [
+        "Belkin, Hsu, Ma, Mandal, PNAS 116(32), 2019: https://www.pnas.org/doi/10.1073/pnas.1903070116",
+        "https://arxiv.org/abs/1812.11118",
+        "UDL, ch. 8"
+      ],
+      "tags": [
+        "generalization",
+        "double-descent"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "ml-numpy-poly-train-vs-val",
+      "unit": "generalization-and-bias-variance",
+      "kind": "code",
+      "difficulty": 4,
+      "title": "Which degree has the lowest training error, and which the lowest validation error? What does this print?\n\n```python\nimport numpy as np\nx = np.linspace(0, 1, 10)\ny = np.sin(2*np.pi*x) + np.array([.2,-.3,.25,-.15,.3,-.25,.1,.3,-.2,.15])\nxv = np.linspace(0.03, 0.97, 10)\nyv = np.sin(2*np.pi*xv) + np.array([-.25,.2,.1,-.3,.15,.25,-.2,-.1,.3,-.15])\nfor d in (1, 3, 9):\n    c = np.polyfit(x, y, d)\n    print(d, round(np.mean((np.polyval(c, x) - y)**2), 3), round(np.mean((np.polyval(c, xv) - yv)**2), 3))\n```",
+      "body": "Lowest training error: degree 9 (0.0). Lowest validation error: degree 3. Output: `1 0.298 0.287`, `3 0.061 0.056`, `9 0.0 1.509`.\n\nTen points and a degree-9 polynomial: ten coefficients can hit all ten points exactly, so the training error is 0 and the curve wiggles between the points. On the 10 new points it misses badly.\n\n```bars\ntitle: Validation MSE\ndegree 1: 0.287\ndegree 3: 0.056\ndegree 9: 1.509\nhighlight: degree 3\n```\n\nWatch out: The training column alone would have chosen degree 9. The validation column picks the degree that matches the shape (a sine over one period needs about a cubic) without chasing the noise.",
+      "searchQuery": "numpy polyfit overfitting degree training validation error",
+      "refs": [
+        "UDL, ch. 8",
+        "D2L v1.0, §3.6 and §5.5",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "generalization",
+        "numpy",
+        "model-selection"
+      ]
+    },
+    {
+      "id": "ml-numpy-bias-variance-estimate",
+      "unit": "generalization-and-bias-variance",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "This code refits a model on 200 fresh noisy training sets and looks at its prediction at $x = 0.25$, where the true value is $1$. Which degree has the larger squared bias and which the larger variance?\n\n```python\nimport numpy as np\nrng = np.random.default_rng(0)\nx = np.linspace(0, 1, 15)\nfor deg in (1, 9):\n    p = np.empty(200)\n    for i in range(200):\n        y = np.sin(2 * np.pi * x) + rng.normal(0, 0.25, 15)\n        p[i] = np.polyval(np.polyfit(x, y, deg), 0.25)\n    print(deg, round((p.mean() - 1) ** 2, 3), round(p.var(), 3))\n```",
+      "body": "Degree 1 has the larger squared bias, degree 9 the larger variance: the run prints about `1 0.392 0.006` and `9 0.0 0.036`.\n\nThe squared bias is $(\\bar p - f(x_0))^2$ with $\\bar p$ the average prediction over training sets; the variance is how much the prediction jumps between training sets. A line cannot follow the sine, so its average is far from 1 at $x_0$. The flexible degree-9 curve is right on average but shifts with every noise draw.\n\n```bars\ntitle: Estimates at x = 0.25 (seeded run)\nbias², degree 1: 0.392\nvariance, degree 1: 0.006\nbias², degree 9: 0.0\nvariance, degree 9: 0.036\nhighlight: variance, degree 9\n```\n\nTip: Exact digits depend on the random seed and the number of repeats (200); the ordering does not.",
+      "searchQuery": "estimate bias variance numpy repeated training sets polynomial",
+      "refs": [
+        "UDL, ch. 8",
+        "D2L v1.0, §3.6 and §5.5",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "generalization",
+        "numpy",
+        "bias-variance"
+      ]
+    },
+    {
+      "id": "ml-regularization-def",
+      "unit": "regularization",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **regularization**, and what does the **regularization strength** $\\lambda$ control?",
+      "body": "Any change to learning that gives up a little training fit to generalize better; the standard form adds a penalty: $L_{\\text{total}} = L_{\\text{data}} + \\lambda R(w)$, where $\\lambda \\ge 0$ sets how strongly the penalty counts.\n\nThe data loss pulls the weights toward fitting the training set; the penalty $R(w)$ pulls them toward simple (small or sparse) weights. $\\lambda = 0$ is no regularization, and a huge $\\lambda$ ignores the data.\n\n```diagram\ntitle: What training minimizes\nd[Data loss: fit the training set] -> t[Total loss]\np[Penalty R(w), scaled by λ] -> t\n```\n\nKey idea: $\\lambda$ is a hyperparameter. It is not learned from the training loss (which would set it to 0); it is chosen on the validation set.",
+      "searchQuery": "regularization definition penalty regularization strength lambda",
+      "refs": [
+        "UDL, ch. 9",
+        "D2L v1.0, §3.7",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "regularization",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-l2-penalty-ridge",
+      "unit": "regularization",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is an **L2 penalty** (weight decay), and what is linear regression with it called?",
+      "body": "Adding $\\lambda \\lVert w\\rVert_2^2 = \\lambda\\sum_j w_j^2$ to the loss; linear regression with this penalty is **ridge regression**.\n\nThe penalty is smallest at $w = 0$, so it shrinks every weight toward 0 without usually reaching it. The bias $b$ is normally left out. Each gradient step adds $2\\lambda w$ to the gradient, so the weights shrink by a factor $(1 - 2\\eta\\lambda)$ each step before the data term acts, which is why it is called **weight decay**.\n\nExample in one dimension: the loss $(w - 3)^2 + \\lambda w^2$ has its minimum at $w = 3/(1+\\lambda)$: 3 for $\\lambda = 0$, 1.5 for $\\lambda = 1$, 0.6 for $\\lambda = 4$.\n\n```plot\ntitle: (w − 3)² + λw²\nx: 0 to 4\ny: 0 to 12\nxlabel: w\nylabel: total loss\nf: (x - 3)^2 | λ = 0\nf: (x - 3)^2 + x^2 | λ = 1\nf: (x - 3)^2 + 4*x^2 | λ = 4\n```\n\nWatch out: For plain gradient descent, an L2 penalty and weight decay are the same thing, up to how the coefficient is scaled: with the $\\lambda\\lVert w\\rVert^2$ convention the decay factor is $1 - 2\\eta\\lambda$, and many libraries define $\\tfrac{\\lambda}{2}\\lVert w\\rVert^2$ so that it is $1 - \\eta\\lambda$. With optimizers that rescale each weight's step size (such as Adam) the two differ, so check what a library's `weight_decay` argument does.",
+      "searchQuery": "L2 penalty weight decay ridge regression definition",
+      "refs": [
+        "UDL, ch. 9",
+        "D2L v1.0, §3.7",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "regularization",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-l1-penalty-lasso",
+      "unit": "regularization",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is an **L1 penalty** (lasso), and what is **sparsity**?",
+      "body": "Adding $\\lambda\\lVert w\\rVert_1 = \\lambda\\sum_j |w_j|$ to the loss (the lasso); it tends to produce a sparse weight vector, one in which many weights are exactly 0.\n\nA zero weight means that feature is not used at all, so L1 acts as automatic feature selection. In the table the least-squares weights come from an idealized problem with $X^\\top X = I$, and the loss is $\\tfrac12\\lVert y - Xw\\rVert^2$ plus $\\lambda\\lVert w\\rVert_1$ (lasso) or $\\tfrac{\\lambda}{2}\\lVert w\\rVert^2$ (ridge).\n\n| weight | least squares | ridge, $\\lambda = 0.5$ | lasso, $\\lambda = 0.5$ |\n|---|---:|---:|---:|\n| $w_1$ | 3.00 | 2.00 | 2.50 |\n| $w_2$ | 1.50 | 1.00 | 1.00 |\n| $w_3$ | 0.40 | 0.27 | 0.00 |\n| $w_4$ | −0.20 | −0.13 | 0.00 |\n\nRidge shrinks every weight by the same factor but keeps all four; lasso subtracts 0.5 from each magnitude and sets the small ones to exactly 0.\n\nWhy it matters on a device: zero weights need not be stored or multiplied if the runtime exploits them.",
+      "searchQuery": "L1 penalty lasso sparsity definition sparse weights",
+      "refs": [
+        "UDL, ch. 9",
+        "D2L v1.0, §3.7",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "regularization",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-l1-exact-zeros",
+      "unit": "regularization",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "Why does an L1 penalty drive some weights **exactly** to zero, while an L2 penalty only makes them small?",
+      "body": "L1 pulls with a constant force toward 0 however small the weight is, so a weight whose data pull is weaker than $\\lambda$ stops at 0; the L2 pull $\\propto w$ vanishes as $w \\to 0$.\n\nFor orthonormal features ($X^\\top X = I$) and loss $\\tfrac12\\lVert y - Xw\\rVert^2 + \\lambda\\lVert w\\rVert_1$, each weight is the least-squares weight $\\hat w$ passed through the soft threshold $\\operatorname{sign}(\\hat w)\\max(|\\hat w| - \\lambda, 0)$. With $\\tfrac{\\lambda}{2}\\lVert w\\rVert^2$ instead, it is just $\\hat w / (1 + \\lambda)$.\n\n```plot\ntitle: Penalized weight vs least-squares weight (λ = 1, orthonormal features)\nx: -4 to 4\ny: -4 to 4\nxlabel: least-squares weight\nylabel: penalized weight\nf: sign(x)*max(abs(x) - 1, 0) | L1: soft threshold\nf: x/2 | L2: shrink by 1/(1+λ)\n```\n\nWeights with $|\\hat w| \\le \\lambda$ land exactly on 0 under L1.\n\nWhy: Geometrically, the L1 constraint region is a diamond whose corners lie on the axes, and a loss contour often first touches a corner.",
+      "searchQuery": "L1 penalty exact zeros soft threshold sparsity why",
+      "refs": [
+        "UDL, ch. 9",
+        "D2L v1.0, §3.7",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "regularization",
+        "sparsity"
+      ]
+    },
+    {
+      "id": "ml-l2-gaussian-prior",
+      "unit": "regularization",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "How is an L2 penalty related to a Gaussian prior on the weights?",
+      "body": "MAP estimation with an independent Gaussian prior $w_j \\sim \\mathcal N(0, \\tau^2)$ on the weights and Gaussian noise of variance $\\sigma^2$ minimizes $\\lVert y - Xw\\rVert^2 + \\lambda\\lVert w\\rVert^2$ with $\\lambda = \\sigma^2/\\tau^2$.\n\nWhy: $-\\ln(\\text{likelihood} \\times \\text{prior}) = \\frac{1}{2\\sigma^2}\\lVert y - Xw\\rVert^2 + \\frac{1}{2\\tau^2}\\lVert w\\rVert^2 + \\text{const}$. Multiplying by $2\\sigma^2$ gives the ridge loss with $\\lambda = \\sigma^2/\\tau^2$ (for the summed loss; a mean over $n$ examples divides $\\lambda$ by $n$).\n\nA narrow prior (small $\\tau$) means strong belief that weights are small: large $\\lambda$. Likewise an L1 penalty corresponds to a Laplace prior, which peaks more sharply at 0.\n\n```plot\ntitle: Unnormalized prior densities\nx: -4 to 4\ny: 0 to 1.1\nxlabel: weight w\nylabel: density (unnormalized)\nf: exp(-x^2/2) | Gaussian (L2)\nf: exp(-abs(x)) | Laplace (L1)\n```\n\nWatch out: The MAP estimate is a single best weight vector. The Bayesian view gives a whole distribution over weights.",
+      "searchQuery": "L2 regularization Gaussian prior MAP lambda sigma tau",
+      "refs": [
+        "UDL, ch. 9",
+        "D2L v1.0, §3.7",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "regularization",
+        "map"
+      ]
+    },
+    {
+      "id": "ml-ridge-closed-form",
+      "unit": "regularization",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "Write the **ridge regression** solution for the loss $\\lVert y - Xw\\rVert^2 + \\lambda\\lVert w\\rVert^2$ and say what the penalty does to each singular direction of $X$.",
+      "body": "$w = (X^\\top X + \\lambda I)^{-1} X^\\top y$, which shrinks the component along a singular value $s$ by the factor $s^2/(s^2 + \\lambda)$.\n\nHere the columns of $X$ and $y$ are centered, which takes care of the unpenalized bias. For $\\lambda > 0$ the matrix $X^\\top X + \\lambda I$ is always invertible, even when $X^\\top X$ is singular.\n\nDirections with large $s^2$ (well determined by the data) are barely touched; directions with small $s^2$ (poorly determined, as with nearly duplicate features) are shrunk hard. With $\\lambda = 1$:\n\n| $s^2$ | factor $s^2/(s^2+1)$ |\n|---:|---:|\n| 100 | 0.990 |\n| 10 | 0.909 |\n| 1 | 0.500 |\n| 0.1 | 0.091 |\n\nWatch out: Libraries differ in how they scale $\\lambda$ (summed loss versus mean loss). Compare numbers only after matching the objective.",
+      "searchQuery": "ridge regression closed form X transpose X plus lambda I",
+      "refs": [
+        "UDL, ch. 9",
+        "D2L v1.0, §3.7",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "regularization",
+        "closed-form"
+      ]
+    },
+    {
+      "id": "ml-early-stopping-vs-l2",
+      "unit": "regularization",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "When is **early stopping** preferable to tuning an explicit L2 penalty, and when is the penalty preferable?",
+      "body": "Early stopping when each training run is expensive and a sweep over $\\lambda$ is unaffordable; an explicit penalty when you want a fixed, reproducible training recipe or have little validation data.\n\nEarly stopping means evaluating the validation loss during training and stopping once it has not improved for a set number of checks (the patience), then restoring the best weights. Starting from small weights, stopping early keeps them from growing large, so it acts like a penalty.\n\n| | early stopping | explicit L2 penalty |\n|---|---|---|\n| extra cost | validation checks, one run | one run per $\\lambda$ tried |\n| knob | when to stop | $\\lambda$ |\n| needs validation data during training | yes | only to choose $\\lambda$ |\n| final model | the best epoch | the end of training |\n\nTip: The two combine well: a small penalty plus early stopping on the validation loss is a common default for neural networks.",
+      "searchQuery": "early stopping versus weight decay regularization validation loss",
+      "refs": [
+        "UDL, ch. 9",
+        "D2L v1.0, §3.7",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "regularization",
+        "early-stopping"
+      ]
+    },
+    {
+      "id": "ml-choose-lambda",
+      "unit": "regularization",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "Too small a $\\lambda$ overfits and too large a $\\lambda$ underfits. How do you choose it?",
+      "body": "Try $\\lambda$ over a log-spaced grid (for example $10^{-5}, 10^{-4}, \\dots, 10^{2}$), train each, and keep the one with the lowest validation error.\n\nSmall $\\lambda$: the weights chase noise (variance). Large $\\lambda$: all weights are pulled toward 0 and the model cannot fit the pattern (bias). The best value sits between.\n\nThe plot shows a seeded NumPy simulation: ridge regression on degree-9 polynomial features of $x$ in $[0, 1]$ (bias not penalized), 15 training points from $y = \\sin 2\\pi x + \\varepsilon$, averaged over 100 noise draws. Validation error is lowest near $\\lambda = 10^{-4}$ and approaches the variance of the targets as $\\lambda$ grows.\n\n```plot\ntitle: MSE vs log₁₀ λ (simulation, noise variance 0.0625)\nx: -5 to 2\ny: 0 to 0.6\nxlabel: log₁₀ λ\nylabel: MSE\nline: (-5, 0.036) (-4, 0.038) (-3, 0.048) (-2, 0.102) (-1, 0.161) (0, 0.262) (1, 0.414) (2, 0.509) | training\nline: (-5, 0.085) (-4, 0.083) (-3, 0.087) (-2, 0.129) (-1, 0.175) (0, 0.275) (1, 0.436) (2, 0.540) | validation\n```\n\nWatch out: Search on a log scale: $\\lambda$ acts multiplicatively. Pick it on the validation set, never on the test set.",
+      "searchQuery": "choose regularization strength lambda validation grid search log scale",
+      "refs": [
+        "UDL, ch. 9",
+        "D2L v1.0, §3.7",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "regularization",
+        "model-selection"
+      ]
+    },
+    {
+      "id": "ml-l1-vs-l2-choice",
+      "unit": "regularization",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "When should you use an L1 penalty instead of an L2 penalty?",
+      "body": "Use L1 when you expect only a few features to matter or you want a sparse, smaller model; use L2 when many features each carry a little signal or features are strongly correlated.\n\nWith two identical features $x_1 = x_2$, only the sum $w_1 + w_2$ matters to the fit. L2 splits it equally (the smallest $w_1^2 + w_2^2$), while L1 charges the same for every split of positive weights, so the choice is arbitrary and can flip with tiny changes in the data.\n\n| | L1 (lasso) | L2 (ridge) |\n|---|---|---|\n| weights | many exactly 0 | all small, rarely 0 |\n| correlated features | picks one, unstable | shares weight |\n| smooth, closed-form solution | no | yes |\n| helps a device by | fewer weights to store and compute | little, unless combined with pruning |\n\nWatch out: An exactly zero weight only saves memory or time if the deployed code skips it. A dense matrix multiply with zeros costs the same.",
+      "searchQuery": "L1 versus L2 regularization correlated features sparse model",
+      "refs": [
+        "UDL, ch. 9",
+        "D2L v1.0, §3.7",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "regularization",
+        "sparsity"
+      ]
+    },
+    {
+      "id": "ml-numpy-ridge-shrinkage",
+      "unit": "regularization",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What happens to the weights as `lam` grows? What does this print?\n\n```python\nimport numpy as np\nX = np.array([[1., 1.], [2., 2.1], [3., 2.9], [4., 4.2]])\ny = np.array([2., 4.1, 5.9, 8.])\nfor lam in (0, 1, 10):\n    w = np.linalg.solve(X.T @ X + lam * np.eye(2), X.T @ y)\n    print(lam, np.round(w, 2), round(float(np.linalg.norm(w)), 2))\n```",
+      "body": "`0 [1.47 0.51] 1.56`, `1 [0.97 0.97] 1.37`, `10 [0.84 0.86] 1.2`: the norm shrinks, and the two nearly duplicate features end up with similar weights.\n\nThe two columns are almost the same, so the data barely say how to split the weight between them: least squares gives the lopsided $(1.47, 0.51)$. The penalty favors the equal split, and a larger $\\lambda$ pulls the total down as well.\n\n```bars\ntitle: Weight norm ‖w‖ by λ\nλ = 0: 1.56\nλ = 1: 1.37\nλ = 10: 1.2\nhighlight: λ = 10\n```\n\nWatch out: This code leaves the bias out to keep the matrices small. In real use, center $X$ and $y$ (or fit a separate bias) so that the intercept is not penalized.",
+      "searchQuery": "numpy ridge regression lambda shrink weights correlated features",
+      "refs": [
+        "UDL, ch. 9",
+        "D2L v1.0, §3.7",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "regularization",
+        "numpy"
+      ]
+    },
+    {
+      "id": "ml-sklearn-lasso-ridge",
+      "unit": "regularization",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "The design matrix has orthogonal, zero-mean columns with $X^\\top X = nI$ ($n = 4$) and $y = 5 + 3c_1 + c_2 + 0.2c_3$. What do these print (rounded)?\n\n```python\nimport numpy as np\nfrom sklearn.linear_model import Lasso, Ridge\nX = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]], dtype=float)\ny = 5 + X @ np.array([3., 1., 0.2])\nprint(np.round(Lasso(alpha=0.5).fit(X, y).coef_, 2))\nprint(np.round(Ridge(alpha=0.5).fit(X, y).coef_, 2))\n```",
+      "body": "Lasso `[2.5 0.5 0. ]`, Ridge `[2.67 0.89 0.18]`.\n\nThe fitted intercept is 5 for both, since the columns have mean 0. The least-squares weights are $(3, 1, 0.2)$. scikit-learn's `Lasso` minimizes $\\frac{1}{2n}\\lVert y - Xw\\rVert^2 + \\alpha\\lVert w\\rVert_1$, which with $X^\\top X = nI$ soft-thresholds each weight by $\\alpha$: $3 \\to 2.5$, $1 \\to 0.5$, $0.2 \\to 0$. `Ridge` minimizes $\\lVert y - Xw\\rVert^2 + \\alpha\\lVert w\\rVert^2$, giving $w = \\hat w \\cdot n/(n + \\alpha) = \\hat w \\cdot 4/4.5$.\n\n| weight | least squares | Lasso | Ridge |\n|---|---:|---:|---:|\n| $w_1$ | 3.0 | 2.5 | 2.67 |\n| $w_2$ | 1.0 | 0.5 | 0.89 |\n| $w_3$ | 0.2 | 0.0 | 0.18 |\n\nWatch out: The two classes scale `alpha` differently (a mean loss for `Lasso`, a summed loss for `Ridge`), so the same `alpha` is not the same strength in both. The numbers follow analytically from the two objectives above, with every column mean 0.",
+      "searchQuery": "scikit-learn Lasso Ridge alpha coef_ orthogonal design",
+      "refs": [
+        "UDL, ch. 9",
+        "D2L v1.0, §3.7",
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 4"
+      ],
+      "tags": [
+        "regularization",
+        "scikit-learn"
+      ]
+    },
+    {
+      "id": "ml-confusion-matrix-def",
+      "unit": "classification-metrics",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **confusion matrix** for a binary classifier, and what are its four cells called?",
+      "body": "A table counting examples by actual class and predicted class: true positives (TP), false negatives (FN), false positives (FP) and true negatives (TN).\n\nPositive means the class we want to detect (a wake word, a fault). A false positive is a false alarm; a false negative is a miss.\n\nExample: A wake-word detector is scored on 1,000 audio windows, 50 of which contain the wake word. Rows are the actual class, columns the prediction.\n\n```grid\ntitle: Confusion matrix (counts)\nrows: actual yes | actual no\ncols: said yes | said no\n40 10\n5 945\nhighlight: 1,1 2,2\n```\n\nThe 40 at top left are TP, the 10 at top right are FN, the 5 at bottom left are FP and the 945 at bottom right are TN. The highlighted diagonal holds the correct predictions.\n\nWatch out: Layouts differ between books and libraries. scikit-learn puts actual classes in rows and predictions in columns, with the negative class first.",
+      "searchQuery": "confusion matrix true positive false positive false negative",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-precision-def",
+      "unit": "classification-metrics",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **precision**?",
+      "body": "$\\text{precision} = \\dfrac{TP}{TP + FP}$: of everything the model flagged as positive, the fraction that really was positive.\n\nIt answers \"when the detector fires, how often is it right?\". It ignores positives the model missed, so a model that flags only one very sure example can reach precision 1.\n\n| quantity | value in the 1,000-window example |\n|---|---:|\n| flagged positive ($TP + FP$) | 45 |\n| correct among them ($TP$) | 40 |\n| precision | $40/45 \\approx 0.889$ |\n\nKey idea: Precision is a property of the model's positive predictions. It drops when false alarms rise.",
+      "searchQuery": "precision definition TP over TP plus FP",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-recall-def",
+      "unit": "classification-metrics",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **recall** (also called sensitivity)?",
+      "body": "$\\text{recall} = \\dfrac{TP}{TP + FN}$: of all the actual positives, the fraction the model found.\n\nIt answers \"of the real events, how many did we catch?\". It ignores false alarms, so a model that says \"positive\" for everything has recall 1.\n\nIn the 1,000-window example there are 50 actual positives; 40 were found and 10 were missed.\n\n```bars\ntitle: The 50 real wake words\nfound (TP): 40\nmissed (FN): 10\nhighlight: found (TP)\n```\n\nRecall is $40/50 = 0.8$.\n\nKey idea: Recall is a property of the real positives. It drops when misses rise.",
+      "searchQuery": "recall sensitivity definition TP over TP plus FN",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-f1-formula",
+      "unit": "classification-metrics",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "What is the **F1 score** in terms of precision $P$ and recall $R$, and in terms of TP, FP and FN?",
+      "body": "$F_1 = \\dfrac{2PR}{P + R} = \\dfrac{2TP}{2TP + FP + FN}$: the harmonic mean of precision and recall.\n\nThe harmonic mean is pulled toward the smaller of the two, so a model cannot hide a very low recall behind a high precision. In the 1,000-window example, $P = 0.889$ and $R = 0.8$ give $F_1 = 80/95 \\approx 0.842$.\n\nThe plot fixes $P = 0.9$ and varies $R$: the arithmetic mean stays flattering while $F_1$ falls fast as recall drops.\n\n```plot\ntitle: F1 vs plain average at precision 0.9\nx: 0 to 1\ny: 0 to 1\nxlabel: recall R\nylabel: score\nf: 2*0.9*x/(0.9 + x) | F1\nf: (0.9 + x)/2 | arithmetic mean\n```\n\nWatch out: F1 ignores true negatives and weights precision and recall equally. If one kind of error costs more, look at precision and recall separately.",
+      "searchQuery": "F1 score formula harmonic mean precision recall",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "terminology"
+      ]
+    },
+    {
+      "id": "ml-accuracy-imbalance-misconception",
+      "unit": "classification-metrics",
+      "kind": "misconception",
+      "difficulty": 5,
+      "title": "Why is the claim “a detector with 99% **accuracy** is a good detector” false when the classes are imbalanced?",
+      "body": "With a rare positive class, always answering \"negative\" already scores high accuracy while detecting nothing; accuracy $= (TP + TN)/(TP + TN + FP + FN)$ hides the misses.\n\nClass imbalance means one class is much rarer than the other. If 1% of windows contain the wake word, a detector that never fires scores 99% accuracy with recall 0. A real detector can have lower accuracy and be far more useful.\n\n| metric (1,000 windows, 10 positives) | never fires | real detector: TP 8, FP 10, FN 2 |\n|---|---:|---:|\n| accuracy | 99.0% | 98.8% |\n| recall | 0 | 0.80 |\n| precision | undefined | 0.44 |\n\nTip: On imbalanced data, report precision and recall (or the false-reject rate and false accepts per hour), and always compare against the trivial \"always negative\" baseline.",
+      "searchQuery": "accuracy misleading imbalanced data never fires baseline",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "imbalance"
+      ]
+    },
+    {
+      "id": "ml-decision-threshold",
+      "unit": "classification-metrics",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What is the **decision threshold** of a classifier, and what does raising it do to precision and recall?",
+      "body": "The score cutoff above which the model says \"positive\"; raising it flags fewer examples, so recall can only fall or stay, and precision usually rises.\n\nMost classifiers output a score or probability; the default cutoff of 0.5 is a convention, not a law. Moving it trades misses for false alarms without retraining.\n\nThe numbers below come from an illustrative model: positive scores spread around 0.7 and negative scores around 0.35 (both Gaussian, standard deviation 0.15), with 10% of examples positive.\n\n```plot\ntitle: Precision and recall vs threshold (illustrative model)\nx: 0.2 to 0.9\ny: 0 to 1.05\nxlabel: threshold\nylabel: value\nline: (0.2, 1.0) (0.3, 0.996) (0.4, 0.977) (0.5, 0.909) (0.6, 0.748) (0.7, 0.5) (0.8, 0.252) (0.9, 0.091) | recall\nline: (0.2, 0.117) (0.3, 0.149) (0.4, 0.227) (0.5, 0.389) (0.6, 0.635) (0.7, 0.85) (0.8, 0.954) (0.9, 0.988) | precision\n```\n\nAt 0.5 the detector finds 91% of the positives but only 39% of its alarms are real. At 0.7 recall is 50% and precision 85%.\n\nWatch out: Precision is not guaranteed to rise at every step; on real data it can wiggle. Recall never rises.",
+      "searchQuery": "decision threshold precision recall trade-off classifier score",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "threshold"
+      ]
+    },
+    {
+      "id": "ml-frr-fa-per-hour",
+      "unit": "classification-metrics",
+      "kind": "formula",
+      "difficulty": 5,
+      "title": "How are the **false-reject rate** and **false accepts per hour** of a wake-word detector computed?",
+      "body": "$\\text{FRR} = \\dfrac{FN}{TP + FN} = 1 - \\text{recall}$ and $\\text{FA/h} = \\dfrac{FP}{\\text{hours of audio}}$.\n\nThe false-reject rate is the fraction of real wake words the device ignores. False accepts per hour counts how often it wakes up by mistake, normalized by listening time, because a device listens all day and the per-window false-positive rate hides that.\n\nExample: 24 hours of audio contain 200 wake words. The detector misses 9 and fires 6 times when nobody said the wake word.\n\n| quantity | calculation | value |\n|---|---|---:|\n| FRR | $9/200$ | 4.5% |\n| FA/h | $6/24$ | 0.25 per hour |\n| false accepts per day | $0.25 \\times 24$ | 6 |\n\nKey idea: Products usually fix a false-accept budget (say, at most one per several hours) and then minimize FRR under it.",
+      "searchQuery": "false reject rate false accepts per hour wake word formula",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "wake-word"
+      ]
+    },
+    {
+      "id": "ml-metrics-from-confusion-problem",
+      "unit": "classification-metrics",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A fault detector is tested on 1,000 windows with $TP = 30$, $FP = 10$, $FN = 20$ and $TN = 940$. Compute the accuracy, precision, recall and $F_1$.",
+      "body": "Accuracy $0.97$, precision $0.75$, recall $0.60$, $F_1 \\approx 0.667$.\n\nOutline:\n1. Accuracy $= (30 + 940)/1000 = 0.97$.\n2. Precision $= 30/(30 + 10) = 0.75$.\n3. Recall $= 30/(30 + 20) = 0.60$ (50 real faults, 30 found).\n4. $F_1 = 2\\cdot 30/(2\\cdot 30 + 10 + 20) = 60/90 = 0.667$. Check with the harmonic mean: $2(0.75)(0.6)/(1.35) = 0.667$.\n\n```grid\ntitle: Confusion matrix\nrows: actual fault | actual ok\ncols: said fault | said ok\n30 20\n10 940\nhighlight: 1,1\n```\n\nWatch out: Accuracy 0.97 looks strong, but 40% of the real faults were missed. The metric with the most misses hidden is accuracy, not recall.",
+      "searchQuery": "compute precision recall F1 from confusion matrix worked example",
+      "checkpoint": true,
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "metrics"
+      ]
+    },
+    {
+      "id": "ml-wake-word-rates-problem",
+      "unit": "classification-metrics",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "A wake-word detector listens to 48 hours of audio containing 120 spoken wake words. It detects 108 of them and also fires 36 times when no wake word was spoken. What are its false-reject rate and its false accepts per hour, and how many false accepts is that per day?",
+      "body": "FRR $= 10\\%$ and FA/h $= 0.75$, which is 18 false accepts per day.\n\nOutline:\n1. Misses: $120 - 108 = 12$, so $\\text{FRR} = 12/120 = 0.10$ (recall 0.90).\n2. False accepts per hour: $36/48 = 0.75$.\n3. Per day: $0.75 \\times 24 = 18$.\n\n```bars\ntitle: What happened to the 156 triggers or wake words\ndetected wake words: 108\nmissed wake words: 12\nfalse accepts: 36\nhighlight: false accepts\n```\n\nKey idea: A 10% miss rate sounds acceptable, yet 18 spurious wake-ups a day would annoy users and waste battery on the next stage. Raising the threshold would cut false accepts and raise FRR.",
+      "searchQuery": "wake word false reject rate false accepts per hour calculation",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "wake-word"
+      ]
+    },
+    {
+      "id": "ml-numpy-confusion-metrics-code",
+      "unit": "classification-metrics",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What does this print?\n\n```python\nimport numpy as np\ny_true = np.array([1, 1, 1, 1, 0, 0, 0, 0, 0, 0])\ny_pred = np.array([1, 1, 0, 0, 1, 0, 0, 0, 0, 0])\ntp = np.sum((y_pred == 1) & (y_true == 1))\nfp = np.sum((y_pred == 1) & (y_true == 0))\nfn = np.sum((y_pred == 0) & (y_true == 1))\nprint(tp, fp, fn, round(tp / (tp + fp), 3), tp / (tp + fn), round(2 * tp / (2 * tp + fp + fn), 3))\n```",
+      "body": "`2 1 2 0.667 0.5 0.571`\n\nThe detector said \"yes\" three times (examples 0, 1 and 4): two were right, so $TP = 2$ and $FP = 1$. It missed examples 2 and 3, so $FN = 2$. Precision is $2/3$, recall $2/4$, and $F_1 = 4/7 = 0.571$.\n\n```grid\ntitle: Confusion matrix of this example\nrows: actual 1 | actual 0\ncols: said 1 | said 0\n2 2\n1 5\n```\n\nWatch out: Parentheses matter in `(y_pred == 1) & (y_true == 1)`. `&` binds tighter than `==`, so without them the expression is wrong or raises an error.",
+      "searchQuery": "numpy confusion matrix counts precision recall F1 boolean mask",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "numpy"
+      ]
+    },
+    {
+      "id": "ml-sklearn-confusion-macro",
+      "unit": "classification-metrics",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "For three classes, what do these lines print? (Report the matrix, then the two numbers to 3 places.)\n\n```python\nfrom sklearn.metrics import confusion_matrix, precision_score, recall_score\ny_true = [0, 0, 0, 0, 1, 1, 2, 2, 2, 2]\ny_pred = [0, 0, 0, 1, 1, 1, 2, 2, 0, 0]\nprint(confusion_matrix(y_true, y_pred))\nprint(round(precision_score(y_true, y_pred, average=\"macro\"), 3), round(recall_score(y_true, y_pred, average=\"macro\"), 3))\n```",
+      "body": "The matrix is `[[3 1 0] [0 2 0] [2 0 2]]` (rows are the true classes), and the macro precision and recall are `0.756 0.75`.\n\nPer-class precision (column-wise: correct divided by predicted) is $0.6, 0.667, 1.0$ and recall (row-wise: correct divided by actual) is $0.75, 1.0, 0.5$. The macro average is the plain mean of the per-class values: precision $(0.6 + 0.667 + 1)/3 = 0.756$, recall $0.75$.\n\n| class | precision | recall |\n|---:|---:|---:|\n| 0 | 0.600 | 0.750 |\n| 1 | 0.667 | 1.000 |\n| 2 | 1.000 | 0.500 |\n| macro | 0.756 | 0.750 |\n\nWatch out: With more than two classes, the default `average=\"binary\"` raises an error; you must choose `\"macro\"`, `\"micro\"` or `\"weighted\"`.",
+      "searchQuery": "scikit-learn confusion_matrix precision_score macro average multiclass",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "scikit-learn"
+      ]
+    },
+    {
+      "id": "ml-precision-vs-recall-choice",
+      "unit": "classification-metrics",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "When should a detector be tuned for high recall, and when for high precision?",
+      "body": "High recall when a miss is costly and a false alarm is cheap (a fall detector, a safety trip); high precision when each alarm is costly or annoying (a wake word on a battery, an alert that pages a person).\n\nMoving the threshold trades one for the other, so decide which error hurts more before choosing it.\n\n| application | costly error | tune for |\n|---|---|---|\n| fall detection for older adults | missed fall | recall |\n| wake word on a battery device | false wake-up (power, annoyance) | precision, within an FRR limit |\n| first stage of a cascade | missing an event the second stage cannot recover | recall, the second stage cleans up |\n\nTip: In a cascade, a cheap always-on stage can run at high recall because an expensive second stage rejects its false alarms.",
+      "searchQuery": "precision versus recall which to prioritize detector application",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "threshold"
+      ]
+    },
+    {
+      "id": "ml-macro-vs-micro-average",
+      "unit": "classification-metrics",
+      "kind": "trade-off",
+      "difficulty": 5,
+      "title": "For a multi-class problem with imbalanced classes, when should you report the **macro average** of a metric instead of the micro average?",
+      "body": "Report macro when every class matters equally, including rare ones; micro (pooling all examples) when overall counts matter and big classes should dominate.\n\nA macro average computes the metric per class and takes the plain mean. A micro average pools all the TP, FP and FN counts first, so each example counts once and the large classes dominate.\n\nExample: A keyword spotter has 900 clips of \"silence\" and 50 each of \"yes\" and \"no\". If it gets all silence right and every \"yes\" and \"no\" wrong, micro-recall is $900/1000 = 0.9$ but macro-recall is $(1 + 0 + 0)/3 = 0.33$.\n\n| | macro | micro |\n|---|---|---|\n| each class has weight | equal | proportional to its size |\n| rare class failing | visible | hidden |\n| for single-label problems, micro-recall equals | | accuracy |\n\nWatch out: A macro average can be dragged by a class with very few examples, whose own estimate is noisy.",
+      "searchQuery": "macro average versus micro average imbalanced multiclass metrics",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "imbalance"
+      ]
+    },
+    {
+      "id": "ml-roc-curve-def",
+      "unit": "roc-auc-and-calibration",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is a **ROC curve**, and what are the **true-positive rate** and **false-positive rate** on its axes?",
+      "body": "The curve of true-positive rate (vertical) against false-positive rate (horizontal) as the decision threshold sweeps from high to low.\n\n$\\text{TPR} = \\dfrac{TP}{TP + FN}$ (the same as recall) and $\\text{FPR} = \\dfrac{FP}{FP + TN}$ (the fraction of real negatives that raise a false alarm). Each threshold gives one point; lowering the threshold moves up and to the right, from $(0, 0)$ (nothing flagged) to $(1, 1)$ (everything flagged).\n\nThe curve below is computed from the illustrative Gaussian-score model of the threshold card (positive scores around 0.7, negative around 0.35, spread 0.15).\n\n```plot\ntitle: ROC curve of an illustrative model\nx: 0 to 1\ny: 0 to 1\nxlabel: false-positive rate\nylabel: true-positive rate\nline: (0, 0) (0.0001, 0.091) (0.0013, 0.252) (0.0098, 0.5) (0.0478, 0.748) (0.1587, 0.909) (0.3694, 0.977) (0.6306, 0.996) (0.8413, 1.0) (1, 1) | model\nf: x | random guessing\n```\n\nA good model hugs the top-left corner. The diagonal is what random scores give.",
+      "searchQuery": "ROC curve true positive rate false positive rate definition",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "roc"
+      ]
+    },
+    {
+      "id": "ml-auc-def",
+      "unit": "roc-auc-and-calibration",
+      "kind": "definition",
+      "difficulty": 5,
+      "title": "What is **AUC**, and what probability does it equal?",
+      "body": "AUC is the area under the ROC curve; it equals the probability that a randomly chosen positive example gets a higher score than a randomly chosen negative one (ties count as one half).\n\nSo 0.5 means the scores carry no ranking information, and 1.0 means every positive outranks every negative. It does not depend on any one threshold, which is why it suits tasks where the threshold is set later.\n\n```bars\ntitle: AUC\nrandom scores: 0.5\nROC-card model: 0.95\nperfect ranking: 1.0\nhighlight: ROC-card model\n```\n\nFor the Gaussian-score model, $\\text{AUC} = \\Phi\\!\\big(\\frac{0.7 - 0.35}{0.15\\sqrt 2}\\big) \\approx 0.95$, with $\\Phi$ the standard normal CDF.\n\nWatch out: AUC says nothing about calibration, and a high AUC can still hide a poor operating point: the area averages over thresholds you will never use.",
+      "searchQuery": "AUC area under ROC curve probability positive ranks above negative",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "roc"
+      ]
+    },
+    {
+      "id": "ml-calibration-def",
+      "unit": "roc-auc-and-calibration",
+      "kind": "concept",
+      "difficulty": 5,
+      "title": "What does it mean for a classifier's probabilities to be **calibrated**?",
+      "body": "Among the examples it gives probability $p$, about a fraction $p$ are actually positive, for every $p$.\n\nCalibration is about whether the numbers can be read as probabilities. A model can rank perfectly (AUC 1.0) and still output the wrong probabilities, because ranking only needs the order of the scores.\n\nExample: 200 examples each received a predicted probability of about 0.8. Illustrative counts:\n\n| model | actually positive | observed rate | verdict |\n|---|---:|---:|---|\n| calibrated | 160 | 0.80 | matches the claim |\n| overconfident | 124 | 0.62 | says 80%, is right 62% |\n\nWhy it matters: A downstream rule such as \"wake the main processor only if the probability exceeds 0.9\" or an expected-cost calculation only works if the probabilities are meaningful.",
+      "searchQuery": "calibration probabilities calibrated classifier definition",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "calibration"
+      ]
+    },
+    {
+      "id": "ml-reliability-diagram",
+      "unit": "roc-auc-and-calibration",
+      "kind": "concept",
+      "difficulty": 6,
+      "title": "How do you read a **reliability diagram**?",
+      "body": "It bins the predictions, then plots each bin's average predicted probability (horizontal) against the observed fraction of positives (vertical); points on the diagonal mean calibrated, points below it mean the predicted probabilities are too high, and points above it mean they are too low.\n\nAn overconfident model pushes its probabilities toward 0 and 1, so its points fall below the diagonal at the high end and above it at the low end. The points here are an illustrative overconfident model.\n\n```plot\ntitle: Reliability diagram (illustrative, overconfident model)\nx: 0 to 1\ny: 0 to 1\nxlabel: mean predicted probability in bin\nylabel: observed fraction positive\nf: x | perfect calibration\nline: (0.1, 0.14) (0.3, 0.31) (0.5, 0.46) (0.7, 0.56) (0.9, 0.72) | model\n```\n\nIn the top bin the model says 0.9 but is right 72% of the time.\n\nWatch out: Bins with few examples give noisy points. Check how many examples fall in each bin before trusting a deviation.",
+      "searchQuery": "reliability diagram calibration curve overconfident reading",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "calibration"
+      ]
+    },
+    {
+      "id": "ml-auc-by-ranking-problem",
+      "unit": "roc-auc-and-calibration",
+      "kind": "problem",
+      "difficulty": 5,
+      "title": "Three positive examples have scores $0.9, 0.6, 0.35$ and four negative examples have scores $0.7, 0.4, 0.2, 0.1$. What is the AUC?",
+      "body": "$\\text{AUC} = 9/12 = 0.75$.\n\nOutline: AUC is the fraction of (positive, negative) pairs in which the positive scores higher. There are $3 \\times 4 = 12$ pairs.\n1. $0.9$ beats all four negatives: 4 wins.\n2. $0.6$ beats $0.4, 0.2, 0.1$ but loses to $0.7$: 3 wins.\n3. $0.35$ beats $0.2$ and $0.1$ only: 2 wins.\n4. Total $4 + 3 + 2 = 9$ of 12.\n\n```grid\ntitle: Does the positive outscore the negative? (1 = yes)\nrows: pos 0.9 | pos 0.6 | pos 0.35\ncols: neg 0.7 | neg 0.4 | neg 0.2 | neg 0.1\n1 1 1 1\n0 1 1 1\n0 0 1 1\n```\n\nKey idea: AUC only needs the order of the scores, so any monotone rescaling of them leaves the answer unchanged.",
+      "searchQuery": "AUC computation pairs positive negative ranking worked example",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "roc"
+      ]
+    },
+    {
+      "id": "ml-mlperf-tiny-anomaly-numbers",
+      "unit": "roc-auc-and-calibration",
+      "kind": "numbers",
+      "difficulty": 5,
+      "title": "How does MLPerf Tiny (paper version for benchmark suite v0.5) score its anomaly-detection task, and what is the quality target?",
+      "body": "ROC AUC on toy-car machine sounds from ToyADMOS (via the DCASE2020 data), with a target of 0.85 for the reference fully connected autoencoder.\n\nThe model outputs an anomaly score, and a threshold would still have to be chosen to get a yes/no decision. A threshold-free metric such as AUC avoids that choice. In the paper the full-precision reference model scores 0.88 AUC and its quantized version 0.86, on an evaluation set of 248 samples from four machines, so the target was set at 0.85.\n\n| task | dataset | reference model | target |\n|---|---|---|---|\n| keyword spotting | Speech Commands | DS-CNN | 90% top-1 |\n| visual wake words | VWW | MobileNetV1 | 80% top-1 |\n| image classification | CIFAR-10 | ResNet | 85% top-1 |\n| anomaly detection | ToyADMOS | FC autoencoder | 0.85 AUC |\n\nSource: Banbury et al., \"MLPerf Tiny Benchmark\", v0.5 suite. Targets can change in later versions of the suite.",
+      "searchQuery": "MLPerf Tiny anomaly detection ToyADMOS AUC 0.85 target",
+      "refs": [
+        "Banbury et al., MLPerf Tiny Benchmark (arXiv 2106.07597), §4.4",
+        "https://arxiv.org/abs/2106.07597",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "mlperf-tiny"
+      ],
+      "asOf": "2026-12-18"
+    },
+    {
+      "id": "ml-pr-vs-roc-rare-positives",
+      "unit": "roc-auc-and-calibration",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "When positives are rare, why prefer the **precision–recall curve** over the ROC curve?",
+      "body": "Because FPR divides false alarms by the huge number of negatives, so a ROC curve can look excellent while most alarms are false; the PR curve (precision against recall over thresholds) shows that directly.\n\nExample: 100 positives and 99,900 negatives. At some threshold the detector has $\\text{TPR} = 0.9$ and $\\text{FPR} = 0.01$, a point near the top-left of the ROC plot.\n\n| quantity | value |\n|---|---:|\n| true positives $0.9 \\times 100$ | 90 |\n| false positives $0.01 \\times 99{,}900$ | 999 |\n| precision $90/(90 + 999)$ | 0.083 |\n\nOnly about 1 alarm in 12 is real. The ROC point looks excellent because 999 false alarms are a small fraction of 99,900 negatives.\n\nTip: Use ROC (and AUC) to compare rankings when classes are balanced or when both error rates matter; use precision–recall when the positive class is rare and false alarms are what hurt.",
+      "searchQuery": "precision recall curve versus ROC rare positives imbalance",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "roc",
+        "imbalance"
+      ]
+    },
+    {
+      "id": "ml-operating-point-choice",
+      "unit": "roc-auc-and-calibration",
+      "kind": "trade-off",
+      "difficulty": 6,
+      "title": "A wake-word team has a budget of at most 1 false accept per hour. How do they choose the **operating point** on the ROC or PR curve?",
+      "body": "Among the thresholds that meet the false-accept budget, take the one with the lowest false-reject rate, selected on validation data, then measure it once on the test set.\n\nThe operating point is the one threshold the product actually ships with, a single point on the curve. AUC summarizes all points; the product uses only one.\n\nThe numbers below are illustrative candidates for one model.\n\n```plot\ntitle: FRR vs false accepts per hour (illustrative thresholds)\nx: 0 to 6\ny: 0 to 30\nxlabel: false accepts per hour\nylabel: false-reject rate (%)\nline: (5, 3) (0.8, 6) (0.3, 12) (0.1, 25) | candidate thresholds\nvline: 1 | budget: 1 per hour\nmark: (0.8, 6) | chosen: FRR 6%\n```\n\nThe leftmost points meet the budget; of those, the one at 0.8 false accepts per hour has the lowest FRR.\n\nWatch out: The budget was met on validation data. Re-measure on the test set, and on audio that looks like deployment (new rooms, noise, speakers).",
+      "searchQuery": "operating point threshold selection false accept budget wake word",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "wake-word",
+        "threshold"
+      ]
+    },
+    {
+      "id": "ml-sklearn-roc-auc-score",
+      "unit": "roc-auc-and-calibration",
+      "kind": "code",
+      "difficulty": 5,
+      "title": "What do the two lines print? What is the mistake in the second one?\n\n```python\nfrom sklearn.metrics import roc_auc_score\ny = [0, 0, 0, 0, 1, 1, 1]\ns = [0.1, 0.2, 0.4, 0.7, 0.35, 0.6, 0.9]\nprint(roc_auc_score(y, s))\nprint(roc_auc_score(y, [int(v >= 0.5) for v in s]))\n```",
+      "body": "`0.75`, then about `0.708`: the second call passes hard 0/1 predictions instead of scores, which throws away the ranking.\n\n`roc_auc_score(y_true, y_score)` needs scores or probabilities. Thresholding first leaves only two distinct values, so many pairs become ties (worth one half). From the 12 (positive, negative) pairs: with scores 9 are won, so $9/12 = 0.75$; with hard labels 8.5 count, so $8.5/12 \\approx 0.708$.\n\n| input to `roc_auc_score` | wins | AUC |\n|---|---:|---:|\n| scores `s` | 9 of 12 | 0.75 |\n| hard labels (threshold 0.5) | 8.5 of 12 | 0.708 |\n\nWatch out: A hard prediction gives a single ROC point, not a curve. Pass `predict_proba(X)[:, 1]` (or a decision score), not `predict(X)`.",
+      "searchQuery": "scikit-learn roc_auc_score scores not predictions",
+      "refs": [
+        "Géron, Hands-On Machine Learning (3rd ed.), ch. 3",
+        "mlsysbook.ai Vol. I, §12.9.1"
+      ],
+      "tags": [
+        "metrics",
+        "scikit-learn"
+      ]
+    },
+    {
+      "id": "ml-guo-calibration-landmark",
+      "unit": "roc-auc-and-calibration",
+      "kind": "landmark",
+      "difficulty": 6,
+      "title": "What did Guo, Pleiss, Sun and Weinberger (ICML 2017) find about the calibration of modern neural networks, and what simple fix did they recommend?",
+      "body": "They found that modern deep networks are poorly calibrated (typically overconfident) compared with older ones, and that **temperature scaling**, a single parameter fitted on validation data, fixes most of it.\n\nTemperature scaling divides the logits by one learned number $T > 0$ before the softmax. It changes how confident the output is but not which class has the highest score, so accuracy is unchanged. The paper (peer-reviewed, ICML 2017) also links miscalibration to factors such as depth, width, weight decay and batch normalization (a network layer covered in a later module).\n\nExample: Logits $(3, 1, 0)$ with $T = 1$ and $T = 2$:\n\n| class | $T = 1$ | $T = 2$ |\n|---:|---:|---:|\n| 1 | 0.844 | 0.629 |\n| 2 | 0.114 | 0.231 |\n| 3 | 0.042 | 0.140 |\n\nA larger $T$ lowers confidence without changing the ranking. The paper reports the effect on image and document classification benchmarks.\n\nWatch out: Fit $T$ on the validation set, not the training set, where the network is already overconfident.",
+      "searchQuery": "Guo 2017 calibration modern neural networks temperature scaling",
+      "refs": [
+        "Guo, Pleiss, Sun, Weinberger, On Calibration of Modern Neural Networks, ICML 2017",
+        "https://arxiv.org/abs/1706.04599"
+      ],
+      "tags": [
+        "metrics",
+        "calibration"
+      ],
+      "asOf": "2026-12-18"
+    }
+  ]
+}

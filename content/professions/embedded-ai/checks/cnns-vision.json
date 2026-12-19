@@ -1,0 +1,98 @@
+{
+  "module": "cnns-vision",
+  "checker": "claude (independent checker)",
+  "verdicts": [
+    {
+      "id": "cnns-max-pooling-definition",
+      "verdict": "fixed",
+      "note": "Visual error: grid highlighted cell 1,4 (value 0) as the top-right block's maximum; the maximum 2 is at 1,3."
+    },
+    {
+      "id": "cnns-numbers-64-to-64-conv",
+      "verdict": "fixed",
+      "note": "Weak visual: a bar chart put 36.864 (thousands of weights) beside 115.6 (millions of MACs), so the bar lengths meant nothing. Replaced it with a diagram showing weights × positions = MACs."
+    },
+    {
+      "id": "cnns-3x3-stack-vs-large-kernel",
+      "verdict": "fixed",
+      "note": "Wrong trade-off: in layer-by-layer inference, stacking does not raise peak SRAM (one input and one output buffer of the same size either way), so the Key idea's SRAM advice was unfounded. Rewrote it as a memory-traffic and per-layer-overhead cost. The plot's y range also clipped the 49C² curve (802,816 at C = 128)."
+    },
+    {
+      "id": "cnns-fine-tuning-definition",
+      "verdict": "fixed",
+      "note": "Wrong attribution: the CS231n notes say only 'smaller learning rate', with no 10× figure (checked). The 10× ratio comes from D2L §14.2's fine-tuning example."
+    },
+    {
+      "id": "cnns-trade-off-separable-hardware",
+      "verdict": "fixed",
+      "note": "Missing condition: depthwise weights are hard to quantize only with per-tensor scales; per-channel scales largely fix it."
+    },
+    {
+      "id": "cnns-anchor-boxes-definition",
+      "verdict": "fixed",
+      "note": "'Later YOLO versions use anchors' is out of date: many recent YOLOs and other detectors are anchor-free. Now names SSD, YOLOv2 and YOLOv3. It also used IoU before IoU was defined; the IoU formula card now comes before the anchor and NMS cards."
+    },
+    {
+      "id": "cnns-iou-formula",
+      "verdict": "fixed",
+      "note": "Teaching order: moved ahead of the anchor-box and NMS cards, which use IoU in their answers."
+    },
+    {
+      "id": "cnns-activations-early-weights-late",
+      "verdict": "fixed",
+      "note": "The table did not match its text: conv1 goes from 3 to 16 channels and does not double them. The input (3×64×64) and strides are now stated."
+    },
+    {
+      "id": "cnns-activation-size-definition",
+      "verdict": "fixed",
+      "note": "Overstated claim that weights are 'read once per layer'; GEMM kernels re-read weights per tile. Softened."
+    },
+    {
+      "id": "cnns-problem-peak-activation-int8",
+      "verdict": "fixed",
+      "note": "Said a stride-2 first layer cuts 'these buffers' (both) by 4×; it cuts only the output buffer. A smaller input cuts both."
+    },
+    {
+      "id": "cnns-landmark-googlenet",
+      "verdict": "fixed",
+      "note": "Loose claim that the network 'chooses its own kernel size'. It also said MobileNet reused the 1×1 bottleneck; MobileNetV1 has no reduction bottleneck, and MobileNet is not taught yet."
+    },
+    {
+      "id": "cnns-landmark-mobilenetv1",
+      "verdict": "fixed",
+      "note": "Muddled phrase 'accuracy falls faster than the MACs'. Restated as the accuracy loss growing steeply at small α (numbers checked against Table 6)."
+    },
+    {
+      "id": "cnns-grouped-conv-middle-ground",
+      "verdict": "fixed",
+      "note": "Table said g ranges over '2 to C−1'; g must be a divisor of C."
+    },
+    {
+      "id": "cnns-bounding-box-definition",
+      "verdict": "fixed",
+      "note": "Table label mixed Unicode cₓ with a literal 'c_y'; now uses math."
+    },
+    {
+      "id": "cnns-landmark-yolo",
+      "verdict": "fixed",
+      "note": "'High-end GPU of 2016' made precise: the paper names a Titan X. The Table 1 numbers were checked."
+    },
+    {
+      "id": "cnns-trade-off-one-stage-edge",
+      "verdict": "fixed",
+      "note": "Rule of thumb stated as fact (a backbone 'cuts cost by much more than the head type'). Now conditional on one-stage detectors, where the backbone does most of the MACs."
+    },
+    {
+      "id": "cnns-trade-off-pretrained-vs-scratch-mcu",
+      "verdict": "fixed",
+      "note": "The data-needed figures (hundreds vs thousands per class) are a heuristic; now labeled a rough guide."
+    }
+  ],
+  "summary": {
+    "reviewed": 90,
+    "ok": 73,
+    "fixed": 17,
+    "dropped": 0,
+    "added": 0
+  }
+}
